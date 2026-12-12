@@ -9,7 +9,7 @@ import { Touch } from './touch.js';
 const keys = new Set(), memo = {}, P = {}, events = [];
 let heldUp = false, heldDown = false;
 const KB = { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'],
-  drift: ['Space', 'ShiftLeft', 'ShiftRight'], back: ['KeyC'], rescue: ['KeyR'] };
+  drift: ['Space', 'ShiftLeft', 'ShiftRight'], back: ['KeyC'], rescue: ['KeyR'], item: ['KeyE', 'KeyF'] };
 const MENU_KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'pause', KeyP: 'pause', Backspace: 'back' };
 const down = (a) => KB[a].some((k) => keys.has(k));
@@ -46,20 +46,21 @@ export const Input = {
   read(dev, c) {
     const any = dev === 'any', kb = any || dev === 'kb';
     let steer = kb ? (down('right') ? 1 : 0) - (down('left') ? 1 : 0) : 0, gas = kb && down('gas') ? 1 : 0, brake = kb && down('brake') ? 1 : 0;
-    let drift = kb && down('drift'), back = kb && down('back'), rescue = kb && down('rescue'), up = false, dn = false;
+    let drift = kb && down('drift'), back = kb && down('back'), rescue = kb && down('rescue'), item = kb && down('item'), up = false, dn = false;
     for (const gp of this.pads()) {
       if (!any && dev !== 'pad:' + gp.index) continue;
       readPad(gp, memo[gp.index] || (memo[gp.index] = {}), P, this.map);
-      if (P.steer || P.gas || P.brake || P.drift || P.back || P.rescue) { this.last = 'ovladač ' + gp.index; Touch.show(false); }
+      item = item || P.item;
+      if (P.steer || P.gas || P.brake || P.drift || P.back || P.rescue || P.item) { this.last = 'ovladač ' + gp.index; Touch.show(false); }
       steer += P.steer; gas = Math.max(gas, P.gas); brake = Math.max(brake, P.brake); drift = drift || P.drift; back = back || P.back; rescue = rescue || P.rescue; up = up || P.up; dn = dn || P.down;
     }
     if (any && Touch.active) {
       this.last = 'dotyk'; steer += Touch.steer; brake = Math.max(brake, Touch.brake ? 1 : 0); gas = Touch.brake ? gas : 1;
-      drift = drift || Touch.drift; rescue = rescue || Touch.rescue;
+      drift = drift || Touch.drift; rescue = rescue || Touch.rescue; item = item || Touch.item;
     }
     // změna třídy jen při stisku, ne po dobu držení
     if (any) { if (this.onClass) { if (up && !heldUp) this.onClass(1); if (dn && !heldDown) this.onClass(-1); } heldUp = up; heldDown = dn; }
-    c.steer = Math.max(-1, Math.min(1, steer)); c.gas = gas; c.brake = brake; c.drift = drift; c.rescue = rescue; c.back = back;
+    c.steer = Math.max(-1, Math.min(1, steer)); c.gas = gas; c.brake = brake; c.drift = drift; c.rescue = rescue; c.back = back; c.item = item;
     return c;
   },
 };

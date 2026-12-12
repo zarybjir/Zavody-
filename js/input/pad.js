@@ -1,11 +1,11 @@
 // ---------- Čtení ovladače (Gamepad API) → akce ----------
 // Čistá funkce bez DOM, aby šla testovat v Node. Výchozí rozložení (MAP); u ovladače se standardním rozložením ho
 // lze změnit parametrem map (nastavení Ovladač): každá akce = seznam čísel tlačítek, dead = mrtvá zóna páčky.
-//   plyn RT nebo A · brzda a zpátečka LT nebo B · drift RB nebo X · pohled dozadu Y · záchrana VIEW/SELECT
+//   plyn RT nebo A · brzda a zpátečka LT nebo B · drift RB nebo X · pohled dozadu Y · záchrana VIEW/SELECT · předmět LB
 //   menu: kříž nebo levá páčka (navX, navY), A potvrdit (ok), B zpět (cancel), START pauza (pause)
-export const MAP = { gas: [7, 0], brake: [6, 1], drift: [5, 2], back: [3], rescue: [8], dead: 0.15 };
+export const MAP = { gas: [7, 0], brake: [6, 1], drift: [5, 2], back: [3], rescue: [8], item: [4], dead: 0.15 };
 // mapování z nastavení (klíče bGas… viz js/core/settings.js)
-export const mapFrom = (S) => ({ gas: [S.bGas, S.bGas2], brake: [S.bBrake, S.bBrake2], drift: [S.bDrift, S.bDrift2], back: [S.bBack], rescue: [S.bRescue], dead: S.dead });
+export const mapFrom = (S) => ({ gas: [S.bGas, S.bGas2], brake: [S.bBrake, S.bBrake2], drift: [S.bDrift, S.bDrift2], back: [S.bBack], rescue: [S.bRescue], item: [S.bItem], dead: S.dead });
 
 // memo = objekt, který si volající drží pro každý ovladač zvlášť (pamatuje, které spouště už hlásily klidovou polohu)
 export function readPad(gp, memo, c, map = MAP) {
@@ -25,6 +25,7 @@ export function readPad(gp, memo, c, map = MAP) {
   }
   c.steer = Math.max(-1, Math.min(1, steer)); c.gas = gas; c.brake = brake;
   c.drift = std ? any(map.drift) > 0.5 : b(5) > 0.5 || b(2) > 0.5; c.back = std ? any(map.back) > 0.5 : b(3) > 0.5; c.rescue = rescue;
+  c.item = std ? any(map.item) > 0.5 : b(4) > 0.5;
   c.up = up; c.down = down;   // jen kříž: ve volné jízdě přepíná rychlostní třídu
   c.navY = (down || ax(1) > 0.6 ? 1 : 0) - (up || ax(1) < -0.6 ? 1 : 0); c.navX = (right || ax(0) > 0.6 ? 1 : 0) - (left || ax(0) < -0.6 ? 1 : 0);
   c.ok = b(0) > 0.5; c.cancel = b(1) > 0.5; c.pause = pause;

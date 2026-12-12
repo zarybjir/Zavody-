@@ -110,6 +110,8 @@ export default {
     { t: 'ramp', s: 1140, d: 2, w: 5, len: 7, h: 1.6 },
     { t: 'ramp', rib: 'slehacka', s: 35.2, w: 5, len: 6, h: 1.3 },                         // skok přes mezeru v lávce
     { t: 'ramp', rib: 'prusmyk', s: 101, w: 6, len: 7, h: 1.6, glide: true },             // odraz k plachtění přes propast
+    // řady krabic s předměty (js/sim/items.js)
+    { t: 'items', s: 235 }, { t: 'items', s: 610 }, { t: 'items', s: 1060 }, { t: 'items', s: 1320 },
     // objekty na trati (js/sim/props.js): pevné, pohyblivé a odstrčitelné
     { t: 'cube', s: 110, d: -3 }, { t: 'cube', s: 140, d: 2.5 }, { t: 'cube', s: 170, d: -1 }, { t: 'cube', s: 200, d: 3.5 },   // slalom do kopce
     { t: 'cube', s: 82, d: 7 }, { t: 'cube', s: 96, d: -9 }, { t: 'cube', s: 125, d: 8.5 }, { t: 'cube', s: 155, d: -7 },      // další kostky na širokém prostranství

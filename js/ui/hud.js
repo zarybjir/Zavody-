@@ -4,6 +4,8 @@
 import { CLASSES, SURF, TUNE } from '../sim/tune.js';
 import { mtLevel } from '../sim/kart.js';
 import { LOOK } from '../render/view.js';
+import { ITEM } from '../sim/items.js';
+import { ITEM_COL } from '../render/itemsmesh.js';
 
 export const fmtTime = (t) => { const m = Math.floor(t / 60); return m + ':' + (t - m * 60).toFixed(1).padStart(4, '0'); };
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
@@ -24,11 +26,11 @@ export class Hud {
     const n = rects.length, pc = (v) => (v * 100).toFixed(2) + '%';
     this.root.innerHTML = rects.map((r, i) => `<div class="pv${n > 1 ? ' multi' : ''}" style="left:${pc(r.x)};top:${pc(r.y)};width:${pc(r.w)};height:${pc(r.h)};--u:${r.h}vh">`
       + `<div class="race"${i ? '' : ' id="race"'}><b class="rPos"></b><span class="rOf"></span><span class="rLap"></span><span class="rTime"></span><span class="rTag"></span></div>`
-      + `<div class="big"${i ? '' : ' id="big"'}></div><div class="line"${i ? '' : ' id="hud"'}></div></div>`).join('');
+      + `<div class="item" hidden><i></i><span></span></div><div class="big"${i ? '' : ' id="big"'}></div><div class="line"${i ? '' : ' id="hud"'}></div></div>`).join('');
     this.panels = [...this.root.children].map((p, i) => {
       const race = p.children[0]; race.hidden = !world.race;
       if (n > 1) race.children[4].style.color = hex(LOOK[world.karts[i].look].kart);
-      return { race, big: p.children[1], line: p.children[2] };
+      return { race, item: p.children[1], big: p.children[2], line: p.children[3], it: -2 };
     });
     // minimapa: jeden hráč vlevo nahoře; dva hráči na dělicí čáře (vedle sebe dole, nad sebou vlevo), kde nepřekrývá údaje;
     // čtyři hráči uprostřed obrazovky, tři ve volné čtvrtině
@@ -80,6 +82,12 @@ export class Hud {
         else if (R.laps > 1 && r.lap === R.laps && R.t - r.lapStart < 2.5) big = 'Poslední kolo';
       }
       this.set(P.big, menu ? '' : big);
+      // držený předmět (při losování se střídají barvy)
+      const it = k.itemT > 0 ? -1 : k.item, roll = it < 0 ? 1 + (w.tick >> 3) % 4 : 0;
+      if (it !== P.it || roll) {
+        P.it = it; P.item.hidden = !it; this.set(P.item.children[1], it > 0 ? ITEM[it].name : '…');
+        if (it) P.item.children[0].style.background = hex(ITEM_COL[it > 0 ? it : roll]);
+      }
     });
     // minimapa: soupeři malé tečky, hráči větší s bílým okrajem a nahoře
     this.resize();

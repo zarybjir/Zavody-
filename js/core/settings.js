@@ -12,6 +12,7 @@ export const SCHEMA = [
   { key: 'opp', cat: 'hra', name: 'Soupeři', type: 'range', min: 0, max: 7, step: 1, def: 7 },
   { key: 'diff', cat: 'hra', name: 'Obtížnost soupeřů', type: 'pick', opts: ['lehka', 'stredni', 'tezka'], def: 'stredni' },   // viz SKILL v js/sim/ai.js
   { key: 'catchup', cat: 'hra', name: 'Dohánění', type: 'bool', def: true },
+  { key: 'items', cat: 'hra', name: 'Předměty', type: 'pick', opts: ['off', 'malo', 'bezne', 'hodne'], def: 'bezne' },   // četnost; viz FREQ v js/sim/items.js
   { key: 'split', cat: 'hra', name: 'Obrazovka pro 2 hráče', type: 'pick', opts: ['side', 'stack'], def: 'side' },   // viz js/render/layout.js
   { key: 'drv', cat: 'hraci', name: 'Jezdec', type: 'range', min: 0, max: 7, step: 1, def: 0, names: JEZDCI, wrap: true },   // jezdec při hře jednoho hráče
   { key: 'gfx', cat: 'grafika', name: 'Kvalita grafiky', type: 'pick', opts: ['auto', 'low', 'medium', 'high'], def: 'auto' },
@@ -20,7 +21,7 @@ export const SCHEMA = [
   { key: 'fps', cat: 'grafika', name: 'Ukazatel snímků', type: 'bool', def: false },
   // ovladač: každá akce má dvě tlačítka; platí pro ovladače se standardním rozložením a pro všechny hráče
   btn('bGas', 'Plyn', 7), btn('bGas2', 'Plyn (druhé tlačítko)', 0), btn('bBrake', 'Brzda a zpátečka', 6), btn('bBrake2', 'Brzda (druhé tlačítko)', 1),
-  btn('bDrift', 'Drift', 5), btn('bDrift2', 'Drift (druhé tlačítko)', 2), btn('bBack', 'Pohled dozadu', 3), btn('bRescue', 'Návrat na trať', 8),
+  btn('bDrift', 'Drift', 5), btn('bDrift2', 'Drift (druhé tlačítko)', 2), btn('bBack', 'Pohled dozadu', 3), btn('bRescue', 'Návrat na trať', 8), btn('bItem', 'Použít předmět', 4),
   { key: 'dead', cat: 'pad', name: 'Mrtvá zóna páčky', type: 'range', min: 0.05, max: 0.4, step: 0.05, def: 0.15 },
   { key: 'tSize', cat: 'dotyk', name: 'Velikost tlačítek', type: 'range', min: 0.7, max: 1.4, step: 0.1, def: 1 },
   { key: 'tAlpha', cat: 'dotyk', name: 'Krytí tlačítek', type: 'range', min: 0.3, max: 1, step: 0.1, def: 1 },

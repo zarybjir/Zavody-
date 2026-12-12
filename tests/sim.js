@@ -6,6 +6,7 @@ import { TUNE as T, TUNE_DEF, SURF, SURF_IDS, CLASSES } from '../js/sim/tune.js'
 import { PROP, PROP_IDS, propId } from '../js/sim/props.js';
 import { SCHEMA } from '../js/core/settings.js';
 import { DynRes } from '../js/core/dynres.js';
+import { Items, ITEM, pickItem, FREQ, ROLL, SPIN, SAFE as SAFE_T, SHIELD } from '../js/sim/items.js';
 import { mulberry32 } from '../js/core/util.js';
 import { Track, EDGE } from '../js/sim/track.js';
 import { World, pack, unpack, DRIVERS } from '../js/sim/world.js';
@@ -887,4 +888,90 @@ test('dynamické rozlišení: při pomalém běhu klesá, při plynulém se vrac
   d.update(40, 0.5); near(d.k, 0.5, 'zvýšení způsobilo pokles');
   for (let i = 0; i < 40; i++) d.update(60, 0.5); near(d.k, 0.5, 'po neúspěšném zvýšení se půl minuty nezvyšuje');
   for (let i = 0; i < 30; i++) d.update(60, 0.5); ok(d.k > 0.5, 'po půl minutě to zkusí znovu');
+});
+
+// ---------- předměty ----------
+// svět se závodem po odpočtu: n aut, řídí je test (ai = 0), předměty zapnuté
+function itemWorld(n = 2, opts = {}) {
+  const w = new World(zkusebni, n, T, 1, { race: true, laps: 3, ai: 0, seed: 5, items: 2, ...opts });
+  for (let i = 0; i < COUNTDOWN / STEP + 2; i++) w.step();
+  return w;
+}
+const stepN = (w, secs, each) => { for (let i = 0, n = Math.round(secs / STEP); i < n; i++) { if (each) each(i); w.step(); } };
+
+test('předměty: losování dává v čele hlavně obranu, vzadu hlavně zrychlení a střelu', () => {
+  const count = (g) => { const c = [0, 0, 0, 0, 0]; for (let i = 0; i < 2000; i++) c[pickItem((i + 0.5) / 2000, g)]++; return c; };
+  const front = count(0), back = count(1);
+  ok(ITEM.length === 5 && front[0] === 0 && back[0] === 0, 'losuje se jen ze čtyř předmětů');
+  ok(front[2] + front[4] > 1200 && front[1] < 500, 'v čele převažuje šlehačka a štít: ' + front.join(','));
+  ok(back[1] + back[3] > 1500 && back[1] > back[2] * 3, 'vzadu převažuje bonbón a klubíčko: ' + back.join(','));
+  ok(new World(zkusebni, 2).items.boxes.length === 0 && FREQ[0] === 0, 'bez nastavení četnosti na trati krabice nejsou');
+});
+
+test('předměty: auto sebere krabici, po losování drží předmět a krabice se obnoví', () => {
+  const w = itemWorld(1), k = w.karts[0], I = w.items;
+  ok(I.boxes.length === 16, 'čtyři řady po čtyřech krabicích: ' + I.boxes.length);
+  const b = I.boxes[1];
+  // auto postavené 12 m před krabici jede rovně na ni
+  place(k, w.track, 235 - 12, 0); k.x = b.x - Math.sin(k.yaw) * 12; k.z = b.z - Math.cos(k.yaw) * 12;
+  let got = -1; stepN(w, 2.5, (i) => { w.ctl[0].gas = 1; if (got < 0 && k.itemT > 0) got = i; });
+  ok(got >= 0 && b.t > 0, 'krabice byla sebrána a zmizela'); ok(I.stat.picked === 1, 'sebrána jedna krabice');
+  stepN(w, ROLL); ok(k.item >= 1 && k.item <= 4 && !(k.itemT > 0), 'po losování auto drží předmět: ' + k.item);
+  ok(b.t <= 0, 'krabice se po dvou sekundách obnovila');
+  // auto s předmětem další krabici nesebere
+  const t0 = I.stat.picked; k.x = b.x; k.z = b.z; k.y = b.y; w.step(); ok(I.stat.picked === t0 && b.t <= 0, 'auto s předmětem krabici nechá');
+});
+
+test('předměty: bonbón zrychlí, štít vydrží jeden zásah, použití je na stisk', () => {
+  const w = itemWorld(1), k = w.karts[0], c = w.ctl[0];
+  k.item = 1; c.item = true; w.step(); ok(k.item === 0 && k.boostT > 1.4, 'bonbón dal zrychlení');
+  k.item = 1; w.step(); ok(k.item === 1, 'držené tlačítko druhý předmět nepoužije'); c.item = false; w.step(); c.item = true; w.step(); ok(k.item === 0, 'nový stisk ano');
+  c.item = false; w.step(); k.item = 4; c.item = true; w.step(); between(k.shield, SHIELD - 0.1, SHIELD, 'štít běží');
+  ok(!w.items.hit(k) && k.shield === 0 && !(k.spinT > 0) && w.items.stat.blocked === 1, 'štít zásah pohltil a zmizel');
+  k.safeT = 0; k.vx = 20; ok(w.items.hit(k) && k.spinT > 0 && k.vx < 9, 'bez štítu zásah auto roztočí a zpomalí');
+  ok(!w.items.hit(k) && k.hits === 1, 'roztočené auto je nezranitelné');
+  c.gas = 1; c.steer = 1; w.step(); ok(c.gas === 0 && c.steer === 0, 'roztočené auto neřídí a nepřidává');
+  stepN(w, SPIN + SAFE_T + 0.1); ok(!(k.spinT > 0) && !(k.safeT > 0), 'po chvíli je auto zase zranitelné');
+});
+
+test('předměty: šlehačka za autem zastaví pronásledovatele, klubíčko zasáhne auto vpředu a při pohledu dozadu letí vzad', () => {
+  // dvě auta za sebou na rovince pod mostem
+  const mk = () => { const w = itemWorld(2), [a, b] = w.karts; place(a, w.track, 1420, 0); place(b, w.track, 1400, 0); a.dist = 1420; b.dist = 1400; return w; };
+  let w = mk(), [a, b] = w.karts;
+  a.item = 2; w.ctl[0].item = true; w.step(); ok(w.items.ents.length === 1 && w.items.ents[0].type === 'pud', 'šlehačka leží na trati');
+  const e = w.items.ents[0]; ok(Math.hypot(e.x - a.x, e.z - a.z) > 2 && (e.x - a.x) * Math.sin(a.yaw) + (e.z - a.z) * Math.cos(a.yaw) < 0, 'leží za autem');
+  stepN(w, 4, () => { w.ctl[1].gas = 1; }); ok(b.hits === 1 && w.items.ents.length === 0 && a.hits === 0, 'pronásledovatel do ní najel a šlehačka zmizela');
+  w = mk(); [a, b] = w.karts;
+  b.item = 3; w.ctl[1].item = true; w.step(); const ball = w.items.ents[0]; ok(ball.type === 'ball' && ball.sp >= 28, 'klubíčko letí');
+  stepN(w, 1.5); ok(a.hits === 1 && b.hits === 0 && w.items.ents.length === 0, 'klubíčko zasáhlo auto vpředu');
+  w = mk(); [a, b] = w.karts;
+  a.item = 3; w.ctl[0].item = true; w.ctl[0].back = true; w.step(); stepN(w, 2); ok(b.hits === 1 && a.hits === 0, 'při pohledu dozadu letí klubíčko vzad');
+  // klubíčko bez cíle po čase zmizí
+  w = mk(); [a, b] = w.karts; a.item = 3; w.ctl[0].item = true; w.step(); stepN(w, 9); ok(w.items.ents.length === 0, 'klubíčko má omezenou životnost');
+});
+
+test('předměty: závod s předměty se ze záznamu přehraje stejně', () => {
+  const mk = (replay) => new World(zkusebni, 6, T, 1, { race: true, laps: 1, ai: 5, seed: 9, items: 3, record: !replay, replay });
+  const w = mk(null), n = Math.round((COUNTDOWN + 40) / STEP);
+  for (let i = 0; i < n; i++) { const c = w.ctl[0]; c.gas = 1; c.steer = Math.sin(i / 300) * 0.1; c.item = i % 240 < 20; c.back = i % 1000 < 300; if (i > 600) autoDriveLite(w); w.step(); }
+  const r = mk(w.rec); for (let i = 0; i < n; i++) r.step();
+  ok(w.items.stat.used > 0, 'v závodě se použil aspoň jeden předmět: ' + JSON.stringify(w.items.stat));
+  ok(JSON.stringify(r.items.stat) === JSON.stringify(w.items.stat), 'stejné počty sebrání, použití a zásahů');
+  for (let i = 0; i < 6; i++) { near(r.karts[i].x, w.karts[i].x, `poloha x auta ${i}`, 1e-9); ok(r.karts[i].item === w.karts[i].item, `předmět auta ${i}`); }
+});
+// hráč v testu záznamu jede za bodem před sebou (jednoduché řízení, vstupy se zaznamenávají)
+function autoDriveLite(w) {
+  const k = w.karts[0], c = w.ctl[0], A = w.track.main.at(k.prog + 14, 0, {});
+  c.steer = Math.max(-1, Math.min(1, -angDiff(k.yaw, Math.atan2(A.x - k.x, A.z - k.z)) * 2)); c.gas = 0.7;
+}
+
+test('předměty: závody počítačových jezdců s předměty doběhnou a nikdo není bezmocný', () => {
+  let used = 0, hits = 0, worst = 0;
+  for (let seed = 1; seed <= 2; seed++) {
+    const w = new World(zkusebni, 8, T, 1, { race: true, laps: 2, ai: 8, skill: 0.55, seed, items: 2 });
+    for (let i = 0; i < 120 * 300 && w.race.phase !== 'done'; i++) w.step();
+    ok(w.race.phase === 'done', `závod ${seed} má doběhnout`);
+    used += w.items.stat.used; hits += w.items.stat.hits; worst = Math.max(worst, ...w.karts.map((k) => k.hits));
+  }
+  ok(used >= 25, 'jezdci předměty používají: ' + used); ok(hits >= 2, 'předměty zasahují: ' + hits); ok(worst <= 6, 'nikdo nedostal víc než šest zásahů za závod: ' + worst);
 });

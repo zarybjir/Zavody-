@@ -63,17 +63,24 @@ try {
       await press(13); await press(13); await press(13); await press(0); u = await ui();
       step(name + ': Nastavení má kategorie', u.menu === 'settings' && u.rows.join() === 'Závod,Grafika,Ovladač,Dotyk,Zpět', u.rows.join(', '));
       await press(13); await press(13); await press(0); u = await ui();
-      step(name + ': nastavení ovladače ukazuje tlačítka', u.menu === 'pad' && u.rows.length === 10 && u.sel.includes('Plyn') && u.sel.includes('RT'), u.sel);
+      step(name + ': nastavení ovladače ukazuje tlačítka', u.menu === 'pad' && u.rows.length === 11 && u.sel.includes('Plyn') && u.sel.includes('RT'), u.sel);
       await press(15); u = await ui(); const mapped = await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).bGas);
       await press(14); await press(1); await press(0); u = await ui();   // zpět do Nastavení (výběr je znovu na řádku Závod)
       step(name + ': tlačítko plynu jde změnit a vrátit', mapped === 8 && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).bGas) === 7, 'plyn dočasně na tlačítku ' + mapped);
-      step(name + ': křížem a tlačítkem A se dá dojít do nastavení závodu', u.menu === 'options' && u.rows.length === 7 && u.sel.includes('Rychlostní třída') && u.sel.includes('střední'), u.sel);
+      step(name + ': křížem a tlačítkem A se dá dojít do nastavení závodu', u.menu === 'options' && u.rows.length === 8 && u.sel.includes('Rychlostní třída') && u.sel.includes('střední'), u.sel);
       await press(15); u = await ui();
       step(name + ': kříž doprava změnil třídu a uložil ji', u.sel.includes('rychlá') && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).cls) === 'rychla', u.sel);
       await press(14); await press(1); await press(1); u = await ui();
       step(name + ': tlačítko B vrací do pauzy', u.menu === 'pause' && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).cls) === 'stredni');
       await press(9); u = await ui();
       step(name + ': START závod obnovil', u.state === 'race' && u.menu === '');
+      // předměty: krabice na trati, držený předmět v HUD, použití tlačítkem LB
+      const it0 = await p.evaluate(() => { const w = __app.world; w.karts[0].item = 1; return { boxes: w.items.boxes.length, shown: __app.view.items.boxes.length }; });
+      await p.waitForTimeout(200);
+      const slot = await p.evaluate(() => ({ hidden: document.querySelector('.pv .item').hidden, text: document.querySelector('.pv .item').textContent }));
+      step(name + ': na trati jsou krabice a HUD ukazuje držený předmět', it0.boxes === 16 && it0.shown === 16 && !slot.hidden && slot.text === 'bonbón', `${it0.boxes} krabic, „${slot.text}“`);
+      await press(4); k = await kart();
+      step(name + ': tlačítko LB předmět použilo (bonbón zrychlil)', k.boost > 0.5 && await p.evaluate(() => __app.world.karts[0].item === 0 && document.querySelector('.pv .item').hidden), `zrychlení ${k.boost.toFixed(2)} s`);
       if (process.argv[2]) { await p.evaluate(() => { __app.paused = true; }); await p.screenshot({ path: process.argv[2] }); await p.evaluate(() => { __app.paused = false; }); }
       // cíl: hráč těsně před koncem posledního kola → výsledky, záznam, nový závod
       await p.evaluate(() => { const w = __app.world; w.karts[0].dist = w.race.laps * w.track.len - 3; });

@@ -160,7 +160,15 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Předvolby grafiky, dynamické rozlišení, měření rozpočtu výkonu v testu.
 - **Přijetí:** čtyři hráči na Lenovu s vlastními ovladači; na telefonu pohodlné ovládání dotykem.
 
-### M4 – Power-upy (verze 0.7)
+### M4 – Power-upy (verze 0.7) – rozpracováno
+
+- Verze 0.7.0 (hotovo, čeká na vyzkoušení na zařízeních): krabice s předměty (`{ t: 'items', s }` v datech trati),
+  jeden držený předmět, losování podle odstupu od prvního, čtyři předměty (bonbón, šlehačka, klubíčko, lízátkový
+  štít), zásah = roztočení 1 s a nezranitelnost 2 s, soupeři předměty používají, nastavení četnosti, předměty
+  v záznamu. Simulace `js/sim/items.js`, vzhled `js/render/itemsmesh.js`. V závodech počítačových jezdců
+  (střední třída, běžná četnost) se sebere asi 35 předmětů a padne 2–6 zásahů za závod.
+- Zbývá z M4: rybičky, soupeři se pastem nevyhýbají, ochrana těsně před cílem, držení předmětu za autem jako
+  štít, dva držené předměty, sada předmětů v nastavení, širší test vyváženosti (pořadí podle výchozí pozice).
 
 - Krabice s předměty, držení a použití, rozdělování podle pořadí a odstupu, rybičky.
 - Čtyři základní předměty (bonbón, šlehačka, klubíčko, lízátkový štít) – po jednom z každé role.

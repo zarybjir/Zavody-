@@ -6,6 +6,7 @@ import { mtLevel } from '../sim/kart.js';
 import { buildTrack } from './trackmesh.js';
 import { PropsView } from './propsmesh.js';
 import { splitRects, fitFov } from './layout.js';
+import { ItemsView, ITEM_COL } from './itemsmesh.js';
 
 const SKY = 0xbfe9ff, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
 // Vzhled jezdců ve stejném pořadí jako DRIVERS v js/sim/world.js: barva auta, hlavy a uší, tvar uší (0 špičaté, 1 kulaté, 2 dlouhé, 3 žádné).
@@ -51,8 +52,11 @@ function buildKart(look) {
     }
   }
   for (const sx of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.75, 0.06), lam(0xe0608c)); st.position.set(sx * 0.45, -0.38, 0.1); wing.add(st); }
+  // lízátkový štít: průhledná bublina kolem auta; držený předmět: barevná kulička nad jezdcem
+  const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 12), new THREE.MeshBasicMaterial({ color: ITEM_COL[4], transparent: true, opacity: 0.3, depthWrite: false })); bubble.position.y = 0.8; bubble.visible = false; g.add(bubble);
+  const held = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); held.position.set(0, 2.05, -0.2); held.visible = false; body.add(held);
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.05, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
-  return { g, body, wheels, sparks, flame, wing, shadow, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, glide: 0 };
+  return { g, body, wheels, sparks, flame, wing, bubble, held, shadow, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, glide: 0 };
 }
 
 // ---------- kamera za autem ----------
@@ -84,7 +88,7 @@ export class View {
     scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c8c0, 2.0));
     const sun = new THREE.DirectionalLight(0xfff4e0, 1.1); sun.position.set(0.5, 1, 0.3); scene.add(sun);
     scene.add(buildTrack(world.track, quality));
-    this.cams = [new ChaseCam()]; this.backs = [false]; this.rects = splitRects(1); this.karts = []; this.props = null; this.w = this.h = 1;
+    this.cams = [new ChaseCam()]; this.backs = [false]; this.rects = splitRects(1); this.karts = []; this.props = null; this.items = null; this.w = this.h = 1;
     this.bind(world);
   }
   get cc() { return this.cams[0]; }   // kamera prvního hráče (nástroje)
@@ -97,6 +101,8 @@ export class View {
     for (const m of this.karts) { m.g.removeFromParent(); m.shadow.removeFromParent(); m.g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); m.shadow.geometry.dispose(); m.shadow.material.dispose(); }
     if (this.props) this.props.dispose();
     this.props = new PropsView(this.scene, world, this.quality);
+    if (this.items) this.items.dispose();
+    this.items = new ItemsView(this.scene, world);
     this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[k.look]); this.scene.add(m.g, m.shadow); return m; });
     for (const c of this.cams) c.yaw = null;
   }
@@ -124,6 +130,9 @@ export class View {
       m.g.visible = !(k.resT > 0) || this.world.tick % 24 < 14;   // po návratu na trať auto bliká
       m.roll = damp(m.roll, k.glide ? k.steer * 0.45 : k.steer * clamp(Math.abs(k.vf) / T.vMax, 0, 1) * 0.07 + k.drift * 0.05, 8, dt);
       m.body.rotation.z = m.roll; m.body.scale.y = 1 - clamp(k.landV * 0.02, 0, 0.25);
+      m.body.rotation.y = k.spinT > 0 ? (1 - k.spinT) * Math.PI * 4 : 0;   // po zásahu se auto dvakrát otočí
+      m.bubble.visible = k.shield > 0 && (k.shield > 1.5 || this.world.tick % 16 < 10);   // před koncem štít bliká
+      m.held.visible = k.item > 0 || k.itemT > 0; if (m.held.visible) m.held.material.color.set(k.item ? ITEM_COL[k.item] : ITEM_COL[1 + (this.world.tick >> 3) % 4]);
       m.spin += k.vf * dt / 0.3;
       for (const w of m.wheels) { w.w.rotation.x = m.spin; w.piv.rotation.y = w.front ? -k.steer * 0.4 : 0; }
       const lv = mtLevel(k, T);
@@ -136,7 +145,7 @@ export class View {
       m.shadow.scale.setScalar(clamp(1 - (y - Q.y) * 0.06, 0.4, 1));
       m.yaw = yaw;
     });
-    this.props.frame(alpha, dt);
+    this.props.frame(alpha, dt); this.items.frame(dt);
     // každý hráč má svůj výřez a kameru; scéna je společná
     const R = this.renderer, n = this.rects.length;
     R.setScissorTest(n > 1);

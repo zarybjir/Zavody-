@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
 
-Projekt je na začátku. Verze 0.6.1 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.7.0 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -23,7 +23,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.6.1)
+## Ovládání (verze 0.7.0)
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|
@@ -31,6 +31,7 @@ a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 | plyn | RT nebo A | šipka nahoru nebo W | automaticky |
 | brzda a zpátečka | LT nebo B | šipka dolů nebo S | BRZDA |
 | drift | RB nebo X | mezerník nebo Shift | DRIFT |
+| použít předmět | LB | E nebo F | PŘEDMĚT |
 | pohled dozadu | Y | C | – |
 | návrat na trať | VIEW / SELECT | R | ↺ |
 | pauza | START | Esc nebo P | II |
@@ -106,6 +107,22 @@ cestách víc. Pád z riskantní cesty do jezírka vrací auto na hlavní trať 
 Návrat na trať (i ruční) staví auto tam, kde naposledy stálo na silnici, ne dál po trati. Riskantní stopa je
 i na hlavní trati: zrychlovací pás těsně u hrany srázu na římse a na náspu z polevy. Soupeři jezdí bezpečné cesty
 často, riskantní jen ti zdatnější. Na střední a těžké obtížnosti projíždějí ostré zatáčky hlavní trati smykem.
+
+### Předměty
+
+Na trati stojí čtyři řady dárkových krabic. Auto, které nic nedrží, krabici sebere a po krátkém losování dostane
+jeden předmět (ukazuje se vpravo nahoře a jako barevná kulička nad jezdcem). Krabice se za chvíli obnoví.
+
+| Předmět | Účinek |
+|---|---|
+| **bonbón** | zrychlení na 1,5 s |
+| **šlehačka** | položí se za auto; kdo do ní najede, roztočí se |
+| **klubíčko** | kutálí se rovně vpřed (při pohledu dozadu vzad), odráží se od stěn; koho zasáhne, roztočí se |
+| **lízátkový štít** | 8 s chrání před jedním zásahem |
+
+Zásah auto na 1 s roztočí (neřídí a nepřidává) a zpomalí; další 2 s je pak nezranitelné. V čele se losuje hlavně
+šlehačka a štít, daleko vzadu bonbón a klubíčko. Soupeři předměty používají také. Četnost předmětů (vypnuto, málo,
+běžně, hodně) je v nastavení závodu.
 
 ### Více hráčů
 

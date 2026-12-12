@@ -5,7 +5,7 @@ const FULL = 60;   // tah v pixelech pro plné natočení řízení
 
 export const Touch = {
   off: false,   // při hře více hráčů se dotykové ovládání neukazuje
-  active: false, steer: 0, drift: false, brake: false, rescue: false, pause: false,
+  active: false, steer: 0, drift: false, brake: false, rescue: false, pause: false, item: false,
   onTap: null,   // (akce) – volá se hned při stisku tlačítka; krátké klepnutí by čtení jednou za snímek mohlo minout
   held: [],
   init() {
@@ -19,10 +19,11 @@ export const Touch = {
   // (návrat na trať a pauza zůstávají vpravo nahoře, vlevo nahoře je minimapa)
   layout({ size = 1, alpha = 1, left = false } = {}) {
     const root = this.root, side = left ? 'left' : 'right', u = (v) => (v * size).toFixed(2) + 'vh';
-    this.steer = 0; this.drift = this.brake = this.rescue = this.pause = false; this.held = [];
+    this.steer = 0; this.drift = this.brake = this.rescue = this.pause = this.item = false; this.held = [];
     root.innerHTML = `<div class="zone" style="${left ? 'left:50vw' : 'left:0'}"><div class="bar"><div class="knob"></div></div></div>`
       + `<div class="btn" data-a="drift" style="${side}:4vw;bottom:8vh;width:${u(22)};height:${u(22)};font-size:${u(2.6)}">DRIFT</div>`
       + `<div class="btn" data-a="brake" style="${side}:calc(8vw + ${u(22)});bottom:6vh;width:${u(16)};height:${u(16)};font-size:${u(2.6)}">BRZDA</div>`
+      + `<div class="btn" data-a="item" style="${side}:4vw;bottom:calc(11vh + ${u(22)});width:${u(15)};height:${u(15)};font-size:${u(2.2)}">PŘEDMĚT</div>`
       + `<div class="btn" data-a="rescue" style="right:4vw;top:6vh;width:${u(11)};height:${u(11)};font-size:${u(5.5)}">↺</div>`
       + `<div class="btn" data-a="pause" style="right:calc(6vw + ${u(11)});top:6vh;width:${u(11)};height:${u(11)};font-size:${u(4.5)}">II</div>`;
     for (const e of root.querySelectorAll('.btn')) e.style.opacity = alpha;
@@ -39,5 +40,5 @@ export const Touch = {
       b.addEventListener('pointerdown', set(true)); b.addEventListener('pointerup', set(false)); b.addEventListener('pointercancel', set(false)); b.addEventListener('lostpointercapture', set(false));
     }
   },
-  show(on) { if (on && this.off) return; if (this.active === on) return; this.active = on; this.root.hidden = !on; if (!on) { this.steer = 0; this.drift = this.brake = this.rescue = this.pause = false; for (const h of this.held) h.clear(); } },
+  show(on) { if (on && this.off) return; if (this.active === on) return; this.active = on; this.root.hidden = !on; if (!on) { this.steer = 0; this.drift = this.brake = this.rescue = this.pause = this.item = false; for (const h of this.held) h.clear(); } },
 };

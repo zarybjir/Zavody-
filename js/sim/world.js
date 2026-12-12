@@ -5,6 +5,7 @@ import { TUNE, CLASSES } from './tune.js';
 import { makeKart, place, stepKart, controls } from './kart.js';
 import { Props } from './props.js';
 import { Race } from './race.js';
+import { Items } from './items.js';
 import { aiDrive, makeDriver } from './ai.js';
 
 // Jezdci: prvních osm zvířátek z docs/NAVRH.md (oddíl 13). Zatím se liší jen jménem a barvou.
@@ -26,6 +27,7 @@ export class World {
     }
     this.ctl = this.karts.map(controls);   // vstupy pro další krok; plní je ovládání hráčů, počítačoví jezdci a přehrávání záznamu
     this.props = new Props(this.track, trackDef.objects);
+    this.items = new Items(this.track, trackDef.objects, opts.items || 0, opts.seed || 1);   // opts.items = četnost předmětů 0–3 (0 = bez předmětů)
     const nAi = Math.min(count, opts.ai || 0), skill = opts.skill === undefined ? 0.55 : opts.skill;
     this.auto = this.karts.map((k, i) => i >= count - nAi); this.humans = count - nAi;   // prvních `humans` aut řídí hráči
     // soupeři mají obtížnost rozloženou kolem zadané hodnoty, aby se pole roztáhlo
@@ -57,12 +59,13 @@ export class World {
         c.steer = Math.round(Math.max(-1, Math.min(1, c.steer)) * 127) / 127; c.gas = Math.round(Math.max(0, Math.min(1, c.gas)) * 15) / 15; c.brake = Math.round(Math.max(0, Math.min(1, c.brake)) * 15) / 15;
       }
       if (this.rec) this.rec.push(this.auto[i] ? 0 : pack(c));
+      if (k.spinT > 0) { c.gas = 0; c.steer = 0; c.drift = false; }   // po zásahu se auto točí: neřídí a nepřidává
       if (!live) { k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw; continue; }   // při odpočtu auta stojí
       const r0 = k.resT;
       stepKart(k, c, this.track, this.T, STEP);
       if (k.resT > r0) this.freeSpot(k);
     }
-    if (live) this.collideKarts();
+    if (live) { this.collideKarts(); this.items.step(this, STEP); }
     this.tick++;
     this.props.step(this.karts, this.T, this.tick * STEP, STEP);
     if (this.race) this.race.update(STEP);
@@ -99,5 +102,5 @@ export class World {
 }
 
 // vstupy jednoho hráče v jednom kroku jako celé číslo (záznam jízdy)
-export const pack = (c) => (Math.round(c.steer * 127) + 127) | (Math.round(c.gas * 15) << 8) | (Math.round(c.brake * 15) << 12) | (c.drift ? 1 << 16 : 0) | (c.rescue ? 1 << 17 : 0);
-export function unpack(v, c) { c.steer = ((v & 255) - 127) / 127; c.gas = ((v >> 8) & 15) / 15; c.brake = ((v >> 12) & 15) / 15; c.drift = !!(v & (1 << 16)); c.rescue = !!(v & (1 << 17)); return c; }
+export const pack = (c) => (Math.round(c.steer * 127) + 127) | (Math.round(c.gas * 15) << 8) | (Math.round(c.brake * 15) << 12) | (c.drift ? 1 << 16 : 0) | (c.rescue ? 1 << 17 : 0) | (c.item ? 1 << 18 : 0) | (c.back ? 1 << 19 : 0);
+export function unpack(v, c) { c.steer = ((v & 255) - 127) / 127; c.gas = ((v >> 8) & 15) / 15; c.brake = ((v >> 12) & 15) / 15; c.drift = !!(v & (1 << 16)); c.rescue = !!(v & (1 << 17)); c.item = !!(v & (1 << 18)); c.back = !!(v & (1 << 19)); return c; }

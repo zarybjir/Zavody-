@@ -1,7 +1,7 @@
 // ---------- Start hry ----------
 // Závod na kola proti počítačovým soupeřům na zkušebním okruhu, pauza a výsledky; 1–4 hráči na rozdělené obrazovce.
 // Parametry adresy: ?dev=1 vývojový panel, ?auto=1 řídí počítač i auto hráče, ?trida=3 rychlostní třída 1–4,
-// ?seed=5 pevné semínko závodu, ?hraci=3 závod tří hráčů bez přihlašování (klávesnice a první dva ovladače), ?volno=1 volná jízda bez závodu (ladění; s ní ?s=340 start ve vzdálenosti 340 m
+// ?predmety=3 četnost předmětů 0–3, ?seed=5 pevné semínko závodu, ?hraci=3 závod tří hráčů bez přihlašování (klávesnice a první dva ovladače), ?volno=1 volná jízda bez závodu (ladění; s ní ?s=340 start ve vzdálenosti 340 m
 // po trati a ?d=2 boční odchylka; třída se přepíná klávesami 1–4 nebo křížem nahoru a dolů).
 import * as THREE from 'three';
 import { Settings, SCHEMA } from './core/settings.js';
@@ -47,9 +47,9 @@ function start(replay = false) {
   if (!replay) players = FREE || AUTO || !nextPlayers ? [{ dev: 'any', drv: S.drv }] : nextPlayers.map((p) => ({ ...p }));
   const hum = players.length, picked = players.map((p) => p.drv);
   const drivers = [...picked, ...DRIVERS.map((d, i) => i).filter((i) => !picked.includes(i))];   // hráči mají vybrané jezdce, soupeři zbylé
-  const cfg = replay ? last.cfg : { cls, drivers, humans: hum, split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
+  const cfg = replay ? last.cfg : { cls, drivers, items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), humans: hum, split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
   const track = world ? world.track : undefined;   // trať se staví jen jednou
-  world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, drivers: cfg.drivers } : { track, drivers: cfg.drivers, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
+  world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, drivers: cfg.drivers } : { track, drivers: cfg.drivers, items: cfg.items, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
     record: !replay, replay: replay ? last.rec : null });
   if (!replay) last = { cfg, rec: world.rec };
   if (FREE && ARGS.has('s')) place(world.karts[0], world.track, +ARGS.get('s') || 0, +ARGS.get('d') || 0);   // start jinde na trati (ladění)
@@ -64,7 +64,7 @@ function start(replay = false) {
 }
 
 // ---------- menu ----------
-const NAMES = { auto: 'automaticky', low: 'nízká', medium: 'střední', high: 'vysoká', side: 'vedle sebe', stack: 'nad sebou', detska: 'dětská', stredni: 'střední', rychla: 'rychlá', zavodni: 'závodní', lehka: 'lehká', tezka: 'těžká', true: 'zapnuto', false: 'vypnuto' };
+const NAMES = { off: 'vypnuto', malo: 'málo', bezne: 'běžně', hodne: 'hodně', auto: 'automaticky', low: 'nízká', medium: 'střední', high: 'vysoká', side: 'vedle sebe', stack: 'nad sebou', detska: 'dětská', stredni: 'střední', rychla: 'rychlá', zavodni: 'závodní', lehka: 'lehká', tezka: 'těžká', true: 'zapnuto', false: 'vypnuto' };
 // řádek menu pro jednu volbu z nastavení
 function option(key) {
   const s = SCHEMA.find((x) => x.key === key);
@@ -169,7 +169,7 @@ function diagText() {
   return [head, `grafika: ${quality}, ${canvas.width}×${canvas.height} (měřítko ${Math.round(Settings.data.scale * (DYN && Settings.data.dyn ? dyn.k : 1) * 100)} %), ${renderer.info.render.calls} vykreslení, ${renderer.info.render.triangles} trojúhelníků`,
     'karta: ' + gpu, 'simulace: ' + Math.round(1 / STEP) + ' kroků/s', 'dotykový displej: ' + (IS_MOBILE ? 'ano' : 'ne'),
     'ovladače: ' + (pads.length ? '\n' + pads.join('\n') : 'žádný (stiskni tlačítko na ovladači)'), 'poslední vstup: ' + Input.last,
-    'ovládání: šipky nebo WASD, mezerník drift, C pohled dozadu, R návrat na trať, Esc pauza (na ovladači START)'].join('\n');
+    'ovládání: šipky nebo WASD, mezerník drift, E předmět, C pohled dozadu, R návrat na trať, Esc pauza (na ovladači START)'].join('\n');
 }
 
 // ---------- hlavní smyčka ----------

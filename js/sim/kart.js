@@ -24,9 +24,11 @@ export function makeKart(id) {
     hopT: 0, landV: 0, hitV: 0,          // pro vykreslení a zvuk: poskok, tvrdost dopadu, náraz do stěny
     wtx: 0, wtz: 1,                      // směr stěny, o kterou se auto naposledy opřelo (po směru pásu)
     spd: 1, acc: 1,                      // násobek max. rychlosti a zrychlení (rychlostní třída, později i vlastnosti auta)
+    item: 0, itemT: 0, itemAge: 0, useHeld: false,   // držený předmět (index do ITEM v items.js), losování (s), jak dlouho ho drží
+    shield: 0, spinT: 0, safeT: 0, hits: 0,          // štít (s), roztočení po zásahu (s), nezranitelnost (s), počet zásahů
   };
 }
-export const controls = () => ({ steer: 0, gas: 0, brake: 0, drift: false, rescue: false });
+export const controls = () => ({ steer: 0, gas: 0, brake: 0, drift: false, rescue: false, item: false, back: false });
 
 // největší rychlost zatáčení bez driftu (rad/s) při rychlosti v: do rychlosti dětské třídy klesá z turnLow na turnHigh,
 // nad ní slábne s mocninou turnFade – ve vyšších třídách tak zatáčky nejdou projet naplno
