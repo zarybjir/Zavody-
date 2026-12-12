@@ -7,9 +7,10 @@ import { makeKart, place, stepKart, controls } from './kart.js';
 export class World {
   constructor(trackDef, count = 1, T = TUNE) {
     this.track = new Track(trackDef); this.T = T; this.tick = 0; this.karts = [];
+    const s0 = this.track.main.closed ? 0 : 8 + 6 * ((count - 1) >> 1);   // otevřená trať nemá nic před startem, rošt stojí za ním
     for (let i = 0; i < count; i++) {
       const k = makeKart(i); this.karts.push(k);
-      place(k, this.track, -8 - 6 * (i >> 1), i % 2 ? 2.5 : -2.5);   // startovní rošt po dvojicích
+      place(k, this.track, s0 - 8 - 6 * (i >> 1), i % 2 ? 2.5 : -2.5);   // startovní rošt po dvojicích
     }
     this.ctl = this.karts.map(controls);   // vstupy pro další krok; plní je ovládání hráčů a počítačoví jezdci
   }

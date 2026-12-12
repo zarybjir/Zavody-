@@ -29,7 +29,7 @@ export const mtLevel = (k, T) => (k.charge >= T.mt3 ? 3 : k.charge >= T.mt2 ? 2 
 export function place(k, track, s, d = 0) {
   track.main.at(s, d, Q);
   Object.assign(k, { x: Q.x, y: Q.y, z: Q.z, yaw: Q.yaw, vx: 0, vy: 0, vz: 0, vf: 0, vr: 0, ground: true, airT: 0, drift: 0, charge: 0, boostT: 0, trick: false, steer: 0 });
-  k.prog = ((s % track.len) + track.len) % track.len;
+  k.prog = track.main.closed ? ((s % track.len) + track.len) % track.len : clamp(s, 0, track.len);
   track.ground(k.x, k.y + 0.5, k.z, 1, Q); k.y = Q.y; k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.d = Q.d;
   k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw;   // po přemístění se neinterpoluje přes celou trať
 }
@@ -55,7 +55,8 @@ export function stepKart(k, c, track, T, dt) {
   const lim = track.size / 2 - 3;
   if (Math.abs(k.x) > lim) { k.x = clamp(k.x, -lim, lim); k.vx = 0; }
   if (Math.abs(k.z) > lim) { k.z = clamp(k.z, -lim, lim); k.vz = 0; }
-  k.prog = track.mainS(k.x, k.z, k.prog);
+  // poloha na trati: na hlavní trati ji přesně zná dotaz na povrch (i po návratu ze zkratky), jinde se hledá v okolí
+  if (!(k.ground && k.rib === 0)) k.prog = track.mainS(k.x, k.z, k.prog);
 }
 
 // ---------- na zemi ----------
@@ -123,7 +124,7 @@ function groundStep(k, c, track, T, dt) {
   if (sl > 1e-6) { const f = sp / sl; vx *= f; vy *= f; vz *= f; }
   k.y = Q.y; k.vx = vx; k.vy = vy; k.vz = vz;
   k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.ramp = Q.ramp; k.d = Q.d;
-  if (Q.rib === 0 && track.onPad(Q.s, Q.d)) k.boostT = Math.max(k.boostT, T.padBoost);
+  if (Q.rib === 0) { k.prog = Q.s; if (track.onPad(Q.s, Q.d)) k.boostT = Math.max(k.boostT, T.padBoost); }
 }
 
 // ---------- ve vzduchu ----------
@@ -134,7 +135,8 @@ function airStep(k, c, track, T, dt) {
   k.vx *= drag; k.vz *= drag; k.vy -= T.gravity * dt;
   k.yaw -= k.steer * T.airTurn * dt;
   const x1 = k.x + k.vx * dt, y1 = k.y + k.vy * dt, z1 = k.z + k.vz * dt;
-  track.ground(x1, Math.max(k.y, y1), z1, 0, Q);
+  // stepUp i ve vzduchu: na stoupání může povrch za krok vyrůst nad auto a bez rezervy by ho dotaz přeskočil
+  track.ground(x1, Math.max(k.y, y1), z1, T.stepUp, Q);
   k.x = x1; k.z = z1;
   if (y1 > Q.y) { k.y = y1; return; }
   // dopad: složka rychlosti kolmá k povrchu zaniká
@@ -142,5 +144,6 @@ function airStep(k, c, track, T, dt) {
   k.vx -= Q.nx * vn; k.vy -= Q.ny * vn; k.vz -= Q.nz * vn;
   k.y = Q.y; k.ground = true; k.landV = Math.max(k.landV, -vn);
   k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.ramp = Q.ramp; k.d = Q.d;
+  if (Q.rib === 0) k.prog = Q.s;
   if (k.trick) { k.boostT = Math.max(k.boostT, T.trickBoost); k.trick = false; }
 }

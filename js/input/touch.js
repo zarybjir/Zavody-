@@ -4,7 +4,7 @@
 const FULL = 60;   // tah v pixelech pro plné natočení řízení
 
 export const Touch = {
-  active: false, steer: 0, drift: false, brake: false, rescue: false,
+  active: false, steer: 0, drift: false, brake: false, rescue: false, held: [],
   init() {
     const root = this.root = document.createElement('div'); root.id = 'touch'; root.hidden = true;
     root.innerHTML = '<div class="zone"><div class="bar"><div class="knob"></div></div></div>'
@@ -19,11 +19,13 @@ export const Touch = {
     zone.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; this.steer = Math.max(-1, Math.min(1, (e.clientX - x0) / FULL)); knob.style.transform = `translateX(${this.steer * FULL}px)`; });
     zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
     for (const b of root.querySelectorAll('.btn')) {
-      const set = (on) => (e) => { e.preventDefault(); this[b.dataset.a] = on; b.classList.toggle('on', on); if (on) b.setPointerCapture(e.pointerId); };
-      b.addEventListener('pointerdown', set(true)); b.addEventListener('pointerup', set(false)); b.addEventListener('pointercancel', set(false));
+      const ids = new Set(); this.held.push(ids);   // tlačítko drží, dokud na něm zůstává aspoň jeden prst
+      const set = (on) => (e) => { e.preventDefault(); if (on) { ids.add(e.pointerId); b.setPointerCapture(e.pointerId); } else ids.delete(e.pointerId);
+        this[b.dataset.a] = ids.size > 0; b.classList.toggle('on', ids.size > 0); };
+      b.addEventListener('pointerdown', set(true)); b.addEventListener('pointerup', set(false)); b.addEventListener('pointercancel', set(false)); b.addEventListener('lostpointercapture', set(false));
     }
     // ovládání se ukáže po prvním dotyku a schová, jakmile hráč použije klávesnici nebo ovladač
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.show(true); }, true);
   },
-  show(on) { if (this.active === on) return; this.active = on; this.root.hidden = !on; if (!on) { this.steer = 0; this.drift = this.brake = this.rescue = false; } },
+  show(on) { if (this.active === on) return; this.active = on; this.root.hidden = !on; if (!on) { this.steer = 0; this.drift = this.brake = this.rescue = false; for (const h of this.held) h.clear(); } },
 };

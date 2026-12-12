@@ -69,12 +69,16 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Testy: zrychlení, brzdná dráha, poloměr zatáčky, zisk z mini-turba, skok, stabilita (žádné neplatné polohy),
   nezávislost na frekvenci displeje.
 - **Přijetí:** jízda po zkušební trati tě baví na obou zařízeních; hodnoty z ladění jsou v repu.
-- Stav: vše výše je hotové a pokryté testy (25 testů logiky, test v prohlížeči). Kolo počítačového jezdce trvá 62,7 s.
+- Stav: vše výše je hotové a pokryté testy (30 testů logiky, test v prohlížeči). Kolo počítačového jezdce trvá 62,7 s.
   Výchozí konstanty jsou první odhad; na zařízeních zatím nebyly laděné.
+- Nezávislá kontrola kódu simulace (agent) našla a 0.2 opravuje: poloha na trati po průjezdu zkratkou, propadnutí při
+  dopadu na stoupající silnici, schodovitý povrch na svahu, přesah stěny za její konec, otevřená trať, jezdec `?auto=1`
+  závislý na sn./s. Ke každému nálezu je test.
 
 ### M2 – Závod (verze 0.3)
 
 - Kontrolní brány, kola, pořadí, start s odpočtem, cíl a výsledky, záchrana po pádu, jízda v protisměru.
+  Kola se počítají z bran, ne z polohy na trati: ta po pádu z mostu na spodní patro správně skočí o půl kola.
 - Počítačoví soupeři (trasové křivky, obtížnosti, zkratky), srážky aut, dohánění.
 - HUD (pořadí, kolo, čas, minimapa), pauza.
 - Záznam jízdy ze vstupů; nástroj na snímky a videa z pevných kamer.
@@ -174,7 +178,7 @@ nejspíš pro M6.
 | Výkon ve split-screenu a na telefonu | rozpočet na pohled od M1, dynamické rozlišení v M3, měření v testu |
 | Nejednotná generovaná grafika | stylový průvodce a uložená zadání; schvalování náhledů; tvary z kódu jako základ |
 | Kredity na generátory | Meshy jen pro hlavní modely; obrázky v nízkém rozlišení pro náhledy, vysoké až po schválení |
-| Rozdíly ovladačů a prohlížečů | test zařízení v kostře; převzaté postupy z Hokeje; zkoušení na zařízení každý milník |
+| Rozdíly ovladačů a prohlížečů | test zařízení v kostře; převzaté postupy z Hokeje; zkoušení na zařízení každý milník; ovladač bez standardního rozložení, který má na osách 2 a 5 pravou páčku místo spouští, může hlásit napůl sešlápnutý plyn i brzdu – vyřeší mapování v M3 (Legion má standardní rozložení) |
 | Rozrůstání rozsahu | rozsah 1.0 v NAVRH 13; ostatní až poté |
 
 ## 7 Otevřené otázky

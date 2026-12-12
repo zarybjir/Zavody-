@@ -55,9 +55,9 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
   if (!app.paused) {
-    if (auto) autoDrive(k, world.track, c); else Input.poll(c);
+    if (!auto) Input.poll(c);
     view.back = !!c.back;
-    for (let i = loop.advance(dt); i > 0; i--) world.step();
+    for (let i = loop.advance(dt); i > 0; i--) { if (auto) autoDrive(k, world.track, c); world.step(); }   // jezdec řídí v každém kroku, jízda pak nezávisí na sn./s
   }
   view.frame(loop.alpha, app.paused ? 0 : dt);
   frames++; fpsT += dt;

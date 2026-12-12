@@ -217,3 +217,73 @@ test('okruh: záchrana vrátí auto na trať', () => {
   const m = w.track.main; let top = 0; for (let i = 0; i < m.n; i++) if (m.py[i] > m.py[top]) top = i;
   place(k, w.track, m.s[top]); ok(Math.abs(k.y - m.py[top]) < 0.1, 'postavení na most má skončit na mostě, ne pod ním (y = ' + k.y.toFixed(2) + ')');
 });
+
+// ---------- nálezy z kontroly kódu (0.2) ----------
+test('okruh: po průjezdu zkratkou sedí poloha na trati i záchrana', () => {
+  const w = new World(zkusebni, 1), k = w.karts[0], c = w.ctl[0], TR = w.track, b = TR.ribs.find((r) => r.kind === 'branch');
+  Object.assign(k, { x: b.px[2], y: b.py[2], z: b.pz[2], yaw: Math.atan2(b.tx[2], b.tz[2]), vx: 0, vy: 0, vz: 0, ground: true });
+  k.prog = TR.mainS(k.x, k.z, 340);
+  let i = 2, t = 0;
+  for (; t < 30 && i < b.n - 2; t += STEP) {   // po odbočce: míří na vzorek pásu o 10 m dál
+    while (i < b.n - 1 && Math.hypot(b.px[i + 1] - k.x, b.pz[i + 1] - k.z) < Math.hypot(b.px[i] - k.x, b.pz[i] - k.z)) i++;
+    const j = Math.min(b.n - 1, i + 5);
+    c.steer = Math.max(-1, Math.min(1, -2 * angDiff(k.yaw, Math.atan2(b.px[j] - k.x, b.pz[j] - k.z)))); c.gas = 1; w.step();
+  }
+  ok(i >= b.n - 2, 'auto nedojelo na konec odbočky');
+  for (let n = 0; n < 4 / STEP; n++) { autoDrive(k, TR, c); w.step(); }
+  ok(k.ground && k.rib === 0, 'auto po zkratce nejede po hlavní trati');
+  const m = TR.main, A = m.at(k.prog, k.d, {});
+  ok(Math.hypot(A.x - k.x, A.z - k.z) < 2, `poloha na trati neodpovídá místu, kde auto je (s = ${k.prog.toFixed(0)}, chyba ${Math.hypot(A.x - k.x, A.z - k.z).toFixed(0)} m)`);
+  const x = k.x, z = k.z; c.rescue = true; w.step(); c.rescue = false;
+  ok(Math.hypot(k.x - x, k.z - z) < 8, `záchrana po zkratce vrátila auto o ${Math.hypot(k.x - x, k.z - z).toFixed(0)} m jinam`);
+});
+
+test('skok: dopad na stoupající silnici a most auto zachytí', () => {
+  const w = new World(zkusebni, 1), k = w.karts[0], TR = w.track, m = TR.main, q = {}; let n = 0, fell = 0, worst = '';
+  for (let i = 0; i < m.n; i++) {
+    if (m.ty[i] < 0.04 || m.py[i] < 2) continue;
+    for (const h of [0.05, 0.2, 0.5, 1]) for (const v of [14, 26, 32]) {
+      Object.assign(k, { x: m.px[i], y: m.py[i] + h, z: m.pz[i], yaw: Math.atan2(m.tx[i], m.tz[i]), vx: m.tx[i] * v, vy: 0, vz: m.tz[i] * v, ground: false, airT: 0, prog: m.s[i], drift: 0, boostT: 0 });
+      for (let s = 0; s < 0.4 / STEP; s++) w.step();
+      TR.ground(k.x, 100, k.z, 0, q); n++;
+      if (k.y < q.y - 0.3) { fell++; worst = `s = ${m.s[i].toFixed(0)}, výška ${h}, rychlost ${v}: auto je ${(q.y - k.y).toFixed(1)} m pod silnicí`; }
+    }
+  }
+  ok(n > 100, 'okruh nemá stoupající úsek nad terénem, test nic neověřil');
+  ok(fell === 0, `auto propadlo silnicí v ${fell} z ${n} dopadů (${worst})`);
+});
+
+test('trať: povrch pro simulaci je na svahu hladký (odpovídá vykreslené silnici)', () => {
+  const TR = new Track(zkusebni), A = {}, q = {};
+  for (const r of TR.ribs) {
+    let worst = 0, at = 0, n = 0;
+    for (let s = 1; s < r.len - 1; s += 0.25) {
+      r.at(s, 0, A); TR.ground(A.x, A.y + 0.3, A.z, 0.3, q); if (q.rib !== r.id) continue;
+      n++; const e = Math.abs(q.y - A.y); if (e > worst) { worst = e; at = s; }
+    }
+    ok(n > 10, `pás ${r.kind} se nepodařilo ověřit`);
+    ok(worst < 0.03, `pás ${r.kind}: povrch se od silnice liší o ${worst.toFixed(3)} m (s = ${at.toFixed(1)})`);
+  }
+});
+
+test('trať: stěna končí tam, kde končí její úsek', () => {
+  const TR = new Track({ id: 't', name: 't', main: { points: [{ p: [0, 0, -200], w: 12, L: 'wall', R: 'wall' }, { p: [0, 0, 0], L: 'none', R: 'none' }, { p: [0, 0, 200] }] },
+    terrain: { size: 600, res: 24, amp: 0, base: -0.3, margin: 12 } });
+  const hit = (z) => TR.walls({ x: 5.6, y: 0, z, vx: 5, vy: 0, vz: 0 }, T);
+  ok(hit(-0.5) > 0 && hit(-30) > 0, 'stěna před koncem má auto zastavit');
+  ok(hit(0.5) === 0 && hit(0.9) === 0, 'za koncem stěny už nemá být neviditelná překážka');
+});
+
+test('trať: otevřená trať – poloha u startu, rozestavení roštu, shodné body', () => {
+  const def = { id: 'u', name: 'u', main: { points: [{ p: [0, 0, 0], w: 12 }, { p: [0, 0, 300] }, { p: [50, 0, 350] }, { p: [100, 0, 300] }, { p: [100, 0, 0] }] },
+    terrain: { size: 900, res: 30, amp: 0, base: -0.3, margin: 12 } };
+  const TR = new Track(def);
+  between(TR.mainS(1, 30, 5), 25, 35, 'poloha u startu otevřené trati');
+  between(TR.mainS(99, 1, TR.len - 5), TR.len - 8, TR.len, 'poloha u konce otevřené trati');
+  const w = new World(def, 4), zs = w.karts.map((k) => k.z);
+  ok(Math.abs(zs[0] - zs[2]) > 4 && zs[0] > zs[2], `řady roštu na otevřené trati stojí na sobě (z = ${zs.map((z) => z.toFixed(1)).join(', ')})`);
+  ok(w.karts.every((k) => Math.abs(k.prog - k.z) < 0.5), 'poloha na trati po postavení na rošt neodpovídá');
+  let err = '';
+  try { new Track({ ...def, main: { points: [{ p: [0, 0, 0], w: 12 }, { p: [0, 0, 100] }, { p: [0, 0, 100] }, { p: [0, 0, 200] }] } }); } catch (e) { err = e.message; }
+  ok(/shodn/.test(err), 'dva shodné body za sebou mají skončit srozumitelnou chybou');
+});

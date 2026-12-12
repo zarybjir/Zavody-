@@ -10,7 +10,7 @@ export const EDGE = { none: 0, curb: 1, wall: 2 };
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - 3 * c + d - a) * t * t * t);
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const key = (x, z) => (Math.floor(x / CELL) + 2048) * 4096 + Math.floor(z / CELL) + 2048;
-const L = { u: 0, d: 0, ys: 0, hw: 0, rhx: 0, rhz: 0, rl: 1 };   // pracovní výsledek Ribbon.locate
+const L = { u: 0, ur: 0, d: 0, ys: 0, hw: 0, rhx: 0, rhz: 0, rl: 1 };   // pracovní výsledek Ribbon.locate
 
 // ---------- pás ----------
 // Řídicí body { p: [x, y, z], w, bank, surf, L, R, bridge }; vynechaná vlastnost se dědí z předchozího bodu.
@@ -34,6 +34,10 @@ export class Ribbon {
       }
     }
     const N = this.n = px.length, F = (a) => Float64Array.from(a);
+    for (let i = 0; i < N - (this.closed ? 0 : 1); i++) {   // dva vzorky nad sebou by v dotazech dělily nulou
+      const j = (i + 1) % N;
+      if (Math.hypot(px[j] - px[i], pz[j] - pz[i]) < 1e-6) throw new Error(`Pás ${def.kind || id}: dva shodné body za sebou (x = ${px[i].toFixed(1)}, z = ${pz[i].toFixed(1)})`);
+    }
     this.px = F(px); this.py = F(py); this.pz = F(pz); this.hw = F(hw);
     this.surf = Uint8Array.from(surf); this.eL = Uint8Array.from(eL); this.eR = Uint8Array.from(eR); this.bridge = Uint8Array.from(br);
     this.tx = new Float64Array(N); this.ty = new Float64Array(N); this.tz = new Float64Array(N);
@@ -55,19 +59,21 @@ export class Ribbon {
     this.len = this.s[this.segs];
   }
 
-  // poloha bodu (x, z) vůči úseku i: podíl u, boční odchylka d, výška povrchu ys; false = bod leží před nebo za úsekem
+  // poloha bodu (x, z) vůči úseku i: podíl u (ur = neoříznutý), boční odchylka d, výška povrchu ys;
+  // false = bod leží víc než 1 m před nebo za úsekem. V přesahu výška pokračuje ve sklonu úseku, aby sousední úseky
+  // na svahu dávaly stejnou výšku a povrch nebyl schodovitý.
   locate(i, x, z) {
     const j = i + 1 === this.n ? 0 : i + 1;
     const ax = this.px[i], az = this.pz[i], bx = this.px[j] - ax, bz = this.pz[j] - az, l2 = bx * bx + bz * bz;
     let u = ((x - ax) * bx + (z - az) * bz) / l2;
     const over = u < 0 ? -u : u > 1 ? u - 1 : 0;
     if (over * over * l2 > 1) return false;
-    u = clamp(u, 0, 1);
+    const ur = u; u = clamp(u, 0, 1);
     let rx = lerp(this.rx[i], this.rx[j], u), ry = lerp(this.ry[i], this.ry[j], u), rz = lerp(this.rz[i], this.rz[j], u);
     const r3 = Math.hypot(rx, ry, rz); rx /= r3; ry /= r3; rz /= r3;
     const rl = Math.hypot(rx, rz), rhx = rx / rl, rhz = rz / rl;
     const d = ((x - ax - bx * u) * rhx + (z - az - bz * u) * rhz) / rl;
-    L.u = u; L.d = d; L.ys = lerp(this.py[i], this.py[j], u) + ry * d; L.hw = lerp(this.hw[i], this.hw[j], u);
+    L.u = u; L.ur = ur; L.d = d; L.ys = lerp(this.py[i], this.py[j], ur) + ry * d; L.hw = lerp(this.hw[i], this.hw[j], u);
     L.rhx = rhx; L.rhz = rhz; L.rl = rl;
     return true;
   }
@@ -225,6 +231,10 @@ export class Track {
       if (!r.locate(i, k.x, k.z)) continue;
       const side = L.d >= 0 ? 1 : -1;
       if ((side > 0 ? r.eR[i] : r.eL[i]) !== EDGE.wall) continue;
+      if (L.ur < 0 || L.ur > 1) {   // přesah za konec úseku platí jen tam, kde stěna pokračuje na sousedním úseku
+        const m = L.ur < 0 ? (i > 0 ? i - 1 : r.closed ? r.segs - 1 : -1) : (i + 1 < r.segs ? i + 1 : r.closed ? 0 : -1);
+        if (m < 0 || (side > 0 ? r.eR[m] : r.eL[m]) !== EDGE.wall) continue;
+      }
       const dy = k.y - L.ys, ad = Math.abs(L.d);
       if (dy < -1 || dy > T.wallH || Math.abs(ad - L.hw) >= T.radius) continue;
       const inside = ad < L.hw, push = ((inside ? L.hw - T.radius : L.hw + T.radius) - ad) * side * L.rl;
@@ -240,10 +250,11 @@ export class Track {
   }
 
   // Vzdálenost po hlavní trati nejblíž bodu (x, z); hledá jen v okolí poslední známé hodnoty, takže se na křížení
-  // nepřeskočí na druhé patro. Slouží pro průběh závodu, záchranu a počítačové jezdce.
+  // nepřeskočí na druhé patro. Používá se, když auto nestojí přímo na hlavní trati (vzduch, terén, odbočka).
   mainS(x, z, hint) {
     const r = this.main, i0 = r.index(hint); let best = Infinity, bs = hint;
     for (let k = -30; k <= 30; k++) {
+      if (!r.closed && (i0 + k < 0 || i0 + k >= r.segs)) continue;
       const i = ((i0 + k) % r.n + r.n) % r.n, j = (i + 1) % r.n;
       const bx = r.px[j] - r.px[i], bz = r.pz[j] - r.pz[i], u = clamp(((x - r.px[i]) * bx + (z - r.pz[i]) * bz) / (bx * bx + bz * bz), 0, 1);
       const dx = x - r.px[i] - bx * u, dz = z - r.pz[i] - bz * u, d2 = dx * dx + dz * dz;
