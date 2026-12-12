@@ -5,6 +5,8 @@
 // Stromy a další objekty kreslí propsmesh.js.
 import * as THREE from 'three';
 import { EDGE, DECO, HOUSE } from '../sim/track.js';
+import { Assets } from './assets.js';
+import { outlineMat } from './outline.js';
 
 export const SURF_COL = [0xf0bd6c, 0xbfe6fa, 0x8edb62, 0xc98a3c, 0xfff6ea];
 const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
@@ -49,6 +51,29 @@ export function buildTrack(track, quality, tex = {}) {
     for (const o of track.ribs) { if (o === own || o.ramp) continue; for (let k = 0; k < o.n; k += 2) { const dx = o.px[k] - p[0], dz = o.pz[k] - p[2]; if (dx * dx + dz * dz < (o.hw[k] + 1) * (o.hw[k] + 1) && Math.abs(o.py[k] - p[1]) < 3) return true; } }
     return false;
   };
+  // Perníkové domy z modelů (assets/models/dum1–3.glb, tools/blender/domy.py): jeden dům na čtveřici úseků, kde dům
+  // stojí na všech čtyřech; zbytek řady a nízká kvalita se kreslí z plošek níže.
+  const HG = ['dum1', 'dum2', 'dum3'].map((n) => { let m = null; if (quality !== 'low' && Assets.models[n]) Assets.models[n].traverse((o) => { if (o.isMesh && !m) m = o; }); return m && m.geometry; });
+  const houseModel = HG.every(Boolean), modeled = new Set(), houses = new Map();
+  if (houseModel) for (const r of track.ribs) for (const side of [-1, 1]) {
+    const hs = side < 0 ? r.hL : r.hR;
+    for (let k = 0; k + 3 < r.segs; k += 4) {
+      if (!(hs[k] && hs[k + 1] && hs[k + 2] && hs[k + 3])) continue;
+      const p0 = edgeP(r, k, side), p1 = edgeP(r, (k + 4) % r.n, side), len = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]), mi = (k + 2) % r.n;
+      const ol = Math.hypot(r.rx[mi], r.rz[mi]) || 1, zx = -side * r.rx[mi] / ol, zz = -side * r.rz[mi] / ol, sx = Math.min(1.15, len / 8.1);   // čelo míří k silnici
+      const M = new THREE.Matrix4().set(zz * sx, 0, zx, (p0[0] + p1[0]) / 2, 0, 1, 0, Math.min(p0[1], p1[1]), -zx * sx, 0, zz, (p0[2] + p1[2]) / 2, 0, 0, 0, 1);
+      const v = (k / 4 * 7 + (side > 0 ? 1 : 0) + r.id * 3) % 3, key = v + ':' + Math.floor(p0[0] / 90) + ':' + Math.floor(p0[2] / 90);
+      let t = houses.get(key); if (!t) houses.set(key, t = { v, m: [] }); t.m.push(M);
+      for (let q = 0; q < 4; q++) modeled.add(r.id * 2e5 + side * (k + q + 1));
+    }
+  }
+  if (houses.size) {
+    const hm = new THREE.MeshLambertMaterial({ vertexColors: true });
+    for (const t of houses.values()) {
+      const im = new THREE.InstancedMesh(HG[t.v], hm, t.m.length); t.m.forEach((M, n) => im.setMatrixAt(n, M)); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; group.add(im);
+      if (quality === 'high') { const o = new THREE.InstancedMesh(HG[t.v], outlineMat(0.05), t.m.length); o.instanceMatrix = im.instanceMatrix; o.boundingSphere = im.boundingSphere; group.add(o); }
+    }
+  }
   for (const r of track.ribs) for (let i = 0; i < r.segs; i++) {
     if (r.gap[i]) continue;   // mezera: silnice tu chybí
     const j = (i + 1) % r.n, stripe = (i >> 1) % 2;
@@ -66,7 +91,7 @@ export function buildTrack(track, quality, tex = {}) {
     for (const side of [-1, 1]) {
       const e = side < 0 ? r.eL[i] : r.eR[i], p0 = edgeP(r, i, side), p1 = edgeP(r, j, side);
       const hs = side < 0 ? r.hL : r.hR;   // kde dům opravdu stojí (kde by zasahoval do jiné silnice, zůstává jen plot)
-      if (hs[i]) {
+      if (hs[i] && modeled.has(r.id * 2e5 + side * (i + 1))) { /* dům je model */ } else if (hs[i]) {
         // řada perníkových domů: čelo stojí přesně na hraně silnice (tam je i stěna pro simulaci), dům po 4 úsecích
         const k = i - (i % 4), hgt = 4.2 + ((k * 7 + (side > 0 ? 3 : 0)) % 5) * 0.5, o0 = edgeP(r, i, side, HOUSE), o1 = edgeP(r, j, side, HOUSE);
         ginger.quad(p0, p1, up(p1, hgt), up(p0, hgt), GINGER, stripe ? 0.94 : 1);                       // čelo

@@ -238,6 +238,9 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   **Perníkové městečko** (`tracks/pernikove-mestecko.js`, 1393 m, převýšení 12 m): mřížka ulic mezi domy, náměstí
   s kašnou, podloubí; odbočky dvorek (riskantní, skok přes kanál), kašna a park (bezpečné). Startovní brána.
   Známé u městečka: kolo ve střední třídě asi 45 s, počítačoví jezdci ve vyšších třídách narážejí do stěn v rozích.
+- Verze 0.9.8: perníkové domy jsou modely z Blenderu (`tools/blender/domy.py` → `assets/models/dum1–3.glb`, barvy ve
+  vrcholech, 2400–3100 trojúhelníků): jeden dům na čtveřici úseků řady, kreslí `trackmesh.js` po dlaždicích 90 m;
+  zbytky řady a nízká kvalita zůstávají z plošek. Blender běží jako modul `bpy` (pip install bpy), bez okna.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.
