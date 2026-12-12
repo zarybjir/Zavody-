@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // ---------- Mapa trati: node tools/trackmap.js <id trati> [výstup.svg|.png] ----------
-// Půdorys (povrchy, stěny, obrubníky, mosty, rampy, zrychlovací pásy, značky po 100 m, čísla řídicích bodů),
+// Půdorys (povrchy, stěny, obrubníky, mosty, rampy, zrychlovací pásy, objekty na trati a jejich dráhy, značky po 100 m,
+// čísla řídicích bodů),
 // výškový profil a základní čísla. Trať jde posoudit bez hraní. PNG vyžaduje Playwright.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Track, EDGE } from '../js/sim/track.js';
+import { Props } from '../js/sim/props.js';
 import { angDiff } from '../js/core/util.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -53,6 +55,12 @@ const drawRib = (r, bridgePass) => {
 for (const pass of [false, true]) for (const r of T.ribs) drawRib(r, pass);
 const A = {};
 for (const p of T.pads) { M.at((p.s0 + p.s1) / 2, p.d, A); s.push(`<circle cx="${X(A.x)}" cy="${Z(A.z)}" r="6" fill="#ffd447" stroke="#a07800"/>`); }
+// objekty na trati: kruh ve skutečné velikosti, u pohyblivých i dráha
+const PCOL = ['#ffffff', '#ff4f6d', '#ffc4dc', '#4fc3f7', '#d9a05b', '#a8642f'], B = {};
+for (const p of new Props(T, def.objects).list) {
+  if (p.path && p.path.v === undefined) { M.at(p.path.s0, p.path.d0, A); M.at(p.path.s1, p.path.d1, B); s.push(`<line x1="${X(A.x)}" y1="${Z(A.z)}" x2="${X(B.x)}" y2="${Z(B.z)}" stroke="#7a3cff" stroke-width="1.5" stroke-dasharray="4 3"/>`); }
+  s.push(`<circle cx="${X(p.x)}" cy="${Z(p.z)}" r="${Math.max(2.5, p.r * sc).toFixed(1)}" fill="${PCOL[p.kind]}" stroke="${p.path ? '#7a3cff' : '#333'}" stroke-width="1"><title>${p.K.name}</title></circle>`);
+}
 for (let d = 0; d < M.len; d += 100) { M.at(d, 0, A); s.push(`<circle cx="${X(A.x)}" cy="${Z(A.z)}" r="2.5" fill="#333"/><text x="${(+X(A.x) + 5).toFixed(1)}" y="${(+Z(A.z) - 5).toFixed(1)}" fill="#333">${d}</text>`); }
 def.main.points.forEach((p, k) => s.push(`<text x="${X(p.p[0])}" y="${(+Z(p.p[2]) + 16).toFixed(1)}" fill="#0b4f8a" font-size="11">#${k} (${p.p[1]})</text>`));
 M.at(0, 0, A); s.push(`<text x="${X(A.x)}" y="${(+Z(A.z) + 30).toFixed(1)}" fill="#000" font-weight="bold">START →</text>`);

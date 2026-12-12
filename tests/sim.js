@@ -2,7 +2,10 @@
 import { test, ok, near, between, flatWorld, run, speed } from './lib.js';
 import { STEP } from '../js/core/loop.js';
 import { angDiff } from '../js/core/util.js';
-import { TUNE as T, TUNE_DEF, SURF, SURF_IDS } from '../js/sim/tune.js';
+import { TUNE as T, TUNE_DEF, SURF, SURF_IDS, CLASSES } from '../js/sim/tune.js';
+import { PROP, PROP_IDS, propId } from '../js/sim/props.js';
+import { SCHEMA } from '../js/core/settings.js';
+import { mulberry32 } from '../js/core/util.js';
 import { Track, EDGE } from '../js/sim/track.js';
 import { World } from '../js/sim/world.js';
 import { mtLevel, place } from '../js/sim/kart.js';
@@ -286,4 +289,142 @@ test('trať: otevřená trať – poloha u startu, rozestavení roštu, shodné 
   let err = '';
   try { new Track({ ...def, main: { points: [{ p: [0, 0, 0], w: 12 }, { p: [0, 0, 100] }, { p: [0, 0, 100] }, { p: [0, 0, 200] }] } }); } catch (e) { err = e.message; }
   ok(/shodn/.test(err), 'dva shodné body za sebou mají skončit srozumitelnou chybou');
+});
+
+// ---------- rychlostní třídy ----------
+test('třídy: každá je rychlejší, zatáčení zůstává, nastavení zná stejné třídy', () => {
+  ok(CLASSES.length === 4 && CLASSES[0].speed === 1 && CLASSES[0].accel === 1, 'dětská třída má být základ bez násobení');
+  ok(SCHEMA.find((x) => x.key === 'cls').opts.join() === CLASSES.map((c) => c.id).join(), 'nastavení a tabulka tříd se liší');
+  let prevV = 0, prevR = 0;
+  CLASSES.forEach((C, i) => {
+    const w = new World({ id: 'p', name: 'p', main: { points: [{ p: [0, 0, -1000], w: 400, L: 'none', R: 'none' }, { p: [0, 0, 1000] }] }, terrain: { size: 2400, res: 48, amp: 0, base: -0.3, margin: 12 } }, 1, T, i);
+    const k = w.karts[0]; let t90 = 0;
+    run(w, 8, (k, c) => { c.gas = 1; }, (k, t) => { if (!t90 && speed(k) >= 0.9 * T.vMax * C.speed) t90 = t; });
+    near(speed(k), T.vMax * C.speed, `maximální rychlost třídy ${C.name}`, 0.4);
+    between(t90, 1.5, 4.5, `čas na 90 % rychlosti ve třídě ${C.name} (s)`);
+    const x0 = k.x, z0 = k.z; let far = 0;
+    run(w, 6, (k, c) => { c.gas = 1; c.steer = 1; }, (k) => { far = Math.max(far, Math.hypot(k.x - x0, k.z - z0)); });
+    const R = far / 2;   // průměr kruhu = největší vzdálenost od místa, kde zatáčka začala
+    ok(speed(k) > prevV + 4 && R > prevR + 3, `třída ${C.name} má být rychlejší a zatáčet širším obloukem než předchozí (${speed(k).toFixed(1)} m/s, R ${R.toFixed(1)} m)`);
+    prevV = speed(k); prevR = R;
+  });
+  const w = new World(zkusebni, 2, T, 2); ok(w.karts.every((k) => k.spd === CLASSES[2].speed), 'třída má platit pro všechna auta');
+  w.setClass(9); ok(w.cls === 3, 'neplatná třída se má oříznout');
+});
+
+// ---------- objekty na trati ----------
+// rovina s objekty; auto stojí na s a jede rychlostí v (objekty bývají 30 m před ním)
+const propWorld = (objects, s = 200, v = 22) => { const w = flatWorld({ objects }, s); w.karts[0].vz = v; return w; };
+const gap = (k, p) => Math.hypot(k.x - p.x, k.z - p.z) - T.radius - p.r;
+
+test('objekty: tabulka a rozepsání skupin', () => {
+  ok(PROP.length === PROP_IDS.length && PROP.every((K) => K.r > 0 && K.h > 0 && K.name), 'tabulka objektů není úplná');
+  ok(PROP.every((K) => !K.mass || (K.fric > 0 && K.back > 0)), 'odstrčitelný objekt potřebuje tření a čas návratu');
+  const w = propWorld([{ t: 'mallow', s: 300, d: 0, n: 10, form: 'tri' }, { t: 'cube', s: 400, d: 0, n: 3, form: 'row' }, { t: 'walker', s: 500, d: -3, d1: 3, n: 3, form: 'line', gap: 3 }, { t: 'boost', s: 600 }]);
+  const L = w.props.list; ok(L.length === 16, `čekal jsem 16 objektů, je jich ${L.length}`);
+  let min = 1e9; for (const a of L) for (const b of L) if (a !== b) min = Math.min(min, Math.hypot(a.x - b.x, a.z - b.z) - a.r - b.r);
+  ok(min > 0, 'objekty ve skupině se překrývají');
+  ok(L.filter((p) => p.kind === propId('cube')).map((p) => p.d.toFixed(1)).join() === '-2.3,0.0,2.3', 'řada napříč má být rozmístěná kolem středu');
+});
+
+test('objekty: pevná kostka auto nepustí skrz, auto ji objede', () => {
+  const w = propWorld([{ t: 'cube', s: 230, d: 0.5 }]), p = w.props.list[0]; let min = 1e9, v0 = 0, slow = 99;
+  const k = run(w, 2.2, (k, c) => { c.gas = 1; }, (k) => { min = Math.min(min, gap(k, p)); if (k.z < p.z - 3) v0 = speed(k); else slow = Math.min(slow, speed(k)); });
+  ok(p.hits > 0 && min > -0.02, `auto má do kostky narazit a nesmí jí projet (zásahy ${p.hits}, překrytí ${(-min).toFixed(2)} m)`);
+  ok(slow < v0 * 0.8, `náraz do kostky má auto zpomalit (${v0.toFixed(1)} → ${slow.toFixed(1)} m/s)`);
+  run(w, 3, (k, c) => { c.gas = 1; });
+  ok(k.z > p.z + 5 && p.x === p.hx && p.z === p.hz && !p.away, 'auto má kostku objet a kostka zůstat na místě');
+});
+
+test('objekty: želé odhodí auto zpět', () => {
+  const w = propWorld([{ t: 'jelly', s: 230, d: 0 }]), p = w.props.list[0]; let back = 0;
+  run(w, 2.5, (k, c) => { c.gas = k.z < p.z - 8 ? 1 : 0; }, (k) => { back = Math.min(back, k.vz); });
+  ok(p.hits > 0 && back < -6, `želé má auto odhodit zpět (nejvyšší rychlost zpět ${(-back).toFixed(1)} m/s)`);
+});
+
+test('objekty: marshmallow odletí, auto skoro nezpomalí, objekt se po čase vrátí na místo', () => {
+  const w = propWorld([{ t: 'mallow', s: 230, d: 0.2 }]), p = w.props.list[0]; let v0 = 0, top = 0;
+  const k = run(w, 2.6, (k, c) => { c.gas = 1; }, (k) => { if (!p.away) v0 = speed(k); top = Math.max(top, p.y); });
+  ok(p.away && Math.hypot(p.x - p.hx, p.z - p.hz) > 4 && top > 0.3, 'marshmallow má po nárazu odletět');
+  ok(speed(k) > v0 * 0.9, `lehký objekt má auto zpomalit jen málo (${v0.toFixed(1)} → ${speed(k).toFixed(1)} m/s)`);
+  run(w, PROP[p.kind].back + 3, (k, c) => { c.gas = 1; });
+  ok(!p.away && !p.awake && p.x === p.hx && p.z === p.hz && p.s === p.hs, 'marshmallow se má vrátit na své místo');
+  // dokud u místa stojí auto, objekt se nevrací
+  const w2 = propWorld([{ t: 'mallow', s: 230, d: 0.2 }], 200, 6), p2 = w2.props.list[0];
+  run(w2, 25, (k, c) => { const past = k.z > p2.hz - 1; c.gas = past ? 0 : 0.5; c.brake = past && speed(k) > 0.5 ? 1 : 0; });
+  ok(Math.hypot(w2.karts[0].x - p2.hx, w2.karts[0].z - p2.hz) < 12, 'auto mělo zastavit u místa objektu');
+  ok(p2.away, 'objekt se nemá vrátit, dokud na jeho místě stojí auto');
+});
+
+test('objekty: žvýkačková koule se po nárazu kutálí z kopce a strhne další objekty', () => {
+  const def = { id: 'k', name: 'k', main: { points: [{ p: [0, 36, -300], w: 14, L: 'wall', R: 'wall' }, { p: [0, 0, 300] }] },
+    terrain: { size: 900, res: 30, amp: 0, base: -5, margin: 12 }, objects: [{ t: 'gumball', s: 60, d: 0 }, { t: 'mallow', s: 100, d: 0, n: 5, form: 'row', gap: 1.5 }] };
+  const w = new World(def, 1), g = w.props.list[0], k = w.karts[0];
+  place(k, w.track, 40, 0.05);
+  ok(!g.awake, 'koule má stát, dokud do ní nic nenarazí');
+  run(w, 2, (k, c) => { c.gas = 1; }); ok(g.awake && g.away, 'auto má kouli rozkutálet');
+  let vEnd = 0; run(w, 5, (k, c) => { c.brake = speed(k) > 1 ? 1 : 0; c.gas = 0; }, () => { vEnd = Math.hypot(g.vx, g.vz); });
+  ok(g.y < g.hy - 3 && vEnd > 2, `koule se má kutálet z kopce dál (klesla o ${(g.hy - g.y).toFixed(1)} m, rychlost ${vEnd.toFixed(1)} m/s)`);
+  ok(w.props.list.slice(1).some((p) => p.away), 'koule má cestou srazit marshmallow');
+  ok(Math.abs(g.x) < 7 - g.r + 0.05, 'koule má zůstat mezi stěnami');
+});
+
+test('objekty: kobliha jezdí po své dráze a autu předá rychlost', () => {
+  const w = propWorld([{ t: 'donut', s: 260, d: -5, d1: 5, period: 4 }], 100, 0), p = w.props.list[0]; let lo = 9, hi = -9;
+  run(w, 4, null, () => { lo = Math.min(lo, p.d); hi = Math.max(hi, p.d); });
+  near(lo, -5, 'krajní poloha koblihy', 0.01); near(hi, 5, 'krajní poloha koblihy', 0.01);
+  near(p.d, -5, 'kobliha je po jedné periodě zpět', 0.01);
+  const k = w.karts[0]; place(k, w.track, 260, 0); let min = 1e9;
+  run(w, 1.5, null, (k) => { min = Math.min(min, gap(k, p)); });
+  ok(Math.abs(k.x) > 1 && min > -0.05, `kobliha má stojící auto odstrčit stranou (posun ${Math.abs(k.x).toFixed(1)} m, překrytí ${(-min).toFixed(2)} m)`);
+  ok(!p.away && Math.abs(p.d) <= 5.01, 'kobliha se nárazem nemá vychýlit z dráhy');
+});
+
+test('objekty: perníček pochoduje po dráze, náraz ho vyhodí a pak se na ni vrátí', () => {
+  const w = propWorld([{ t: 'walker', s: 280, d: 0.3, s1: 260, period: 20 }], 230), p = w.props.list[0];
+  run(w, 1, null); ok(Math.hypot(p.vx, p.vz) > 0.1 && !p.away, 'perníček má jít po své dráze');
+  run(w, 3, (k, c) => { c.gas = 1; }); ok(p.away && p.s !== p.s, 'náraz má perníčka z dráhy vyhodit');
+  run(w, PROP[p.kind].back + 2, (k, c) => { c.gas = 1; });
+  ok(!p.away && Math.abs(p.d - 0.3) < 0.01 && p.s >= 260 && p.s <= 280, 'perníček se má vrátit na svou dráhu');
+});
+
+test('okruh s objekty: všechny leží na silnici, náhodná jízda nedá neplatný stav a je opakovatelná', () => {
+  const TR = new Track(zkusebni), m = TR.main;
+  const w0 = new World(zkusebni, 1);
+  ok(w0.props.list.length >= 25 && PROP_IDS.every((id, i) => w0.props.list.some((p) => p.kind === i)), 'zkušební okruh má mít každý druh objektu');
+  for (const p of w0.props.list) {
+    const P = p.path || { d0: p.hd, d1: p.hd, s0: p.hs, s1: p.hs };
+    for (const [s, d] of [[P.s0, P.d0], [P.s1, P.d1]]) {
+      ok(Math.abs(d) <= m.hw[m.index(s)] - p.r + 0.01, `${p.K.name} na s = ${s} zasahuje mimo silnici`);
+      ok(s > 60 && s < m.len - 50, `${p.K.name} na s = ${s} stojí u startu`);
+      ok(!TR.onPad(s, d) && !(s > 1125 && s < 1160), `${p.K.name} na s = ${s} stojí na zrychlovacím pásu nebo na rampě`);
+    }
+  }
+  const drive = (seed, cls) => {
+    const w = new World(zkusebni, 2, T, cls), rnd = mulberry32(seed); let bad = '';
+    for (let i = 0; i < 45 / STEP && !bad; i++) {
+      autoDrive(w.karts[0], w.track, w.ctl[0], w.T, w.props);
+      if (i % 30 === 0) { const c = w.ctl[1]; c.steer = rnd() * 2 - 1; c.gas = rnd() < 0.85 ? 1 : 0; c.brake = rnd() < 0.08 ? 1 : 0; c.drift = rnd() < 0.3; }
+      w.step();
+      for (const k of w.karts) if (!finite(k)) bad = `auto ${k.id} má neplatnou polohu v čase ${(i * STEP).toFixed(1)}`;
+      for (const p of w.props.list) if (!isFinite(p.x + p.y + p.z + p.vx + p.vy + p.vz)) bad = `${p.K.name} má neplatnou polohu v čase ${(i * STEP).toFixed(1)}`;
+    }
+    return { bad, key: w.karts.map((k) => [k.x, k.z, k.yaw].join()).join() + w.props.list.map((p) => p.x + p.z).join() };
+  };
+  for (let cls = 0; cls < CLASSES.length; cls++) { const a = drive(7 + cls, cls); ok(!a.bad, `třída ${CLASSES[cls].name}: ${a.bad}`); if (cls === 2) ok(a.key === drive(7 + cls, cls).key, 'dvě stejné jízdy s objekty skončily jinak'); }
+});
+
+test('okruh s objekty: počítačový jezdec objede dvě kola v každé třídě', () => {
+  let prevLap = 1e9;
+  CLASSES.forEach((C, cls) => {
+    const w = new World(zkusebni, 1, T, cls), k = w.karts[0]; let prev = k.prog, laps = [], t0 = 0, still = 0;
+    for (let i = 0; i < 200 / STEP && laps.length < 3; i++) {
+      autoDrive(k, w.track, w.ctl[0], w.T, w.props); w.step();
+      if (k.prog - prev < -w.track.len / 2) { laps.push(i * STEP - t0); t0 = i * STEP; } prev = k.prog;
+      if (i > 600 && speed(k) < 3) still += STEP;
+    }
+    ok(laps.length === 3, `třída ${C.name}: jezdec neobjel dvě kola (s = ${k.prog.toFixed(0)})`);
+    ok(still < 4, `třída ${C.name}: jezdec stál ${still.toFixed(1)} s`);
+    const lap = Math.min(laps[1], laps[2]); ok(lap < prevLap - 2, `třída ${C.name}: kolo ${lap.toFixed(1)} s není rychlejší než v nižší třídě`); prevLap = lap;
+  });
 });

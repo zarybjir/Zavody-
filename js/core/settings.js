@@ -3,6 +3,7 @@
 // i řádky v menu nastavení. Nová volba = nový řádek tady, nic dalšího.
 // Typy: 'pick' (výběr z opts), 'range' (min, max, step), 'bool'.
 export const SCHEMA = [
+  { key: 'cls', cat: 'hra', name: 'Rychlostní třída', type: 'pick', opts: ['detska', 'stredni', 'rychla', 'zavodni'], def: 'stredni' },   // viz CLASSES v js/sim/tune.js
   { key: 'gfx', cat: 'grafika', name: 'Kvalita grafiky', type: 'pick', opts: ['auto', 'low', 'medium', 'high'], def: 'auto' },
   { key: 'scale', cat: 'grafika', name: 'Měřítko vykreslování', type: 'range', min: 0.5, max: 1, step: 0.05, def: 1 },
   { key: 'fps', cat: 'grafika', name: 'Ukazatel snímků', type: 'bool', def: false },

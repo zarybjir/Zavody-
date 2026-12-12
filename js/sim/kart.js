@@ -18,6 +18,7 @@ export function makeKart(id) {
     pressT: 9, wasDrift: false, trick: false,   // čas od stisku driftu (pro trik na rampě)
     hopT: 0, landV: 0, hitV: 0,          // pro vykreslení a zvuk: poskok, tvrdost dopadu, náraz do stěny
     wtx: 0, wtz: 1,                      // směr stěny, o kterou se auto naposledy opřelo (po směru pásu)
+    spd: 1, acc: 1,                      // násobek max. rychlosti a zrychlení (rychlostní třída, později i vlastnosti auta)
   };
 }
 export const controls = () => ({ steer: 0, gas: 0, brake: 0, drift: false, rescue: false });
@@ -70,13 +71,13 @@ function groundStep(k, c, track, T, dt) {
   let vf = k.vx * fx + k.vy * fy + k.vz * fz, vr = k.vx * rx + k.vy * ry + k.vz * rz;
 
   // motor, brzda, zpátečka
-  const vmax = T.vMax * (boost ? Math.max(1, S.speed) * (1 + T.boostSpeed) : S.speed);
+  const vmax = T.vMax * k.spd * (boost ? Math.max(1, S.speed) * (1 + T.boostSpeed) : S.speed);
   const gas = boost ? 1 : c.gas;
   if (c.brake > 0 && !boost) {
     if (vf > 1) vf = Math.max(0, vf - T.brake * c.brake * dt);
     else if (vf > -T.vRev) vf = Math.max(-T.vRev, vf - T.accelRev * c.brake * dt);
   } else if (gas > 0) {
-    if (vf < vmax) vf += (boost ? T.boostAccel : 1) * T.accel * gas * (1 - vf / vmax) * dt;
+    if (vf < vmax) vf += (boost ? T.boostAccel : 1) * T.accel * k.acc * gas * (1 - vf / vmax) * dt;
   } else vf *= Math.exp(-T.coast * dt);
   if (vf > vmax) vf = vmax + (vf - vmax) * Math.exp(-T.over * dt);
   // svah

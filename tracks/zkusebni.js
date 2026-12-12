@@ -1,6 +1,7 @@
 // ---------- Zkušební okruh ----------
 // Trať pro ladění jízdního modelu, bez grafiky. Osmička s mostem (dvě patra nad sebou), kopec s horizontem,
-// klopená zatáčka, šikana, vlásenka se zkratkou přes šlehačku, úsek na polevě, rampa a zrychlovací pás.
+// klopená zatáčka, šikana, vlásenka se zkratkou přes šlehačku, úsek na polevě, rampa, zrychlovací pás a objekty
+// na trati (kostky cukru, želé, koblihy, žvýkačkové koule, marshmallow, perníčci).
 // Body: p = [x, y, z]; vynechaná vlastnost se dědí z předchozího bodu (viz js/sim/track.js).
 export default {
   id: 'zkusebni', name: 'Zkušební okruh', laps: 3,
@@ -47,5 +48,17 @@ export default {
   objects: [
     { t: 'boost', s: 40, d: -3 },
     { t: 'ramp', s: 1140, d: 2, w: 5, len: 7, h: 1.6 },
+    // objekty na trati (js/sim/props.js): pevné, pohyblivé a odstrčitelné
+    { t: 'cube', s: 110, d: -3 }, { t: 'cube', s: 140, d: 2.5 }, { t: 'cube', s: 170, d: -1 }, { t: 'cube', s: 200, d: 3.5 },   // slalom do kopce
+    { t: 'gumball', s: 288, d: -2.5 }, { t: 'gumball', s: 296, d: 2 },                    // za horizontem: po nárazu se kutálí z kopce
+    { t: 'jelly', s: 545, d: -2 }, { t: 'jelly', s: 568, d: 2.5 },                        // želé před mostem
+    { t: 'donut', s: 655, d: -4.8, d1: 4.8, period: 5 },                                  // koblihy se valí přes most
+    { t: 'donut', s: 690, d: -4.8, d1: 4.8, period: 5, phase: 0.5 },
+    { t: 'gumball', s: 735, d: 3 }, { t: 'gumball', s: 750, d: -3.5 },                    // sjezd z mostu
+    { t: 'mallow', s: 900, d: 0, n: 10, form: 'tri' },                                    // kuželky na polevě
+    { t: 'mallow', s: 985, d: 1, n: 5, form: 'row', gap: 2.2 },
+    { t: 'walker', s: 1245, d: -5, d1: 5, period: 9, n: 3, form: 'line', gap: 3 },        // perníčci přecházejí trať
+    { t: 'donut', s: 1395, d: -4.8, d1: 4.8, period: 4 },                                 // rovinka pod mostem
+    { t: 'cube', s: 1440, d: -3.5 }, { t: 'cube', s: 1465, d: 0 }, { t: 'cube', s: 1490, d: 3.5 },
   ],
 };

@@ -82,7 +82,8 @@ Jádro zábavy; inspirováno ověřeným schématem arkádových závodů.
   těžké 1,25), malý odraz. Šťouchnutí má soupeře vychýlit, ne zastavit.
 - **Auto × stěna**: vytlačení po normále, kolmá složka rychlosti se odrazí slabě, tečná zůstává. Škrtnutí o stěnu
   stojí málo, čelní náraz zastaví. Auto se po nárazu samo srovná podél stěny.
-- **Auto × překážka** (válec, kvádr): stejně jako stěna; pohyblivé překážky navíc předají svoji rychlost.
+- **Auto × objekt na trati** (válec): pevný a pohyblivý objekt odrazí auto jako stěna, pohyblivý mu navíc předá
+  svoji rychlost; odstrčitelný objekt si s autem vymění hybnost podle hmotnosti (viz oddíl 2, Objekty na trati).
 
 ### Vlastnosti autíček a zvířátek
 
@@ -91,8 +92,17 @@ zbytek. Rozdíly malé (±8 %), aby volba byla hlavně o vzhledu a děti nebyly 
 
 ### Rychlostní třídy
 
-Pomalá (20 m/s), střední (26 m/s), rychlá (32 m/s). Tratě se navrhují pro střední; ostatní třídy mění
-jen maximální rychlost a zrychlení, takže jedna trať dává tři obtížnosti.
+| Třída | Max. rychlost | Zrychlení | Jízda |
+|---|---|---|---|
+| dětská | 26 m/s (94 km/h) | ×1 | všechny zatáčky jdou projet bez brzdění |
+| střední | 32,5 m/s (117 km/h) | ×1,15 | ostré zatáčky chtějí ubrat nebo drift |
+| rychlá | 39 m/s (140 km/h) | ×1,3 | před ostrými zatáčkami se brzdí |
+| závodní | 47 m/s (168 km/h) | ×1,45 | bez driftu a brzd to nejde |
+
+Třída mění jen maximální rychlost a zrychlení. Zatáčení (rad/s) a brzdy zůstávají, takže poloměr oblouku roste
+s rychlostí a jedna trať dává čtyři obtížnosti. Tratě se navrhují pro střední třídu. Třída je volba hráče
+(nastavení Hra); od M2 platí pro celý závod. Vlastnosti aut a zvířátek násobí stejné dvě hodnoty.
+Zpětná vazba k 0.2: původní rychlost (26 m/s) působila pomalu a nikde nebylo potřeba brzdit; zůstala jako dětská.
 
 ### Asistence (pro každého hráče zvlášť)
 
@@ -121,12 +131,42 @@ přesné a fungují stejně v Node i v prohlížeči.
 3. **Výběr vrstvy**: pod autem může být víc ploch nad sebou (most přes trať, tunel, patra). Platí nejvyšší plocha,
    která není výš než kola + malý schod. Tím fungují mosty, tunely i skok z rampy na jiný pás.
 4. **Okraje pásu**: `stěna` (odrazí), `obrubník` (přejede se na terén), `nic` (pád, např. trať v oblacích).
-5. **Překážky**: válce a kvádry, statické nebo pohyblivé po dané dráze s daným časováním.
+5. **Objekty na trati**: válce pevné, pohyblivé po dané dráze s daným časováním, nebo odstrčitelné (viz níže).
 6. **Spouště**: zrychlovací pásy, rampy s trikem, řady krabic s předměty, kontrolní brány, zóny pádu
    (čokoládová řeka), kanóny (řízený let po křivce), vstupy do zkratek s podmínkou.
 
 Geometrie pro vykreslení se generuje ze stejných dat (pás → síť silnice s okraji, výšková mapa → terén),
 takže to, co hráč vidí, je vždy to, s čím simulace počítá.
+
+### Objekty na trati
+
+Trať bez překážek je jen o stopě. Objekty dávají důvod uhýbat, mění se kolo od kola a reagují na hráče.
+Každý je válec (poloměr, výška) na povrchu; chování určují dvě věci – hmotnost a dráha:
+
+| Chování | Hmotnost | Co dělá |
+|---|---|---|
+| pevný | 0 | stojí; auto se odrazí jako od stěny |
+| pohyblivý | 0 + dráha | jede tam a zpět (napříč, podél) nebo dokola po trati; autu předá svoji rychlost |
+| odstrčitelný | > 0 | po nárazu odletí nebo se kutálí (i ze svahu), odráží se od stěn, sráží další objekty; po čase se vrátí |
+
+Druhy ve verzi 0.3 (tabulka `PROP` v `js/sim/props.js`):
+
+| Objekt | Poloměr | Chování |
+|---|---|---|
+| kostka cukru | 1,0 m | pevná |
+| želé | 1,2 m | pevné, odhodí auto zpět nejméně 8 m/s |
+| kobliha | 1,3 m | pohyblivá, valí se přes trať |
+| perníček | 0,5 m | chodí po dráze; lehký (0,08 auta), náraz ho odhodí |
+| marshmallow | 0,55 m | lehký (0,05 auta), odletí, auto zpomalí o pár procent; staví se do skupin jako kuželky |
+| žvýkačková koule | 0,9 m | těžší (0,3 auta), kutálí se, na svahu nad 3,5 % sama dál |
+
+- Odstrčený objekt se vrací na místo po 8–14 s, ale jen když u jeho místa není žádné auto.
+- Zápis v datech trati: `{ t: 'cube', s, d }`; skupiny `n` + `form` (`row`, `line`, `tri`); pohyb `s1`, `d1`, `period`,
+  `phase` (tam a zpět) nebo `v` (stále po trati).
+- Počítačový jezdec objekty na svém místě objíždí; odstrčené neřeší.
+- Vše je součást deterministické simulace (pevný krok, žádná náhoda), takže záznam jízdy i testy zůstávají opakovatelné.
+- Další druhy podle prostředí (oddíl 4): vozíky v dolech, kry na polevě, kutálející se pomeranče; power-upy
+  (klubíčko, žvýkačka) použijí stejný model.
 
 ---
 
@@ -155,7 +195,10 @@ Kontrolní brány, startovní rošt, body záchrany, trasy soupeřů a minimapa 
 
 - Délka 900–1800 m, kolo 45–80 s ve střední třídě, 3 kola. Šířka 10–14 m (osm aut vedle sebe se vejde na start).
 - Rytmus: střídání rychlého úseku, technické pasáže a „události“ (skok, tunel, výhled). Žádné dvě stejné zatáčky za sebou.
-- Každá zatáčka je buď na plný plyn, nebo na drift – ne na brzdu. Poloměr se kontroluje proti jízdnímu modelu.
+- Ve střední třídě je každá zatáčka buď na plný plyn, nebo na drift; brzdit se musí až v rychlé a závodní třídě.
+  Poloměr se kontroluje proti jízdnímu modelu.
+- Objekty na trati: na každých 150–250 m jedno místo, kde je potřeba uhnout nebo načasovat průjezd; nikdy přes
+  celou šířku, vždy zůstává volná stopa. Ne u startu, ne na rampě a ne hned za slepým horizontem.
 - Čitelnost: z pohledu za autem musí být další zatáčka poznat 2 s předem (šipky z lízátek, barva okrajů, výhled z kopce).
 - Tři výškové prvky na trať (stoupání, klesání, skok) – trať v rovině působí ploše.
 - Pády a pasti nejsou v prvních 10 s kola a nikdy hned za slepým horizontem.

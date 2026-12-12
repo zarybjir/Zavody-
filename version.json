@@ -1,10 +1,10 @@
 {
-  "build": 2,
-  "version": "0.2",
+  "build": 3,
+  "version": "0.3",
   "date": "2026-12-12",
   "notes": [
-    "Prototyp jízdy: auto na zkušebním okruhu, drift s mini-turbem, skoky, povrchy, stěny",
-    "Ovládání ovladačem, klávesnicí a dotykem",
-    "Vývojový panel pro ladění jízdy (adresa s ?dev=1)"
+    "Čtyři rychlostní třídy (dětská, střední, rychlá, závodní); přepínají se křížem nahoru a dolů, klávesami 1–4 nebo tlačítkem TŘÍDA",
+    "Objekty na trati: kostky cukru, želé, koblihy valící se přes trať, pochodující perníčci, marshmallow a žvýkačkové koule, které jde odstrčit",
+    "Kamera ve vyšší rychlosti rozšiřuje záběr a jde blíž k autu"
   ]
 }

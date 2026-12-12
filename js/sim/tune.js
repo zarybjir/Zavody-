@@ -3,8 +3,8 @@
 // ve vývojovém panelu (?dev=1). Ladí se na zařízení; sem se přepisuje až výsledek.
 export const TUNE_DEF = [
   // motor a rychlost
-  ['vMax', 26, 10, 45, 'maximální rychlost (m/s)'],
-  ['accel', 20, 5, 50, 'zrychlení ve stoje (m/s²)'],
+  ['vMax', 26, 10, 45, 'maximální rychlost dětské třídy (m/s)'],
+  ['accel', 20, 5, 50, 'zrychlení ve stoje, dětská třída (m/s²)'],
   ['brake', 32, 10, 60, 'brzdění (m/s²)'],
   ['vRev', 8, 2, 15, 'rychlost zpátečky (m/s)'],
   ['accelRev', 10, 3, 30, 'zrychlení zpátečky (m/s²)'],
@@ -51,6 +51,17 @@ export const TUNE_DEF = [
   ['wallH', 1.2, 0.5, 3, 'výška stěny (m)'],
 ];
 export const TUNE = Object.fromEntries(TUNE_DEF.map((r) => [r[0], r[1]]));
+
+// ---------- Rychlostní třídy ----------
+// Třída násobí maximální rychlost a zrychlení; zatáčení a brzdy zůstávají, takže ve vyšší třídě už zatáčky nejdou
+// projet naplno a je potřeba brzdit nebo driftovat. Jedna trať tak dává čtyři obtížnosti.
+export const CLASSES = [
+  { id: 'detska', name: 'dětská', speed: 1, accel: 1 },
+  { id: 'stredni', name: 'střední', speed: 1.25, accel: 1.15 },
+  { id: 'rychla', name: 'rychlá', speed: 1.5, accel: 1.3 },
+  { id: 'zavodni', name: 'závodní', speed: 1.8, accel: 1.45 },
+];
+export const classIndex = (id) => Math.max(0, CLASSES.findIndex((c) => c.id === id));
 
 // ---------- Povrchy ----------
 // speed = násobek max. rychlosti, grip = násobek přilnavosti, charge = násobek nabíjení mini-turba

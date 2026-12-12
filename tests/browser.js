@@ -38,6 +38,8 @@ try {
       // dotyk: tah vlevo řídí, plyn je automatický
       await p.touchscreen.tap(700, 200);
       await sim(3); const k = await kart();
+      const c1 = await p.evaluate(() => __app.world.cls); await p.touchscreen.tap(728, 45); await sim(0.2);   // dotykové tlačítko TŘÍDA
+      step(name + ': tlačítko TŘÍDA přepnulo třídu', await p.evaluate(() => __app.world.cls) === (c1 + 1) % 4);
       step(name + ': dotykové ovládání se ukázalo a auto jede samo', k.v > 10 && await p.evaluate(() => !document.getElementById('touch').hidden), `rychlost ${k.v.toFixed(1)} m/s`);
     } else {
       // ovladač: plyn na RT, pak drift doleva (trať se tam stáčí vlevo) a puštění
@@ -51,6 +53,14 @@ try {
       await p.evaluate(() => { __pad.axes[0] = 0; __pad.buttons[5].pressed = false; __pad.buttons[5].value = 0; });
       await sim(0.1); k = await kart();
       step(name + ': po puštění driftu přišlo mini-turbo', k.boost > 0 && k.drift === 0, `zrychlení ${k.boost.toFixed(2)} s`);
+      // rychlostní třída: výchozí střední, kříž nahoru přepne na rychlou a uloží ji
+      const cls = () => p.evaluate(() => ({ cls: __app.world.cls, hud: document.getElementById('hud').textContent, saved: JSON.parse(localStorage.getItem('zavody') || '{}').cls }));
+      let c0 = await cls(); step(name + ': výchozí třída je střední a je vidět', c0.cls === 1 && c0.hud.includes('třída střední'), c0.hud);
+      await p.evaluate(() => { __pad.buttons[12].pressed = true; __pad.buttons[12].value = 1; }); await sim(0.2);
+      await p.evaluate(() => { __pad.buttons[12].pressed = false; __pad.buttons[12].value = 0; }); await sim(0.2); c0 = await cls();
+      step(name + ': kříž nahoru přepnul na rychlou třídu', c0.cls === 2 && c0.saved === 'rychla' && c0.hud.includes('třída rychlá'), c0.hud);
+      const props = await p.evaluate(() => ({ n: __app.world.props.list.length, moving: __app.world.props.list.filter((q) => q.path && Math.hypot(q.vx, q.vz) > 0.01).length }));
+      step(name + ': objekty na trati existují a pohyblivé se hýbou', props.n >= 25 && props.moving >= 3, `${props.n} objektů, ${props.moving} v pohybu`);
       await p.click('#devT');
       step(name + ': vývojový panel má posuvníky', await p.evaluate(() => document.querySelectorAll('#devL input').length) > 30);
     }

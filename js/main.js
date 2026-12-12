@@ -1,11 +1,11 @@
 // ---------- Start hry ----------
 // Milník M1: jízda jednoho auta po zkušebním okruhu. Parametry adresy: ?dev=1 vývojový panel, ?auto=1 řídí počítač,
-// ?s=340 start ve vzdálenosti 340 m po trati (a ?d=2 boční odchylka).
+// ?s=340 start ve vzdálenosti 340 m po trati (a ?d=2 boční odchylka), ?trida=3 rychlostní třída 1–4.
 import * as THREE from 'three';
 import { Settings } from './core/settings.js';
 import { FixedLoop, STEP } from './core/loop.js';
 import { World } from './sim/world.js';
-import { SURF, TUNE } from './sim/tune.js';
+import { SURF, TUNE, CLASSES, classIndex } from './sim/tune.js';
 import { mtLevel, place } from './sim/kart.js';
 import { autoDrive } from './sim/ai.js';
 import { View } from './render/view.js';
@@ -21,10 +21,16 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low',
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); msg.style.display = ''; msg.textContent = 'Grafický kontext byl ztracen. Hra se po jeho obnovení načte znovu.'; });
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 
-const world = new World(trackDef, 1), auto = ARGS.has('auto');
+const cls0 = ARGS.has('trida') ? (+ARGS.get('trida') || 1) - 1 : classIndex(Settings.data.cls);
+const world = new World(trackDef, 1, TUNE, cls0), auto = ARGS.has('auto');
 if (ARGS.has('s')) place(world.karts[0], world.track, +ARGS.get('s') || 0, +ARGS.get('d') || 0);   // start jinde na trati (ladění)
 const view = new View(renderer, world, quality);
 Input.init();
+// změna rychlostní třídy za jízdy: o krok (kříž na ovladači), přímo na číslo (klávesy 1–4), dokola (dotykové tlačítko)
+Input.onClass = (step, abs, wrap) => {
+  world.setClass(abs !== undefined ? abs : wrap ? (world.cls + step + CLASSES.length) % CLASSES.length : world.cls + step);
+  Settings.set('cls', CLASSES[world.cls].id);
+};
 const devTick = ARGS.has('dev') ? (await import('./ui/dev.js')).initDev(world) : null;
 
 function resize() {
@@ -45,7 +51,7 @@ function diagText() {
   return [head, `grafika: ${quality}, ${canvas.width}×${canvas.height}, ${renderer.info.render.calls} vykreslení, ${renderer.info.render.triangles} trojúhelníků`,
     'karta: ' + gpu, 'simulace: ' + Math.round(1 / STEP) + ' kroků/s', 'dotykový displej: ' + (IS_MOBILE ? 'ano' : 'ne'),
     'ovladače: ' + (pads.length ? '\n' + pads.join('\n') : 'žádný (stiskni tlačítko na ovladači)'), 'poslední vstup: ' + Input.last,
-    'ovládání: šipky nebo WASD, mezerník drift, C pohled dozadu, R návrat na trať'].join('\n');
+    'ovládání: šipky nebo WASD, mezerník drift, C pohled dozadu, R návrat na trať, 1–4 rychlostní třída (na ovladači kříž nahoru a dolů)'].join('\n');
 }
 
 // ---------- hlavní smyčka ----------
@@ -57,14 +63,14 @@ function frame(now) {
   if (!app.paused) {
     if (!auto) Input.poll(c);
     view.back = !!c.back;
-    for (let i = loop.advance(dt); i > 0; i--) { if (auto) autoDrive(k, world.track, c); world.step(); }   // jezdec řídí v každém kroku, jízda pak nezávisí na sn./s
+    for (let i = loop.advance(dt); i > 0; i--) { if (auto) autoDrive(k, world.track, c, world.T, world.props); world.step(); }   // jezdec řídí v každém kroku, jízda pak nezávisí na sn./s
   }
   view.frame(loop.alpha, app.paused ? 0 : dt);
   frames++; fpsT += dt;
   if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; diag.textContent = diagText(); }
   const lv = mtLevel(k, TUNE);
   hud.textContent = `${Math.round(Math.hypot(k.vx, k.vy, k.vz) * 3.6)} km/h` + (k.drift ? '  drift ' + '●'.repeat(lv) + '○'.repeat(3 - lv) : '') + (k.boostT > 0 ? '  zrychlení' : '')
-    + (k.ground && k.surf ? '  ' + SURF[k.surf].name : '');
+    + (k.ground && k.surf ? '  ' + SURF[k.surf].name : '') + '  ·  třída ' + CLASSES[world.cls].name;
   if (devTick) devTick();
 }
 msg.style.display = 'none';

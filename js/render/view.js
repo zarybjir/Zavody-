@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { angDiff, clamp, damp, lerp } from '../core/util.js';
 import { mtLevel } from '../sim/kart.js';
 import { buildTrack } from './trackmesh.js';
+import { PropsView } from './propsmesh.js';
 
 const SKY = 0xbfe9ff, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3], KART_COL = [0xff6fa8, 0x6fd3ff, 0xffc233, 0x7be08a];
 const Q = {}, V = new THREE.Vector3(), UP = new THREE.Vector3(), F = new THREE.Vector3(), LEFT = new THREE.Vector3(), M = new THREE.Matrix4();
@@ -38,12 +39,12 @@ class ChaseCam {
     this.yaw += angDiff(this.yaw, want) * (1 - Math.exp(-5 * dt));
     this.y = damp(this.y, pos.y, k.ground ? 10 : 4, dt);
     const dir = back ? this.yaw + Math.PI : this.yaw, sx = Math.sin(dir), sz = Math.cos(dir), boost = k.boostT > 0 ? 1 : 0;
-    const dist = 7 + boost * 0.8;
-    let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 3;
+    const dist = 7 + boost * 0.8 - 1.2 * clamp((sp - 26) / 22, 0, 1);   // ve vyšších třídách je kamera blíž a níž, rychlost je víc znát
+    let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 3 - 0.5 * clamp((sp - 26) / 22, 0, 1);
     track.ground(cx, cy + 3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem
     this.cam.position.set(cx, cy, cz);
     this.cam.lookAt(pos.x + sx * 4, lerp(this.y, pos.y, 0.5) + 1.1, pos.z + sz * 4);
-    this.fov = damp(this.fov, 62 + 12 * clamp(sp / T.vMax - 0.5, 0, 1) + boost * 8, 4, dt);
+    this.fov = damp(this.fov, 62 + 18 * clamp((sp - 12) / 32, 0, 1) + boost * 7, 4, dt);   // širší záběr ve vyšší rychlosti
     this.cam.fov = this.fov; this.cam.updateProjectionMatrix();
   }
 }
@@ -56,6 +57,7 @@ export class View {
     scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c8c0, 2.0));
     const sun = new THREE.DirectionalLight(0xfff4e0, 1.1); sun.position.set(0.5, 1, 0.3); scene.add(sun);
     scene.add(buildTrack(world.track, quality));
+    this.props = new PropsView(scene, world, quality);
     this.karts = world.karts.map((k, i) => { const m = buildKart(KART_COL[i % KART_COL.length]); scene.add(m.g, m.shadow); return m; });
     this.cc = new ChaseCam(); this.back = false; this.player = 0;
   }
@@ -88,6 +90,7 @@ export class View {
       m.shadow.scale.setScalar(clamp(1 - (y - Q.y) * 0.06, 0.4, 1));
       if (i === this.player) this.cc.update(k, m.g.position, yaw, track, T, dt, this.back);
     });
+    this.props.frame(alpha, dt);
     this.renderer.render(this.scene, this.cc.cam);
   }
 }
