@@ -54,7 +54,7 @@ export function buildTrack(track, quality, tex = {}) {
     const j = (i + 1) % r.n, stripe = (i >> 1) % 2;
     const a = edgeP(r, i, -1), b = edgeP(r, i, 1), c = edgeP(r, j, 1), d = edgeP(r, j, -1);
     // rampa je růžová, rampa pro plachtění modrá s bílými pruhy
-    (r.ramp || r.surf[i] !== 0 ? plain : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? 0xff8fb3 : SURF_COL[r.surf[i]], stripe ? 0.93 : 1);   // díry v piškotu jen na piškotu
+    (r.ramp || r.surf[i] !== 0 ? plain : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? (i % 2 ? 0xffb3cb : 0xff7fa8) : SURF_COL[r.surf[i]], stripe ? 0.93 : 1);   // díry v piškotu jen na piškotu
     if (r.ramp) {   // boky rampy až k silnici
       const y0 = r.py[0] - 0.1, side = r.glide ? 0x4fa8e0 : 0xe0608c;
       deco.quad([a[0], y0, a[2]], [d[0], y0, d[2]], d, a, side); deco.quad(b, c, [c[0], y0, c[2]], [b[0], y0, b[2]], side);
@@ -113,8 +113,16 @@ export function buildTrack(track, quality, tex = {}) {
       deco.quad(p(s, d - hw), p(s, d + hw), p(e, d + hw), p(e, d - hw), color, ((s - s0) / 2) % 2 ? 0.85 : 1);
     }
   };
-  strip(0, 1.2, 0, m.hw[0], 0xffffff);
-  for (const p of track.pads) strip(p.s0, p.s1, p.d, p.hw, 0xffc233, track.ribs[p.rib]);
+  const pt = (r, ss, dd, lift) => { r.at(ss, dd, A); return [A.x, A.y + lift, A.z]; };
+  // šipky ve směru jízdy (zrychlovací pás, rampa)
+  const chevrons = (r, s0, s1, d, hw, color, lift) => {
+    for (let s = s0 + 0.3; s + 1.9 < s1 + 1e-6; s += 2.2) for (const sd of [-1, 1])
+      deco.quad(pt(r, s, d + sd * hw, lift), pt(r, s + 1.1, d, lift), pt(r, s + 1.9, d, lift), pt(r, s + 0.8, d + sd * hw, lift), color);
+  };
+  // startovní čára: šachovnice přes celou šířku
+  { const hw = m.hw[0], n = Math.max(4, Math.round(hw)); for (let row = 0; row < 2; row++) for (let c = 0; c < n; c++) deco.quad(pt(m, row * 0.9, -hw + c * 2 * hw / n, 0.04), pt(m, row * 0.9, -hw + (c + 1) * 2 * hw / n, 0.04), pt(m, row * 0.9 + 0.9, -hw + (c + 1) * 2 * hw / n, 0.04), pt(m, row * 0.9 + 0.9, -hw + c * 2 * hw / n, 0.04), (row + c) % 2 ? 0xffffff : 0x4a2c1c); }
+  for (const p of track.pads) { const r = track.ribs[p.rib]; strip(p.s0, p.s1, p.d, p.hw, 0xffc233, r); chevrons(r, p.s0, p.s1, p.d, p.hw * 0.8, 0xff5a1f, 0.07); }
+  for (const r of track.ribs) if (r.ramp) chevrons(r, 0.2, r.len - 0.2, 0, r.hw[0] * 0.6, r.glide ? 0x2f7fc0 : 0xffffff, 0.05);
   const roadMat = tex.road ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: tex.road }) : mat;
   const rm = road.mesh(roadMat), dm = deco.mesh(mat); rm.receiveShadow = dm.receiveShadow = true; group.add(rm, dm);
   const side2 = (q, t) => { if (q.pos.length) group.add(q.mesh(t ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: t }) : mat)); };

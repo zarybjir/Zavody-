@@ -2,6 +2,7 @@
 // Čte world.items (js/sim/items.js). Krabice a rybičky mají pevný počet; pasti a střely vznikají a zanikají, jejich sítě se
 // vytvářejí podle potřeby a po zániku se odstraní.
 import * as THREE from 'three';
+import { roundBox } from './propsmesh.js';
 
 export const ITEM_COL = [0, 0xff5fa2, 0xffffff, 0x8f6bff, 0x4fd6ff];   // barva předmětu (index jako ITEM): bonbón, šlehačka, klubíčko, štít
 
@@ -9,21 +10,24 @@ export class ItemsView {
   constructor(scene, world) {
     this.scene = scene; this.items = world.items; this.world = world; this.map = new Map();
     const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
-    this.gBox = new THREE.BoxGeometry(1.3, 1.3, 1.3); this.gRib = new THREE.BoxGeometry(1.36, 1.36, 0.3); this.gBow = new THREE.SphereGeometry(0.28, 8, 6);
+    this.gBox = roundBox(1.3, 1.3, 1.3, 0.14, 3); this.gRib = roundBox(1.38, 1.38, 0.3, 0.06, 2); this.gBow = new THREE.SphereGeometry(0.3, 8, 6); this.gEye = new THREE.SphereGeometry(0.07, 6, 5);
     this.gPud = new THREE.CylinderGeometry(1.15, 1.4, 0.22, 16); this.gTop = new THREE.SphereGeometry(0.55, 10, 8); this.gBall = new THREE.IcosahedronGeometry(0.6, 1);
     this.mats = { box: [lam(0xff7fb4), lam(0x7fd6ff), lam(0xffd447), lam(0x9be08a)], rib: lam(0xffffff), pud: lam(0xffffff), ball: new THREE.MeshLambertMaterial({ color: ITEM_COL[3], flatShading: true }) };
     // rybička: tělo a ocasní ploutev
     this.gFish = new THREE.SphereGeometry(0.34, 10, 8); this.gTail = new THREE.ConeGeometry(0.24, 0.36, 4); this.mats.fish = lam(0xff9a3c);
+    this.mats.eye = lam(0x2a1a12); this.mats.fin = lam(0xffc36a);
     this.fish = this.items.fish.map((f) => {
-      const g = new THREE.Group(), body = new THREE.Mesh(this.gFish, this.mats.fish); body.scale.set(1.5, 0.9, 0.5); g.add(body);
-      const tail = new THREE.Mesh(this.gTail, this.mats.fish); tail.rotation.z = Math.PI / 2; tail.position.x = -0.62; tail.scale.z = 0.4; g.add(tail);
+      const g = new THREE.Group(), body = new THREE.Mesh(this.gFish, this.mats.fish); body.scale.set(1.5, 0.95, 0.55); g.add(body);
+      const tail = new THREE.Mesh(this.gTail, this.mats.fin); tail.rotation.z = Math.PI / 2; tail.position.x = -0.66; tail.scale.set(1.5, 1, 0.3); g.add(tail);
+      const fin = new THREE.Mesh(this.gTail, this.mats.fin); fin.position.set(-0.05, 0.36, 0); fin.scale.set(0.9, 0.7, 0.25); g.add(fin);
+      for (const sz of [-1, 1]) { const e = new THREE.Mesh(this.gEye, this.mats.eye); e.position.set(0.3, 0.07, sz * 0.15); g.add(e); }
       g.position.set(f.x, f.y + 0.9, f.z); scene.add(g); return g;
     });
     // dárková krabička s mašlí
     this.boxes = this.items.boxes.map((b, i) => {
       const g = new THREE.Group(); g.add(new THREE.Mesh(this.gBox, this.mats.box[i % 4]));
       const r1 = new THREE.Mesh(this.gRib, this.mats.rib), r2 = new THREE.Mesh(this.gRib, this.mats.rib); r2.rotation.y = Math.PI / 2; g.add(r1, r2);
-      const bow = new THREE.Mesh(this.gBow, this.mats.rib); bow.position.y = 0.75; g.add(bow);
+      for (const sx of [-1, 1]) { const bow = new THREE.Mesh(this.gBow, this.mats.rib); bow.position.set(sx * 0.27, 0.78, 0); bow.scale.set(1, 0.6, 0.55); bow.rotation.z = sx * 0.5; g.add(bow); }   // mašle ze dvou smyček
       g.position.set(b.x, b.y + 1.2, b.z); scene.add(g); return g;
     });
   }
@@ -35,7 +39,7 @@ export class ItemsView {
     for (const e of this.items.ents) {
       let m = this.map.get(e);
       if (!m) {
-        if (e.type === 'pud') { m = new THREE.Group(); m.add(new THREE.Mesh(this.gPud, this.mats.pud)); const top = new THREE.Mesh(this.gTop, this.mats.pud); top.position.y = 0.2; top.scale.y = 0.7; m.add(top); }
+        if (e.type === 'pud') { m = new THREE.Group(); m.add(new THREE.Mesh(this.gPud, this.mats.pud)); for (const [y, r] of [[0.22, 1.5], [0.55, 1.05], [0.82, 0.62], [1.02, 0.3]]) { const top = new THREE.Mesh(this.gTop, this.mats.pud); top.position.y = y; top.scale.set(r, 0.55, r); m.add(top); } }   // šlehačka v patrech
         else m = new THREE.Mesh(this.gBall, this.mats.ball);
         this.scene.add(m); this.map.set(e, m);
       }
@@ -46,7 +50,7 @@ export class ItemsView {
   }
   dispose() {
     for (const g of this.boxes) g.removeFromParent(); for (const g of this.fish) g.removeFromParent(); this.gFish.dispose(); this.gTail.dispose(); this.mats.fish.dispose(); for (const m of this.map.values()) m.removeFromParent(); this.map.clear();
-    for (const g of [this.gBox, this.gRib, this.gBow, this.gPud, this.gTop, this.gBall]) g.dispose();
-    for (const m of [...this.mats.box, this.mats.rib, this.mats.pud, this.mats.ball]) m.dispose();
+    for (const g of [this.gBox, this.gRib, this.gBow, this.gEye, this.gPud, this.gTop, this.gBall]) g.dispose();
+    for (const m of [...this.mats.box, this.mats.rib, this.mats.pud, this.mats.ball, this.mats.eye, this.mats.fin]) m.dispose();
   }
 }

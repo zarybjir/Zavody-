@@ -230,6 +230,9 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   březích řeky, římsy, vysoký a nízký most, serpentina; odbočky skok (mezera 10 m) a hřeben (riskantní), údolí
   (bezpečná). Závody počítačových jezdců vždy 8/8, 0–1 návrat; hráčem nejeto. Známé: tři odbočky místo čtyř,
   tři rychlé zatáčky mají zábradlí, auto spadlé na svah nad hladinou se samo nevrátí (hráč musí požádat o návrat).
+- Verze 0.9.6: vzhled objektů na trati (tvary z kódu, barvy ve vrcholech): zaoblená kostka cukru s polevou,
+  pruhovaný marshmallow a žvýkačka, kobliha s polevou a posypkou, perníček s polevou, dárková krabice s mašlí,
+  rybička s ploutvemi, šlehačka v patrech; šipky na zrychlovacích pásech a rampách, šachovnice na startu.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

@@ -1,5 +1,5 @@
 // ---------- Vykreslení objektů na trati ----------
-// Jeden InstancedMesh na druh objektu a jeden na stíny. Tvary jsou zatím jednoduché a vznikají z kódu; čte se jen
+// Jeden InstancedMesh na druh objektu a jeden na stíny. Tvary vznikají z kódu (barvy ve vrcholech); čte se jen
 // stav simulace (Props), kutálení a převracení se odvozuje z pohybu mezi snímky.
 import * as THREE from 'three';
 import { outlineMat } from './outline.js';
@@ -20,13 +20,10 @@ function merge(parts) {
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return out;
 }
-// obarví vrcholy podle funkce (x, y, z) → barva
+// obarví vrcholy podle funkce (x, y, z) → barva; barva se mezi vrcholy plynule prolíná
 function paint(g0, fn) {
   const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position.array, col = new Float32Array(p.length);
-  for (let i = 0; i < p.length; i += 9) {   // celý trojúhelník jednou barvou podle těžiště
-    C.set(fn((p[i] + p[i + 3] + p[i + 6]) / 3, (p[i + 1] + p[i + 4] + p[i + 7]) / 3, (p[i + 2] + p[i + 5] + p[i + 8]) / 3));
-    for (let j = 0; j < 9; j += 3) { col[i + j] = C.r; col[i + j + 1] = C.g; col[i + j + 2] = C.b; }
-  }
+  for (let i = 0; i < p.length; i += 3) { C.set(fn(p[i], p[i + 1], p[i + 2])); col[i] = C.r; col[i + 1] = C.g; col[i + 2] = C.b; }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
@@ -44,19 +41,65 @@ function cane(hi) {
   return parts.map(merge);
 }
 
+// spojí geometrie, které už mají barvy ve vrcholech
+function join(list) {
+  const pos = [], nor = [], col = [];
+  for (const g0 of list) { const g = g0.index ? g0.toNonIndexed() : g0; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); col.push(...g.attributes.color.array); }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return out;
+}
+// kvádr se zaoblenými hranami (poloměr r)
+export function roundBox(w, h, d, r, seg = 4) {
+  const g = new THREE.BoxGeometry(w, h, d, seg, seg, seg), p = g.attributes.position, hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), cx = clamp(x, -hx, hx), cy = clamp(y, -hy, hy), cz = clamp(z, -hz, hz), l = Math.hypot(x - cx, y - cy, z - cz) || 1;
+    p.setXYZ(i, cx + (x - cx) / l * r, cy + (y - cy) / l * r, cz + (z - cz) / l * r);
+  }
+  g.computeVertexNormals(); return g;
+}
+const rnd = (x, y, z) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v); };
+const lathe = (pts, seg) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+const ball = (r, hi, x, y, z, sx = 1, sy = 1, sz = 1) => at(new THREE.SphereGeometry(r, hi ? 10 : 6, hi ? 8 : 5).scale(sx, sy, sz), x, y, z);
+const SPRINKLE = [0xff4f6d, 0x4fc3f7, 0xffd23f, 0x8ee06b, 0xffffff, 0xb48cff];
+
+// perníček: placatá postava s polevou (zápěstí, kotníky, knoflíky, oči, úsměv)
+function gingerbread(hi) {
+  const G = 0xb06a33, W = 0xfffaf2, parts = [], limb = (x0, y0, x1, y1) => { const g = new THREE.CapsuleGeometry(0.15, Math.hypot(x1 - x0, y1 - y0), 3, hi ? 8 : 6).scale(1, 1, 0.8); g.rotateZ(Math.atan2(x0 - x1, y1 - y0)); return at(g, (x0 + x1) / 2, (y0 + y1) / 2, 0); };
+  parts.push([at(roundBox(0.66, 0.72, 0.26, 0.12, 3), 0, 0.88, 0), G], [ball(0.36, hi, 0, 1.52, 0, 1, 1, 0.42), G]);
+  for (const sx of [-1, 1]) {
+    parts.push([limb(sx * 0.26, 1.08, sx * 0.66, 1.2), G], [limb(sx * 0.17, 0.55, sx * 0.25, 0.14), G]);
+    parts.push([at(new THREE.BoxGeometry(0.1, 0.34, 0.3).rotateZ(-sx * 1.25), sx * 0.56, 1.17, 0), W], [at(new THREE.BoxGeometry(0.36, 0.09, 0.3), sx * 0.235, 0.24, 0), W]);   // poleva na zápěstí a kotnících
+    parts.push([ball(0.05, hi, sx * 0.13, 1.58, 0.15), 0x3a2416]);
+  }
+  parts.push([ball(0.07, hi, 0, 1.0, 0.15), 0xe8283c], [ball(0.07, hi, 0, 0.76, 0.15), 0x3fae5a]);
+  parts.push([at(new THREE.TorusGeometry(0.13, 0.025, 4, 8, Math.PI).rotateZ(Math.PI), 0, 1.47, 0.15), W]);
+  return merge(parts);
+}
+
 // tvar pro každý druh: geometrie, lift = výška středu otáčení nad zemí, tints = barvy jednotlivých kusů
 const SHAPES = {
-  cube: () => ({ geo: merge([[at(new THREE.BoxGeometry(1.5, 1.5, 1.5), 0, 0.75, 0), 0xffffff], [at(new THREE.BoxGeometry(1.1, 0.12, 1.1), 0, 1.56, 0), 0xdff1ff]]), lift: 0, tints: [0xffffff, 0xfff4e6, 0xf4f8ff], fixed: true }),
-  jelly: (hi) => ({ geo: merge([[new THREE.SphereGeometry(1.2, hi ? 20 : 12, hi ? 10 : 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.08, 1), 0xffffff]]), lift: 0, tints: [0xff4f6d, 0x7fd957, 0xffb02e], opacity: 0.86 }),
-  mallow: (hi) => ({ geo: merge([[at(new THREE.CylinderGeometry(0.5, 0.5, 0.9, hi ? 16 : 10), 0, 0, 0), 0xffffff]]), lift: 0.45, tints: [0xffffff, 0xffc4dc, 0xfff2c9] }),
-  gumball: (hi) => ({ geo: paint(new THREE.SphereGeometry(0.9, hi ? 20 : 12, hi ? 14 : 8), (x, y) => (Math.abs(y) < 0.22 ? 0xffffff : 0xb8b8b8)), lift: 0.9, tints: [0xff5fa2, 0x4fc3f7, 0xffd23f, 0x8ee06b] }),
-  donut: (hi) => ({ geo: paint(new THREE.TorusGeometry(0.85, 0.45, hi ? 12 : 8, hi ? 24 : 14), (x, y, z) => (z > 0.12 ? ((Math.atan2(y, x) * 7 + 40) % 2 < 0.25 ? 0xffffff : 0xff8fc0) : 0xd9a05b)), lift: 1.3, tints: [0xffffff] }),
-  walker: (hi) => ({ geo: merge([
-    [at(new THREE.BoxGeometry(0.62, 0.7, 0.3), 0, 0.85, 0), 0xa8642f], [at(new THREE.SphereGeometry(0.3, hi ? 12 : 8, hi ? 8 : 6), 0, 1.44, 0), 0xa8642f],
-    [at(new THREE.BoxGeometry(0.22, 0.5, 0.26), -0.18, 0.25, 0), 0xa8642f], [at(new THREE.BoxGeometry(0.22, 0.5, 0.26), 0.18, 0.25, 0), 0xa8642f],
-    [at(new THREE.BoxGeometry(1.2, 0.2, 0.24), 0, 1.02, 0), 0xa8642f],
-    [at(new THREE.BoxGeometry(0.1, 0.1, 0.06), 0, 0.98, 0.17), 0xffffff], [at(new THREE.BoxGeometry(0.1, 0.1, 0.06), 0, 0.74, 0.17), 0xffffff],
-    [at(new THREE.BoxGeometry(0.07, 0.07, 0.06), -0.11, 1.5, 0.27), 0xffffff], [at(new THREE.BoxGeometry(0.07, 0.07, 0.06), 0.11, 1.5, 0.27), 0xffffff]]), lift: 0, tints: [0xffffff] }),
+  // kostka cukru: zaoblená, se zrnky a krystalky; nahoře kapka polevy
+  cube: (hi) => ({ geo: merge([
+    [at(roundBox(1.5, 1.5, 1.5, 0.22, hi ? 6 : 3), 0, 0.75, 0), 0xffffff],
+    [at(lathe([[0.7, -0.12], [0.8, -0.05], [0.72, 0.05], [0.45, 0.13], [0, 0.16]], hi ? 14 : 8), 0, 1.5, 0), 0xff9ecb], [ball(0.17, hi, 0, 1.74, 0), 0xe8283c]]),
+    lift: 0, tints: [0xffffff, 0xfff1dc, 0xe6f1ff], fixed: true }),
+  // želé: kopeček s lesklou skvrnou a světlejším vrškem
+  jelly: (hi) => ({ geo: paint(new THREE.SphereGeometry(1.2, hi ? 20 : 12, hi ? 10 : 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.08, 1), (x, y, z) => (Math.hypot(x + 0.45, y - 0.95, z - 0.45) < 0.3 ? 0xffffff : y > 0.95 ? 0xffe9e9 : y < 0.2 ? 0xd9d9d9 : 0xffffff)), lift: 0, tints: [0xff4f6d, 0x7fd957, 0xffb02e], opacity: 0.88 }),
+  // marshmallow: zaoblený váleček se šikmými pruhy
+  mallow: (hi) => ({ geo: paint(lathe([[0, -0.45], [0.36, -0.45], [0.46, -0.41], [0.5, -0.31], [0.5, 0.31], [0.46, 0.41], [0.36, 0.45], [0, 0.45]], hi ? 28 : 14), (x, y, z) => (Math.abs(y) < 0.4 && (((Math.atan2(z, x) + y * 2.2) / (Math.PI * 2) * 4) % 1 + 1) % 1 < 0.42 ? 0xffa6c9 : 0xffffff)), lift: 0.45, tints: [0xffffff, 0xfff0c2, 0xdff3ff] }),
+  // žvýkačková koule: tři bílé pruhy
+  gumball: (hi) => ({ geo: paint(new THREE.SphereGeometry(0.9, hi ? 24 : 14, hi ? 24 : 12), (x, y) => (Math.abs(y) < 0.13 || (Math.abs(y) > 0.42 && Math.abs(y) < 0.62) ? 0xffffff : 0xb4b4b4)), lift: 0.9, tints: [0xff5fa2, 0x4fc3f7, 0xffd23f, 0x8ee06b] }),
+  // kobliha: těsto, stékající poleva a barevné posypky
+  donut: (hi) => {
+    const list = [paint(new THREE.TorusGeometry(0.85, 0.45, hi ? 16 : 8, hi ? 42 : 18), (x, y, z) => (Math.abs(z) > 0.1 + 0.1 * Math.sin(Math.atan2(y, x) * 7) ? (z > 0 ? 0xff8fc0 : 0x7a4a2a) : 0xd9a05b))];   // z jedné strany růžová, z druhé čokoládová poleva
+    for (let i = 0; i < (hi ? 44 : 20); i++) {
+      const a = i * 2.399, q = 0.85 + 0.3 * (rnd(i, 1, 2) - 0.5), g = new THREE.BoxGeometry(0.2, 0.06, 0.06).rotateZ(rnd(i, 3, 4) * 3.14);
+      list.push(merge([[at(g, Math.cos(a) * q, Math.sin(a) * q, (i % 2 ? 1 : -1) * (0.44 * Math.sqrt(Math.max(0.05, 1 - ((q - 0.85) / 0.45) ** 2)) + 0.02)), SPRINKLE[i % SPRINKLE.length]]]));
+    }
+    return { geo: join(list), lift: 1.3, tints: [0xffffff, 0xfff0d0, 0xe9d5ff] };
+  },
+  walker: (hi) => ({ geo: gingerbread(hi), lift: 0, tints: [0xffffff] }),
   // strom v cukrovém lese = cukrová hůlka; barevné pruhy (geo) se tónují po kusech, bílé (geo2) ne;
   // fixed = po prvním snímku se už nepřepočítává
   tree: (hi) => { const [geo, geo2] = cane(hi); return { geo, geo2, lift: 0, tints: [0xe8283c, 0xe8283c, 0x3fae5a, 0xe8283c, 0xff5fa2, 0xe8283c], fixed: true, vary: 0.5, shadow: 0.9 }; },

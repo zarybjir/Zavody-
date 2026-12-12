@@ -1,8 +1,9 @@
 {
-  "build": 25,
-  "version": "0.9.5",
+  "build": 26,
+  "version": "0.9.6",
   "date": "2026-12-12",
   "notes": [
-    "Nová trať Čokoládový kaňon: římsy nad řekou, dva mosty a tři odbočky"
+    "Nový vzhled objektů: kostky cukru, marshmallow, žvýkačky, koblihy, perníčci, krabice, rybičky",
+    "Šipky na zrychlovacích pásech a rampách, šachovnice na startu"
   ]
 }
