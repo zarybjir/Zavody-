@@ -1,10 +1,11 @@
 {
-  "build": 3,
-  "version": "0.3",
+  "build": 4,
+  "version": "0.4",
   "date": "2026-12-12",
   "notes": [
-    "Čtyři rychlostní třídy (dětská, střední, rychlá, závodní); přepínají se křížem nahoru a dolů, klávesami 1–4 nebo tlačítkem TŘÍDA",
-    "Objekty na trati: kostky cukru, želé, koblihy valící se přes trať, pochodující perníčci, marshmallow a žvýkačkové koule, které jde odstrčit",
-    "Kamera ve vyšší rychlosti rozšiřuje záběr a jde blíž k autu"
+    "Otevřená trať: místo plotů drží hráče terén, sráz a jezero; stěny zůstaly jen jako ulička mezi perníkovými domy a tunel",
+    "Čokoládové jezero (pád vrací na trať), Cukrová hora se strmým svahem, cukrový les ze stromů, do kterých se dá narazit",
+    "Most bez zábradlí, násep přes jezero, proměnná šířka trati 9–20 m",
+    "Přeskočení větší části okruhu mimo silnici vrací auto tam, kde trať opustilo"
   ]
 }

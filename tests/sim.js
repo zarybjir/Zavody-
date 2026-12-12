@@ -393,6 +393,7 @@ test('okruh s objekty: všechny leží na silnici, náhodná jízda nedá neplat
   const w0 = new World(zkusebni, 1);
   ok(w0.props.list.length >= 25 && PROP_IDS.every((id, i) => w0.props.list.some((p) => p.kind === i)), 'zkušební okruh má mít každý druh objektu');
   for (const p of w0.props.list) {
+    if (p.fixed) continue;   // stromy stojí mimo trať, mají vlastní test
     const P = p.path || { d0: p.hd, d1: p.hd, s0: p.hs, s1: p.hs };
     for (const [s, d] of [[P.s0, P.d0], [P.s1, P.d1]]) {
       ok(Math.abs(d) <= m.hw[m.index(s)] - p.r + 0.01, `${p.K.name} na s = ${s} zasahuje mimo silnici`);
@@ -427,4 +428,81 @@ test('okruh s objekty: počítačový jezdec objede dvě kola v každé třídě
     ok(still < 4, `třída ${C.name}: jezdec stál ${still.toFixed(1)} s`);
     const lap = Math.min(laps[1], laps[2]); ok(lap < prevLap - 2, `třída ${C.name}: kolo ${lap.toFixed(1)} s není rychlejší než v nižší třídě`); prevLap = lap;
   });
+});
+
+// ---------- otevřená trať: terén, pád, logická omezení ----------
+test('otevřená trať: stěny jen u uličky a tunelu, šířka se mění, za okrajem náspu je sráz', () => {
+  const TR = new Track(zkusebni), m = TR.main, q = {}, A = {}; let walls = 0, plain = 0, lo = 99, hi = 0;
+  for (let i = 0; i < m.n; i++) {
+    if (m.eL[i] === EDGE.wall || m.eR[i] === EDGE.wall) { walls++; if (!m.deco[i]) plain++; }
+    lo = Math.min(lo, m.hw[i] * 2); hi = Math.max(hi, m.hw[i] * 2);
+  }
+  ok(walls / m.n < 0.2 && walls > 20 && plain === 0, `stěny mají být jen jako domy nebo tunel na menší části trati (${(100 * walls / m.n).toFixed(0)} %, obyčejných ${plain})`);
+  ok(lo <= 9.5 && hi >= 19, `šířka trati se má měnit (teď ${lo.toFixed(1)}–${hi.toFixed(1)} m)`);
+  ok(TR.lakeY < -1, 'okruh má mít jezero');
+  for (const s of [880, 930, 960]) for (const side of [-1, 1]) {   // násep přes jezero
+    m.at(s, side * (m.hw[m.index(s)] + 7), A); TR.ground(A.x, 1e3, A.z, 0, q);
+    ok(q.rib < 0 && q.y < A.y - 1.5, `za okrajem náspu na s = ${s} má být sráz (terén ${q.y.toFixed(1)}, silnice ${A.y.toFixed(1)})`);
+  }
+  const b = TR.ribs.find((r) => r.kind === 'branch');
+  ok(b.ms0 > 300 && b.ms0 < 380 && b.ms1 > 490 && b.ms1 < 560, `odbočka má znát svůj začátek a konec na hlavní trati (${b.ms0.toFixed(0)}–${b.ms1.toFixed(0)})`);
+});
+
+test('otevřená trať: pád do jezera a pád z mostu vrací auto na trať', () => {
+  const w = new World(zkusebni, 1), k = w.karts[0], TR = w.track, m = TR.main, A = {};
+  // z náspu na polevě rovnou do jezera
+  place(k, TR, 930, 0); m.at(930, m.hw[m.index(930)] + 14, A); const side = Math.atan2(A.x - k.x, A.z - k.z);
+  k.yaw = side; let wet = false, t = 0;
+  for (; t < 8 && !(wet && k.ground && k.rib === 0); t += STEP) { w.ctl[0].gas = wet ? 0 : 1; w.step(); if (k.y < TR.lakeY) wet = true; }
+  ok(wet, 'auto mělo sjet z náspu do jezera');
+  ok(k.ground && k.rib === 0 && Math.abs(k.prog - 930) < 40 && speed(k) < 1, `po pádu do jezera má auto stát zpět na trati (s = ${k.prog.toFixed(0)}, povrch ${k.rib})`);
+  // z mostu bez zábradlí na spodní patro: to je jiná část okruhu, auto se vrací na most
+  let top = 0; for (let i = 0; i < m.n; i++) if (m.py[i] > m.py[top]) top = i;
+  place(k, TR, m.s[top], 0); m.at(m.s[top], 30, A); k.yaw = Math.atan2(A.x - k.x, A.z - k.z);
+  let fell = false, low = 99;
+  for (t = 0; t < 6; t += STEP) { w.ctl[0].gas = 1; w.step(); low = Math.min(low, k.y); if (k.y < m.py[top] - 3) fell = true; if (fell && k.ground && k.rib === 0 && speed(k) < 1) break; }
+  ok(fell, 'auto mělo z mostu spadnout (most nemá zábradlí)');
+  ok(Math.abs(k.prog - m.s[top]) < 60 && Math.abs(k.y - m.py[top]) < 3, `po pádu z mostu má auto stát zpět na mostě (s = ${k.prog.toFixed(0)}, y = ${k.y.toFixed(1)})`);
+});
+
+test('otevřená trať: krátké zkrácení přes terén projde, přeskočení části okruhu vrací zpět', () => {
+  const w = new World(zkusebni, 1), k = w.karts[0], TR = w.track, m = TR.main, A = m.at(1450, 0, {});
+  const put = (prog) => Object.assign(k, { x: A.x, y: A.y, z: A.z, yaw: A.yaw, vx: 0, vy: 0, vz: 0, ground: true, prog });
+  put(1400); w.step(); near(k.prog, 1450, 'zkrácení o 50 m se má uznat', 1);
+  put(1200); w.step(); ok(Math.abs(k.prog - 1200) < 2 && Math.hypot(k.x - A.x, k.z - A.z) > 100, `přeskočení 250 m má auto vrátit, kde bylo (s = ${k.prog.toFixed(0)})`);
+  put(30); w.step(); ok(Math.abs(k.prog - 30) < 2, 'přeskočení přes cílovou čáru proti směru má auto vrátit');
+  place(k, TR, 1535, 2); for (let i = 0; i < 4 / STEP; i++) { autoDrive(k, TR, w.ctl[0], w.T, w.props); w.step(); }
+  ok(k.prog > 0 && k.prog < 200 && k.rib === 0, `průjezd cílovou čárou je v pořádku (s = ${k.prog.toFixed(0)})`);
+});
+
+test('otevřená trať: strmý svah Cukrové hory auto nevyjede', () => {
+  const w = new World(zkusebni, 1), k = w.karts[0], TR = w.track, q = {}, hill = zkusebni.terrain.hills.reduce((a, b) => (b.h > a.h ? b : a));
+  let steep = 0; for (let d = 5; d < 60; d += 2) { TR.ground(hill.x + d, 1e3, hill.z, 0, q); steep = Math.max(steep, 1 - q.ny); }
+  ok(steep > 0.25, 'hora má mít strmý svah');
+  // rozjezd z úpatí přímo k vrcholu
+  TR.ground(hill.x + 70, 1e3, hill.z, 0, q);
+  Object.assign(k, { x: hill.x + 70, y: q.y, z: hill.z, yaw: -Math.PI / 2, vx: 0, vy: 0, vz: 0, ground: true, prog: TR.mainS(hill.x + 70, hill.z, 200) });
+  let high = -99; for (let i = 0; i < 12 / STEP; i++) { w.ctl[0].gas = 1; w.step(); high = Math.max(high, k.y); }
+  TR.ground(hill.x, 1e3, hill.z, 0, q);
+  ok(high < q.y - 12 && high > 3, `auto má vyjet jen kus svahu (nejvýš ${high.toFixed(1)} m, vrchol ${q.y.toFixed(1)} m)`);
+  ok(finite(k), 'jízda po svahu dala neplatnou polohu');
+});
+
+test('otevřená trať: stromy nestojí na silnici ani v jezeře a auto jimi neprojede; tunel je vysoký', () => {
+  const w = new World(zkusebni, 1), k = w.karts[0], TR = w.track, q = {}, trees = w.props.list.filter((p) => p.fixed);
+  ok(trees.length > 200 && trees.length === new World(zkusebni, 1).props.list.filter((p) => p.fixed).length, `les má mít stále stejný počet stromů (${trees.length})`);
+  for (const p of trees) {
+    for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { TR.ground(p.x + dx, 1e3, p.z + dz, 0, q); ok(q.rib < 0, `strom stojí na silnici nebo těsně u ní (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`); }
+    ok(p.y > TR.lakeY, 'strom stojí v jezeře');
+  }
+  // náraz do stromu: auto ho neprojede
+  const p = trees.find((t) => { TR.ground(t.x, 1e3, t.z - 12, 0, q); return q.rib < 0 && Math.abs(q.y - t.y) < 0.5 && !trees.some((o) => o !== t && Math.hypot(o.x - t.x, o.z - t.z + 6) < 5); });
+  ok(p, 'nenašel jsem volně stojící strom pro test');
+  Object.assign(k, { x: p.x + 0.1, y: q.y, z: p.z - 12, yaw: 0, vx: 0, vy: 0, vz: 0, ground: true, prog: TR.mainS(p.x, p.z, 0) }); let min = 99;
+  for (let i = 0; i < 2.5 / STEP; i++) { w.ctl[0].gas = 1; w.step(); min = Math.min(min, Math.hypot(k.x - p.x, k.z - p.z) - T.radius - p.r); }
+  ok(p.hits > 0 && min > -0.02, `auto má do stromu narazit a neprojet jím (zásahy ${p.hits}, překrytí ${(-min).toFixed(2)} m)`);
+  // stěna tunelu zastaví i auto ve vzduchu, obyčejný plot by ho v té výšce pustil
+  const m = TR.main; let i = 0; while (m.deco[i] !== 2) i++; i += 4;
+  const hit = (dy) => TR.walls({ x: m.px[i] + m.rx[i] * (m.hw[i] - 0.3), y: m.py[i] + dy, z: m.pz[i] + m.rz[i] * (m.hw[i] - 0.3), vx: m.rx[i] * 8, vy: 0, vz: m.rz[i] * 8 }, T);
+  ok(hit(0) > 0 && hit(3) > 0, 'stěna tunelu má držet i ve výšce 3 m');
 });

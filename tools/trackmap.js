@@ -34,12 +34,19 @@ T.ribs.slice(1).forEach((r) => console.log(`  ${r.kind} ${r.id}: délka ${r.len.
 // ---------- kresba ----------
 const COL = ['#e8c48a', '#bfe6fa', '#b9dca0', '#c98a3c', '#fff6ea'];
 let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-for (const r of T.ribs) for (let i = 0; i < r.n; i++) { x0 = Math.min(x0, r.px[i] - 20); x1 = Math.max(x1, r.px[i] + 20); z0 = Math.min(z0, r.pz[i] - 20); z1 = Math.max(z1, r.pz[i] + 20); }
+for (const r of T.ribs) for (let i = 0; i < r.n; i++) { x0 = Math.min(x0, r.px[i] - 60); x1 = Math.max(x1, r.px[i] + 60); z0 = Math.min(z0, r.pz[i] - 60); z1 = Math.max(z1, r.pz[i] + 60); }
 const W = 1400, sc = W / (x1 - x0), H = (z1 - z0) * sc, PH = 220;
 const X = (x) => ((x - x0) * sc).toFixed(1), Z = (z) => ((z - z0) * sc).toFixed(1);
 const edge = (r, i, side) => [r.px[i] + r.rx[i] * r.hw[i] * side, r.pz[i] + r.rz[i] * r.hw[i] * side];
 const s = [`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${(H + PH + 40).toFixed(0)}" font-family="sans-serif" font-size="12">`,
   `<rect width="100%" height="100%" fill="${COL[2]}"/>`];
+// terén: výška odstínem, strmé svahy bíle (cukr), jezero hnědě
+for (let iz = 0; iz < T.res; iz++) for (let ix = 0; ix < T.res; ix++) {
+  const x = ix * T.cell - T.size / 2, z = iz * T.cell - T.size / 2; if (x + T.cell < x0 || x > x1 || z + T.cell < z0 || z > z1) continue;
+  const h = T.h[iz * (T.res + 1) + ix], hx = T.h[iz * (T.res + 1) + ix + 1] - h, hz = T.h[(iz + 1) * (T.res + 1) + ix] - h, steep = Math.hypot(hx, hz) / T.cell;
+  const fill = T.lakeY !== null && h < T.lakeY ? '#6b3f22' : steep > 0.6 ? '#ffffff' : `hsl(95, 40%, ${Math.max(45, Math.min(88, 70 + h * 1.2)).toFixed(0)}%)`;
+  s.push(`<rect x="${X(x)}" y="${Z(z)}" width="${(T.cell * sc + 0.5).toFixed(1)}" height="${(T.cell * sc + 0.5).toFixed(1)}" fill="${fill}"/>`);
+}
 const drawRib = (r, bridgePass) => {
   for (let i = 0; i < r.segs; i++) {
     if (!!r.bridge[i] !== bridgePass) continue;
@@ -48,7 +55,8 @@ const drawRib = (r, bridgePass) => {
     s.push(`<polygon points="${X(a[0])},${Z(a[1])} ${X(b[0])},${Z(b[1])} ${X(c[0])},${Z(c[1])} ${X(d[0])},${Z(d[1])}" fill="${fill}" stroke="${fill}" stroke-width="0.6"/>`);
     for (const [e, p, q] of [[r.eL[i], a, d], [r.eR[i], b, c]]) {
       if (e === EDGE.none) continue;
-      s.push(`<line x1="${X(p[0])}" y1="${Z(p[1])}" x2="${X(q[0])}" y2="${Z(q[1])}" stroke="${e === EDGE.wall ? (bridgePass ? '#7a1f4a' : '#c2477b') : '#e03030'}" stroke-width="${e === EDGE.wall ? 2 : 1}"${e === EDGE.curb ? ' stroke-dasharray="3 3"' : ''}/>`);
+      const wallCol = r.deco[i] === 1 ? '#7a4a1e' : r.deco[i] === 2 ? '#222' : bridgePass ? '#7a1f4a' : '#c2477b';   // domy hnědě, tunel černě
+      s.push(`<line x1="${X(p[0])}" y1="${Z(p[1])}" x2="${X(q[0])}" y2="${Z(q[1])}" stroke="${e === EDGE.wall ? wallCol : '#e03030'}" stroke-width="${e === EDGE.wall ? (r.deco[i] ? 5 : 2) : 1}"${e === EDGE.curb ? ' stroke-dasharray="3 3"' : ''}/>`);
     }
   }
 };
@@ -56,9 +64,10 @@ for (const pass of [false, true]) for (const r of T.ribs) drawRib(r, pass);
 const A = {};
 for (const p of T.pads) { M.at((p.s0 + p.s1) / 2, p.d, A); s.push(`<circle cx="${X(A.x)}" cy="${Z(A.z)}" r="6" fill="#ffd447" stroke="#a07800"/>`); }
 // objekty na trati: kruh ve skutečné velikosti, u pohyblivých i dráha
-const PCOL = ['#ffffff', '#ff4f6d', '#ffc4dc', '#4fc3f7', '#d9a05b', '#a8642f'], B = {};
+const PCOL = ['#ffffff', '#ff4f6d', '#ffc4dc', '#4fc3f7', '#d9a05b', '#a8642f', '#2f9e44'], B = {};
 for (const p of new Props(T, def.objects).list) {
   if (p.path && p.path.v === undefined) { M.at(p.path.s0, p.path.d0, A); M.at(p.path.s1, p.path.d1, B); s.push(`<line x1="${X(A.x)}" y1="${Z(A.z)}" x2="${X(B.x)}" y2="${Z(B.z)}" stroke="#7a3cff" stroke-width="1.5" stroke-dasharray="4 3"/>`); }
+  if (p.fixed) { s.push(`<circle cx="${X(p.x)}" cy="${Z(p.z)}" r="2" fill="${PCOL[p.kind]}"/>`); continue; }
   s.push(`<circle cx="${X(p.x)}" cy="${Z(p.z)}" r="${Math.max(2.5, p.r * sc).toFixed(1)}" fill="${PCOL[p.kind]}" stroke="${p.path ? '#7a3cff' : '#333'}" stroke-width="1"><title>${p.K.name}</title></circle>`);
 }
 for (let d = 0; d < M.len; d += 100) { M.at(d, 0, A); s.push(`<circle cx="${X(A.x)}" cy="${Z(A.z)}" r="2.5" fill="#333"/><text x="${(+X(A.x) + 5).toFixed(1)}" y="${(+Z(A.z) - 5).toFixed(1)}" fill="#333">${d}</text>`); }

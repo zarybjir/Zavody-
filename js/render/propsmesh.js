@@ -33,7 +33,7 @@ const at = (g, x, y, z) => g.translate(x, y, z);
 
 // tvar pro každý druh: geometrie, lift = výška středu otáčení nad zemí, tints = barvy jednotlivých kusů
 const SHAPES = {
-  cube: (hi) => ({ geo: merge([[at(new THREE.BoxGeometry(1.5, 1.5, 1.5), 0, 0.75, 0), 0xffffff], [at(new THREE.BoxGeometry(1.1, 0.12, 1.1), 0, 1.56, 0), 0xdff1ff]]), lift: 0, tints: [0xffffff, 0xfff4e6, 0xf4f8ff] }),
+  cube: () => ({ geo: merge([[at(new THREE.BoxGeometry(1.5, 1.5, 1.5), 0, 0.75, 0), 0xffffff], [at(new THREE.BoxGeometry(1.1, 0.12, 1.1), 0, 1.56, 0), 0xdff1ff]]), lift: 0, tints: [0xffffff, 0xfff4e6, 0xf4f8ff], fixed: true }),
   jelly: (hi) => ({ geo: merge([[new THREE.SphereGeometry(1.2, hi ? 20 : 12, hi ? 10 : 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.08, 1), 0xffffff]]), lift: 0, tints: [0xff4f6d, 0x7fd957, 0xffb02e], opacity: 0.86 }),
   mallow: (hi) => ({ geo: merge([[at(new THREE.CylinderGeometry(0.5, 0.5, 0.9, hi ? 16 : 10), 0, 0, 0), 0xffffff]]), lift: 0.45, tints: [0xffffff, 0xffc4dc, 0xfff2c9] }),
   gumball: (hi) => ({ geo: paint(new THREE.SphereGeometry(0.9, hi ? 20 : 12, hi ? 14 : 8), (x, y) => (Math.abs(y) < 0.22 ? 0xffffff : 0xb8b8b8)), lift: 0.9, tints: [0xff5fa2, 0x4fc3f7, 0xffd23f, 0x8ee06b] }),
@@ -44,6 +44,9 @@ const SHAPES = {
     [at(new THREE.BoxGeometry(1.2, 0.2, 0.24), 0, 1.02, 0), 0xa8642f],
     [at(new THREE.BoxGeometry(0.1, 0.1, 0.06), 0, 0.98, 0.17), 0xffffff], [at(new THREE.BoxGeometry(0.1, 0.1, 0.06), 0, 0.74, 0.17), 0xffffff],
     [at(new THREE.BoxGeometry(0.07, 0.07, 0.06), -0.11, 1.5, 0.27), 0xffffff], [at(new THREE.BoxGeometry(0.07, 0.07, 0.06), 0.11, 1.5, 0.27), 0xffffff]]), lift: 0, tints: [0xffffff] }),
+  // cukrový strom: kmen (bez tónování) a koruna jako lízátko; fixed = po prvním snímku se už nepřepočítává
+  tree: (hi) => ({ geo: merge([[at(new THREE.SphereGeometry(1.5, hi ? 12 : 8, hi ? 8 : 6).scale(1, 1, 0.45), 0, 4.4, 0), 0xffffff]]),
+    geo2: merge([[at(new THREE.CylinderGeometry(0.2, 0.3, 3.4, 6), 0, 1.7, 0), 0xfff4f8]]), lift: 0, tints: [0xff6fa8, 0xffc233, 0x6fd3ff, 0xb48cff, 0x7be08a, 0xff8a5c], fixed: true, vary: 0.5, shadow: 1.5 }),
 };
 
 export class PropsView {
@@ -53,15 +56,17 @@ export class PropsView {
       const items = this.list.filter((p) => p.kind === kind); if (!items.length) return null;
       const sh = SHAPES[id](hi), mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: !!sh.opacity, opacity: sh.opacity || 1 });
       const mesh = new THREE.InstancedMesh(sh.geo, mat, items.length); mesh.frustumCulled = false;   // objekty se hýbou po celé trati
-      items.forEach((p, i) => mesh.setColorAt(i, C.set(sh.tints[p.id % sh.tints.length])));
+      items.forEach((p, i) => mesh.setColorAt(i, C.set(sh.tints[(p.id * 7 + 3) % sh.tints.length])));
       scene.add(mesh);
-      return { mesh, lift: sh.lift, items };
+      let mesh2 = null;
+      if (sh.geo2) { mesh2 = new THREE.InstancedMesh(sh.geo2, new THREE.MeshLambertMaterial({ vertexColors: true }), items.length); mesh2.frustumCulled = false; scene.add(mesh2); }
+      return { mesh, mesh2, lift: sh.lift, items, fixed: !!sh.fixed, vary: sh.vary || 0, shadow: sh.shadow || 0, done: false };
     });
     // stav pro vykreslení každého objektu: základní natočení (podle svahu a směru trati), otáčení pohybem, zhoupnutí
     const A = {};
     this.state = this.list.map((p) => {
-      world.track.main.at(p.hs, p.hd, A);
-      const yaw = PROP_IDS[p.kind] === 'donut' ? A.yaw : PROP_IDS[p.kind] === 'cube' ? p.id * 1.3 : 0;
+      if (p.hs === p.hs) world.track.main.at(p.hs, p.hd, A);
+      const yaw = PROP_IDS[p.kind] === 'donut' ? A.yaw : PROP_IDS[p.kind] === 'cube' || PROP_IDS[p.kind] === 'tree' ? p.id * 1.3 : 0;
       return { base: new THREE.Quaternion().setFromUnitVectors(Y, N.set(p.nx, p.ny, p.nz)).multiply(QA.setFromAxisAngle(Y, yaw)), roll: new THREE.Quaternion(), x: p.x, z: p.z, hits: 0, wob: 0, yaw: 0 };
     });
     const sg = new THREE.CircleGeometry(1, 16); sg.rotateX(-Math.PI / 2);
@@ -72,7 +77,8 @@ export class PropsView {
   frame(alpha, dt) {
     const time = this.world.time, track = this.world.track;
     for (const K of this.kinds) {
-      if (!K) continue;
+      if (!K || K.done) continue;
+      K.done = K.fixed;   // pevné objekty bez pohybu stačí umístit jednou
       K.items.forEach((p, i) => {
         const st = this.state[p.id], name = PROP_IDS[p.kind];
         const x = lerp(p.px, p.x, alpha), y = lerp(p.py, p.y, alpha), z = lerp(p.pz, p.z, alpha);
@@ -88,16 +94,17 @@ export class PropsView {
         if (p.hits !== st.hits) { st.hits = p.hits; st.wob = 1; }
         st.wob = Math.max(0, st.wob - dt * 1.6);
         const grow = p.born > 0 ? clamp((time - p.born) / 0.35, 0.01, 1) : 1, w = name === 'jelly' ? Math.sin(st.wob * 22) * st.wob * 0.22 : 0;
-        S.set(grow * (1 - w * 0.5), grow * (1 + w), grow * (1 - w * 0.5));
+        const vs = 1 + K.vary * (((p.id * 37) % 100) / 100 - 0.4);   // stromy nejsou stejně vysoké
+        S.set(grow * (1 - w * 0.5) * vs, grow * (1 + w) * vs, grow * (1 - w * 0.5) * vs);
         P.set(x, y, z).addScaledVector(V.set(0, 1, 0), K.lift * grow);
-        K.mesh.setMatrixAt(i, M.compose(P, QB, S));
+        K.mesh.setMatrixAt(i, M.compose(P, QB, S)); if (K.mesh2) K.mesh2.setMatrixAt(i, M);
         // stín leží na povrchu pod objektem
         let gy = y, nx = p.nx, ny = p.ny, nz = p.nz;
         if (p.air) { track.ground(x, y + 0.3, z, 0, Q); gy = Q.y; nx = Q.nx; ny = Q.ny; nz = Q.nz; }
-        const sc = p.r * 1.15 * grow * clamp(1 - (y - gy) * 0.08, 0.4, 1);
+        const sc = (K.shadow || p.r * 1.15) * grow * clamp(1 - (y - gy) * 0.08, 0.4, 1);
         this.shadow.setMatrixAt(p.id, M.compose(P.set(x + nx * 0.05, gy + ny * 0.05, z + nz * 0.05), QA.setFromUnitVectors(Y, N.set(nx, ny, nz)), S.set(sc, 1, sc)));
       });
-      K.mesh.instanceMatrix.needsUpdate = true;
+      K.mesh.instanceMatrix.needsUpdate = true; if (K.mesh2) K.mesh2.instanceMatrix.needsUpdate = true;
     }
     this.shadow.instanceMatrix.needsUpdate = true;
   }

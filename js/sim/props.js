@@ -7,11 +7,14 @@
 // Zápis v datech trati (objects): { t: 'cube', s, d } – poloha na hlavní trati. Volitelně:
 //   n, form ('row' napříč, 'line' podél, 'tri' trojúhelník jako kuželky), gap – skupina objektů
 //   s1, d1, period, phase – pohyb tam a zpět mezi (s, d) a (s1, d1); v – místo toho stálý pohyb po trati rychlostí v
-import { TAU, lerp } from '../core/util.js';
+//   x, z místo s, d – pevný objekt mimo trať (strom)
+// Lesy (forests v datech trati): { x, z, r, n, seed } – n stromů v kruhu; { n, seed } bez polohy = roztroušeně po celé
+// mapě. Stromy nestojí na silnici ani v jezeře. Jsou to pevné objekty, takže průjezd lesem je možný, ale riskantní.
+import { TAU, lerp, mulberry32 } from '../core/util.js';
 
 // r poloměr (m), h výška (m), mass hmotnost vůči autu (0 = nejde odstrčit), bounce odraz, kick nejmenší odhození
 // auta (m/s), fric brzdění po zemi (m/s²), roll vliv svahu (kutálení), pop výskok po nárazu (m/s), back návrat (s)
-export const PROP_IDS = ['cube', 'jelly', 'mallow', 'gumball', 'donut', 'walker'];
+export const PROP_IDS = ['cube', 'jelly', 'mallow', 'gumball', 'donut', 'walker', 'tree'];
 export const PROP = [
   { name: 'kostka cukru', r: 1.0, h: 1.5, mass: 0, bounce: 0.25, kick: 0 },
   { name: 'želé', r: 1.2, h: 1.3, mass: 0, bounce: 0.9, kick: 8 },
@@ -19,6 +22,7 @@ export const PROP = [
   { name: 'žvýkačková koule', r: 0.9, h: 1.8, mass: 0.3, bounce: 0.5, fric: 1, roll: 1, pop: 0, back: 14 },
   { name: 'kobliha', r: 1.3, h: 2.6, mass: 0, bounce: 0.3, kick: 0 },
   { name: 'perníček', r: 0.5, h: 1.6, mass: 0.08, bounce: 0.3, fric: 9, roll: 0, pop: 9, back: 8 },
+  { name: 'cukrový strom', r: 0.45, h: 6, mass: 0, bounce: 0.3, kick: 0 },
 ];
 export const propId = (name) => PROP_IDS.indexOf(name);
 
@@ -45,6 +49,23 @@ export class Props {
       const kind = propId(o.t); if (kind < 0) continue;   // boost, ramp a další spouště řeší Track
       for (const e of expand(o, PROP[kind])) this.add(kind, e);
     }
+    for (const f of track.def.forests || []) this.forest(f);
+  }
+
+  // les: stromy na náhodných místech (se stálým semínkem), mimo silnice, jezero a strmé svahy, s rozestupem
+  forest(f) {
+    const tr = this.track, rnd = mulberry32(f.seed || 1), kind = propId('tree'), gap = f.gap || 4, keep = f.keep || 3, spots = [];
+    for (let tries = 0; spots.length < f.n && tries < f.n * 30; tries++) {
+      let x, z;
+      if (f.r) { const a = rnd() * TAU, q = Math.sqrt(rnd()) * f.r; x = f.x + Math.cos(a) * q; z = f.z + Math.sin(a) * q; }
+      else { x = (rnd() - 0.5) * tr.size * 0.92; z = (rnd() - 0.5) * tr.size * 0.92; }
+      let free = true;
+      for (let k = 0; k < 9 && free; k++) { tr.ground(x + (k % 3 - 1) * keep, 1e4, z + ((k / 3 | 0) - 1) * keep, 0, Q); if (Q.rib >= 0) free = false; }
+      tr.ground(x, 1e4, z, 0, Q);
+      if (!free || Q.ny < 0.85 || (tr.lakeY !== null && Q.y < tr.lakeY + 0.4)) continue;
+      for (const s of spots) if (Math.hypot(s[0] - x, s[1] - z) < gap) { free = false; break; }
+      if (free) { spots.push([x, z]); this.add(kind, { x, z }); }
+    }
   }
 
   add(kind, o) {
@@ -62,7 +83,10 @@ export class Props {
       hits: 0,                      // počet zásahů autem (pro zvuk a testy)
       hx: 0, hy: 0, hz: 0, wtx: 0, wtz: 1,
     };
-    this.pathPos(p, 0); p.x = p.hx = A.x; p.y = p.hy = A.y; p.z = p.hz = A.z; p.px = p.x; p.py = p.y; p.pz = p.z;
+    if (o.x !== undefined) {   // pevný objekt mimo trať: poloha je daná přímo, počítačoví jezdci ho neřeší
+      this.track.ground(o.x, 1e4, o.z, 0, Q); A.x = o.x; A.y = Q.y; A.z = o.z; p.nx = Q.nx; p.ny = Q.ny; p.nz = Q.nz; p.s = p.hs = NaN; p.fixed = true;
+    } else this.pathPos(p, 0);
+    p.x = p.hx = A.x; p.y = p.hy = A.y; p.z = p.hz = A.z; p.px = p.x; p.py = p.y; p.pz = p.z;
     this.list.push(p);
     return p;
   }
@@ -89,7 +113,9 @@ export class Props {
       if (p.away) {
         p.awayT += dt;
         if (p.awake) this.moveFree(p, T, dt);
-        if (p.awayT > p.K.back && (!p.awake || p.awayT > 2 * p.K.back || p.y < this.track.killY)) this.tryReturn(p, karts, time);
+        const sunk = p.y < this.track.killY || (this.track.lakeY !== null && p.y < this.track.lakeY - 1);   // spadl ze světa nebo do jezera
+        if (sunk) { p.awake = false; p.awayT = Math.max(p.awayT, p.K.back - 1.5); }
+        if (p.awayT > p.K.back && (!p.awake || p.awayT > 2 * p.K.back)) this.tryReturn(p, karts, time);
       } else if (p.path) {
         this.pathPos(p, time);
         p.vx = (A.x - p.x) / dt; p.vz = (A.z - p.z) / dt; p.vy = 0;

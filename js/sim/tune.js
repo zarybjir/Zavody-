@@ -11,6 +11,7 @@ export const TUNE_DEF = [
   ['coast', 0.35, 0, 2, 'zpomalování bez plynu (1/s)'],
   ['over', 2, 0.3, 6, 'návrat nad max. rychlostí (1/s)'],
   ['slope', 0.6, 0, 1.5, 'vliv svahu na rychlost'],
+  ['steep', 0.8, 0.5, 1, 'strmý svah: od tohoto sklonu auto ztrácí tah (kosinus úhlu)'],
   // zatáčení a přilnavost
   ['steerRate', 7, 2, 20, 'rychlost natočení řízení (1/s)'],
   ['turnLow', 2.4, 1, 4, 'zatáčení v pomalé jízdě (rad/s)'],

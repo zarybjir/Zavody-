@@ -130,13 +130,34 @@ přesné a fungují stejně v Node i v prohlížeči.
 2. **Terén**: výšková mapa (mřížka) pro krajinu mimo silnici.
 3. **Výběr vrstvy**: pod autem může být víc ploch nad sebou (most přes trať, tunel, patra). Platí nejvyšší plocha,
    která není výš než kola + malý schod. Tím fungují mosty, tunely i skok z rampy na jiný pás.
-4. **Okraje pásu**: `stěna` (odrazí), `obrubník` (přejede se na terén), `nic` (pád, např. trať v oblacích).
+4. **Okraje pásu**: `nic` (výchozí; za okrajem je terén nebo sráz), `obrubník` (jen značení), `stěna` (odrazí).
+   Stěna se používá jen tam, kde dává smysl jako stavba: řada domů, tunel (viz Otevřená trať níže).
 5. **Objekty na trati**: válce pevné, pohyblivé po dané dráze s daným časováním, nebo odstrčitelné (viz níže).
 6. **Spouště**: zrychlovací pásy, rampy s trikem, řady krabic s předměty, kontrolní brány, zóny pádu
    (čokoládová řeka), kanóny (řízený let po křivce), vstupy do zkratek s podmínkou.
 
 Geometrie pro vykreslení se generuje ze stejných dat (pás → síť silnice s okraji, výšková mapa → terén),
 takže to, co hráč vidí, je vždy to, s čím simulace počítá.
+
+### Otevřená trať
+
+Zpětná vazba k 0.3: trať nemá být uzavřená bariérou. Hráče na ní mají držet tři věci, ne plot:
+
+1. **Terén.** Mimo silnici jsou drobky (55 % rychlosti), takže vyjetí stojí čas, ale nezastaví. Krátké zkrácení přes
+   terén je možné a je to rozhodnutí hráče (pomalejší povrch × kratší cesta).
+2. **Riziko pádu.** Most bez zábradlí, násep přes čokoládové jezero, římsa na úbočí. Bod pásu s `drop` říká, že se
+   terén k silnici nedosypává – za okrajem zůstává přirozený svah nebo sráz. Jezero má hladinu (`terrain.lake`);
+   auto, které do něj spadne, se vrací na místo, kde trať opustilo. Stejně se vrací po pádu z mostu na spodní patro.
+3. **Logická omezení.** Místa, kde stěna dává smysl: ulička mezi perníkovými domy, tunel (`deco: 'houses' | 'tunnel'`,
+   stěny jsou tam vysoké a nejde je přeskočit), cukrový les (stromy jsou pevné objekty – projet lesem jde, ale je to
+   risk) a Cukrová hora (svah strmější než asi 37° bere tah i přilnavost a auto sklouzne zpět).
+
+- **Šířka trati je proměnná** (bod `w`, mezi body se mění plynule): úzká místa 8–10 m (ulička, tunel, most), běžná
+  12–14 m, prostranství 18–22 m. Úzké místo je samo o sobě překážka, široké dává prostor pro předjíždění a objekty.
+- **Přeskočení okruhu.** Kdo se mimo silnici dostane na část trati vzdálenou víc než 120 m po směru okruhu
+  (přes vnitřek osmičky, pádem z mostu), toho hra vrátí tam, kde trať opustil. Krátká zkrácení tím nejsou dotčená,
+  odbočky se počítají jako trať. Kontrolní brány v M2 z toho udělají pravidlo pro počítání kol.
+- Stěna jako obyčejný plot zůstává možná, ale na tratích se nemá objevovat bez důvodu.
 
 ### Objekty na trati
 
@@ -154,6 +175,7 @@ Druhy ve verzi 0.3 (tabulka `PROP` v `js/sim/props.js`):
 | Objekt | Poloměr | Chování |
 |---|---|---|
 | kostka cukru | 1,0 m | pevná |
+| cukrový strom | 0,45 m | pevný; stojí v lesích a po krajině mimo trať (`forests` v datech trati) |
 | želé | 1,2 m | pevné, odhodí auto zpět nejméně 8 m/s |
 | kobliha | 1,3 m | pohyblivá, valí se přes trať |
 | perníček | 0,5 m | chodí po dráze; lehký (0,08 auta), náraz ho odhodí |
@@ -202,7 +224,8 @@ Kontrolní brány, startovní rošt, body záchrany, trasy soupeřů a minimapa 
 - Čitelnost: z pohledu za autem musí být další zatáčka poznat 2 s předem (šipky z lízátek, barva okrajů, výhled z kopce).
 - Tři výškové prvky na trať (stoupání, klesání, skok) – trať v rovině působí ploše.
 - Pády a pasti nejsou v prvních 10 s kola a nikdy hned za slepým horizontem.
-- První trať každého poháru je odpouštějící (stěny, široká), poslední trestá chyby.
+- První trať každého poháru je odpouštějící (široká, vedle silnice rovný terén), poslední trestá chyby (srázy, úzká místa).
+- Trať nevymezuje plot, ale terén, pád a stavby (viz oddíl 2, Otevřená trať). Šířka se v průběhu trati mění.
 
 ### Druhy zkratek
 

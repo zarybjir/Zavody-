@@ -4,9 +4,9 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
 
-Projekt je na začátku. Verze 0.3 je prototyp jízdy bez grafiky: jedno auto na zkušebním okruhu
-(most přes trať, kopec, klopená zatáčka, vlásenka se zkratkou, úsek na polevě, rampa, zrychlovací pás),
-čtyři rychlostní třídy a objekty na trati, kterým je potřeba se vyhýbat.
+Projekt je na začátku. Verze 0.4 je prototyp jízdy bez grafiky: jedno auto na zkušebním okruhu, čtyři rychlostní
+třídy a objekty na trati. Trať je otevřená – místo plotů ji vymezuje terén, sráz a jezero, na dvou místech
+ulička mezi perníkovými domy a tunel.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
 - [Plán vývoje](docs/PLAN.md) – milníky, poučení z Hokeje, agenti, nástroje
@@ -22,7 +22,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.3)
+## Ovládání (verze 0.4)
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|
@@ -49,11 +49,25 @@ Drift: ve vyšší rychlosti zatoč a podrž drift. Auto jde do smyku a nabíjí
 Třída mění jen maximální rychlost a zrychlení; zatáčení zůstává stejné, takže ve vyšší třídě vychází oblouk širší.
 Zvolená třída je vidět dole u rychlosti a zůstane uložená.
 
+### Otevřená trať
+
+Zkušební okruh nemá ploty. Na trati hráče drží:
+
+- **terén** – mimo silnici jsou drobky, na kterých auto jede zhruba poloviční rychlostí;
+- **riziko pádu** – most bez zábradlí, násep přes čokoládové jezero, římsa mezi Cukrovou horou a jezerem.
+  Pád do jezera nebo na spodní patro vrátí auto na místo, kde trať opustilo;
+- **logická omezení** – ulička mezi perníkovými domy (vlásenka), tunel, cukrový les (do stromů se dá narazit),
+  Cukrová hora (svah je tak strmý, že po něm auto sklouzne zpět).
+
+Šířka trati se mění od 9 m (ulička) do 20 m (prostranství za startem). Zkrátit si cestu přes terén jde, ale přeskočit
+tak víc než 120 m okruhu ne – hra auto vrátí.
+
 ### Objekty na trati
 
 | Objekt | Chování |
 |---|---|
 | kostka cukru | pevná překážka, náraz zpomalí |
+| cukrový strom | pevný, stojí v lese a po krajině mimo trať |
 | želé | pevné, auto odhodí zpět |
 | kobliha | valí se přes trať tam a zpět, auto odstrčí |
 | perníček | přechází trať; náraz ho odhodí, po chvíli se vrátí |

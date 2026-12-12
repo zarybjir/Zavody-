@@ -52,15 +52,19 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
 - `js/sim/` – simulace bez Three.js a DOM:
   - `tune.js` – tabulka konstant jízdního modelu `TUNE_DEF` → `TUNE`, rychlostní třídy `CLASSES` a povrchy `SURF`;
     jediné místo pro čísla jízdy.
-  - `track.js` – `Ribbon` (pás silnice z křivky: vzorky po 2 m, `locate`, `at`) a `Track` (pásy, výšková mapa terénu
-    přizpůsobená silnici, prostorová mřížka; dotazy `ground` = povrch pod bodem včetně pater, `walls` = srážka se
-    stěnami, `mainS` = vzdálenost po hlavní trati, `onPad`). Rampa je krátký pás, odbočka další pás.
-  - `kart.js` – stav auta (`makeKart`), `stepKart` (země, vzduch, drift a mini-turbo, stěny, záchrana), `place`.
+  - `track.js` – `Ribbon` (pás silnice z křivky: vzorky po 2 m, `locate`, `at`; vlastnosti bodů včetně okrajů,
+    `bridge`, `drop` = sráz za okrajem, `deco` = podoba stěn: domy, tunel) a `Track` (pásy, výšková mapa terénu
+    přizpůsobená silnici, jezero `lakeY`, prostorová mřížka; dotazy `ground` = povrch pod bodem včetně pater,
+    `walls` = srážka se stěnami, `mainS` = vzdálenost po hlavní trati, `onPad`). Rampa je krátký pás, odbočka další
+    pás. `SKIP` = o kolik metrů okruhu smí auto poskočit mimo silnici.
+  - `kart.js` – stav auta (`makeKart`), `stepKart` (země, vzduch, drift a mini-turbo, stěny, strmý svah, záchrana
+    po pádu do jezera a při přeskočení části okruhu), `place`.
   - `props.js` – objekty na trati (`PROP` = tabulka druhů, `Props`): pevné, pohyblivé po dráze a odstrčitelné;
-    srážky s auty, se stěnami a mezi sebou, návrat na místo. V datech trati jsou v `objects` vedle rampy a pásů.
+    srážky s auty, se stěnami a mezi sebou, návrat na místo. V datech trati jsou v `objects` vedle rampy a pásů;
+    stromy vznikají z `forests` (les = kruh se stromy, nebo roztroušeně po mapě).
   - `world.js` – `World`: trať + auta + objekty + vstupy `ctl`, `step()`, `setClass()`; `ai.js` – `autoDrive`
     (zatím jen jízda středem trati, zpomalení před zatáčkou a objíždění objektů).
-- `js/render/` – `trackmesh.js` (geometrie trati, terénu a dekorací z dat `Track`), `propsmesh.js` (objekty na trati,
+- `js/render/` – `trackmesh.js` (geometrie trati, okrajů, domů, tunelu, terénu a jezera z dat `Track`), `propsmesh.js` (objekty na trati,
   jeden `InstancedMesh` na druh), `view.js` (`View`: scéna, auto, kamera za autem `ChaseCam`; čte stav simulace
   a interpoluje).
 - `js/input/` – `pad.js` (`readPad`: ovladač → akce, čistá funkce s testy), `touch.js` (dotykové ovládání),

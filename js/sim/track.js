@@ -7,21 +7,25 @@ import { surfId } from './tune.js';
 export const SPACING = 2;            // rozteč vzorků pásu (m)
 const CELL = 8;                      // buňka prostorové mřížky (m)
 export const EDGE = { none: 0, curb: 1, wall: 2 };
+export const DECO = { '': 0, houses: 1, tunnel: 2 };   // podoba stěny: plot, řada domů, tunel (domy a tunel jsou vysoké)
+export const SKIP = 120;   // o kolik metrů trati smí auto poskočit mimo silnici (zkrácení přes terén), než ho hra vrátí
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - 3 * c + d - a) * t * t * t);
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const key = (x, z) => (Math.floor(x / CELL) + 2048) * 4096 + Math.floor(z / CELL) + 2048;
 const L = { u: 0, ur: 0, d: 0, ys: 0, hw: 0, rhx: 0, rhz: 0, rl: 1 };   // pracovní výsledek Ribbon.locate
 
 // ---------- pás ----------
-// Řídicí body { p: [x, y, z], w, bank, surf, L, R, bridge }; vynechaná vlastnost se dědí z předchozího bodu.
+// Řídicí body { p: [x, y, z], w, bank, surf, L, R, bridge, drop, deco }; vynechaná vlastnost se dědí z předchozího bodu.
+// bridge = terén se silnici nepřizpůsobí (most); drop = terén se k silnici nedosypává, takže za okrajem zůstává
+// přirozený svah nebo sráz (násep, římsa na úbočí); deco = podoba stěn (viz DECO).
 // Kladná odchylka d a strana R jsou vpravo ve směru jízdy. Kladné klopení sklání pravý okraj dolů.
 export class Ribbon {
   constructor(def, id) {
     this.id = id; this.closed = !!def.closed; this.ramp = !!def.ramp; this.kind = def.kind || 'main';
-    const P = []; let prev = { w: 12, bank: 0, surf: 'cookie', L: 'wall', R: 'wall', bridge: false };
+    const P = []; let prev = { w: 12, bank: 0, surf: 'cookie', L: 'none', R: 'none', bridge: false, drop: false, deco: '' };
     for (const p of def.points) { prev = { ...prev, ...p }; P.push(prev); }
     const n = P.length, at = (k) => (this.closed ? P[(k + n) % n] : P[clamp(k, 0, n - 1)]);
-    const px = [], py = [], pz = [], hw = [], bank = [], surf = [], eL = [], eR = [], br = [];
+    const px = [], py = [], pz = [], hw = [], bank = [], surf = [], eL = [], eR = [], br = [], dr = [], dc = [];
     const segs = this.closed ? n : n - 1;
     for (let k = 0; k < segs; k++) {
       const a = at(k - 1), b = at(k), c = at(k + 1), d = at(k + 2);
@@ -30,7 +34,7 @@ export class Ribbon {
         const t = j / m;
         px.push(cr(a.p[0], b.p[0], c.p[0], d.p[0], t)); py.push(cr(a.p[1], b.p[1], c.p[1], d.p[1], t)); pz.push(cr(a.p[2], b.p[2], c.p[2], d.p[2], t));
         hw.push(lerp(b.w, c.w, t) / 2); bank.push(lerp(b.bank, c.bank, t));
-        surf.push(surfId(b.surf)); eL.push(EDGE[b.L] || 0); eR.push(EDGE[b.R] || 0); br.push(b.bridge ? 1 : 0);
+        surf.push(surfId(b.surf)); eL.push(EDGE[b.L] || 0); eR.push(EDGE[b.R] || 0); br.push(b.bridge ? 1 : 0); dr.push(b.drop ? 1 : 0); dc.push(DECO[b.deco] || 0);
       }
     }
     const N = this.n = px.length, F = (a) => Float64Array.from(a);
@@ -40,6 +44,7 @@ export class Ribbon {
     }
     this.px = F(px); this.py = F(py); this.pz = F(pz); this.hw = F(hw);
     this.surf = Uint8Array.from(surf); this.eL = Uint8Array.from(eL); this.eR = Uint8Array.from(eR); this.bridge = Uint8Array.from(br);
+    this.drop = Uint8Array.from(dr); this.deco = Uint8Array.from(dc);
     this.tx = new Float64Array(N); this.ty = new Float64Array(N); this.tz = new Float64Array(N);
     this.rx = new Float64Array(N); this.ry = new Float64Array(N); this.rz = new Float64Array(N);
     this.nx = new Float64Array(N); this.ny = new Float64Array(N); this.nz = new Float64Array(N);
@@ -104,7 +109,12 @@ export class Track {
     this.def = def; this.id = def.id; this.name = def.name;
     this.ribs = [new Ribbon({ ...def.main, kind: 'main' }, 0)];
     this.main = this.ribs[0]; this.len = this.main.len;
-    for (const b of def.branches || []) this.ribs.push(new Ribbon({ ...b, kind: 'branch' }, this.ribs.length));
+    for (const b of def.branches || []) {
+      const r = new Ribbon({ ...b, kind: 'branch' }, this.ribs.length); this.ribs.push(r);
+      // místo na hlavní trati, kde odbočka začíná a končí: poloha na odbočce se přepočítává na vzdálenost po hlavní trati
+      r.ms0 = this.nearestMain(r.px[0], r.py[0], r.pz[0]); r.ms1 = this.nearestMain(r.px[r.n - 1], r.py[r.n - 1], r.pz[r.n - 1]);
+      if (this.main.closed && r.ms1 < r.ms0) r.ms1 += this.len;
+    }
     this.pads = [];
     const A = {}, B = {};
     for (const o of def.objects || []) {
@@ -120,10 +130,18 @@ export class Track {
     this.openJunctions();
   }
 
+  // nejbližší místo hlavní trati k bodu (celá trať, jen při stavbě)
+  nearestMain(x, y, z) {
+    const m = this.main; let best = Infinity, bs = 0;
+    for (let i = 0; i < m.n; i++) { const d = Math.hypot(m.px[i] - x, (m.py[i] - y) * 3, m.pz[i] - z); if (d < best) { best = d; bs = m.s[i]; } }
+    return bs;
+  }
+
   // ---------- terén ----------
   buildTerrain(t) {
     const size = this.size = t.size || 600, res = this.res = t.res || 120, n = res + 1, cell = this.cell = size / res;
     const h = this.h = new Float64Array(n * n); this.tsurf = surfId(t.surf || 'crumbs');
+    this.lakeY = t.lake === undefined ? null : t.lake;   // hladina (čokoládové jezero); auto, které do něj spadne, se vrací na trať
     // šum: náhodné hodnoty v hrubé mřížce, hladce interpolované
     const amp = t.amp === undefined ? 1.5 : t.amp, sc = t.scale || 60, gn = Math.ceil(size / sc) + 2, rnd = mulberry32(t.seed || 1);
     const g = Float64Array.from({ length: gn * gn }, () => rnd() * 2 - 1);
@@ -147,8 +165,9 @@ export class Track {
           const dx = ix * cell - size / 2 - r.px[i], dz = iz * cell - size / 2 - r.pz[i];
           const lat = dx * rhx + dz * rhz, along = -dx * rhz + dz * rhx;
           const dd = Math.hypot(Math.max(Math.abs(lat) - hw, 0), Math.max(Math.abs(along) - SPACING, 0));
-          const wt = 1 - smooth((dd - 1.5) / (margin - 1.5)), v = iz * n + ix;
-          const target = r.py[i] + r.ry[i] * clamp(lat / rl, -hw, hw) - 0.3;
+          const v = iz * n + ix, target = r.py[i] + r.ry[i] * clamp(lat / rl, -hw, hw) - 0.3;
+          const mar = r.drop[i] && h[v] < target ? 5 : margin;   // u srázu se terén k silnici nedosypává, jen odkopává
+          const wt = 1 - smooth((dd - 1.5) / (mar - 1.5));
           if (wt > w[v] + 1e-9 || (wt > w[v] - 1e-9 && wt > 0 && target < tg[v])) { w[v] = wt; tg[v] = target; }
         }
       }
@@ -198,7 +217,8 @@ export class Track {
 
   // ---------- dotazy ----------
   // Povrch pod bodem: nejvyšší plocha, která není výš než y + stepUp (mosty, tunely a patra).
-  // q = { y, nx, ny, nz, surf, rib (−1 = terén), i, s, d, hw, ramp }
+  // q = { y, nx, ny, nz, surf, rib (−1 = terén), i, s, d, hw, ramp, ms }; ms = vzdálenost po hlavní trati, pokud bod leží
+  // na hlavní trati nebo na odbočce (poloha na odbočce se přepočítá na úsek hlavní trati, který odbočka nahrazuje), jinak NaN
   ground(x, y, z, stepUp, q) {
     const top = y + stepUp; let best = -1e9, bRib = null, bI = 0, bU = 0, bD = 0, bHw = 0;
     const cell = this.grid.get(key(x, z));
@@ -211,13 +231,14 @@ export class Track {
     if (!bRib || (th <= top && th > best + 0.5)) {
       const e = this.cell * 0.5, gx = this.terrainH(x + e, z) - this.terrainH(x - e, z), gz = this.terrainH(x, z + e) - this.terrainH(x, z - e);
       const l = Math.hypot(gx, 2 * e, gz);
-      q.y = th; q.nx = -gx / l; q.ny = 2 * e / l; q.nz = -gz / l; q.surf = this.tsurf; q.rib = -1; q.ramp = false; q.d = 0; q.hw = 0;
+      q.y = th; q.nx = -gx / l; q.ny = 2 * e / l; q.nz = -gz / l; q.surf = this.tsurf; q.rib = -1; q.ramp = false; q.d = 0; q.hw = 0; q.ms = NaN;
       return q;
     }
     const r = bRib, i = bI, j = i + 1 === r.n ? 0 : i + 1;
     let nx = lerp(r.nx[i], r.nx[j], bU), ny = lerp(r.ny[i], r.ny[j], bU), nz = lerp(r.nz[i], r.nz[j], bU); const l = Math.hypot(nx, ny, nz);
     q.y = best; q.nx = nx / l; q.ny = ny / l; q.nz = nz / l; q.surf = r.surf[i]; q.rib = r.id; q.ramp = r.ramp; q.i = i;
     q.s = r.s[i] + bU * (r.s[i + 1] - r.s[i]); q.d = bD; q.hw = bHw;
+    q.ms = r.id === 0 ? q.s : r.kind === 'branch' ? (r.ms0 + q.s / r.len * (r.ms1 - r.ms0)) % this.len : NaN;
     return q;
   }
 
@@ -236,7 +257,7 @@ export class Track {
         if (m < 0 || (side > 0 ? r.eR[m] : r.eL[m]) !== EDGE.wall) continue;
       }
       const dy = k.y - L.ys, ad = Math.abs(L.d);
-      if (dy < -1 || dy > T.wallH || Math.abs(ad - L.hw) >= T.radius) continue;
+      if (dy < -1 || dy > (r.deco[i] ? 8 : T.wallH) || Math.abs(ad - L.hw) >= T.radius) continue;
       const inside = ad < L.hw, push = ((inside ? L.hw - T.radius : L.hw + T.radius) - ad) * side * L.rl;
       k.x += L.rhx * push; k.z += L.rhz * push;
       const nrm = inside ? -side : side, wx = L.rhx * nrm, wz = L.rhz * nrm, vo = -(k.vx * wx + k.vz * wz);

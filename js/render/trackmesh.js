@@ -1,12 +1,14 @@
 // ---------- Geometrie trati pro vykreslení ----------
-// Všechno vzniká ze stejných dat, se kterými počítá simulace (Track): silnice, stěny, obrubníky, rampy,
-// zrychlovací pásy, terén a rozsetá lízátka pro měřítko a pocit rychlosti. Zatím bez textur (barvy ve vrcholech).
+// Všechno vzniká ze stejných dat, se kterými počítá simulace (Track): silnice, okraje (plot, obrubník, řada
+// perníkových domů, tunel), rampy, zrychlovací pásy, terén a jezero. Zatím bez textur (barvy ve vrcholech).
+// Stromy a další objekty kreslí propsmesh.js.
 import * as THREE from 'three';
-import { EDGE } from '../sim/track.js';
-import { mulberry32 } from '../core/util.js';
+import { EDGE, DECO } from '../sim/track.js';
 
 export const SURF_COL = [0xe8c48a, 0xbfe6fa, 0xb9dca0, 0xc98a3c, 0xfff6ea];
-const C = new THREE.Color();
+const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
+const up = (p, h) => [p[0], p[1] + h, p[2]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const C = new THREE.Color(), C2 = new THREE.Color();
 
 // sběrač čtyřúhelníků s barvou; a, b, c, d proti směru hodin při pohledu zepředu
 class Quads {
@@ -39,10 +41,35 @@ export function buildTrack(track, quality) {
       if (i === r.segs - 1) deco.quad(d, c, [c[0], y0, c[2]], [d[0], y0, d[2]], 0xc94f7a);
     }
     for (const side of [-1, 1]) {
-      const e = side < 0 ? r.eL[i] : r.eR[i];
-      if (e === EDGE.wall) deco.quad(edgeP(r, i, side), edgeP(r, j, side), edgeP(r, j, side, 0, 1), edgeP(r, i, side, 0, 1), stripe ? 0xf4a6c0 : 0xfff1f6);
+      const e = side < 0 ? r.eL[i] : r.eR[i], p0 = edgeP(r, i, side), p1 = edgeP(r, j, side);
+      if (e === EDGE.wall && r.deco[i] === DECO.houses) {
+        // řada perníkových domů: čelo stojí přesně na hraně silnice (tam je i stěna pro simulaci), dům po 4 úsecích
+        const k = i - (i % 4), hgt = 4.2 + ((k * 7 + (side > 0 ? 3 : 0)) % 5) * 0.5, o0 = edgeP(r, i, side, 6), o1 = edgeP(r, j, side, 6);
+        deco.quad(p0, p1, up(p1, hgt), up(p0, hgt), GINGER, stripe ? 0.94 : 1);                       // čelo
+        deco.quad(o0, o1, up(o1, hgt), up(o0, hgt), GINGER, 0.8);                                     // zadní stěna
+        if (i % 4 === 0) deco.quad(p0, o0, up(o0, hgt), up(p0, hgt), GINGER, 0.86);                   // štíty mezi domy
+        if (i % 4 === 3 || r.deco[j] !== DECO.houses) deco.quad(p1, o1, up(o1, hgt), up(p1, hgt), GINGER, 0.86);
+        const m0 = up(mix(p0, o0, 0.5), hgt + 2), m1 = up(mix(p1, o1, 0.5), hgt + 2);                 // sedlová střecha s polevou
+        deco.quad(up(p0, hgt), up(p1, hgt), m1, m0, ICING); deco.quad(up(o0, hgt), up(o1, hgt), m1, m0, ICING, 0.92);
+        const q = (t0, t1, y0, y1, color) => deco.quad(up(mix(mix(p0, p1, t0), o0, -0.012), y0), up(mix(mix(p0, p1, t1), o1, -0.012), y0), up(mix(mix(p0, p1, t1), o1, -0.012), y1), up(mix(mix(p0, p1, t0), o0, -0.012), y1), color);
+        if (i % 4 === 1) q(0.2, 0.8, 0, 2.2, CHOCO); else if (i % 4 !== 3) q(0.25, 0.75, 1.4, 2.6, 0xffd86b);   // dveře a okna
+      } else if (e === EDGE.wall && r.deco[i] === DECO.tunnel) {
+        // tunel: stěna a polovina klenby z každé strany (střed klenby je nad osou silnice)
+        const c0 = up([r.px[i], r.py[i], r.pz[i]], 6.2), c1 = up([r.px[j], r.py[j], r.pz[j]], 6.2), col = stripe ? 0xf7a8c4 : SPONGE;
+        const k0 = up(mix(p0, c0, 0.3), 5.3 - (c0[1] - p0[1]) * 0.3), k1 = up(mix(p1, c1, 0.3), 5.3 - (c1[1] - p1[1]) * 0.3);
+        deco.quad(p0, p1, up(p1, 4), up(p0, 4), col); deco.quad(up(p0, 4), up(p1, 4), k1, k0, col, 0.95); deco.quad(k0, k1, c1, c0, col, 0.9);
+        if (i === 0 || r.deco[i - 1] !== DECO.tunnel || r.deco[j] !== DECO.tunnel) {   // obruba portálu
+          const a = r.deco[j] !== DECO.tunnel ? p1 : p0, kk = r.deco[j] !== DECO.tunnel ? k1 : k0, cc = r.deco[j] !== DECO.tunnel ? c1 : c0, o = edgeP(r, r.deco[j] !== DECO.tunnel ? j : i, side, 1.2);
+          deco.quad(a, o, up(o, 5), up(a, 4), ICING); deco.quad(up(a, 4), up(o, 5), up(mix(kk, o, 0.2), 1.3), kk, ICING); deco.quad(kk, up(mix(kk, o, 0.2), 1.3), up(cc, 1.2), cc, ICING);
+        }
+      } else if (e === EDGE.wall) deco.quad(p0, p1, up(p1, 1), up(p0, 1), stripe ? 0xf4a6c0 : 0xfff1f6);
       if (e === EDGE.curb) deco.quad(edgeP(r, i, side, 0, 0.03), edgeP(r, j, side, 0, 0.03), edgeP(r, j, side, 0.8, 0.03), edgeP(r, i, side, 0.8, 0.03), stripe ? 0xe5484d : 0xffffff);
+      // otevřený okraj: světlá krajnice, aby byla hrana silnice čitelná i bez plotu
+      if (e === EDGE.none && !r.ramp) deco.quad(edgeP(r, i, side, -0.45, 0.03), edgeP(r, j, side, -0.45, 0.03), edgeP(r, j, side, 0, 0.03), edgeP(r, i, side, 0, 0.03), 0xfffaf0);
+      // most a násep: bok desky silnice
+      if (r.bridge[i] || r.drop[i]) deco.quad(p0, p1, up(p1, -0.7), up(p0, -0.7), 0xc9a36a, 0.85);
     }
+    if (r.bridge[i]) road.quad(up(a, -0.7), up(d, -0.7), up(c, -0.7), up(b, -0.7), 0xc9a36a, 0.7);   // spodek mostu
   }
   // startovní čára a zrychlovací pásy leží těsně nad silnicí
   const A = {}, B = {}, m = track.main;
@@ -62,7 +89,11 @@ export function buildTrack(track, quality) {
   for (let iz = 0; iz < n; iz++) for (let ix = 0; ix < n; ix++) {
     const v = iz * n + ix, y = track.h[v];
     pos[v * 3] = ix * track.cell - track.size / 2; pos[v * 3 + 1] = y; pos[v * 3 + 2] = iz * track.cell - track.size / 2;
-    C.set(SURF_COL[track.tsurf]).multiplyScalar(((ix + iz) % 2 ? 0.95 : 1) * (0.92 + Math.min(0.12, Math.max(-0.05, y * 0.008))));
+    // barva: drobky; strmé svahy a vrcholy jsou z cukru, břeh jezera z karamelu
+    const hx = track.h[iz * n + Math.min(track.res, ix + 1)] - track.h[iz * n + Math.max(0, ix - 1)], hz = track.h[Math.min(track.res, iz + 1) * n + ix] - track.h[Math.max(0, iz - 1) * n + ix];
+    const steep = Math.hypot(hx, hz) / (2 * track.cell), sugar = Math.min(1, Math.max(0, (steep - 0.45) / 0.3, (y - 16) / 8));
+    C.set(SURF_COL[track.tsurf]).multiplyScalar(((ix + iz) % 2 ? 0.95 : 1) * (0.92 + Math.min(0.12, Math.max(-0.05, y * 0.008)))).lerp(C2.set(SUGAR), sugar);
+    if (track.lakeY !== null && y < track.lakeY + 0.9) C.lerp(C2.set(0xd9a860), Math.min(1, (track.lakeY + 0.9 - y) / 0.6));
     col[v * 3] = C.r; col[v * 3 + 1] = C.g; col[v * 3 + 2] = C.b;
     if (ix < track.res && iz < track.res) idx.push(v, v + n, v + 1, v + 1, v + n, v + n + 1);
   }
@@ -71,21 +102,10 @@ export function buildTrack(track, quality) {
   tg.setIndex(idx); tg.computeVertexNormals();
   group.add(new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true })));
 
-  // lízátka: instancovaná, rozsetá mimo silnici
-  const count = quality === 'low' ? 140 : 320, rnd = mulberry32(11), spots = [];
-  for (let tries = 0; spots.length < count && tries < count * 20; tries++) {
-    const x = (rnd() - 0.5) * track.size * 0.94, z = (rnd() - 0.5) * track.size * 0.94; let free = true;
-    for (const r of track.ribs) { for (let i = 0; i < r.n && free; i += 2) { const dx = x - r.px[i], dz = z - r.pz[i], lim = r.hw[i] + 5; if (dx * dx + dz * dz < lim * lim) free = false; } if (!free) break; }
-    if (free) spots.push([x, track.terrainH(x, z), z, 0.7 + rnd() * 0.9, rnd()]);
+  // čokoládové jezero
+  if (track.lakeY !== null) {
+    const lake = new THREE.Mesh(new THREE.PlaneGeometry(track.size, track.size), new THREE.MeshLambertMaterial({ color: CHOCO }));
+    lake.rotation.x = -Math.PI / 2; lake.position.y = track.lakeY; group.add(lake);
   }
-  const sticks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.12, 3, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length);
-  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length);
-  const M = new THREE.Matrix4(), HUES = [0xff6fa8, 0xffc233, 0x6fd3ff, 0xb48cff, 0x7be08a, 0xff8a5c];
-  spots.forEach(([x, y, z, sc, h], i) => {
-    M.makeScale(sc, sc, sc).setPosition(x, y + 1.5 * sc, z); sticks.setMatrixAt(i, M);
-    M.makeScale(sc, sc, sc * 0.45).setPosition(x, y + 3.6 * sc, z); heads.setMatrixAt(i, M);
-    heads.setColorAt(i, C.set(HUES[Math.floor(h * HUES.length)]));
-  });
-  group.add(sticks, heads);
   return group;
 }

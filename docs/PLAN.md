@@ -59,7 +59,7 @@ musí bavit jízda.
 
 Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node a v prohlížeči, server a spouštěč.
 
-### M1 – Jízda (verze 0.2 a 0.3) – 0.3 čeká na vyzkoušení na zařízeních
+### M1 – Jízda (verze 0.2 až 0.4) – 0.4 čeká na vyzkoušení na zařízeních
 
 - Simulace: jízdní model na zemi a ve vzduchu, drift a mini-turbo, povrchy, stěny.
 - Svět: pás trati z křivky, výšková mapa, výběr vrstvy; jedna zkušební trať s kopcem, skokem, ledem a odbočkou.
@@ -79,8 +79,13 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Verze 0.3 na to odpovídá: čtyři rychlostní třídy (původní rychlost je dětská, výchozí je střední), objekty na trati
   (pevné, pohyblivé, odstrčitelné – `js/sim/props.js`), kamera ve vyšší rychlosti blíž a s širším záběrem.
   40 testů logiky, test v prohlížeči. Kolo počítačového jezdce: 61 / 50 / 42 / 37 s podle třídy.
+- Zpětná vazba k 0.3: trať má mít větší volnost – ne bariéra, ale terén, riziko pádu a logická omezení (tunel, ulička
+  mezi perníkovými domy, cukrový les, cukrová hora); šířka trati proměnná.
+- Verze 0.4: otevřená trať. Okraje bez plotů, sráz za okrajem (`drop`), čokoládové jezero s návratem na trať, strmý
+  svah, stromy jako pevné objekty (lesy), stěny jen jako domy a tunel, most bez zábradlí, šířka 9–20 m, návrat při
+  přeskočení víc než 120 m okruhu. Zkušební okruh je podle toho přestavěný. 45 testů logiky, test v prohlížeči.
 
-### M2 – Závod (verze 0.4)
+### M2 – Závod (verze 0.5)
 
 - Kontrolní brány, kola, pořadí, start s odpočtem, cíl a výsledky, záchrana po pádu, jízda v protisměru.
   Kola se počítají z bran, ne z polohy na trati: ta po pádu z mostu na spodní patro správně skočí o půl kola.
@@ -90,7 +95,7 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Testy: závod osmi soupeřů dojede na každé trati, časy kol v rozmezí, zkratky ve stanoveném zisku.
 - **Přijetí:** celý závod proti soupeřům od startu po výsledky.
 
-### M3 – Více hráčů, ovládání, nastavení (verze 0.5)
+### M3 – Více hráčů, ovládání, nastavení (verze 0.6)
 
 - Split-screen 2–4 hráči, lobby s přihlášením zařízení, odpojení ovladače.
 - Mapování tlačítek pro hráče a zařízení, nastavení os, test ovladače, nastavitelné dotykové rozložení.
@@ -98,14 +103,14 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Předvolby grafiky, dynamické rozlišení, měření rozpočtu výkonu v testu.
 - **Přijetí:** čtyři hráči na Lenovu s vlastními ovladači; na telefonu pohodlné ovládání dotykem.
 
-### M4 – Power-upy (verze 0.6)
+### M4 – Power-upy (verze 0.7)
 
 - Krabice s předměty, držení a použití, rozdělování podle pořadí a odstupu, rybičky.
 - Čtyři základní předměty (bonbón, šlehačka, klubíčko, lízátkový štít) – po jednom z každé role.
 - Soupeři používají předměty; nastavení power-upů; test vyváženosti hromadnou simulací.
 - **Přijetí:** závod s předměty je zábavnější než bez nich a nikdo není bezmocný.
 
-### M5 – Styl a první trať naostro (verze 0.7)
+### M5 – Styl a první trať naostro (verze 0.8)
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.
@@ -113,7 +118,7 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - **Přijetí:** jedna trať vypadá a zní jako hotová hra na obou zařízeních a drží rozpočet výkonu.
 - Stylový průvodce lze připravit souběžně už během M1–M3, protože na kódu nezávisí.
 
-### M6 – Obsah (verze 0.8–0.9)
+### M6 – Obsah (verze 0.9)
 
 - Tratě 2–8 s prostředími, zbylá zvířátka a dortíky, zbylé power-upy.
 - Pohár, jízda na čas s duchem, výuka, odemykání.
