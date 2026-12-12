@@ -1,11 +1,10 @@
 {
-  "build": 20,
-  "version": "0.9.0",
+  "build": 21,
+  "version": "0.9.1",
   "date": "2026-12-12",
   "notes": [
-    "Asistent pro děti: auto nevyjede z trati; zapíná se pro každého hráče zvlášť na obrazovce Hráči",
-    "Modely všech osmi zvířátek",
-    "Vozovka s dírami v piškotu, perníkové domky",
-    "Hudba v závodě a v menu, znělka v cíli; hlasitost hudby v nastavení zvuku"
+    "Nová trať Cukrová hora: stoupání ve spirále kolem hory a plachtění z vrcholu",
+    "Výběr trati v nastavení závodu",
+    "Asistent: opravena díra v zábradlí u odboček"
   ]
 }

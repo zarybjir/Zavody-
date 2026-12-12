@@ -210,6 +210,10 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Verze 0.9.0: asistent pro děti (neviditelné měkké zábradlí podél celé trati, `Track.buildGuards`, `k.assist`;
   zapíná se pro každého hráče zvlášť na obrazovce Hráči), modely všech osmi jezdců, vozovka s dírami v piškotu,
   perníková textura domů, oplatkové ploty místo holých stěn, příprava výběru trati a hudby.
+- Verze 0.9.1: druhá trať **Cukrová hora** (`tracks/cukrova-hora.js`, 1801 m, převýšení 45 m): spirála 1,5 otáčky,
+  nahoře led, z vrcholu plachtění na přistávací dráhu, odbočky soutěska (bezpečná) a římsa (riskantní). Výběr trati
+  v nastavení závodu. Ověřeno závody počítačových jezdců ve všech třídách; hráčem nejeto. Známé: celé kolo zatáčí
+  vpravo, římsa dává počítači málo, skutečný tunel skrz horu simulace neumí (je to otevřený průkop).
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

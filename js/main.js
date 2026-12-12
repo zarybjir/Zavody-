@@ -21,8 +21,9 @@ import { Hud, fmtTime } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
 import { Sound } from './audio/sound.js';
 import zkusebni from '../tracks/zkusebni.js';
+import hora from '../tracks/cukrova-hora.js';
 
-const TRACKS = { zkusebni };   // tratě podle id; výběr v nastavení (trat) nebo parametrem ?trat=<id>
+const TRACKS = { zkusebni, 'cukrova-hora': hora };   // tratě podle id; výběr v nastavení (trat) nebo parametrem ?trat=<id>
 
 const $ = (id) => document.getElementById(id), msg = $('msg'), diag = $('diag'), canvas = $('gl');
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches, ARGS = new URLSearchParams(location.search);

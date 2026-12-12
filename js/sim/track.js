@@ -241,10 +241,10 @@ export class Track {
         const cell = this.grid.get(key(x, z)); if (!cell) continue;
         for (const code of cell) {
           const o = this.ribs[code >> 16]; if (o === r) continue;
-          if (o.locate(code & 65535, x, z) && Math.abs(L.d) < L.hw + 0.5 && Math.abs(L.ys - y) < 2.5) { open[i] = 1; break; }
+          if (o.locate(code & 65535, x, z) && Math.abs(L.d) < L.hw && Math.abs(L.ys - y) < 2.5) { open[i] = 1; break; }
         }
       }
-      for (let i = 0; i < r.segs; i++) g[i] = open[i] || open[(i + 1) % r.n] || r.gap[i] ? 0 : 1;
+      for (let i = 0; i < r.segs; i++) g[i] = (open[i] && open[(i + 1) % r.n]) || r.gap[i] ? 0 : 1;   // v klínu mezi dvěma silnicemi nesmí zůstat díra
     }
   }
 

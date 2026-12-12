@@ -67,7 +67,7 @@ try {
       await press(15); u = await ui(); const mapped = await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).bGas);
       await press(14); await press(1); await press(0); u = await ui();   // zpět do Nastavení (výběr je znovu na řádku Závod)
       step(name + ': tlačítko plynu jde změnit a vrátit', mapped === 8 && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).bGas) === 7, 'plyn dočasně na tlačítku ' + mapped);
-      step(name + ': křížem a tlačítkem A se dá dojít do nastavení závodu', u.menu === 'options' && u.rows.length === 9 && u.sel.includes('Rychlostní třída') && u.sel.includes('střední'), u.sel);
+      step(name + ': křížem a tlačítkem A se dá dojít do nastavení závodu', u.menu === 'options' && u.rows.length === 10 && u.sel.includes('Rychlostní třída') && u.sel.includes('střední'), u.sel);
       await press(15); u = await ui();
       step(name + ': kříž doprava změnil třídu a uložil ji', u.sel.includes('rychlá') && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).cls) === 'rychla', u.sel);
       await press(14); await press(1); await press(1); u = await ui();

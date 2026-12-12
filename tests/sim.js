@@ -1029,3 +1029,18 @@ test('asistent: auto se zapnutým asistentem z trati nevyjede, bez něj ano', ()
   ok(offA === 0 && resA === 0, `s asistentem nemá auto stát mimo silnici ani se vracet na trať (kroků mimo ${offA}, návratů ${resA})`);
   ok(offN > 200, `bez asistenta má auto při stejném řízení z trati vyjet (${offN})`);
 });
+
+test('Cukrová hora: počítačoví jezdci dojedou, plachtění končí na přistávací dráze, asistent drží auto na trati', async () => {
+  const hora = (await import('../tracks/cukrova-hora.js')).default;
+  for (const cls of [0, 3]) {
+    const w = new World(hora, 8, T, cls, { race: true, ai: 8, laps: 1, seed: 5 }); let glides = 0, was = w.karts.map(() => false);
+    for (let i = 0; i < 200 / STEP && w.race.phase !== 'done'; i++) { w.step(); w.karts.forEach((k, j) => { if (k.glide && !was[j]) glides++; was[j] = k.glide; }); }
+    const res = w.karts.reduce((a, k) => a + (k.rescues | 0), 0);
+    ok(w.race.phase === 'done', `třída ${cls}: všech osm aut má dojet do cíle`);
+    ok(glides >= 8, `třída ${cls}: každé auto má z vrcholu plachtit (${glides})`);
+  }
+  // hráč s asistentem: plný plyn a volant střídavě do stran po celé spirále
+  const w = new World(hora, 1, T, 1, { assist: [true] }), k = w.karts[0]; let off = 0, res = 0;
+  for (const s0 of [30, 300, 600, 900]) { place(k, w.track, s0, 0); run(w, 12, (k, c, t) => { c.gas = 1; c.steer = Math.floor(t / 2) % 2 ? -1 : 1; }, (k) => { if (k.ground && k.rib < 0) off++; if (k.resT > 0) res = 1; }); }
+  ok(off === 0 && res === 0, `s asistentem nemá auto na spirále stát mimo silnici ani se vracet na trať (kroků mimo ${off}, návrat ${res})`);
+});
