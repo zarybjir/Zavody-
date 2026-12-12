@@ -181,7 +181,11 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Soupeři používají předměty; nastavení power-upů; test vyváženosti hromadnou simulací.
 - **Přijetí:** závod s předměty je zábavnější než bez nich a nikdo není bezmocný.
 
-### M5 – Styl a první trať naostro (verze 0.8)
+### M5 – Styl a první trať naostro (verze 0.8) – rozpracováno
+
+- Verze 0.8.0 (hotovo, neposloucháno – ověřeno jen testem, že se efekty spouštějí): syntetizovaný zvuk
+  (`js/audio/sound.js`): motor a smyk pro každého hráče, efekty událostí, nastavení hlasitosti. Zvuky z Freesound,
+  hlasy zvířátek, motory soupeřů podle vzdálenosti a hudba zbývají.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

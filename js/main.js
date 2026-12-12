@@ -18,6 +18,7 @@ import { Touch } from './input/touch.js';
 import { mapFrom } from './input/pad.js';
 import { Hud, fmtTime } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
+import { Sound } from './audio/sound.js';
 import trackDef from '../tracks/zkusebni.js';
 
 const $ = (id) => document.getElementById(id), msg = $('msg'), diag = $('diag'), canvas = $('gl');
@@ -33,7 +34,7 @@ canvas.addEventListener('webglcontextrestored', () => location.reload());
 // ---------- závod ----------
 // state: 'race' jede se, 'pause' pauza (simulace stojí), 'results' výsledky (simulace běží dál, dojíždějí ostatní)
 const loop = new FixedLoop(), hud = new Hud(), menu = new Menu();
-const app = window.__app = { renderer, loop, menu, world: null, view: null, state: 'race', replay: false, paused: false, ready: false };   // pro testy a nástroje
+const app = window.__app = { renderer, loop, menu, sound: Sound, world: null, view: null, state: 'race', replay: false, paused: false, ready: false };   // pro testy a nástroje
 // hráči = zařízení každého hráče; jeden hráč hraje na všech zařízeních dohromady ('any').
 // players platí pro běžící závod, nextPlayers (z obrazovky Hráči) pro příští.
 let players = [{ dev: 'any', drv: 0 }], nextPlayers = null, lobby = null;   // nextPlayers = null: jeden hráč s jezdcem z nastavení
@@ -57,6 +58,7 @@ function start(replay = false) {
   const rects = splitRects(cfg.humans, cfg.split);
   if (view) view.bind(world, rects); else { view = new View(renderer, world, quality); view.bind(world, rects); }
   hud.bind(world, replay ? 'záznam' : '', rects);
+  Sound.bind(world, replay || !AUTO ? rects.length : 1);
   Touch.off = rects.length > 1; if (Touch.off) Touch.show(false);
   lost.clear();
   loop.acc = 0; finT = -1; menu.close();
@@ -79,6 +81,7 @@ function option(key) {
 }
 // obrazovka nastavení jedné kategorie; řádky se berou ze schématu
 const CATS = [['hra', 'Závod', 'options', 'Změny platí od nového závodu.'], ['grafika', 'Grafika', 'gfx', 'Kvalita grafiky se projeví po novém načtení hry. Dynamické rozlišení snižuje ostrost obrazu, když hra neběží plynule.'],
+  ['zvuk', 'Zvuk', 'sound', 'Motor a efekty se tvoří přímo ve hře; hudba zatím není.'],
   ['pad', 'Ovladač', 'pad', 'Platí pro ovladače se standardním rozložením a pro všechny hráče. Menu se vždy ovládá křížem nebo páčkou, A, B a START.'], ['dotyk', 'Dotyk', 'touch', '']];
 function openCat(cat, back) {
   const [, title, id, note] = CATS.find((c) => c[0] === cat);
@@ -91,6 +94,7 @@ function openSettings(back) {
 // nastavení, která se projeví hned
 function applySettings() {
   const S = Settings.data;
+  Sound.setVolume(S.vol, S.volEng, S.volFx);
   Input.map = mapFrom(S); Touch.layout({ size: S.tSize, alpha: S.tAlpha, left: S.tLeft });
   if (view) resize();
 }
@@ -143,7 +147,7 @@ function lobbyEvent(ev, dev) {
   menu.extra.innerHTML = lobbyTable(); return true;
 }
 
-Input.init(); applySettings();
+Input.init(); Sound.init(); applySettings();
 // volná jízda: změna rychlostní třídy za jízdy o krok (kříž na ovladači) nebo přímo na číslo (klávesy 1–4)
 if (FREE) Input.onClass = (step, abs) => { world.setClass(abs !== undefined ? abs : world.cls + step); Settings.set('cls', CLASSES[world.cls].id); };
 start();
@@ -180,9 +184,9 @@ function frame(now) {
   // menu a pauza
   for (const { ev, dev } of Input.menu()) {
     if (app.state === 'race') { if (ev === 'pause') openPause(); }
-    else if (menu.id === 'lobby' && lobbyEvent(ev, dev)) continue;
+    else if (menu.id === 'lobby' && lobbyEvent(ev, dev)) { Sound.play('ok'); continue; }
     else if (ev === 'pause' || ev === 'back') { const it = menu.items[menu.items.length - 1]; if (menu.id === 'pause') resume(); else if (it && it.label === 'Zpět') it.act(); }
-    else menu.event(ev);
+    else { menu.event(ev); Sound.play(ev === 'ok' ? 'ok' : 'move'); }
   }
   // odpojený ovladač hráče závod pozastaví (jednou; po připojení se dá pokračovat)
   if (app.state === 'race' && !app.replay) players.forEach((d, i) => {
@@ -205,6 +209,7 @@ function frame(now) {
       else if (menu.id === 'results' && (tableT += dt) > 0.5) { tableT = 0; menu.extra.innerHTML = resultsTable(); }
     }
   }
+  Sound.frame(running && !menu.isOpen);
   view.frame(loop.alpha, running ? dt : 0);
   hud.frame(menu.isOpen);
   frames++; fpsT += dt;

@@ -2,7 +2,7 @@
 // Jediný zdroj pravdy je tabulka SCHEMA: z ní se berou výchozí hodnoty, kontrola uložených dat
 // i řádky v menu nastavení. Nová volba = nový řádek tady, nic dalšího.
 // Typy: 'pick' (výběr z opts), 'range' (min, max, step), 'bool'. `names` = popisky hodnot rozsahu (index = hodnota).
-// Kategorie `cat` určuje obrazovku nastavení: hra, grafika, pad (ovladač), dotyk; kategorie hraci se nastavuje na obrazovce Hráči.
+// Kategorie `cat` určuje obrazovku nastavení: hra, zvuk, grafika, pad (ovladač), dotyk; kategorie hraci se nastavuje na obrazovce Hráči.
 export const BTN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'VIEW', 'START', 'L3', 'R3', 'kříž nahoru', 'kříž dolů', 'kříž doleva', 'kříž doprava', 'HOME'];   // tlačítka ovladače se standardním rozložením
 const JEZDCI = ['zrzavé kotě', 'mourovaté kotě', 'černobílé kotě', 'štěně', 'králíček', 'liška', 'ježek', 'medvídek'];   // stejné pořadí jako DRIVERS v js/sim/world.js
 const btn = (key, name, def) => ({ key, cat: 'pad', name, type: 'range', min: 0, max: 16, step: 1, def, names: BTN, wrap: true });
@@ -16,6 +16,9 @@ export const SCHEMA = [
   { key: 'fish', cat: 'hra', name: 'Rybičky', type: 'bool', def: true },
   { key: 'split', cat: 'hra', name: 'Obrazovka pro 2 hráče', type: 'pick', opts: ['side', 'stack'], def: 'side' },   // viz js/render/layout.js
   { key: 'drv', cat: 'hraci', name: 'Jezdec', type: 'range', min: 0, max: 7, step: 1, def: 0, names: JEZDCI, wrap: true },   // jezdec při hře jednoho hráče
+  { key: 'vol', cat: 'zvuk', name: 'Hlasitost', type: 'range', min: 0, max: 1, step: 0.1, def: 0.7 },
+  { key: 'volEng', cat: 'zvuk', name: 'Motor', type: 'range', min: 0, max: 1, step: 0.1, def: 0.6 },
+  { key: 'volFx', cat: 'zvuk', name: 'Efekty', type: 'range', min: 0, max: 1, step: 0.1, def: 1 },
   { key: 'gfx', cat: 'grafika', name: 'Kvalita grafiky', type: 'pick', opts: ['auto', 'low', 'medium', 'high'], def: 'auto' },
   { key: 'scale', cat: 'grafika', name: 'Měřítko vykreslování', type: 'range', min: 0.5, max: 1, step: 0.05, def: 1 },
   { key: 'dyn', cat: 'grafika', name: 'Dynamické rozlišení', type: 'bool', def: true },   // viz js/core/dynres.js

@@ -61,8 +61,8 @@ try {
       await press(9); u = await ui(); const t0 = u.tick; await p.waitForTimeout(400);
       step(name + ': START otevřel pauzu a simulace stojí', u.state === 'pause' && u.rows.join() === 'Pokračovat,Nový závod,Hráči: 1,Nastavení' && (await ui()).tick === t0, u.rows.join(', '));
       await press(13); await press(13); await press(13); await press(0); u = await ui();
-      step(name + ': Nastavení má kategorie', u.menu === 'settings' && u.rows.join() === 'Závod,Grafika,Ovladač,Dotyk,Zpět', u.rows.join(', '));
-      await press(13); await press(13); await press(0); u = await ui();
+      step(name + ': Nastavení má kategorie', u.menu === 'settings' && u.rows.join() === 'Závod,Grafika,Zvuk,Ovladač,Dotyk,Zpět', u.rows.join(', '));
+      await press(13); await press(13); await press(13); await press(0); u = await ui();
       step(name + ': nastavení ovladače ukazuje tlačítka', u.menu === 'pad' && u.rows.length === 11 && u.sel.includes('Plyn') && u.sel.includes('RT'), u.sel);
       await press(15); u = await ui(); const mapped = await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).bGas);
       await press(14); await press(1); await press(0); u = await ui();   // zpět do Nastavení (výběr je znovu na řádku Závod)
@@ -80,6 +80,8 @@ try {
       const slot = await p.evaluate(() => ({ hidden: document.querySelector('.pv .item').hidden, text: document.querySelector('.pv .item').textContent }));
       step(name + ': na trati jsou krabice a HUD ukazuje držený předmět', it0.boxes === 16 && it0.shown === 16 && !slot.hidden && slot.text === 'bonbón', `${it0.boxes} krabic, „${slot.text}“`);
       await press(4); k = await kart();
+      const snd = await p.evaluate(() => ({ ...__app.sound.count, state: __app.sound.ctx ? __app.sound.ctx.state : 'není', voices: __app.sound.voices.length }));
+      step(name + ': zvuk – odpočet pípl třikrát, start, předmět a zrychlení', snd.beep === 3 && snd.go === 1 && snd.got === 1 && snd.use === 1 && snd.boost >= 1, JSON.stringify(snd));
       step(name + ': tlačítko LB předmět použilo (bonbón zrychlil)', k.boost > 0.5 && await p.evaluate(() => __app.world.karts[0].item === 0 && document.querySelector('.pv .item').hidden), `zrychlení ${k.boost.toFixed(2)} s`);
       if (process.argv[2]) { await p.evaluate(() => { __app.paused = true; }); await p.screenshot({ path: process.argv[2] }); await p.evaluate(() => { __app.paused = false; }); }
       // cíl: hráč těsně před koncem posledního kola → výsledky, záznam, nový závod

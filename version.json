@@ -1,11 +1,11 @@
 {
-  "build": 13,
-  "version": "0.7.1",
+  "build": 14,
+  "version": "0.8.0",
   "date": "2026-12-12",
   "notes": [
-    "Soupeři šlehačku na trati objíždějí: na těžké obtížnosti skoro vždy, na lehké asi v polovině případů",
-    "Rybičky na trati: každá přidá 1 % nejvyšší rychlosti, nejvýš deset; zásah nebo návrat na trať tři sebere",
-    "Posledních 60 m před cílem už auto zasáhnout nejde",
-    "Rybičky jdou vypnout v nastavení závodu"
+    "Zvuk: motor podle rychlosti a plynu, smyk a zrychlení pro každého hráče",
+    "Efekty: odpočet a start, krabice a předměty, zásah, štít, rybička, dopad, náraz, návrat na trať, kolo, cíl, menu",
+    "Nastavení – Zvuk: celková hlasitost, motor, efekty",
+    "V prohlížeči se zvuk pustí až po prvním stisku klávesy nebo dotyku"
   ]
 }

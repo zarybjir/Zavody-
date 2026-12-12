@@ -85,6 +85,8 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
   na hlavní trati (`s`, `d`) objíždí `dodge` v `ai.js`). Stav na autě: `item`, `itemT`, `shield`,
   `spinT`, `safeT`. `World` `opts.items` = četnost 0–3 (výchozí 0, testy jízdy běží bez předmětů). Vzhled
   `js/render/itemsmesh.js`. Vstup `c.item`; v záznamu jsou i bity `item` a `back`.
+- `js/audio/sound.js` – `Sound`: syntetizovaný motor a smyk pro každého hráče a efekty (`play(jméno)`); události pozná
+  ze změn stavu aut ve `frame`, do simulace nezapisuje; `count` = počty přehraných efektů pro testy.
 - `js/render/layout.js` – `splitRects` (výřezy obrazovky pro 1–4 hráče) a `fitFov` (zorný úhel podle poměru stran);
   bez Three.js, testuje se v Node. `View.bind(world, rects)` má kameru pro každý výřez, `Hud.bind(world, tag, rects)`
   panel pro každý výřez. Vstupy: `Input.read(zařízení, c)` (`'kb'`, `'pad:N'`, `'any'`), události menu `{ ev, dev }`.
