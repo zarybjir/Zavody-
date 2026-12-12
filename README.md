@@ -1,6 +1,6 @@
 # Sladké závody
 
-Arkádové závody z pohledu třetí osoby: koťata v autíčkách z dortíků na tratích ze sladkostí.
+Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortíků na tratích ze sladkostí.
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
 

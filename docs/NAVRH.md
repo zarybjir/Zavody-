@@ -1,6 +1,6 @@
 # Sladké závody – návrh hry
 
-Pracovní název. Arkádové závody z pohledu třetí osoby: koťata v autíčkách z dortíků na tratích ze sladkostí.
+Pracovní název. Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortíků na tratích ze sladkostí.
 Hra pro 1–4 hráče na jednom zařízení, proti počítači i proti sobě. Čísla v tomto dokumentu jsou výchozí
 hodnoty pro první prototyp; ladí se při hraní na zařízení.
 
@@ -84,10 +84,10 @@ Jádro zábavy; inspirováno ověřeným schématem arkádových závodů.
   stojí málo, čelní náraz zastaví. Auto se po nárazu samo srovná podél stěny.
 - **Auto × překážka** (válec, kvádr): stejně jako stěna; pohyblivé překážky navíc předají svoji rychlost.
 
-### Vlastnosti autíček a koťat
+### Vlastnosti autíček a zvířátek
 
-Čtyři vlastnosti: rychlost, zrychlení, ovladatelnost, hmotnost. Kotě určuje váhovou třídu, dortík upravuje
-zbytek. Rozdíly malé (±8 %), aby volba byla hlavně o vzhledu a děti nebyly trestané za oblíbené kotě.
+Čtyři vlastnosti: rychlost, zrychlení, ovladatelnost, hmotnost. Zvířátko určuje váhovou třídu, dortík upravuje
+zbytek. Rozdíly malé (±8 %), aby volba byla hlavně o vzhledu a děti nebyly trestané za oblíbené zvířátko.
 
 ### Rychlostní třídy
 
@@ -226,7 +226,7 @@ až po verzi 1.0.
   pravděpodobností je v datech (`js/sim/items.js`), váží se podle odstupu od prvního, ne jen podle pořadí.
 - **Bez frustrace**: zásah nezastaví na dlouho (0,8–1,2 s), po zásahu 2 s nezranitelnost, žádný předmět
   nezasáhne hráče těsně před cílem bez možnosti obrany.
-- Neutrální, nenásilné: nikdo nevybuchuje, koťata se zatočí, zalepí nebo zamotají.
+- Neutrální, nenásilné: nikdo nevybuchuje, zvířátka se zatočí, zalepí nebo zamotají.
 
 ### Sbírání rybiček
 
@@ -246,12 +246,12 @@ Dává důvod jezdit ideální stopou a vybírat riskantní linie.
 | **Lízátkový štít** | ochrání před jedním zásahem, vydrží 8 s | okamžitě | přední |
 | **Mléko** | 6 s nezranitelnost, vyšší rychlost, pomalé povrchy nezpomalují | okamžitě | zadní |
 | **Laserové ukazovátko** | soupeři vpředu 2 s sledují červenou tečku: počítač vybočí, hráči se chvěje kamera a ubere se přilnavost | okamžitě | zadní |
-| **Hlasité mňouknutí** | zvířátko za volantem hlasitě zavolá (kotě mňoukne; každý řidič má vlastní hlas) a soupeři v okruhu asi 30 m se na 1 s leknou: auto jede dál setrvačností, ale neřídí a nepřidává | okamžitě; lízátkový štít a mléko před ním chrání | střed a zadní |
+| **Hlasité zavolání** | zvířátko za volantem hlasitě zavolá svým hlasem (kotě mňoukne, štěně štěkne, medvídek zabručí… viz 13) a soupeři v okruhu asi 30 m se na 1 s leknou: auto jede dál setrvačností, ale neřídí a nepřidává | okamžitě; lízátkový štít a mléko před ním chrání | střed a zadní |
 | **Raketa z kornoutu** | 4 s autopilot po trati vysokou rychlostí | okamžitě | poslední místa |
 
-Hlasité mňouknutí nahrazuje původně navrženou cukrovou bouři (obojí je plošný účinek pro hráče vzadu). Působí jen
+Hlasité zavolání nahrazuje původně navrženou cukrovou bouři (obojí je plošný účinek pro hráče vzadu). Působí jen
 v okolí, takže se mu dá ujet nebo se před ním schovat za štít, a leknutí je kratší než běžný zásah. Klakson
-(tiché mňouknutí na tlačítko) zůstává jen pro radost a nic nedělá.
+(tichý hlas zvířátka na tlačítko) zůstává jen pro radost a nic nedělá.
 
 Deset předmětů pokrývá čtyři role: zrychlení, past, střela, ochrana. První hratelná verze
 předmětů (milník M4) obsahuje čtyři – bonbón, šlehačku, klubíčko, štít – po jednom z každé role; zbytek se
@@ -316,7 +316,7 @@ Pohled třetí osoby za autem, pro každého hráče vlastní.
   na televizi vodorovně). 3–4 hráči: čtvrtiny; při třech hráčích je ve čtvrté mapa a pořadí.
 - Jeden renderer, pro každého hráče výřez a vlastní kamera; scéna se kreslí víckrát, simulace běží jednou.
 - HUD pro každý výřez zvlášť (pořadí, kolo, předmět, minimapa), společné prvky (odpočet, výsledky) přes celý obraz.
-- Přihlášení hráčů v lobby: „stiskni tlačítko na svém ovladači“; každý si vybere kotě, dortík a asistence.
+- Přihlášení hráčů v lobby: „stiskni tlačítko na svém ovladači“; každý si vybere zvířátko, dortík a asistence.
   Odpojený ovladač závod pozastaví a nabídne převzetí jiným zařízením.
 - Výkon: při více pohledech se automaticky sníží měřítko vykreslování, dohled a hustota dekorací (oddíl 11).
 - Telefon: 1 hráč dotykem; 2 hráči jen s připojenými ovladači (hodí se pro tablet). Lenovo: vestavěný ovladač +
@@ -330,7 +330,7 @@ Pohled třetí osoby za autem, pro každého hráče vlastní.
 ### Akce
 
 `řízení` (osa), `plyn`, `brzda / zpátečka`, `drift`, `předmět`, `pohled dozadu`, `záchrana`, `změna kamery`,
-`klakson` (mňouknutí), `pauza`; v menu `potvrdit`, `zpět`, směry, přepínání karet.
+`klakson` (hlas zvířátka), `pauza`; v menu `potvrdit`, `zpět`, směry, přepínání karet.
 
 ### Zařízení
 
@@ -363,7 +363,7 @@ Změny se projeví hned, bez restartu. Nastavení je dostupné i z pauzy.
 | **Obraz** | dělení při 2 hráčích (vodorovně / svisle), velikost HUD, minimapa (vypnuto / roh / střed), průhlednost HUD |
 | **Ovládání** | pro hráče 1–4: zařízení, mapování, osy, vibrace, dotykové rozložení, test ovladače |
 | **Hra** | rychlostní třída, obtížnost soupeřů, počet soupeřů, počet kol, dohánění, power-upy (oddíl 5), asistence podle hráče |
-| **Zvuk** | celková hlasitost, hudba, efekty, hlasy koťat |
+| **Zvuk** | celková hlasitost, hudba, efekty, hlasy zvířátek |
 | **Systém** | jazyk textů (česky; další později), aktualizace, test zařízení, smazání uložených dat |
 
 Uložené nastavení má číslo verze; neznámé nebo neplatné hodnoty se nahradí výchozími (už pokryto testy).
@@ -380,11 +380,11 @@ z kódu a textur – bez závislosti na generátoru 3D modelů. První zkouška 
 
 ### Kde se použije generování obrázků (Gemini)
 
-- **Stylový průvodce**: sada konceptů (koťata, dortíky, každé prostředí) – schvaluje se před výrobou podkladů.
+- **Stylový průvodce**: sada konceptů (zvířátka, dortíky, každé prostředí) – schvaluje se před výrobou podkladů.
 - **Textury**: povrchy tratí a terénu (dlaždicové), obloha a panorama každého prostředí, dekorace jako ploché
   kulisy v dálce, částice (posypka, drobky, cákance).
-- **Rozhraní**: logo, pozadí menu, portréty koťat, ikony předmětů, náhledy tratí.
-- **Předlohy pro 3D modely**: pohledy na kotě a dortík pro převod obrázku na model (Meshy).
+- **Rozhraní**: logo, pozadí menu, portréty zvířátek, ikony předmětů, náhledy tratí.
+- **Předlohy pro 3D modely**: pohledy na zvířátko a dortík pro převod obrázku na model (Meshy).
 
 Texty zadání pro generátor se ukládají do repa (`tools/art/`), aby šel každý podklad vyrobit znovu ve stejném stylu.
 
@@ -394,9 +394,9 @@ Texty zadání pro generátor se ukládají do repa (`tools/art/`), aby šel ka�
 |---|---|
 | trať, terén, okraje, tunely, mosty | generováno z dat trati |
 | dekorace z jednoduchých tvarů (lízátka, bonbóny, sušenky, dorty) | z kódu + textury |
-| koťata (8), dortíková auta (6–8), několik hlavních kulis | Meshy z předloh, zjednodušení a zmenšení textur skriptem |
+| zvířátka (8), dortíková auta (6–8), několik hlavních kulis | Meshy z předloh, zjednodušení a zmenšení textur skriptem |
 
-Kotě v autě sedí: stačí několik póz (naklonění do zatáčky, otočení hlavy, radost, zásah) složených z pohybu
+Zvířátko v autě sedí: stačí několik póz (naklonění do zatáčky, otočení hlavy, radost, zásah) složených z pohybu
 částí modelu. Žádná kostra s chůzí – tím odpadá nejpracnější část, na které se u Hokeje strávilo nejvíc času.
 
 ### Rozpočet výkonu
@@ -418,7 +418,7 @@ Celková velikost hry ke stažení do 40 MB.
 
 - Motor syntetizovaný (WebAudio), výška podle rychlosti; každé auto vlastní, hlasitost podle vzdálenosti.
 - Efekty z Freesound (přednostně CC0; seznam zdrojů a licencí v `sounds/ZDROJE.md`): smyk, náraz, sebrání
-  krabice, předměty, mňoukání koťat, publikum v cíli.
+  krabice, předměty, hlasy zvířátek (tichý pro klakson, hlasitý pro power-up), publikum v cíli.
 - Hudba: jedna smyčka na prostředí + menu + cíl; generovaná (Lyria) nebo z volných zdrojů, rozhodne se podle ukázek.
 - Hlášení startu a kol volitelně mluveným hlasem (česky).
 
@@ -432,6 +432,24 @@ Verze 1.0:
 - **Pohár** – čtyři tratě, body, dva poháry (8 tratí).
 - **Jízda na čas** – jeden hráč, duch nejlepšího kola.
 - **Výuka** – krátké vysvětlení jízdy, driftu a předmětů na první trati.
-- 8 koťat, 6–8 dortíků; část se odemyká výsledky v pohárech.
+- 8 zvířátek, 6–8 dortíků; část se odemyká výsledky v pohárech.
+
+### Zvířátka
+
+Koťata zůstávají hlavními postavami (tři z osmi), ostatní zvířátka přidávají rozmanitost siluet a hlasů.
+Váhová třída mění jen chování při srážkách a nepatrně zrychlení; hlas se používá pro klakson a power-up Hlasité zavolání.
+
+| Zvířátko | Váha | Hlas |
+|---|---|---|
+| zrzavé kotě | lehká | mňouknutí |
+| mourovaté kotě | lehká | vyšší mňouknutí |
+| černobílé kotě | střední | hlubší mňouknutí |
+| štěně | střední | štěknutí |
+| králíček | lehká | zapištění a zadupání |
+| liška | střední | zaštěknutí lišky |
+| ježek | lehká | zafunění |
+| medvídek | těžká | zabručení |
+
+Seznam je návrh k úpravě; počet osm odpovídá startovnímu roštu a rozpočtu na 3D modely.
 
 Po verzi 1.0 (jen po domluvě): bitva o balónky v arénách, další pohár, zrcadlené tratě, další prostředí.

@@ -25,7 +25,7 @@ Prošel jsem všech 217 commitů repa Hokej (21. 11. – 4. 12. 2026) a jeho `CL
 |---|---|---|
 | Hra začala jako 2D seshora a tentýž den se přepisovala do 3D | první dva commity | 3D, split-screen i telefon jsou v návrhu od začátku |
 | `CLAUDE.md`, rozdělení `game.js` a testy přišly až po desítkách commitů | `a9b7bce`, `8080377` (verze 1.53) | pokyny, oddělená simulace a testy jsou v prvním commitu |
-| Bruslení se ladilo metodou pokus–omyl: asi 35 commitů během dvou dnů, směr se několikrát otočil | verze 2.29–2.34 („širší postoj“ → „užší postoj“, „bruslení z videa“ → „zpět počítané“ → „zpět v plné síle“) | pocit z jízdy se ladí posuvníky ve vývojovém panelu na zařízení, do kódu jde až výsledek; měřitelné cíle předem; koťata v autě sedí, takže složitá animace postav odpadá |
+| Bruslení se ladilo metodou pokus–omyl: asi 35 commitů během dvou dnů, směr se několikrát otočil | verze 2.29–2.34 („širší postoj“ → „užší postoj“, „bruslení z videa“ → „zpět počítané“ → „zpět v plné síle“) | pocit z jízdy se ladí posuvníky ve vývojovém panelu na zařízení, do kódu jde až výsledek; měřitelné cíle předem; zvířátka v autě sedí, takže složitá animace postav odpadá |
 | Modely z generátoru se vracely zpět | „branka zpět z kódu“, „rolba zpět původní“, „diváci zpět původní“, helma na pět pokusů, Revert mantinelu | náhled každého podkladu se schvaluje před zapojením do hry; jednoduché tvary z kódu; původní řešení zůstává jako záloha |
 | Rozsah se rozrostl o fotbal, vodní pólo a curling; fotbal a pólo se pak odstranily a v kódu po nich zůstaly nepoužívané větve | verze 1.57–1.74, odstranění 2.35 | rozsah verze 1.0 je daný návrhem; nové režimy až po 1.0 a po domluvě; odstraněné věci mizí celé |
 | Číslo verze rostlo po drobných úpravách (osm verzí za den kvůli kolečku pod hráčem) | 2.01–2.08 | verze = ucelená změna, kterou má smysl zkoušet na zařízení |
@@ -45,9 +45,9 @@ Prošel jsem všech 217 commitů repa Hokej (21. 11. – 4. 12. 2026) a jeho `CL
 | Kolize | analytické vrstvy (pásy trati + výšková mapa + jednoduchá tělesa) | rychlé, stejné v Node i prohlížeči, podporují mosty a patra (NAVRH 2) |
 | Tratě | data + společný generátor + validátor | tratě jdou vyrábět souběžně a kontrolovat strojově |
 | Menu | DOM a CSS generované ze schématu, vlastní navigace ovladačem; HUD v závodě na 2D plátně | rozsáhlé nastavení s posuvníky a dotykem je v DOM výrazně levnější než kreslené |
-| Grafika | tvary z kódu + textury z generátoru obrázků; Meshy jen pro koťata, dortíky a pár kulis | menší závislost na kvalitě generovaných 3D modelů |
+| Grafika | tvary z kódu + textury z generátoru obrázků; Meshy jen pro zvířátka, dortíky a pár kulis | menší závislost na kvalitě generovaných 3D modelů |
 | Distribuce | Lenovo: `zavody.sh` jako hra mimo Steam; telefon: webová adresa (GitHub Pages) s instalací na plochu | bez obchodů s aplikacemi; případný balíček APK až podle potřeby |
-| Větve | vydané verze na `main` (odtud se aktualizuje), práce na pracovní větvi | aktualizace na zařízení nerozbije rozpracovaný stav |
+| Větve | vydané verze na `main` (odtud se aktualizuje; povoleno trvale), práce na pracovní větvi | aktualizace na zařízení nerozbije rozpracovaný stav |
 
 ## 3 Milníky
 
@@ -98,15 +98,15 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 
 ### M5 – Styl a první trať naostro (verze 0.6)
 
-- Stylový průvodce (koncepty koťat, dortíků a prostředí) → tvoje schválení.
+- Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.
-- Dvě koťata a dva dortíky jako modely; ikony předmětů; vzhled menu a HUD.
+- Dvě zvířátka (kotě a štěně) a dva dortíky jako modely; ikony předmětů; vzhled menu a HUD.
 - **Přijetí:** jedna trať vypadá a zní jako hotová hra na obou zařízeních a drží rozpočet výkonu.
 - Stylový průvodce lze připravit souběžně už během M1–M3, protože na kódu nezávisí.
 
 ### M6 – Obsah (verze 0.7–0.9)
 
-- Tratě 2–8 s prostředími, zbylá koťata a dortíky, zbylé power-upy.
+- Tratě 2–8 s prostředími, zbylá zvířátka a dortíky, zbylé power-upy.
 - Pohár, jízda na čas s duchem, výuka, odemykání.
 - **Přijetí:** oba poháry se dají odehrát; každá trať projde validátorem a tvým vyzkoušením.
 
@@ -142,7 +142,7 @@ nejspíš pro M6.
 |---|---|---|
 | **Gemini – obrázky** | koncepty, textury, obloha, ikony, předlohy pro modely | přímé API odmítá obrázkové modely (kvóta bezplatného tarifu je 0); **přes Scenario funguje** (modely Gemini 3.1 a Gemini 3.0 Pro, zkušební obrázek stál 12 kreditů). Viz otevřené otázky. |
 | **Scenario** | přístup k obrázkovým modelům, generátor oblohy, zvětšování, případně hudba (Lyria) | funguje |
-| **Meshy** | převod předloh na 3D modely (koťata, dortíky, kulisy) | funguje, zůstatek 560 kreditů – stačí zhruba na 20 modelů s texturou, proto jen na hlavní modely |
+| **Meshy** | převod předloh na 3D modely (zvířátka, dortíky, kulisy) | funguje, zůstatek 560 kreditů – stačí zhruba na 20 modelů s texturou, proto jen na hlavní modely |
 | **Freesound** | zvukové efekty | funguje |
 | **Gemini – text a hlas** | hlášení startu (hlas), pomocné texty | text funguje; hlas a hudbu ověřím, až na ně přijde řada |
 | **Playwright + Chromium** | testy v prohlížeči, snímky, videa | nainstalováno |
@@ -187,4 +187,4 @@ nejspíš pro M6.
 3. **Telefon**: počítám s Androidem a prohlížečem Chrome; hra poběží z webové adresy. Pro iPhone by se
    některé věci (celá obrazovka, naklánění) řešily jinak.
 4. **Počet hráčů**: počítám se split-screenem až pro čtyři na Lenovu.
-5. **Větev `main`**: repo bylo prázdné; první verze je na pracovní větvi. Aktualizace ve hře čte `main`.
+5. **Řidiči**: osm zvířátek, z toho tři koťata (seznam v NAVRH 13). Řekni, pokud chceš jiná.

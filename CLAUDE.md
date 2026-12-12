@@ -1,6 +1,6 @@
 # Sladké závody – pokyny pro Claude
 
-Arkádové závody z pohledu třetí osoby v prohlížeči (Three.js, WebGL, Gamepad API). Koťata v autíčkách z dortíků,
+Arkádové závody z pohledu třetí osoby v prohlížeči (Three.js, WebGL, Gamepad API). Zvířátka (koťata, štěně, králíček…) v autíčkách z dortíků,
 tratě ze sladkostí. Bez build kroku a bez závislostí z npm.
 Cíl: Lenovo Legion Go S (SteamOS, Chromium v kiosku, ovladače, split-screen 2–4 hráči) a telefon (dotyk, na šířku).
 
@@ -91,6 +91,8 @@ Přístup vždy v `try/catch`; hra musí běžet i bez úložiště.
 ## Vydání verze
 
 - Verze je ucelená změna, kterou má smysl vyzkoušet na zařízení – ne každý drobný commit.
+- Vydaná verze se po průchodu testů posílá i na větev `main` (odtud se hra na zařízeních aktualizuje); uživatel to
+  12. 12. 2026 povolil trvale, není třeba se ptát. Rozpracovaný stav na `main` nepatří.
 - Při vydání zvyš `build` a `version` ve `version.json`, nastav `date` a do `notes` dej 2–4 krátké české body.
 - Commit ve stylu `0.3: krátký popis změn`. Změny viditelné pro hráče zapiš i do `README.md`.
 
