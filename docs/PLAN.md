@@ -187,7 +187,7 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   (`js/audio/sound.js`): motor a smyk pro každého hráče, efekty událostí, nastavení hlasitosti. Zvuky z Freesound,
   hlasy zvířátek, motory soupeřů podle vzdálenosti a hudba zbývají.
 - Stylový průvodce ke schválení: `docs/STYL.md` se čtyřmi listy konceptů (`docs/styl/`), zadání v `tools/art/`.
-  Výroba textur, modelů a ikon čeká na schválení.
+  Schváleno 12. 12.: podání plastové figurky, obsah beze změn, stromy cukrové hůlky. Probíhá výroba podkladů.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.
@@ -196,6 +196,8 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Stylový průvodce lze připravit souběžně už během M1–M3, protože na kódu nezávisí.
 
 ### M6 – Obsah (verze 0.9)
+
+- Námět ke 4. trati (12. 12.): stoupání okolo cukrové hory a skok z vrcholu → trať Cukrová hora (NAVRH 4).
 
 - Tratě 2–8 s prostředími, zbylá zvířátka a dortíky, zbylé power-upy.
 - Pohár, jízda na čas s duchem, výuka, odemykání.

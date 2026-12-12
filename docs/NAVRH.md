@@ -304,11 +304,15 @@ Osm tratí ve dvou pohárech, každá jiné prostředí, jiný hlavní povrch a 
 | 1 | **Piškotová louka** | kopce z piškotu, lízátkové stromy, mraky ze šlehačky | výuková, široká, stěny | pole drobků (předmět); nízká rampa přes potok |
 | 2 | **Čokoládový kaňon** | čokoládová řeka, vodopády, mosty z oplatek | výškové rozdíly, pády do řeky | hřeben oplatky (dovednost); za vodopádem (skrytá) |
 | 3 | **Perníkové městečko** | uličky, náměstí s trhem, večer se světly | pravoúhlé zatáčky, těsné průjezdy | průjezd chaloupkou (skrytá); dvůr s bednami (dovednost) |
-| 4 | **Zmrzlinové hory** | kopečky zmrzliny, moučkový cukr, ledová poleva | nízká přilnavost, koryto jako bobová dráha | ledová jeskyně (rychlost); lavina kopečků (načasování) |
+| 4 | **Cukrová hora** | hora z cukru a zmrzliny, moučkový cukr, ledová poleva | stoupání ve spirále okolo hory až na vrchol, z vrcholu skok a dlouhé plachtění dolů; nízká přilnavost | ledová jeskyně skrz horu (rychlost); užší vnitřní římsa spirály (dovednost) |
 | 5 | **Želé džungle** | želé listy, gumoví medvídci, liány z pendreku | odrazové plochy, skoky | odraz přes zatáčku (rychlost); lepkavá mýtina (předmět) |
 | 6 | **Karamelové doly** | horký karamel, vozíky, krystaly cukru | tma se světly, lepivé kaluže, pohyblivé vozíky | kolej s vozíky (načasování); rozdvojení šachet |
 | 7 | **Velká kuchyně** | obří linka, trouba, dřez, spící kočka | změna měřítka, váleček, mixér | po ocase spící kočky (dovednost); dvířka trouby (načasování) |
 | 8 | **Cukrová vata v oblacích** | duha z pendreku, ostrovy z cukrové vaty | bez stěn, kanóny, dlouhé skoky | proměnná lávka ve 3. kole; rozdvojení duhy |
+
+Trať 4 vychází z tvého námětu (12. 12. 2026): stoupání okolo cukrové hory a skok z vrcholu. Spirála vede po
+římsách nad sebou (trať je vrstvená, stejně jako mosty), vrchol končí plachtící rampou; místo přistání a dolet určuje
+tvar letu jako u průsmyku na zkušebním okruhu, takže je stejný ve všech třídách. Nahrazuje původní Zmrzlinové hory.
 
 Každé prostředí má vlastní paletu (4–5 barev), oblohu, mlhu, hudbu a sadu 8–12 modelů dekorací, které se
 rozmisťují pravidly (`scatter`) – ne ručně kus po kusu. Další prostředí (např. kočičí pokojíček s klubíčky)
