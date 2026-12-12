@@ -8,6 +8,7 @@ export const SPACING = 2;            // rozteč vzorků pásu (m)
 const CELL = 8;                      // buňka prostorové mřížky (m)
 export const EDGE = { none: 0, curb: 1, wall: 2 };
 export const DECO = { '': 0, houses: 1, tunnel: 2 };   // podoba stěny: plot, řada domů, tunel (domy a tunel jsou vysoké)
+export const HOUSE = 6;              // hloubka řady domů za okrajem silnice (m)
 export const SKIP = 120;   // o kolik metrů trati smí auto poskočit mimo silnici (zkrácení přes terén), než ho hra vrátí
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - 3 * c + d - a) * t * t * t);
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -142,6 +143,7 @@ export class Track {
     this.buildGrid();
     this.openJunctions();
     this.buildGuards();
+    this.buildHouses();
   }
 
   // nejbližší místo hlavní trati k bodu (celá trať, jen při stavbě)
@@ -202,7 +204,7 @@ export class Track {
     const lists = new Map();
     for (const r of this.ribs) for (let i = 0; i < r.segs; i++) {
       if (r.gap[i]) continue;   // mezera nemá povrch ani stěny
-      const j = (i + 1) % r.n, m = Math.max(r.hw[i], r.hw[j]) + 2;
+      const j = (i + 1) % r.n, m = Math.max(r.hw[i], r.hw[j]) + 2 + (r.deco[i] === DECO.houses ? HOUSE : 0);   // řada domů sahá HOUSE metrů za okraj
       const x0 = Math.floor((Math.min(r.px[i], r.px[j]) - m) / CELL), x1 = Math.floor((Math.max(r.px[i], r.px[j]) + m) / CELL);
       const z0 = Math.floor((Math.min(r.pz[i], r.pz[j]) - m) / CELL), z1 = Math.floor((Math.max(r.pz[i], r.pz[j]) + m) / CELL);
       for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) {
@@ -248,6 +250,28 @@ export class Track {
     }
   }
 
+  // Řady domů (deco houses): hL/hR = 1 na úsecích, kde dům opravdu stojí. Dům zabírá pruh HOUSE metrů za okrajem silnice;
+  // kde by zasahoval do jiné silnice (návrat odbočky, souběžná cesta), nestaví se a zůstává jen plot. Podle téhož pole
+  // se domy kreslí a podle něj jsou neprůjezdné i zezadu.
+  buildHouses() {
+    for (const r of this.ribs) for (const side of [-1, 1]) {
+      const h = new Uint8Array(r.n), bad = new Uint8Array(r.n), e = side < 0 ? r.eL : r.eR; if (side < 0) r.hL = h; else r.hR = h;
+      for (let i = 0; i < r.n; i++) {
+        if (r.deco[i] !== DECO.houses && r.deco[i > 0 ? i - 1 : r.n - 1] !== DECO.houses) continue;
+        for (const o of [1.5, 3.5, HOUSE + 0.5]) {
+          const w = (r.hw[i] + o) * side, x = r.px[i] + r.rx[i] * w, y = r.py[i] + r.ry[i] * w, z = r.pz[i] + r.rz[i] * w;
+          const cell = this.grid.get(key(x, z)); if (!cell) continue;
+          for (const code of cell) {
+            const q = this.ribs[code >> 16]; if (q === r || q.ramp) continue;
+            if (q.locate(code & 65535, x, z) && Math.abs(L.d) < L.hw + 1 && Math.abs(L.ys - y) < 5) { bad[i] = 1; break; }
+          }
+          if (bad[i]) break;
+        }
+      }
+      for (let i = 0; i < r.segs; i++) h[i] = e[i] === EDGE.wall && r.deco[i] === DECO.houses && !bad[i] && !bad[(i + 1) % r.n] ? 1 : 0;
+    }
+  }
+
   // ---------- dotazy ----------
   // Povrch pod bodem: nejvyšší plocha, která není výš než y + stepUp (mosty, tunely a patra).
   // q = { y, nx, ny, nz, surf, rib (−1 = terén), i, s, d, hw, ramp, glide, ms }; ms = vzdálenost po hlavní trati, pokud bod leží
@@ -288,12 +312,34 @@ export class Track {
       const side = L.d >= 0 ? 1 : -1;
       const real = (side > 0 ? r.eR[i] : r.eL[i]) === EDGE.wall, solid = (m) => (side > 0 ? r.eR[m] : r.eL[m]) === EDGE.wall || (k.assist && (side > 0 ? r.gR[m] : r.gL[m]) === 1);
       if (!solid(i)) continue;
+      const hs = side > 0 ? r.hR : r.hL;
+      if (hs[i] === 1 && Math.abs(L.d) >= L.hw + T.radius && Math.abs(L.d) < L.hw + HOUSE + T.radius && k.y - L.ys >= -1 && k.y - L.ys <= 8) {
+        // Auto je v půdorysu domu (přijelo terénem zezadu nebo od konce řady). Řada domů je pevný blok: auto vytlačí
+        // nejbližší stěna – zadní, nebo štít na konci řady.
+        const j = i + 1 === r.n ? 0 : i + 1, bx = r.px[j] - r.px[i], bz = r.pz[j] - r.pz[i], bl = Math.hypot(bx, bz);
+        const pv = i > 0 ? i - 1 : r.closed ? r.segs - 1 : -1, nx = i + 1 < r.segs ? i + 1 : r.closed ? 0 : -1;
+        const back = L.hw + HOUSE + T.radius - Math.abs(L.d);
+        const c0 = pv < 0 || !hs[pv] ? L.ur * bl + T.radius : L.ur < 0 ? 0 : 1e9, c1 = nx < 0 || !hs[nx] ? (1 - L.ur) * bl + T.radius : L.ur > 1 ? 0 : 1e9;
+        let wx = L.rhx * side, wz = L.rhz * side, dep = back;
+        if (c0 <= c1 && c0 < dep) { wx = -bx / bl; wz = -bz / bl; dep = c0; } else if (c1 < dep) { wx = bx / bl; wz = bz / bl; dep = c1; }
+        if (dep > 0) {
+          const push = Math.min(0.15, dep), vo = -(k.vx * wx + k.vz * wz);
+          k.x += wx * push; k.z += wz * push;
+          if (vo > 0) {
+            const sp = Math.hypot(k.vx, k.vz) || 1, f = 1 - T.wallFric * Math.min(1, vo / sp);
+            k.vx = (k.vx + wx * vo * (1 + T.wallBounce)) * f; k.vz = (k.vz + wz * vo * (1 + T.wallBounce)) * f;
+            if (vo > hit) { hit = vo; k.wtx = wz; k.wtz = -wx; }
+          }
+        }
+        continue;
+      }
       if (L.ur < 0 || L.ur > 1) {   // přesah za konec úseku platí jen tam, kde stěna pokračuje na sousedním úseku
         const m = L.ur < 0 ? (i > 0 ? i - 1 : r.closed ? r.segs - 1 : -1) : (i + 1 < r.segs ? i + 1 : r.closed ? 0 : -1);
         if (m < 0 || !solid(m)) continue;
       }
       const dy = k.y - L.ys, ad = Math.abs(L.d);
-      if (dy < -1 || dy > (r.deco[i] ? 8 : T.wallH) || Math.abs(ad - L.hw) >= T.radius) continue;
+      if (dy < -1 || dy > (r.deco[i] ? 8 : T.wallH)) continue;
+      if (Math.abs(ad - L.hw) >= T.radius) continue;
       const inside = ad < L.hw, push = ((inside ? L.hw - T.radius : L.hw + T.radius) - ad) * side * L.rl;
       k.x += L.rhx * push; k.z += L.rhz * push;
       const nrm = inside ? -side : side, wx = L.rhx * nrm, wz = L.rhz * nrm, vo = -(k.vx * wx + k.vz * wz);

@@ -4,7 +4,7 @@
 // se k tomu násobí texturou detailu (tex z assets.js, když je načtená). Souřadnice textury jdou z polohy ve světě.
 // Stromy a další objekty kreslí propsmesh.js.
 import * as THREE from 'three';
-import { EDGE, DECO } from '../sim/track.js';
+import { EDGE, DECO, HOUSE } from '../sim/track.js';
 
 export const SURF_COL = [0xf0bd6c, 0xbfe6fa, 0x8edb62, 0xc98a3c, 0xfff6ea];
 const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
@@ -65,13 +65,14 @@ export function buildTrack(track, quality, tex = {}) {
     if (i + 1 < r.segs && r.gap[i + 1]) deco.quad(d, c, up(c, -0.7), up(d, -0.7), 0xc9a36a, 0.75);
     for (const side of [-1, 1]) {
       const e = side < 0 ? r.eL[i] : r.eR[i], p0 = edgeP(r, i, side), p1 = edgeP(r, j, side);
-      if (e === EDGE.wall && r.deco[i] === DECO.houses) {
+      const hs = side < 0 ? r.hL : r.hR;   // kde dům opravdu stojí (kde by zasahoval do jiné silnice, zůstává jen plot)
+      if (hs[i]) {
         // řada perníkových domů: čelo stojí přesně na hraně silnice (tam je i stěna pro simulaci), dům po 4 úsecích
-        const k = i - (i % 4), hgt = 4.2 + ((k * 7 + (side > 0 ? 3 : 0)) % 5) * 0.5, o0 = edgeP(r, i, side, 6), o1 = edgeP(r, j, side, 6);
+        const k = i - (i % 4), hgt = 4.2 + ((k * 7 + (side > 0 ? 3 : 0)) % 5) * 0.5, o0 = edgeP(r, i, side, HOUSE), o1 = edgeP(r, j, side, HOUSE);
         ginger.quad(p0, p1, up(p1, hgt), up(p0, hgt), GINGER, stripe ? 0.94 : 1);                       // čelo
         ginger.quad(o0, o1, up(o1, hgt), up(o0, hgt), GINGER, 0.8);                                     // zadní stěna
-        if (i % 4 === 0) ginger.quad(p0, o0, up(o0, hgt), up(p0, hgt), GINGER, 0.86);                   // štíty mezi domy
-        if (i % 4 === 3 || r.deco[j] !== DECO.houses) ginger.quad(p1, o1, up(o1, hgt), up(p1, hgt), GINGER, 0.86);
+        if (i % 4 === 0 || !hs[i - 1]) ginger.quad(p0, o0, up(o0, hgt), up(p0, hgt), GINGER, 0.86);                   // štíty mezi domy
+        if (i % 4 === 3 || j >= r.segs || !hs[j]) ginger.quad(p1, o1, up(o1, hgt), up(p1, hgt), GINGER, 0.86);
         const m0 = up(mix(p0, o0, 0.5), hgt + 2), m1 = up(mix(p1, o1, 0.5), hgt + 2);                 // sedlová střecha s polevou
         deco.quad(up(p0, hgt), up(p1, hgt), m1, m0, ICING); deco.quad(up(o0, hgt), up(o1, hgt), m1, m0, ICING, 0.92);
         const q = (t0, t1, y0, y1, color) => deco.quad(up(mix(mix(p0, p1, t0), o0, -0.012), y0), up(mix(mix(p0, p1, t1), o1, -0.012), y0), up(mix(mix(p0, p1, t1), o1, -0.012), y1), up(mix(mix(p0, p1, t0), o0, -0.012), y1), color);

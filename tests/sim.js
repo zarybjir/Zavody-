@@ -1030,6 +1030,26 @@ test('asistent: auto se zapnutým asistentem z trati nevyjede, bez něj ano', ()
   ok(offN > 200, `bez asistenta má auto při stejném řízení z trati vyjet (${offN})`);
 });
 
+test('domy: do řady domů nejde vjet ani zezadu a žádný dům nestojí v jiné silnici', () => {
+  const w = new World(zkusebni, 1, T, 1, {}), k = w.karts[0], r = w.track.main;
+  const lat = (i) => (k.x - r.px[i]) * r.rx[i] + (k.z - r.pz[i]) * r.rz[i];
+  let n = 0;
+  for (const [h, side] of [[r.hL, -1], [r.hR, 1]]) for (let i = 0; i < r.segs; i++) {
+    if (!h[i]) continue; n++;
+    if (i % 9) continue;
+    // auto stojí uprostřed půdorysu domu a míří k silnici: dům ho má vytlačit za zadní stěnu, ne pustit na silnici
+    place(k, w.track, r.s[i] + 1, side * (r.hw[i] + 3)); k.vx = -r.rx[i] * side * 10; k.vz = -r.rz[i] * side * 10;
+    run(w, 1.5, (k, c) => { c.gas = 0; });
+    ok(Math.abs(lat(i)) > r.hw[i] + 5, `úsek ${i}, strana ${side}: auto má skončit za domem (${lat(i).toFixed(1)} m od osy, půlka šířky ${r.hw[i]})`);
+  }
+  ok(n > 100, `na zkušebním okruhu má stát řada domů (${n} úseků)`);
+  const q = {};
+  for (const [h, side] of [[r.hL, -1], [r.hR, 1]]) for (let i = 0; i < r.segs; i++) if (h[i]) for (const o of [1, 3, 5.5]) {
+    const m = (r.hw[i] + o) * side; w.track.ground(r.px[i] + r.rx[i] * m, r.py[i] + 1, r.pz[i] + r.rz[i] * m, 0.5, q);
+    ok(q.rib < 0, `půdorys domu nemá ležet na silnici (úsek ${i}, strana ${side}, ${o} m za okrajem, pás ${q.rib})`);
+  }
+});
+
 test('Cukrová hora: počítačoví jezdci dojedou, plachtění končí na přistávací dráze, asistent drží auto na trati', async () => {
   const hora = (await import('../tracks/cukrova-hora.js')).default;
   for (const cls of [0, 3]) {

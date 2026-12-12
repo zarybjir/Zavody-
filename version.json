@@ -1,10 +1,9 @@
 {
-  "build": 21,
-  "version": "0.9.1",
+  "build": 22,
+  "version": "0.9.2",
   "date": "2026-12-12",
   "notes": [
-    "Nová trať Cukrová hora: stoupání ve spirále kolem hory a plachtění z vrcholu",
-    "Výběr trati v nastavení závodu",
-    "Asistent: opravena díra v zábradlí u odboček"
+    "Řada perníkových domů je pevná: nejde jí projet zezadu ani od konce",
+    "Dům už nestojí v cestě vracející se odbočky"
   ]
 }

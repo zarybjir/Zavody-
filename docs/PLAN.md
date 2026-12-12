@@ -214,6 +214,10 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   nahoře led, z vrcholu plachtění na přistávací dráhu, odbočky soutěska (bezpečná) a římsa (riskantní). Výběr trati
   v nastavení závodu. Ověřeno závody počítačových jezdců ve všech třídách; hráčem nejeto. Známé: celé kolo zatáčí
   vpravo, římsa dává počítači málo, skutečný tunel skrz horu simulace neumí (je to otevřený průkop).
+- Verze 0.9.2: řada perníkových domů je pevný blok. Dosud byla stěna jen na hraně silnice, takže auto, které
+  vyjelo z trati před uličkou, jelo vnitřkem celé řady. Nově `Track.buildHouses()` určí, kde dům stojí (`hL/hR`;
+  kde by zasahoval do jiné silnice, zůstane jen plot), a `walls()` auto z půdorysu vytlačí zadní stěnou nebo štítem.
+  Podle téhož pole se domy kreslí.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.
