@@ -26,7 +26,8 @@ try {
     p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
     await p.addInitScript(() => {
       const pad = { index: 0, id: 'Testovací ovladač', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
-      window.__pad = pad; navigator.getGamepads = () => [pad];
+      const pad2 = { ...pad, index: 1, id: 'Druhý testovací ovladač', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+      window.__pad = pad; window.__pads = [pad, pad2]; navigator.getGamepads = () => window.__pads;
     });
     const open = async (args) => { await p.goto('http://127.0.0.1:' + port + '/index.html' + args); await p.waitForFunction(() => window.__app && window.__app.ready, null, { timeout: 60000 }); };
     const now = () => p.evaluate(() => __app.world.time);
@@ -58,9 +59,9 @@ try {
     } else {
       // pauza tlačítkem START: simulace stojí, menu se ovládá křížem
       await press(9); u = await ui(); const t0 = u.tick; await p.waitForTimeout(400);
-      step(name + ': START otevřel pauzu a simulace stojí', u.state === 'pause' && u.rows.join() === 'Pokračovat,Nový závod,Nastavení závodu' && (await ui()).tick === t0, u.rows.join(', '));
-      await press(13); await press(13); await press(0); u = await ui();
-      step(name + ': křížem a tlačítkem A se dá dojít do nastavení závodu', u.menu === 'options' && u.rows.length === 6 && u.sel.includes('Rychlostní třída') && u.sel.includes('střední'), u.sel);
+      step(name + ': START otevřel pauzu a simulace stojí', u.state === 'pause' && u.rows.join() === 'Pokračovat,Nový závod,Hráči: 1,Nastavení závodu' && (await ui()).tick === t0, u.rows.join(', '));
+      await press(13); await press(13); await press(13); await press(0); u = await ui();
+      step(name + ': křížem a tlačítkem A se dá dojít do nastavení závodu', u.menu === 'options' && u.rows.length === 7 && u.sel.includes('Rychlostní třída') && u.sel.includes('střední'), u.sel);
       await press(15); u = await ui();
       step(name + ': kříž doprava změnil třídu a uložil ji', u.sel.includes('rychlá') && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).cls) === 'rychla', u.sel);
       await press(14); await press(1); u = await ui();
@@ -72,12 +73,40 @@ try {
       await p.evaluate(() => { const w = __app.world; w.karts[0].dist = w.race.laps * w.track.len - 3; });
       await p.waitForFunction(() => __app.state === 'results', null, { timeout: 180000, polling: 50 }); u = await ui();
       const tab = await p.evaluate(() => ({ rows: document.querySelectorAll('#menu table tr').length, me: document.querySelector('#menu tr.me')?.textContent || '' }));
-      step(name + ': po dojetí se ukážou výsledky', u.big === '' && u.rows.join() === 'Nový závod,Přehrát záznam,Nastavení závodu' && tab.rows === 9 && /^1\..*hráč/.test(tab.me), tab.me);
+      step(name + ': po dojetí se ukážou výsledky', u.big === '' && u.rows.join() === 'Nový závod,Přehrát záznam,Hráči: 1,Nastavení závodu' && tab.rows === 9 && /^1\..*hráč/.test(tab.me), tab.me);
       await btn(7, false); await press(13); await press(0);
       await p.waitForFunction(() => __app.replay && __app.world.race.t > 1, null, { timeout: 180000, polling: 50 }); u = await ui(); k = await kart();
       step(name + ': záznam se přehrává (auto jede bez vstupu)', u.state === 'race' && u.race.includes('záznam') && k.v > 5, `rychlost ${k.v.toFixed(1)} m/s`);
       await press(9); await p.locator('#menu .row', { hasText: 'Nový závod' }).click(); await p.waitForTimeout(300); u = await ui();
       step(name + ': Nový závod začíná znovu odpočtem', u.state === 'race' && u.phase === 'count' && !await p.evaluate(() => __app.replay) && u.n === 8);
+
+      // ---------- dva hráči na rozdělené obrazovce ----------
+      const btn2 = (i, on) => p.evaluate(([i, on]) => { __pads[1].buttons[i].pressed = on; __pads[1].buttons[i].value = on ? 1 : 0; }, [i, on]);
+      await press(9); await press(13); await press(13); await press(0); u = await ui();
+      step(name + ': z pauzy se dá otevřít obrazovka Hráči', u.menu === 'lobby' && u.rows.join() === 'Spustit závod,Zpět', u.rows.join(', '));
+      await press(0); await btn2(0, true); await p.waitForTimeout(150); await btn2(0, false); await p.waitForTimeout(150);
+      const lob = await p.evaluate(() => [...document.querySelectorAll('#menu tr.me')].map((t) => t.textContent));
+      step(name + ': dva ovladače se přihlásily tlačítkem A', lob.length === 2 && lob[0].includes('ovladač 1') && lob[1].includes('ovladač 2'), lob.join(' | '));
+      await press(0);
+      await p.waitForFunction(() => __app.state === 'race' && __app.world.humans === 2, null, { timeout: 30000 }); u = await ui();
+      const pv = await p.evaluate(() => [...document.querySelectorAll('.pv')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.width), e.querySelector('.race').textContent]; }));
+      step(name + ': závod dvou hráčů má dva výřezy vedle sebe a osm aut', u.n === 8 && pv.length === 2 && pv[0][0] === 0 && pv[1][0] === 960 && pv[1][1] === 960 && pv[1][2].includes('hráč 2'), JSON.stringify(pv));
+      await btn2(7, true);   // plyn drží jen druhý hráč
+      await p.waitForFunction(() => __app.world.race.t > 2.5, null, { timeout: 180000, polling: 50 });
+      const two = await p.evaluate(() => __app.world.karts.slice(0, 2).map((q) => Math.hypot(q.vx, q.vz)));
+      step(name + ': každý ovladač řídí své auto', two[0] < 0.5 && two[1] > 10, `rychlosti ${two.map((v) => v.toFixed(1)).join(' a ')} m/s`);
+      if (process.argv[3]) { await p.evaluate(() => { __app.paused = true; }); await p.screenshot({ path: process.argv[3] }); await p.evaluate(() => { __app.paused = false; }); }
+      const draw = await p.evaluate(() => __app.renderer.info.render.calls);
+      await p.evaluate(() => { window.__gone = __pads.pop(); }); await p.waitForTimeout(300); u = await ui();
+      const note = await p.evaluate(() => document.querySelector('#menu .note').textContent);
+      step(name + ': odpojení ovladače závod pozastaví', u.state === 'pause' && note.includes('hráče 2'), note);
+      await p.evaluate(() => { __pads.push(window.__gone); }); await btn2(7, false); await press(0); u = await ui();
+      step(name + ': po připojení se dá pokračovat', u.state === 'race' && draw > 0);
+      // zpět na jednoho hráče: odhlášení tlačítkem B
+      await press(9); await press(13); await press(13); await press(0); await press(1);
+      await btn2(0, true); await p.waitForTimeout(150); await btn2(0, false);   // přihlášený druhý ovladač potvrdí Spustit závod
+      await p.waitForFunction(() => __app.state === 'race' && __app.world.humans === 1 && __app.world.race.phase === 'count', null, { timeout: 30000 });
+      step(name + ': po odhlášení ovladače hraje zase jeden hráč', (await p.evaluate(() => document.querySelectorAll('.pv').length)) === 1);
 
       // ---------- volná jízda (ladění): ovladač, drift, třídy, objekty, vývojový panel ----------
       await open('?volno=1&dev=1');

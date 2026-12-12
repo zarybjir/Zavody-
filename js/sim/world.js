@@ -26,7 +26,7 @@ export class World {
     this.ctl = this.karts.map(controls);   // vstupy pro další krok; plní je ovládání hráčů, počítačoví jezdci a přehrávání záznamu
     this.props = new Props(this.track, trackDef.objects);
     const nAi = Math.min(count, opts.ai || 0), skill = opts.skill === undefined ? 0.55 : opts.skill;
-    this.auto = this.karts.map((k, i) => i >= count - nAi);
+    this.auto = this.karts.map((k, i) => i >= count - nAi); this.humans = count - nAi;   // prvních `humans` aut řídí hráči
     // soupeři mají obtížnost rozloženou kolem zadané hodnoty, aby se pole roztáhlo
     this.ai = this.karts.map((k, i) => makeDriver((opts.seed || 1) * 97 + i * 13 + 5, Math.max(0, Math.min(1, skill + (nAi > 1 ? ((i - (count - nAi)) / (nAi - 1) - 0.5) * 0.3 : 0)))));
     this.catchup = opts.catchup === undefined ? 1 : +opts.catchup;

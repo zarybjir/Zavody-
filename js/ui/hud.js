@@ -1,4 +1,5 @@
 // ---------- HUD: pořadí, kolo, čas, minimapa, hlášení uprostřed obrazovky, řádek s rychlostí ----------
+// Při hře více hráčů má každý výřez obrazovky vlastní panel; minimapa je společná.
 // Čte stav světa a závodu, nic do nich nezapisuje. Texty se do stránky zapisují jen při změně.
 import { CLASSES, SURF, TUNE } from '../sim/tune.js';
 import { mtLevel } from '../sim/kart.js';
@@ -9,16 +10,29 @@ const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
 export class Hud {
   constructor() {
-    const el = (id, tag = 'div') => { const e = document.createElement(tag); e.id = id; document.body.appendChild(e); return e; };
-    this.race = el('race'); this.race.innerHTML = '<b id="rPos"></b><span id="rOf"></span><span id="rLap"></span><span id="rTime"></span><span id="rTag"></span>';
-    this.big = el('big'); this.map = el('map', 'canvas'); this.line = document.getElementById('hud');
-    this.txt = new Map(); this.base = document.createElement('canvas'); this.tag = '';
+    const old = document.getElementById('hud'); if (old) old.remove();
+    this.root = document.createElement('div'); this.root.id = 'huds'; document.body.appendChild(this.root);
+    this.map = document.createElement('canvas'); this.map.id = 'map'; document.body.appendChild(this.map);
+    this.txt = new Map(); this.base = document.createElement('canvas'); this.tag = ''; this.panels = []; this.rects = [];
   }
   set(e, s) { if (this.txt.get(e) !== s) { this.txt.set(e, s); e.textContent = s; } }
 
-  // nový závod: přepočítá minimapu; tag = poznámka za časem (např. „záznam“)
-  bind(world, tag = '') {
-    this.world = world; this.tag = tag; this.race.hidden = !world.race;
+  // nový závod: panel pro každý výřez obrazovky (panel i patří autu i) a přepočet minimapy;
+  // tag = poznámka za časem (např. „záznam“)
+  bind(world, tag = '', rects = [{ x: 0, y: 0, w: 1, h: 1 }]) {
+    this.world = world; this.tag = tag; this.rects = rects; this.txt.clear();
+    const n = rects.length, pc = (v) => (v * 100).toFixed(2) + '%';
+    this.root.innerHTML = rects.map((r, i) => `<div class="pv${n > 1 ? ' multi' : ''}" style="left:${pc(r.x)};top:${pc(r.y)};width:${pc(r.w)};height:${pc(r.h)};--u:${r.h}vh">`
+      + `<div class="race"${i ? '' : ' id="race"'}><b class="rPos"></b><span class="rOf"></span><span class="rLap"></span><span class="rTime"></span><span class="rTag"></span></div>`
+      + `<div class="big"${i ? '' : ' id="big"'}></div><div class="line"${i ? '' : ' id="hud"'}></div></div>`).join('');
+    this.panels = [...this.root.children].map((p, i) => {
+      const race = p.children[0]; race.hidden = !world.race;
+      if (n > 1) race.children[4].style.color = hex(LOOK[i % LOOK.length].kart);
+      return { race, big: p.children[1], line: p.children[2] };
+    });
+    // minimapa: jeden hráč vlevo nahoře; dva hráči na dělicí čáře (vedle sebe dole, nad sebou vlevo), kde nepřekrývá údaje;
+    // čtyři hráči uprostřed obrazovky, tři ve volné čtvrtině
+    this.map.className = n === 1 ? '' : n === 3 ? 'mid q4' : n === 2 ? (rects[1].x > 0 ? 'midb' : 'midl') : 'mid';
     const m = world.track.main; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const r of world.track.ribs) if (r === m || r.kind === 'branch') for (let i = 0; i < r.n; i++) { x0 = Math.min(x0, r.px[i]); x1 = Math.max(x1, r.px[i]); z0 = Math.min(z0, r.pz[i]); z1 = Math.max(z1, r.pz[i]); }
     this.box = [x0, x1, z0, z1]; this.size = 0; this.resize();
@@ -26,7 +40,8 @@ export class Hud {
   // velikost minimapy podle okna; podklad (trať) se kreslí jednou do zvláštního plátna
   resize() {
     if (!this.world) return;
-    const css = Math.round(Math.max(110, Math.min(220, Math.min(innerWidth, innerHeight) * 0.27))), px = Math.round(css * Math.min(2, devicePixelRatio || 1));
+    const n = this.rects.length, k = n === 3 ? 0.4 : n > 1 ? 0.2 : 0.27;
+    const css = Math.round(Math.max(n > 1 ? 70 : 110, Math.min(n === 3 ? 420 : 220, Math.min(innerWidth, innerHeight) * k))), px = Math.round(css * Math.min(2, devicePixelRatio || 1));
     if (px === this.size) return;
     this.size = px; this.map.style.width = this.map.style.height = css + 'px';
     for (const c of [this.map, this.base]) { c.width = c.height = px; }
@@ -46,29 +61,32 @@ export class Hud {
     this.dot = a;
   }
 
-  // menu = je otevřené menu (hlášení uprostřed se schová), free = volná jízda bez závodu
+  // menu = je otevřené menu (hlášení uprostřed se schová)
   frame(menu) {
-    const w = this.world, k = w.karts[0], R = w.race, lv = mtLevel(k, TUNE);
-    this.set(this.line, `${Math.round(Math.hypot(k.vx, k.vy, k.vz) * 3.6)} km/h` + (k.drift ? '  drift ' + '●'.repeat(lv) + '○'.repeat(3 - lv) : '') + (k.boostT > 0 ? '  zrychlení' : '') + (k.glide ? '  plachtění · brzda = klesání' : '')
-      + (k.ground && k.surf ? '  ' + SURF[k.surf].name : '') + (R ? '' : '  ·  třída ' + CLASSES[w.cls].name));
-    let big = '';
-    if (R) {
-      const r = R.info[0], n = w.karts.length;
-      this.set(this.race.children[0], r.pos + '.'); this.set(this.race.children[1], n > 1 ? '/ ' + n : '');
-      this.set(this.race.children[2], 'kolo ' + r.lap + '/' + R.laps); this.set(this.race.children[3], fmtTime(r.fin ? r.time : Math.max(0, R.t))); this.set(this.race.children[4], this.tag);
-      if (R.phase === 'count') big = String(Math.ceil(-R.t));
-      else if (r.fin) big = n > 1 ? `Cíl · ${r.place}. místo` : 'Cíl';
-      else if (R.t < 1) big = 'Start';
-      else if (r.wrong) big = 'Protisměr';
-      else if (R.laps > 1 && r.lap === R.laps && R.t - r.lapStart < 2.5) big = 'Poslední kolo';
-    }
-    this.set(this.big, menu ? '' : big);
-    // minimapa: soupeři malé tečky, hráč větší nahoře
+    const w = this.world, R = w.race, n = w.karts.length, np = this.panels.length;
+    this.panels.forEach((P, i) => {
+      const k = w.karts[i], lv = mtLevel(k, TUNE);
+      this.set(P.line, `${Math.round(Math.hypot(k.vx, k.vy, k.vz) * 3.6)} km/h` + (k.drift ? '  drift ' + '●'.repeat(lv) + '○'.repeat(3 - lv) : '') + (k.boostT > 0 ? '  zrychlení' : '') + (k.glide ? '  plachtění · brzda = klesání' : '')
+        + (k.ground && k.surf ? '  ' + SURF[k.surf].name : '') + (R ? '' : '  ·  třída ' + CLASSES[w.cls].name));
+      let big = '';
+      if (R) {
+        const r = R.info[i], c = P.race.children;
+        this.set(c[0], r.pos + '.'); this.set(c[1], n > 1 ? '/ ' + n : '');
+        this.set(c[2], 'kolo ' + r.lap + '/' + R.laps); this.set(c[3], fmtTime(r.fin ? r.time : Math.max(0, R.t))); this.set(c[4], (np > 1 ? 'hráč ' + (i + 1) + ' ' : '') + this.tag);
+        if (R.phase === 'count') big = String(Math.ceil(-R.t));
+        else if (r.fin) big = n > 1 ? `Cíl · ${r.place}. místo` : 'Cíl';
+        else if (R.t < 1) big = 'Start';
+        else if (r.wrong) big = 'Protisměr';
+        else if (R.laps > 1 && r.lap === R.laps && R.t - r.lapStart < 2.5) big = 'Poslední kolo';
+      }
+      this.set(P.big, menu ? '' : big);
+    });
+    // minimapa: soupeři malé tečky, hráči větší s bílým okrajem a nahoře
     this.resize();
     const g = this.map.getContext('2d'), px = this.size; g.clearRect(0, 0, px, px); g.drawImage(this.base, 0, 0);
     for (let i = w.karts.length - 1; i >= 0; i--) {
-      const o = w.karts[i], x = o.x * this.sc + this.ox, y = o.z * this.sc + this.oz, rad = this.dot * (i ? 1 : 1.5);
-      g.beginPath(); g.arc(x, y, rad, 0, 6.2832); g.fillStyle = hex(LOOK[i % LOOK.length].kart); g.fill(); g.lineWidth = px * (i ? 0.008 : 0.016); g.strokeStyle = i ? 'rgba(27,16,32,.9)' : '#fff'; g.stroke();
+      const o = w.karts[i], me = i < np, x = o.x * this.sc + this.ox, y = o.z * this.sc + this.oz, rad = this.dot * (me ? 1.5 : 1);
+      g.beginPath(); g.arc(x, y, rad, 0, 6.2832); g.fillStyle = hex(LOOK[i % LOOK.length].kart); g.fill(); g.lineWidth = px * (me ? 0.016 : 0.008); g.strokeStyle = me ? '#fff' : 'rgba(27,16,32,.9)'; g.stroke();
     }
   }
 }

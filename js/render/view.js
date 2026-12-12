@@ -5,6 +5,7 @@ import { angDiff, clamp, damp, lerp } from '../core/util.js';
 import { mtLevel } from '../sim/kart.js';
 import { buildTrack } from './trackmesh.js';
 import { PropsView } from './propsmesh.js';
+import { splitRects, fitFov } from './layout.js';
 
 const SKY = 0xbfe9ff, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
 // Vzhled jezdců ve stejném pořadí jako DRIVERS v js/sim/world.js: barva auta, hlavy a uší, tvar uší (0 špičaté, 1 kulaté, 2 dlouhé, 3 žádné).
@@ -71,7 +72,7 @@ class ChaseCam {
     this.cam.position.set(cx, cy, cz);
     this.cam.lookAt(pos.x + sx * 4, lerp(this.y, pos.y, 0.5) + 1.1, pos.z + sz * 4);
     this.fov = damp(this.fov, 62 + 18 * clamp((sp - 12) / 32, 0, 1) + boost * 7, 4, dt);   // širší záběr ve vyšší rychlosti
-    this.cam.fov = this.fov; this.cam.updateProjectionMatrix();
+    this.cam.fov = fitFov(this.fov, this.cam.aspect); this.cam.updateProjectionMatrix();
   }
 }
 
@@ -83,19 +84,23 @@ export class View {
     scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c8c0, 2.0));
     const sun = new THREE.DirectionalLight(0xfff4e0, 1.1); sun.position.set(0.5, 1, 0.3); scene.add(sun);
     scene.add(buildTrack(world.track, quality));
-    this.cc = new ChaseCam(); this.back = false; this.player = 0; this.karts = []; this.props = null;
+    this.cams = [new ChaseCam()]; this.backs = [false]; this.rects = splitRects(1); this.karts = []; this.props = null; this.w = this.h = 1;
     this.bind(world);
   }
-  // nový závod na stejné trati: auta a objekty se vytvoří znovu, trať zůstává
-  bind(world) {
-    this.world = world;
+  get cc() { return this.cams[0]; }   // kamera prvního hráče (nástroje)
+  // nový závod na stejné trati: auta a objekty se vytvoří znovu, trať zůstává.
+  // rects = výřezy obrazovky (viz layout.js); výřez i sleduje auto i
+  bind(world, rects = splitRects(1)) {
+    this.world = world; this.rects = rects;
+    while (this.cams.length < rects.length) this.cams.push(new ChaseCam());
+    this.cams.length = rects.length; this.backs = rects.map(() => false);
     for (const m of this.karts) { m.g.removeFromParent(); m.shadow.removeFromParent(); m.g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); m.shadow.geometry.dispose(); m.shadow.material.dispose(); }
     if (this.props) this.props.dispose();
     this.props = new PropsView(this.scene, world, this.quality);
     this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[i % LOOK.length]); this.scene.add(m.g, m.shadow); return m; });
-    this.cc.yaw = null;
+    for (const c of this.cams) c.yaw = null;
   }
-  resize(w, h) { this.cc.cam.aspect = w / h; this.cc.cam.updateProjectionMatrix(); }
+  resize(w, h) { this.w = w; this.h = h; }
 
   // alpha = podíl mezi posledními dvěma kroky simulace, dt = čas od minulého snímku
   frame(alpha, dt) {
@@ -129,9 +134,19 @@ export class View {
       m.shadow.position.set(x + Q.nx * 0.05, Q.y + Q.ny * 0.05, z + Q.nz * 0.05);
       m.shadow.quaternion.setFromUnitVectors(V.set(0, 0, 1), UP.set(Q.nx, Q.ny, Q.nz));
       m.shadow.scale.setScalar(clamp(1 - (y - Q.y) * 0.06, 0.4, 1));
-      if (i === this.player) this.cc.update(k, m.g.position, yaw, track, T, dt, this.back);
+      m.yaw = yaw;
     });
     this.props.frame(alpha, dt);
-    this.renderer.render(this.scene, this.cc.cam);
+    // každý hráč má svůj výřez a kameru; scéna je společná
+    const R = this.renderer, n = this.rects.length;
+    R.setScissorTest(n > 1);
+    if (n === 3) { R.setViewport(0, 0, this.w, this.h); R.setScissor(0, 0, this.w, this.h); R.setClearColor(0x1b1020); R.clear(); }   // volná čtvrtina
+    this.rects.forEach((r, i) => {
+      const cc = this.cams[i], k = this.world.karts[i], m = this.karts[i], w = Math.round(r.w * this.w), h = Math.round(r.h * this.h), x = Math.round(r.x * this.w), y = this.h - Math.round(r.y * this.h) - h;
+      cc.cam.aspect = w / Math.max(1, h);
+      cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i]);
+      R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
+      R.render(this.scene, cc.cam);
+    });
   }
 }

@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
 
-Projekt je na začátku. Verze 0.5.3 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.6.0 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -23,7 +23,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.5.3)
+## Ovládání (verze 0.6.0)
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|
@@ -106,6 +106,16 @@ cestách víc. Pád z riskantní cesty do jezírka vrací auto na hlavní trať 
 Návrat na trať (i ruční) staví auto tam, kde naposledy stálo na silnici, ne dál po trati. Riskantní stopa je
 i na hlavní trati: zrychlovací pás těsně u hrany srázu na římse a na náspu z polevy. Soupeři jezdí bezpečné cesty
 často, riskantní jen ti zdatnější. Na střední a těžké obtížnosti projíždějí ostré zatáčky hlavní trati smykem.
+
+### Více hráčů
+
+V pauze a ve výsledcích je položka **Hráči**. Na obrazovce Hráči se každý přihlásí na svém zařízení: tlačítkem A
+na ovladači nebo klávesou Enter na klávesnici (odhlášení B nebo Backspace). Pořadí přihlášení určuje číslo hráče
+a jezdce. **Spustit závod** začne závod pro 2–4 hráče na rozdělené obrazovce: dva hráči vedle sebe nebo nad sebou
+(volba „Obrazovka pro 2 hráče“ v nastavení závodu), tři a čtyři ve čtvrtinách. Každý hráč má vlastní pořadí, kolo,
+čas a rychlost; minimapa je společná. Zbytek pole do osmi aut doplní počítačoví soupeři podle nastavení.
+Výsledky se ukážou, až dojedou všichni hráči. Odpojení ovladače závod pozastaví. S jedním nebo žádným přihlášeným
+hraje jeden hráč na všech zařízeních jako dřív. Dotykové ovládání je jen pro hru jednoho hráče.
 
 ### Objekty na trati
 

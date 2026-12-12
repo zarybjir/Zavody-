@@ -141,7 +141,13 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   na úzkých cestách nedriftuje; k vyvážení při návrhu skutečných tratí. Závody osmi aut: bez návratů na trať
   v dětské až rychlé třídě, v závodní 1–2 za závod. 68 testů logiky.
 
-### M3 – Více hráčů, ovládání, nastavení (verze 0.6)
+### M3 – Více hráčů, ovládání, nastavení (verze 0.6) – rozpracováno
+
+- Verze 0.6.0 (hotovo, čeká na vyzkoušení na zařízeních): rozdělená obrazovka pro 2–4 hráče (`js/render/layout.js`,
+  kamera a panel HUD pro každý výřez, společná minimapa), obrazovka Hráči s přihlášením zařízení (ovladače,
+  klávesnice), vstupy podle zařízení (`Input.read`), pauza při odpojení ovladače, výsledky po dojetí všech hráčů,
+  záznam závodu více hráčů. Výkon se čtyřmi výřezy na Lenovu není změřený. Zbývá z M3: mapování tlačítek,
+  nastavení dotyku, úplné menu nastavení, předvolby grafiky a dynamické rozlišení, výběr jezdce.
 
 - Split-screen 2–4 hráči, lobby s přihlášením zařízení, odpojení ovladače.
 - Mapování tlačítek pro hráče a zařízení, nastavení os, test ovladače, nastavitelné dotykové rozložení.

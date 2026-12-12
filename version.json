@@ -1,13 +1,12 @@
 {
-  "build": 9,
-  "version": "0.5.3",
+  "build": 10,
+  "version": "0.6.0",
   "date": "2026-12-12",
   "notes": [
-    "Ve vyšších rychlostních třídách auto v plné rychlosti zatáčí méně: ostřejší zatáčky jdou projet jen smykem nebo s přibrzděním",
-    "Dětská třída se nemění, celý okruh jde projet naplno",
-    "Brzda ukončí běžící zrychlení (pás, mini-turbo)",
-    "Návrat na trať staví auto tam, kde naposledy stálo na silnici",
-    "Soupeři brzdí před zatáčkami a na střední a těžké obtížnosti driftují",
-    "Lávka přes jezero je bez zrychlovacích pásů"
+    "Hra pro 2–4 hráče na rozdělené obrazovce: v pauze nebo ve výsledcích položka Hráči",
+    "Přihlášení tlačítkem A na ovladači nebo klávesou Enter, odhlášení B nebo Backspace",
+    "Každý hráč má vlastní pořadí, kolo, čas a rychlost; minimapa je společná",
+    "Dva hráči vedle sebe nebo nad sebou (nastavení závodu), tři a čtyři ve čtvrtinách",
+    "Odpojení ovladače závod pozastaví; výsledky se ukážou po dojetí všech hráčů"
   ]
 }

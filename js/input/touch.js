@@ -4,6 +4,7 @@
 const FULL = 60;   // tah v pixelech pro plné natočení řízení
 
 export const Touch = {
+  off: false,   // při hře více hráčů se dotykové ovládání neukazuje
   active: false, steer: 0, drift: false, brake: false, rescue: false, pause: false,
   onTap: null,   // (akce) – volá se hned při stisku tlačítka; krátké klepnutí by čtení jednou za snímek mohlo minout
   held: [],
@@ -30,5 +31,5 @@ export const Touch = {
     // ovládání se ukáže po prvním dotyku a schová, jakmile hráč použije klávesnici nebo ovladač
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.show(true); }, true);
   },
-  show(on) { if (this.active === on) return; this.active = on; this.root.hidden = !on; if (!on) { this.steer = 0; this.drift = this.brake = this.rescue = this.pause = false; for (const h of this.held) h.clear(); } },
+  show(on) { if (on && this.off) return; if (this.active === on) return; this.active = on; this.root.hidden = !on; if (!on) { this.steer = 0; this.drift = this.brake = this.rescue = this.pause = false; for (const h of this.held) h.clear(); } },
 };

@@ -80,6 +80,10 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
     vlastní stopa, objíždění aut a objektů, volba souběžné cesty podle rizika, skoky a plachtění po stopě cesty,
     brzdění do zatáček podle `turnRate`, smyk v ostrých zatáčkách hlavní trati od střední obtížnosti,
     obtížnost `SKILL`).
+- `js/render/layout.js` – `splitRects` (výřezy obrazovky pro 1–4 hráče) a `fitFov` (zorný úhel podle poměru stran);
+  bez Three.js, testuje se v Node. `View.bind(world, rects)` má kameru pro každý výřez, `Hud.bind(world, tag, rects)`
+  panel pro každý výřez. Vstupy: `Input.read(zařízení, c)` (`'kb'`, `'pad:N'`, `'any'`), události menu `{ ev, dev }`.
+  Hráči se přihlašují na obrazovce Hráči v `main.js` (`players`, `nextPlayers`); `World.humans` = počet hráčů.
 - `js/render/` – `trackmesh.js` (geometrie trati, okrajů, domů, tunelu, terénu a jezera z dat `Track`), `propsmesh.js` (objekty na trati,
   jeden `InstancedMesh` na druh; stromy jsou cukrové hůlky), `view.js` (`View`: scéna, auta jezdců `LOOK` s kluzákem pro plachtění, kamera
   za autem `ChaseCam`; čte stav simulace a interpoluje; `bind(world)` pro nový závod).

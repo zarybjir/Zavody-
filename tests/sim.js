@@ -9,6 +9,7 @@ import { mulberry32 } from '../js/core/util.js';
 import { Track, EDGE } from '../js/sim/track.js';
 import { World, pack, unpack, DRIVERS } from '../js/sim/world.js';
 import { COUNTDOWN } from '../js/sim/race.js';
+import { splitRects, fitFov } from '../js/render/layout.js';
 import { mtLevel, place, rescue, turnRate } from '../js/sim/kart.js';
 import { autoDrive } from '../js/sim/ai.js';
 import zkusebni from '../tracks/zkusebni.js';
@@ -845,4 +846,27 @@ test('návrat na trať: auto se vrací tam, kde naposledy stálo na silnici, ne 
   place(k, TR, 500); k.dist = 500; w.step(); near(k.safe, 500, 'poslední místo na silnici', 1);
   k.prog = 560; k.dist = 560;   // auto mezitím doletělo nebo dojelo terénem o 60 m dál
   rescue(k, TR, T); near(k.prog, 500, 'po návratu stojí tam, kde silnici opustilo', 1); near(k.dist, 500, 'ujetá vzdálenost se vrací s ním', 1);
+});
+
+// ---------- více hráčů ----------
+test('rozdělení obrazovky: výřezy pokrývají okno bez překryvu a zorný úhel se přizpůsobí poměru stran', () => {
+  for (const [n, mode, area] of [[1, 'side', 1], [2, 'side', 1], [2, 'stack', 1], [3, 'side', 0.75], [4, 'side', 1]]) {
+    const R = splitRects(n, mode); ok(R.length === n, `počet výřezů pro ${n} hráče`);
+    near(R.reduce((a, r) => a + r.w * r.h, 0), area, `plocha výřezů pro ${n} hráče (${mode})`, 1e-9);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) ok(R[i].x + R[i].w <= R[j].x + 1e-9 || R[j].x + R[j].w <= R[i].x + 1e-9 || R[i].y + R[i].h <= R[j].y + 1e-9 || R[j].y + R[j].h <= R[i].y + 1e-9, `výřezy ${i} a ${j} se nemají překrývat`);
+  }
+  near(splitRects(2, 'side')[1].x, 0.5, 'druhý hráč vedle sebe je vpravo'); near(splitRects(2, 'stack')[1].y, 0.5, 'druhý hráč nad sebou je dole');
+  near(fitFov(62, 1.6), 62, 'běžný poměr stran úhel nemění', 1e-9);
+  ok(fitFov(62, 0.8) > 80 && fitFov(62, 0.8) <= 95, 'úzký výřez má větší svislý úhel'); ok(fitFov(62, 3.2) < 52, 'široký výřez má menší svislý úhel');
+});
+
+test('více hráčů: první auta řídí hráči, každý svými vstupy, a záznam závodu dvou hráčů se přehraje stejně', () => {
+  const mk = (replay) => new World(zkusebni, 6, T, 1, { race: true, laps: 1, ai: 4, seed: 7, record: !replay, replay });
+  const w = mk(null); ok(w.humans === 2, 'počet hráčů'); ok(!w.auto[0] && !w.auto[1] && w.auto[2], 'hráči jsou první dvě auta');
+  ok(w.karts[0].dist <= w.karts[1].dist && w.karts[1].dist < w.karts[2].dist, 'hráči stojí na roštu za soupeři');
+  const n = Math.round((COUNTDOWN + 6) / STEP);
+  for (let i = 0; i < n; i++) { w.ctl[1].gas = 1; w.ctl[1].steer = i % 240 < 120 ? 0.2 : -0.2; w.step(); }
+  ok(speed(w.karts[0]) < 0.5, 'hráč bez vstupu stojí'); ok(speed(w.karts[1]) > 10, 'hráč s plynem jede');
+  const r = mk(w.rec); for (let i = 0; i < n; i++) r.step();
+  for (let i = 0; i < 6; i++) { near(r.karts[i].x, w.karts[i].x, `záznam: poloha x auta ${i}`, 1e-9); near(r.karts[i].z, w.karts[i].z, `záznam: poloha z auta ${i}`, 1e-9); }
 });
