@@ -95,7 +95,7 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
 - Nastavení: řádek v `SCHEMA` (`js/core/settings.js`) s `cat` se sám objeví v menu své kategorie (`CATS` v `main.js`);
   co se má projevit hned, patří do `applySettings`. Mapování ovladače: `mapFrom` a `readPad(gp, memo, c, map)` v `pad.js`.
   Dynamické rozlišení: `js/core/dynres.js` (při automatickém testu vypnuté).
-- `js/render/` – `trackmesh.js` (geometrie trati, okrajů, domů, tunelu, terénu a jezera z dat `Track`), `decor.js` (dekorace krajiny jen na pohled), `outline.js` (tmavý obrys), `assets.js` (načtení podkladů), `propsmesh.js` (objekty na trati,
+- `js/render/` – `trackmesh.js` (geometrie trati, okrajů, domů, tunelu, terénu a jezera z dat `Track`), `decor.js` (dekorace krajiny; velké kusy jsou pevné a jejich seznam dává `js/sim/scenery.js`), `outline.js` (tmavý obrys), `assets.js` (načtení podkladů), `propsmesh.js` (objekty na trati,
   jeden `InstancedMesh` na druh; stromy jsou cukrové hůlky), `view.js` (`View`: scéna, auta jezdců `LOOK` s kluzákem pro plachtění, kamera
   za autem `ChaseCam`; čte stav simulace a interpoluje; `bind(world)` pro nový závod).
 - `js/input/` – `pad.js` (`readPad`: ovladač → akce, čistá funkce s testy), `touch.js` (dotykové ovládání),

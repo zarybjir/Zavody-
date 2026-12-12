@@ -3,6 +3,7 @@
 // terénu a jednoduché spouště. Stejná data používá vykreslování, takže hráč vidí to, s čím simulace počítá.
 import { clamp, lerp, mulberry32 } from '../core/util.js';
 import { surfId } from './tune.js';
+import { buildScenery } from './scenery.js';
 
 export const SPACING = 2;            // rozteč vzorků pásu (m)
 const CELL = 8;                      // buňka prostorové mřížky (m)
@@ -13,6 +14,7 @@ export const SKIP = 120;   // o kolik metrů trati smí auto poskočit mimo siln
 const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - 3 * c + d - a) * t * t * t);
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const key = (x, z) => (Math.floor(x / CELL) + 2048) * 4096 + Math.floor(z / CELL) + 2048;
+const SCN = new WeakMap();           // velké dekorace podle dat trati (stavba je drahá, tratě se v testech staví opakovaně)
 const L = { u: 0, ur: 0, d: 0, ys: 0, hw: 0, rhx: 0, rhz: 0, rl: 1 };   // pracovní výsledek Ribbon.locate
 
 // ---------- pás ----------
@@ -111,6 +113,7 @@ export class Ribbon {
 // ---------- trať ----------
 export class Track {
   constructor(def) {
+    this.def = def;
     this.def = def; this.id = def.id; this.name = def.name;
     this.ribs = [new Ribbon({ ...def.main, kind: 'main' }, 0)];
     this.main = this.ribs[0]; this.len = this.main.len;
@@ -304,8 +307,8 @@ export class Track {
   // Srážka kruhu (auto, střela) se stěnami pásů: posune polohu a upraví rychlost. Vrací rychlost nárazu (0 = bez nárazu)
   // a do k.wtx, k.wtz uloží směr stěny po směru pásu.
   walls(k, T) {
-    const cell = this.grid.get(key(k.x, k.z)); if (!cell) return 0;
-    let hit = 0;
+    let hit = this.bump(k, T);
+    const cell = this.grid.get(key(k.x, k.z)); if (!cell) return hit;
     for (let c = 0; c < cell.length; c++) {
       const r = this.ribs[cell[c] >> 16], i = cell[c] & 65535;
       if (!r.locate(i, k.x, k.z)) continue;
@@ -348,6 +351,39 @@ export class Track {
         const sp = Math.hypot(k.vx, k.vz) || 1, f = 1 - (real ? T.wallFric : 0.02) * Math.min(1, vo / sp), bn = real ? T.wallBounce : 0;
         k.vx = (k.vx + wx * vo * (1 + bn)) * f; k.vz = (k.vz + wz * vo * (1 + bn)) * f;
         if (real && vo > hit) { hit = vo; k.wtx = L.rhz; k.wtz = -L.rhx; }
+      }
+    }
+    return hit;
+  }
+
+  // Velké dekorace krajiny (sim/scenery.js); seznam se staví až při prvním použití.
+  get scenery() {
+    if (!this._scn) {
+      let sc = SCN.get(this.def); if (sc) return this._scn = sc;
+      sc = this._scn = buildScenery(this); SCN.set(this.def, sc); const g = sc.cells = new Map();
+      sc.items.forEach((o, n) => {
+        const m = o.r + 2;
+        for (let cx = Math.floor((o.x - m) / CELL); cx <= Math.floor((o.x + m) / CELL); cx++) for (let cz = Math.floor((o.z - m) / CELL); cz <= Math.floor((o.z + m) / CELL); cz++) {
+          const q = (cx + 2048) * 4096 + cz + 2048; let a = g.get(q); if (!a) g.set(q, a = []); a.push(n);
+        }
+      });
+    }
+    return this._scn;
+  }
+
+  // Náraz do velké dekorace: pevný válec, auto (střela, objekt) se odrazí jako od stěny. Vrací rychlost nárazu.
+  bump(k, T) {
+    const sc = this.scenery, cell = sc.cells.get(key(k.x, k.z)); if (!cell) return 0;
+    let hit = 0;
+    for (let c = 0; c < cell.length; c++) {
+      const o = sc.items[cell[c]], dx = k.x - o.x, dz = k.z - o.z, rr = o.r + T.radius, d2 = dx * dx + dz * dz;
+      if (d2 >= rr * rr || k.y > o.top || k.y < o.y - 3) continue;
+      const d = Math.sqrt(d2) || 1e-6, wx = dx / d, wz = dz / d, vo = -(k.vx * wx + k.vz * wz);
+      k.x = o.x + wx * rr; k.z = o.z + wz * rr;
+      if (vo > 0) {
+        const sp = Math.hypot(k.vx, k.vz) || 1, f = 1 - T.wallFric * Math.min(1, vo / sp);
+        k.vx = (k.vx + wx * vo * (1 + T.wallBounce)) * f; k.vz = (k.vz + wz * vo * (1 + T.wallBounce)) * f;
+        if (vo > hit) { hit = vo; k.wtx = wz; k.wtz = -wx; }
       }
     }
     return hit;

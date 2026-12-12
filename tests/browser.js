@@ -85,7 +85,7 @@ try {
       step(name + ': tlačítko LB předmět použilo (bonbón zrychlil)', k.boost > 0.5 && await p.evaluate(() => __app.world.karts[0].item === 0 && document.querySelector('.pv .item').hidden), `zrychlení ${k.boost.toFixed(2)} s`);
       if (process.argv[2]) { await p.evaluate(() => { __app.paused = true; }); await p.screenshot({ path: process.argv[2] }); await p.evaluate(() => { __app.paused = false; }); }
       // cíl: hráč těsně před koncem posledního kola → výsledky, záznam, nový závod
-      await p.evaluate(() => { const w = __app.world; w.karts[0].dist = w.race.laps * w.track.len - 3; });
+      await p.evaluate(() => { const w = __app.world, k = w.karts[0], A = w.track.main.at(k.prog, 0, {}); Object.assign(k, { x: A.x, y: A.y, z: A.z, yaw: A.yaw, vx: 0, vy: 0, vz: 0 }); k.dist = w.race.laps * w.track.len - 3; });   // auto zpět na silnici (bez řízení mohlo skončit o dekoraci)
       await p.waitForFunction(() => __app.state === 'results', null, { timeout: 180000, polling: 50 }); u = await ui();
       const tab = await p.evaluate(() => ({ rows: document.querySelectorAll('#menu table tr').length, me: document.querySelector('#menu tr.me')?.textContent || '' }));
       step(name + ': po dojetí se ukážou výsledky', u.big === '' && u.rows.join() === 'Nový závod,Přehrát záznam,Hráči: 1,Nastavení' && tab.rows === 9 && /^1\..*hráč/.test(tab.me), tab.me);

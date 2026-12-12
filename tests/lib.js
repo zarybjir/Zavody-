@@ -13,7 +13,7 @@ export const between = (v, lo, hi, what) => ok(v >= lo && v <= hi, `${what}: ${t
 
 // rovná široká silnice podél osy z (2 km) na rovném terénu; opts doplní vlastnosti bodů a objekty
 export function flatTrack(opts = {}) {
-  return { id: 'rovina', name: 'Rovina',
+  return { id: 'rovina', name: 'Rovina', scenery: false,
     main: { points: [{ p: [0, 0, -1000], w: 40, L: 'none', R: 'none', ...opts.point }, { p: [0, 0, 1000] }] },
     terrain: { size: 2400, res: 48, amp: 0, base: -0.3, margin: 12 }, objects: opts.objects || [] };
 }

@@ -502,7 +502,7 @@ test('otevřená trať: stromy nestojí na silnici ani v jezeře a auto jimi nep
     ok(p.y > TR.lakeY, 'strom stojí v jezeře');
   }
   // náraz do stromu: auto ho neprojede
-  const p = trees.find((t) => { TR.ground(t.x, 1e3, t.z - 12, 0, q); return q.rib < 0 && Math.abs(q.y - t.y) < 0.5 && !trees.some((o) => o !== t && Math.hypot(o.x - t.x, o.z - t.z + 6) < 5); });
+  const p = trees.find((t) => { TR.ground(t.x, 1e3, t.z - 12, 0, q); return q.rib < 0 && Math.abs(q.y - t.y) < 0.5 && !trees.some((o) => o !== t && Math.hypot(o.x - t.x, o.z - t.z + 6) < 5) && !TR.scenery.items.some((o) => Math.hypot(o.x - t.x, o.z - t.z + 6) < 8 + o.r); });
   ok(p, 'nenašel jsem volně stojící strom pro test');
   Object.assign(k, { x: p.x + 0.1, y: q.y, z: p.z - 12, yaw: 0, vx: 0, vy: 0, vz: 0, ground: true, prog: TR.mainS(p.x, p.z, 0) }); let min = 99;
   for (let i = 0; i < 2.5 / STEP; i++) { w.ctl[0].gas = 1; w.step(); min = Math.min(min, Math.hypot(k.x - p.x, k.z - p.z) - T.radius - p.r); }
@@ -1047,6 +1047,22 @@ test('domy: do řady domů nejde vjet ani zezadu a žádný dům nestojí v jin�
   for (const [h, side] of [[r.hL, -1], [r.hR, 1]]) for (let i = 0; i < r.segs; i++) if (h[i]) for (const o of [1, 3, 5.5]) {
     const m = (r.hw[i] + o) * side; w.track.ground(r.px[i] + r.rx[i] * m, r.py[i] + 1, r.pz[i] + r.rz[i] * m, 0.5, q);
     ok(q.rib < 0, `půdorys domu nemá ležet na silnici (úsek ${i}, strana ${side}, ${o} m za okrajem, pás ${q.rib})`);
+  }
+});
+
+test('dekorace: košíčky, zmrzliny, lízátka, kopečky a dorty jsou pevné, nestojí u silnice a rozmístění je stálé', () => {
+  const w = new World(zkusebni, 1, T, 1, {}), k = w.karts[0], TR = w.track, items = TR.scenery.items, q = {};
+  const kinds = {}; for (const o of items) kinds[o.k] = (kinds[o.k] || 0) + 1;
+  ok(['cup', 'cone', 'lolly', 'mound', 'cake'].every((n) => kinds[n] > 50), 'v krajině mají stát všechny druhy: ' + JSON.stringify(kinds));
+  ok(JSON.stringify(new World(zkusebni, 1, T, 1, {}).track.scenery.items.slice(0, 50)) === JSON.stringify(items.slice(0, 50)), 'rozmístění má být vždy stejné');
+  for (const o of items) for (const [dx, dz] of [[0, 0], [o.r, 0], [-o.r, 0], [0, o.r], [0, -o.r]]) { TR.ground(o.x + dx, 1e3, o.z + dz, 0, q); if (q.rib >= 0) ok(false, `${o.k} stojí na silnici (${o.x.toFixed(0)}, ${o.z.toFixed(0)})`); }
+  // náraz: auto jede plným plynem na kus každého druhu a neprojede jím
+  for (const kind of ['cup', 'cone', 'lolly', 'mound', 'cake']) {
+    const o = items.find((o) => o.k === kind && Math.abs(TR.terrainH(o.x, o.z - o.r - 6) - o.y) < 0.6 && !items.some((p) => p !== o && Math.hypot(p.x - o.x, p.z - (o.z - o.r - 3)) < p.r + 3.5) && !w.props.list.some((p) => Math.hypot(p.x - o.x, p.z - (o.z - o.r - 3)) < 5));
+    ok(o, `nenašel jsem volně stojící kus druhu ${kind}`);
+    Object.assign(k, { x: o.x + 0.05, y: TR.terrainH(o.x, o.z - o.r - 6), z: o.z - o.r - 6, yaw: 0, vx: 0, vy: 0, vz: 0, ground: true, resT: 0, prog: TR.mainS(o.x, o.z, 0) }); let min = 99;
+    for (let i = 0; i < 3 / STEP; i++) { w.ctl[0].gas = 1; w.step(); min = Math.min(min, Math.hypot(k.x - o.x, k.z - o.z) - T.radius - o.r); }
+    ok(min > -0.02 && min < 0.5, `${kind}: auto má narazit a neprojet (nejmenší odstup ${min.toFixed(2)} m)`);
   }
 });
 

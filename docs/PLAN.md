@@ -218,6 +218,10 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   vyjelo z trati před uličkou, jelo vnitřkem celé řady. Nově `Track.buildHouses()` určí, kde dům stojí (`hL/hR`;
   kde by zasahoval do jiné silnice, zůstane jen plot), a `walls()` auto z půdorysu vytlačí zadní stěnou nebo štítem.
   Podle téhož pole se domy kreslí.
+- Verze 0.9.3: velké dekorace krajiny jsou pevné (košíčky, zmrzliny, lízátka, želé kopečky, dortové kopce).
+  Rozmístění počítá simulace (`js/sim/scenery.js`, `track.scenery`), náraz řeší `Track.bump()` uvnitř `walls()`;
+  `render/decor.js` kreslí stejný seznam, při nízké kvalitě (telefon) jen pevné kusy. Drobné bonbony a pusinky
+  u trati zůstávají průjezdné. Trať s `scenery: false` dekorace nemá (zkušební plochy v testech).
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.
