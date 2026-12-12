@@ -2,7 +2,8 @@
 // ---------- Snímky ze hry: node tools/shot.js <výstup.png> [časy v sekundách, čárkami] [parametry adresy] ----------
 // Spustí server a hru v Chromiu (Playwright), nechá jet počítačového jezdce a v zadaných časech simulace uloží
 // snímky; víc časů složí vedle sebe do jednoho archu (potřebuje ffmpeg). Slouží ke kontrole vzhledu před commitem.
-// Příklad: node tools/shot.js arch.png 2,8,14,20 dev=1
+// Bez parametrů se jede závod (všechna auta řídí počítač); s volno=1 jede jedno auto, pak jde zadat i místo na trati.
+// Příklady: node tools/shot.js arch.png 2,8,14,20 seed=3      node tools/shot.js les.png 0.6 "volno=1&s=930&trida=1"
 import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';

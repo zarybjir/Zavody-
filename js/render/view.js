@@ -6,18 +6,35 @@ import { mtLevel } from '../sim/kart.js';
 import { buildTrack } from './trackmesh.js';
 import { PropsView } from './propsmesh.js';
 
-const SKY = 0xbfe9ff, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3], KART_COL = [0xff6fa8, 0x6fd3ff, 0xffc233, 0x7be08a];
+const SKY = 0xbfe9ff, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
+// Vzhled jezdců ve stejném pořadí jako DRIVERS v js/sim/world.js: barva auta, hlavy a uší, tvar uší (0 špičaté, 1 kulaté, 2 dlouhé, 3 žádné).
+export const LOOK = [
+  { kart: 0xff6fa8, head: 0xf2a65a, ear: 0xf2a65a, ears: 0 },   // zrzavé kotě
+  { kart: 0x6fd3ff, head: 0x9a8c7c, ear: 0x6e6257, ears: 0 },   // mourovaté kotě
+  { kart: 0xffc233, head: 0xfafafa, ear: 0x2b2b2b, ears: 0 },   // černobílé kotě
+  { kart: 0x7be08a, head: 0xd9b382, ear: 0x8a5a33, ears: 1 },   // štěně
+  { kart: 0xb48cff, head: 0xffffff, ear: 0xffd9e6, ears: 2 },   // králíček
+  { kart: 0xff8a3c, head: 0xe8662a, ear: 0x3a2a22, ears: 0 },   // liška
+  { kart: 0x35c9b5, head: 0xc9a27a, ear: 0x6b4a33, ears: 3 },   // ježek
+  { kart: 0xe84a4a, head: 0x8a5a3a, ear: 0x6b422a, ears: 1 },   // medvídek
+];
 const Q = {}, V = new THREE.Vector3(), UP = new THREE.Vector3(), F = new THREE.Vector3(), LEFT = new THREE.Vector3(), M = new THREE.Matrix4();
 
 // ---------- auto (zatím kvádr s koly) ----------
-function buildKart(color) {
+function buildKart(look) {
+  const color = look.kart;
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
   const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); body.add(m); return m; };
   box(1.1, 0.42, 1.7, color, 0, 0.5, 0);                    // korba
   box(0.8, 0.4, 0.6, 0xfff6ea, 0, 0.9, -0.3);               // sedadlo
   box(0.5, 0.16, 0.3, 0x5a3a2a, 0, 0.62, 0.95);             // příď (ukazuje směr jízdy)
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), lam(0xf2a65a)); head.position.set(0, 1.3, -0.2); body.add(head);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), lam(look.head)); head.position.set(0, 1.3, -0.2); body.add(head);
+  if (look.ears === 3) { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), lam(look.ear)); sp.rotation.x = -0.9; sp.position.set(0, 1.3, -0.24); body.add(sp); }   // bodliny
+  else for (const sx of [-1, 1]) {
+    const eg = look.ears === 0 ? new THREE.ConeGeometry(0.11, 0.2, 4) : look.ears === 1 ? new THREE.SphereGeometry(0.11, 8, 6) : new THREE.BoxGeometry(0.1, 0.42, 0.06);
+    const e = new THREE.Mesh(eg, lam(look.ear)); e.position.set(sx * 0.19, look.ears === 2 ? 1.72 : 1.56, -0.2); e.rotation.z = -sx * (look.ears === 2 ? 0.12 : 0.25); body.add(e);
+  }
   const wg = new THREE.CylinderGeometry(0.3, 0.3, 0.26, 14); wg.rotateZ(Math.PI / 2);
   const wheels = [[0.62, 0.62], [-0.62, 0.62], [0.62, -0.62], [-0.62, -0.62]].map(([x, z]) => {
     const piv = new THREE.Group(); piv.position.set(x, 0.3, z); const w = new THREE.Mesh(wg, lam(0x4a3328)); piv.add(w); body.add(piv); return { piv, w, front: z > 0 };
@@ -57,9 +74,17 @@ export class View {
     scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c8c0, 2.0));
     const sun = new THREE.DirectionalLight(0xfff4e0, 1.1); sun.position.set(0.5, 1, 0.3); scene.add(sun);
     scene.add(buildTrack(world.track, quality));
-    this.props = new PropsView(scene, world, quality);
-    this.karts = world.karts.map((k, i) => { const m = buildKart(KART_COL[i % KART_COL.length]); scene.add(m.g, m.shadow); return m; });
-    this.cc = new ChaseCam(); this.back = false; this.player = 0;
+    this.cc = new ChaseCam(); this.back = false; this.player = 0; this.karts = []; this.props = null;
+    this.bind(world);
+  }
+  // nový závod na stejné trati: auta a objekty se vytvoří znovu, trať zůstává
+  bind(world) {
+    this.world = world;
+    for (const m of this.karts) { m.g.removeFromParent(); m.shadow.removeFromParent(); m.g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); m.shadow.geometry.dispose(); m.shadow.material.dispose(); }
+    if (this.props) this.props.dispose();
+    this.props = new PropsView(this.scene, world, this.quality);
+    this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[i % LOOK.length]); this.scene.add(m.g, m.shadow); return m; });
+    this.cc.yaw = null;
   }
   resize(w, h) { this.cc.cam.aspect = w / h; this.cc.cam.updateProjectionMatrix(); }
 
@@ -76,6 +101,7 @@ export class View {
       m.g.quaternion.setFromRotationMatrix(M.makeBasis(LEFT, UP, F));
       const hop = k.hopT > 0 ? Math.sin(Math.PI * (1 - k.hopT / 0.25)) * 0.22 : 0;
       m.g.position.set(x, y + hop, z);
+      m.g.visible = !(k.resT > 0) || this.world.tick % 24 < 14;   // po návratu na trať auto bliká
       m.roll = damp(m.roll, k.steer * clamp(Math.abs(k.vf) / T.vMax, 0, 1) * 0.07 + k.drift * 0.05, 8, dt);
       m.body.rotation.z = m.roll; m.body.scale.y = 1 - clamp(k.landV * 0.02, 0, 0.25);
       m.spin += k.vf * dt / 0.3;

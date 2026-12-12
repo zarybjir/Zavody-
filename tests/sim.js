@@ -7,8 +7,9 @@ import { PROP, PROP_IDS, propId } from '../js/sim/props.js';
 import { SCHEMA } from '../js/core/settings.js';
 import { mulberry32 } from '../js/core/util.js';
 import { Track, EDGE } from '../js/sim/track.js';
-import { World } from '../js/sim/world.js';
-import { mtLevel, place } from '../js/sim/kart.js';
+import { World, pack, unpack, DRIVERS } from '../js/sim/world.js';
+import { COUNTDOWN } from '../js/sim/race.js';
+import { mtLevel, place, rescue } from '../js/sim/kart.js';
 import { autoDrive } from '../js/sim/ai.js';
 import zkusebni from '../tracks/zkusebni.js';
 
@@ -505,4 +506,119 @@ test('otevřená trať: stromy nestojí na silnici ani v jezeře a auto jimi nep
   const m = TR.main; let i = 0; while (m.deco[i] !== 2) i++; i += 4;
   const hit = (dy) => TR.walls({ x: m.px[i] + m.rx[i] * (m.hw[i] - 0.3), y: m.py[i] + dy, z: m.pz[i] + m.rz[i] * (m.hw[i] - 0.3), vx: m.rx[i] * 8, vy: 0, vz: m.rz[i] * 8 }, T);
   ok(hit(0) > 0 && hit(3) > 0, 'stěna tunelu má držet i ve výšce 3 m');
+});
+
+// ---------- závod ----------
+const raceWorld = (n, cls, opts) => new World(zkusebni, n, T, cls, { race: true, ai: n, laps: 3, ...opts });
+const runRace = (w, secs) => { for (let i = 0; i < secs / STEP && w.race.phase !== 'done'; i++) w.step(); return w; };
+
+test('závod: při odpočtu auta stojí, hráč startuje vzadu a po odpočtu se pole rozjede', () => {
+  const w = raceWorld(8, 1, { ai: 7 }), K = w.karts, x0 = K.map((k) => k.x);
+  ok(K.every((k) => k.dist < 0) && K[0].dist === Math.min(...K.map((k) => k.dist)), 'hráč má stát v poslední řadě roštu a všichni před čárou');
+  ok(w.auto[0] === false && w.auto.slice(1).every(Boolean), 'auto 0 řídí hráč, ostatní počítač');
+  ok(new Set(DRIVERS).size === 8 && K.every((k, i) => k.name === DRIVERS[i]), 'každé auto má svého jezdce');
+  for (let i = 0; i < (COUNTDOWN - 0.1) / STEP; i++) { w.ctl[0].gas = 1; w.step(); }
+  ok(w.race.phase === 'count' && K.every((k, i) => k.x === x0[i] && k.vx === 0), 'při odpočtu se auta nesmí hnout');
+  ok(w.race.info[0].pos >= 7 && w.race.info[7].pos <= 2, 'pořadí na startu odpovídá roštu');
+  for (let i = 0; i < 3 / STEP; i++) { w.ctl[0].gas = 1; w.step(); }
+  ok(w.race.phase === 'race' && K.every((k) => Math.hypot(k.vx, k.vz) > 5), 'po odpočtu se všechna auta rozjedou');
+  near(w.race.t, 3 - 0.1, 'čas závodu běží od konce odpočtu', 0.02);
+});
+
+test('závod: osm počítačových jezdců dojede tři kola ve všech třídách, kola mají rozumné časy', () => {
+  const lim = [[56, 72], [44, 62], [37, 58], [32, 56]];
+  for (let cls = 0; cls < 4; cls++) {
+    const w = runRace(raceWorld(8, cls, { skill: 0.55, seed: cls + 1 }), 400), I = w.race.info;
+    ok(w.race.phase === 'done', `třída ${cls}: závod nedojel (v cíli ${w.race.finished} z 8)`);
+    ok(I.map((r) => r.place).sort().join('') === '12345678' && I.every((r) => r.pos === r.place), 'umístění v cíli není 1 až 8');
+    ok(w.karts.every(finite), 'neplatná poloha auta');
+    for (const r of I) {
+      ok(r.lapTimes.length === 3 && Math.abs(r.lapTimes.reduce((a, b) => a + b) - r.time) < 1e-6, 'časy kol nedávají celkový čas');
+      between(r.best, lim[cls][0], lim[cls][1], `třída ${cls}: nejlepší kolo`);
+    }
+    const t = I.map((r) => r.time).sort((a, b) => a - b);
+    between(t[7] - t[0], 1, 45, `třída ${cls}: rozestup prvního a posledního v cíli`);
+  }
+});
+
+test('závod: stejné zadání dá stejný výsledek, jiné semínko jiný', () => {
+  const sum = (w) => w.karts.map((k) => k.x + k.z * 3 + k.dist * 7).reduce((a, b) => a + b);
+  const a = runRace(raceWorld(6, 2, { seed: 4, laps: 1 }), 120), b = runRace(raceWorld(6, 2, { seed: 4, laps: 1 }), 120), c = runRace(raceWorld(6, 2, { seed: 5, laps: 1 }), 120);
+  ok(a.tick === b.tick && sum(a) === sum(b), 'dva stejné závody se liší');
+  ok(sum(a) !== sum(c), 'jiné semínko má dát jiný závod');
+});
+
+test('závod: záznam vstupů hráče se přehraje se stejným výsledkem', () => {
+  const a = raceWorld(4, 1, { ai: 3, laps: 1, record: true });
+  for (let i = 0; i < 40 / STEP; i++) { const c = a.ctl[0]; autoDrive(a.karts[0], a.track, c, a.T, a.props); c.steer += 0.123 * Math.sin(i * 0.01); c.drift = i % 700 < 60; a.step(); }
+  ok(a.rec.length === a.tick * 4 && a.karts[0].dist > 300, 'záznam má mít jeden údaj na auto a krok a hráč má ujet kus trati');
+  const b = raceWorld(4, 1, { ai: 3, laps: 1, replay: a.rec });
+  for (let i = 0; i < a.tick; i++) b.step();
+  ok(a.karts.every((k, i) => k.x === b.karts[i].x && k.z === b.karts[i].z && k.yaw === b.karts[i].yaw && k.dist === b.karts[i].dist), 'přehrání záznamu skončilo jinde než původní jízda');
+  const c = { steer: -0.5, gas: 1, brake: 0.2, drift: true, rescue: false }, v = pack({ steer: -64 / 127, gas: 1, brake: 3 / 15, drift: true, rescue: false });
+  unpack(v, c); ok(c.steer === -64 / 127 && c.gas === 1 && c.brake === 3 / 15 && c.drift && !c.rescue, 'zabalení vstupů do čísla a zpět');
+});
+
+test('závod: kola, cíl a pořadí podle ujeté vzdálenosti; po dojetí řídí počítač', () => {
+  const w = raceWorld(2, 1, { ai: 1, laps: 2 }), k = w.karts[0], r = w.race.info[0], len = w.track.len;
+  for (let i = 0; i < 4 / STEP; i++) w.step();
+  ok(r.lap === 1 && r.laps === 0 && r.pos === 2, 'před prvním průjezdem cílem je hráč v 1. kole a druhý');
+  k.dist = len - 5; place(k, w.track, len - 5, 0); const d0 = k.dist = len - 5;
+  for (let i = 0; i < 3 / STEP; i++) { w.ctl[0].gas = 1; w.step(); }
+  ok(k.dist > d0 && r.laps === 1 && r.lap === 2 && r.lapTimes.length === 1 && r.pos === 1, `průjezd čárou má započítat kolo (kol ${r.laps}, pořadí ${r.pos})`);
+  place(k, w.track, len - 5, 0); k.dist = 2 * len - 5;
+  for (let i = 0; i < 3 / STEP; i++) { w.ctl[0].gas = 1; w.step(); }
+  ok(r.fin && r.place === 1 && r.time > 0 && w.auto[0], 'po druhém kole je hráč v cíli první a auto převezme počítač');
+  const t = r.time; for (let i = 0; i < 2 / STEP; i++) w.step();
+  ok(r.time === t && r.lapTimes.length === 2 && w.race.phase === 'race', 'čas v cíli se dál nemění a závod běží, dokud nedojedou ostatní');
+});
+
+test('závod: jízda v protisměru se hlásí a kola nepřidává', () => {
+  const w = raceWorld(1, 1, { ai: 0 }), k = w.karts[0], r = w.race.info[0];
+  for (let i = 0; i < COUNTDOWN / STEP + 2; i++) w.step();
+  place(k, w.track, 60, 0); k.yaw += Math.PI; const d0 = k.dist;
+  for (let i = 0; i < 4 / STEP; i++) { w.ctl[0].gas = 1; w.step(); }
+  ok(r.wrong && k.dist < d0 - 20 && r.laps === 0, `protisměr: hlášení ${r.wrong}, ujeto ${(k.dist - d0).toFixed(0)} m`);
+  for (let i = 0; i < 6 / STEP; i++) { autoDrive(k, w.track, w.ctl[0], w.T, null); w.step(); }
+  ok(!r.wrong, 'po otočení do směru jízdy hlášení zmizí');
+});
+
+test('závod: po návratu na trať auto chvíli stojí a ostatní jím projedou', () => {
+  const w = raceWorld(2, 1, { ai: 0 }), [a, b] = w.karts;
+  for (let i = 0; i < COUNTDOWN / STEP + 2; i++) w.step();
+  place(a, w.track, 100, 0); place(b, w.track, 80, 0); rescue(a, w.track, T); const x = a.x;
+  ok(a.resT === T.rescueT, 'návrat na trať nastaví dobu stání');
+  for (let i = 0; i < (T.rescueT - 0.1) / STEP; i++) { w.ctl[0].gas = 1; w.ctl[1].gas = 1; w.step(); }
+  ok(a.x === x && a.vx === 0 && a.vz === 0, 'auto se po návratu na trať nesmí hned rozjet');
+  for (let i = 0; i < 2 / STEP; i++) { w.ctl[0].gas = 1; w.step(); }
+  ok(Math.hypot(a.vx, a.vz) > 5, 'po uplynutí doby se auto rozjede');
+});
+
+test('závod: auta se při srážce nepřekryjí a předají si rychlost', () => {
+  const w = raceWorld(2, 1, { ai: 0 }), [a, b] = w.karts;
+  for (let i = 0; i < COUNTDOWN / STEP + 2; i++) w.step();
+  place(a, w.track, 60, 0); place(b, w.track, 75, 0.3); let min = 9, vb = 0, hit = 0;
+  for (let i = 0; i < 3 / STEP; i++) { w.ctl[0].gas = 1; w.ctl[1].gas = 0; w.step(); min = Math.min(min, Math.hypot(a.x - b.x, a.z - b.z)); vb = Math.max(vb, Math.hypot(b.vx, b.vz)); hit = Math.max(hit, a.hitV); }
+  ok(min > 2 * T.radius - 0.05, `auta se překryla (nejmenší vzdálenost ${min.toFixed(2)} m)`);
+  ok(vb > 4 && hit > 2 && b.prog > 76, `stojící auto má po nárazu odjet dopředu (rychlost ${vb.toFixed(1)} m/s, náraz ${hit.toFixed(1)})`);
+  ok(finite(a) && finite(b), 'srážka dala neplatnou polohu');
+  // návrat na trať nepostaví auto do jiného auta ani do objektu
+  place(a, w.track, 120, 0); place(b, w.track, 120, 0); a.vx = a.vz = b.vx = b.vz = 0; w.ctl[1].rescue = true; w.ctl[0].gas = 0; w.step(); w.ctl[1].rescue = false;
+  ok(b.resT > 0 && Math.hypot(a.x - b.x, a.z - b.z) > 2, `auto se má vrátit vedle stojícího auta (vzdálenost ${Math.hypot(a.x - b.x, a.z - b.z).toFixed(1)} m)`);
+});
+
+test('závod: zkratka jezdci čas ušetří, ale ne příliš; obtížnost a dohánění mění rychlost soupeřů', () => {
+  const lap = (take, skill) => { const w = raceWorld(1, 1, { laps: 2, skill }); w.ai[0].rnd = () => (take ? 0 : 0.999); runRace(w, 200); return w.race.info[0].time; };
+  const gain = lap(false, 0.6) - lap(true, 0.6);
+  between(gain / 2, 0.5, 7, 'zisk zkratky na kolo (s)');
+  const total = (skill) => { const w = raceWorld(1, 1, { laps: 1, skill }); w.ai[0].rnd = () => 0.999; runRace(w, 120); ok(w.race.phase === 'done', 'jezdec nedojel'); return w.race.info[0].time; };
+  const easy = total(0.25), mid = total(0.55), hard = total(0.85);
+  ok(easy > mid && mid > hard, 'těžší soupeř má být rychlejší');
+  between(easy - hard, 3, 15, 'rozdíl lehkého a těžkého soupeře na kolo (s)');
+  // dohánění: soupeř daleko před hráčem zpomalí, daleko za ním zrychlí
+  const w = raceWorld(2, 1, { ai: 1 }); for (let i = 0; i < COUNTDOWN / STEP + 2; i++) w.step();
+  w.karts[0].dist = w.karts[1].dist - 300; w.step(); const slow = w.karts[1].spd;
+  w.karts[0].dist = w.karts[1].dist + 300; w.step(); const fast = w.karts[1].spd;
+  near(fast / slow, 1.06 / 0.94, 'dohánění mění rychlost soupeře o ±6 %', 1e-9);
+  const off = raceWorld(2, 1, { ai: 1, catchup: false }); off.karts[0].dist = 1e4; off.step(); near(off.karts[1].spd, CLASSES[1].speed * off.ai[1].top, 'bez dohánění jede soupeř svou rychlostí');
 });

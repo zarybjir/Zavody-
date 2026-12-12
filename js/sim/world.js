@@ -1,21 +1,37 @@
-// ---------- Svět: trať, auta a objekty na trati, jeden krok simulace ----------
+// ---------- Svět: trať, auta, objekty, soupeři a závod; jeden krok simulace ----------
 import { STEP } from '../core/loop.js';
 import { Track } from './track.js';
 import { TUNE, CLASSES } from './tune.js';
 import { makeKart, place, stepKart, controls } from './kart.js';
 import { Props } from './props.js';
+import { Race } from './race.js';
+import { aiDrive, makeDriver } from './ai.js';
+
+// Jezdci: prvních osm zvířátek z docs/NAVRH.md (oddíl 13). Zatím se liší jen jménem a barvou.
+export const DRIVERS = ['zrzavé kotě', 'mourovaté kotě', 'černobílé kotě', 'štěně', 'králíček', 'liška', 'ježek', 'medvídek'];
 
 export class World {
-  // cls = rychlostní třída (index do CLASSES); výchozí je dětská, se kterou počítají testy jízdního modelu
-  constructor(trackDef, count = 1, T = TUNE, cls = 0) {
-    this.track = new Track(trackDef); this.T = T; this.tick = 0; this.karts = [];
+  // cls = rychlostní třída (index do CLASSES); výchozí je dětská, se kterou počítají testy jízdního modelu.
+  // opts: ai = kolik posledních aut řídí počítač, race = závod s odpočtem a koly, laps, skill 0–1 (obtížnost soupeřů),
+  //       catchup = dohánění, seed, track = hotová Track (při novém závodě se nestaví znovu),
+  //       record = zaznamenávat vstupy hráčů, replay = záznam k přehrání
+  constructor(trackDef, count = 1, T = TUNE, cls = 0, opts = {}) {
+    this.track = opts.track || new Track(trackDef); this.T = T; this.tick = 0; this.karts = []; this.opts = opts;
     const s0 = this.track.main.closed ? 0 : 8 + 6 * ((count - 1) >> 1);   // otevřená trať nemá nic před startem, rošt stojí za ním
     for (let i = 0; i < count; i++) {
-      const k = makeKart(i); this.karts.push(k);
-      place(k, this.track, s0 - 8 - 6 * (i >> 1), i % 2 ? 2.5 : -2.5);   // startovní rošt po dvojicích
+      const k = makeKart(i); this.karts.push(k); k.name = DRIVERS[i % DRIVERS.length];
+      const slot = opts.race ? count - 1 - i : i;   // v závodě stojí hráč vzadu, soupeři před ním
+      const s = s0 - 8 - 6 * (slot >> 1); place(k, this.track, s, slot % 2 ? 2.5 : -2.5); k.dist = s - s0;   // startovní rošt po dvojicích
     }
-    this.ctl = this.karts.map(controls);   // vstupy pro další krok; plní je ovládání hráčů a počítačoví jezdci
+    this.ctl = this.karts.map(controls);   // vstupy pro další krok; plní je ovládání hráčů, počítačoví jezdci a přehrávání záznamu
     this.props = new Props(this.track, trackDef.objects);
+    const nAi = Math.min(count, opts.ai || 0), skill = opts.skill === undefined ? 0.55 : opts.skill;
+    this.auto = this.karts.map((k, i) => i >= count - nAi);
+    // soupeři mají obtížnost rozloženou kolem zadané hodnoty, aby se pole roztáhlo
+    this.ai = this.karts.map((k, i) => makeDriver((opts.seed || 1) * 97 + i * 13 + 5, Math.max(0, Math.min(1, skill + (nAi > 1 ? ((i - (count - nAi)) / (nAi - 1) - 0.5) * 0.3 : 0)))));
+    this.catchup = opts.catchup === undefined ? 1 : +opts.catchup;
+    this.rec = opts.record ? [] : null; this.replay = opts.replay || null;
+    this.race = opts.race ? new Race(this, opts.laps || 3) : null;
     this.setClass(cls);
   }
   setClass(i) {
@@ -23,9 +39,64 @@ export class World {
     for (const k of this.karts) { k.spd = C.speed; k.acc = C.accel; }
   }
   get time() { return this.tick * STEP; }
+
   step() {
-    for (let i = 0; i < this.karts.length; i++) stepKart(this.karts[i], this.ctl[i], this.track, this.T, STEP);
+    const live = !this.race || this.race.phase !== 'count', C = CLASSES[this.cls], n = this.karts.length;
+    // dohánění: soupeř daleko za nejlepším hráčem jede o něco rychleji, daleko před ním o něco pomaleji
+    let ref = -1e9; for (let i = 0; i < n; i++) if (!this.auto[i]) ref = Math.max(ref, this.karts[i].dist);
+    for (let i = 0; i < n; i++) {
+      const k = this.karts[i], c = this.ctl[i];
+      if (this.auto[i]) {
+        aiDrive(this, i);
+        const band = ref > -1e8 ? 1 + Math.max(-1, Math.min(1, (ref - k.dist) / 100)) * 0.06 * this.catchup : 1;
+        k.spd = C.speed * this.ai[i].top * band;
+      } else {
+        if (this.replay) unpack(this.replay[this.tick * n + i] | 0, c);
+        // vstupy hráče se zaokrouhlují, aby je šlo uložit do záznamu a přehrát se stejným výsledkem
+        c.steer = Math.round(Math.max(-1, Math.min(1, c.steer)) * 127) / 127; c.gas = Math.round(Math.max(0, Math.min(1, c.gas)) * 15) / 15; c.brake = Math.round(Math.max(0, Math.min(1, c.brake)) * 15) / 15;
+      }
+      if (this.rec) this.rec.push(this.auto[i] ? 0 : pack(c));
+      if (!live) { k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw; continue; }   // při odpočtu auta stojí
+      const r0 = k.resT;
+      stepKart(k, c, this.track, this.T, STEP);
+      if (k.resT > r0) this.freeSpot(k);
+    }
+    if (live) this.collideKarts();
     this.tick++;
     this.props.step(this.karts, this.T, this.tick * STEP, STEP);
+    if (this.race) this.race.update(STEP);
+  }
+
+  // po návratu na trať: auto se postaví do šířky tam, kde nestojí objekt ani jiné auto
+  freeSpot(k) {
+    const m = this.track.main, hw = m.hw[m.index(k.prog)] - 1.5, A = {};
+    for (const d0 of [0, 2.5, -2.5, 4.5, -4.5]) {
+      const d = Math.max(-hw, Math.min(hw, d0)); m.at(k.prog, d, A); let free = true;
+      for (const p of this.props.list) if (Math.hypot(p.x - A.x, p.z - A.z) < p.r + 1.6) { free = false; break; }
+      for (const o of this.karts) if (o !== k && Math.hypot(o.x - A.x, o.z - A.z) < 2.4) { free = false; break; }
+      if (free) { if (d !== 0) { const dist = k.dist, rt = k.resT; place(k, this.track, k.prog, d); k.dist = dist; k.resT = rt; } return; }
+    }
+  }
+
+  // srážky aut: kruhy v půdorysu s kontrolou výšky, stejná hmotnost; auto po návratu na trať je nehmotné
+  collideKarts() {
+    const K = this.karts, T = this.T, rr = 2 * T.radius;
+    for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) {
+      const a = K[i], b = K[j]; if (a.resT > 0 || b.resT > 0) continue;
+      const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz;
+      if (d2 >= rr * rr || Math.abs(a.y - b.y) > 1.2) continue;
+      const dist = Math.sqrt(d2) || 1e-6, nx = dist > 1e-5 ? dx / dist : 1, nz = dist > 1e-5 ? dz / dist : 0, pen = (rr - dist) / 2;
+      a.x -= nx * pen; a.z -= nz * pen; b.x += nx * pen; b.z += nz * pen;
+      const vn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
+      if (vn < 0) {
+        const j2 = -(1 + T.kartBounce) * vn / 2;
+        a.vx -= nx * j2; a.vz -= nz * j2; b.vx += nx * j2; b.vz += nz * j2;
+        a.hitV = Math.max(a.hitV, j2); b.hitV = Math.max(b.hitV, j2);
+      }
+    }
   }
 }
+
+// vstupy jednoho hráče v jednom kroku jako celé číslo (záznam jízdy)
+export const pack = (c) => (Math.round(c.steer * 127) + 127) | (Math.round(c.gas * 15) << 8) | (Math.round(c.brake * 15) << 12) | (c.drift ? 1 << 16 : 0) | (c.rescue ? 1 << 17 : 0);
+export function unpack(v, c) { c.steer = ((v & 255) - 127) / 127; c.gas = ((v >> 8) & 15) / 15; c.brake = ((v >> 12) & 15) / 15; c.drift = !!(v & (1 << 16)); c.rescue = !!(v & (1 << 17)); return c; }

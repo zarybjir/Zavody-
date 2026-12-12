@@ -14,6 +14,28 @@
     border-radius: 8px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; max-width: calc(100vw - 40px); z-index: 3; }
   #hud { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 5px 14px; color: #fff; background: rgba(27, 16, 32, .6);
     border-radius: 10px; font: bold 20px sans-serif; white-space: nowrap; z-index: 3; pointer-events: none; }
+  /* závod: pořadí, kolo a čas nahoře, hlášení uprostřed, minimapa vlevo nahoře */
+  #race { position: fixed; left: 50%; top: 6px; transform: translateX(-50%); display: flex; gap: 1.6vh; align-items: baseline; color: #fff; white-space: nowrap;
+    font: bold min(4.6vh, 26px) sans-serif; text-shadow: 0 2px 0 rgba(27, 16, 32, .75), 0 0 6px rgba(27, 16, 32, .6); z-index: 3; pointer-events: none; }
+  #rPos { font-size: min(10vh, 64px); line-height: 1; color: #ffd447; }
+  #rOf { margin-left: -1vh; } #rTag { color: #ffd447; }
+  #big { position: fixed; left: 0; right: 0; top: 24%; text-align: center; color: #fff; font: bold min(15vh, 110px) sans-serif;
+    text-shadow: 0 4px 0 rgba(27, 16, 32, .8), 0 0 14px rgba(27, 16, 32, .6); z-index: 3; pointer-events: none; }
+  #map { position: fixed; left: 8px; top: 38px; z-index: 3; pointer-events: none; }
+  /* menu (pauza, výsledky, nastavení závodu) */
+  #menu { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(27, 16, 32, .55); color: #fff; font: bold min(4.6vh, 22px) sans-serif; }
+  #menu[hidden] { display: none; }
+  #menu .box { width: min(600px, 92vw); max-height: 94vh; overflow-y: auto; box-sizing: border-box; padding: 2vh 3vh; background: rgba(27, 16, 32, .88); border-radius: 16px; touch-action: pan-y; }
+  #menu h2 { margin: 0 0 1.2vh; font-size: 1.35em; text-align: center; color: #ffd447; }
+  #menu .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 1.1vh 1.6vh; margin: .5vh 0; border-radius: 10px; border: 2px solid transparent; cursor: pointer; }
+  #menu .row.sel { background: rgba(255, 111, 168, .45); border-color: #ff6fa8; }
+  #menu .val { display: flex; align-items: center; gap: 8px; } #menu .val b { min-width: 6.5em; text-align: center; }
+  #menu button { font: inherit; color: #fff; background: rgba(255, 255, 255, .16); border: 0; border-radius: 8px; padding: .2em .7em; }
+  #menu .note { margin: 1vh 0 0; font-size: .7em; font-weight: normal; text-align: center; opacity: .8; }
+  #menu table { width: 100%; border-collapse: collapse; margin-bottom: 1vh; font-size: .8em; font-weight: normal; }
+  #menu th { font-size: .8em; opacity: .7; } #menu th, #menu td { padding: .25vh 6px; text-align: left; } #menu td.n, #menu th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  #menu tr.me td { color: #ffd447; font-weight: bold; }
+  body.menu #race, body.menu #hud, body.menu #touch { visibility: hidden; }   /* pod otevřeným menu se údaje ze závodu neukazují */
   /* dotykové ovládání */
   #touch .zone { position: fixed; left: 0; top: 0; width: 50vw; height: 100vh; z-index: 1; }
   #touch .bar { position: fixed; width: 150px; height: 44px; margin: -22px 0 0 -75px; border-radius: 22px; background: rgba(255, 255, 255, .22); opacity: 0; pointer-events: none; }

@@ -1,12 +1,13 @@
 {
-  "build": 5,
-  "version": "0.4.1",
+  "build": 6,
+  "version": "0.5",
   "date": "2026-12-12",
   "notes": [
-    "Hra se sama udržuje aktuální: na webu se po vydání nové verze načte nový kód hned, na Lenovu (zavody.sh) se nová verze při spuštění stáhne z GitHubu",
-    "Otevřená trať: místo plotů drží hráče terén, sráz a jezero; stěny zůstaly jen jako ulička mezi perníkovými domy a tunel",
-    "Čokoládové jezero (pád vrací na trať), Cukrová hora se strmým svahem, cukrový les ze stromů, do kterých se dá narazit",
-    "Most bez zábradlí, násep přes jezero, proměnná šířka trati 9–20 m",
-    "Přeskočení větší části okruhu mimo silnici vrací auto tam, kde trať opustilo"
+    "Závod: odpočet, kola, pořadí, čas, cíl a výsledky; hráč startuje z poslední řady proti sedmi počítačovým soupeřům",
+    "Soupeři ve třech obtížnostech: objíždějí auta i objekty, berou zkratku, volitelné dohánění; auta do sebe narážejí",
+    "HUD s pořadím, kolem, časem a minimapou; hlášení Protisměr a Poslední kolo",
+    "Pauza (START, Esc, na dotyku II) a nastavení závodu: rychlostní třída, počet soupeřů, obtížnost, počet kol",
+    "Po dojetí jde přehrát záznam závodu",
+    "Stromy cukrového lesa mají vzhled cukrových hůlek"
   ]
 }

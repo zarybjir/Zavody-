@@ -31,6 +31,18 @@ function paint(g0, fn) {
 }
 const at = (g, x, y, z) => g.translate(x, y, z);
 
+// cukrová hůlka: rovná tyč a nahoře oblouk, složené z krátkých dílů střídavě barevných a bílých
+function cane(hi) {
+  const r = 0.34, H = 4.4, R = 0.8, rad = hi ? 7 : 5, nS = hi ? 9 : 6, nH = hi ? 6 : 5, parts = [[], []];
+  for (let i = 0; i < nS; i++) parts[i % 2].push([at(new THREE.CylinderGeometry(r, r, H / nS, rad, 1, true), 0, (i + 0.5) * H / nS, 0), 0xffffff]);
+  for (let i = 0; i < nH; i++) {   // oblouk vede od tyče (úhel π) přes vrchol na druhou stranu (úhel 0)
+    const a1 = Math.PI * (1 - i / nH), a0 = Math.PI * (1 - (i + 1) / nH);
+    parts[(nS + i) % 2].push([at(new THREE.TorusGeometry(R, r, rad, 1, a1 - a0).rotateZ(a0), R, H, 0), 0xffffff]);
+  }
+  parts[(nS + nH) % 2].push([at(new THREE.CylinderGeometry(r, r * 0.9, 0.5, rad), 2 * R, H - 0.25, 0), 0xffffff]);   // konec oblouku
+  return parts.map(merge);
+}
+
 // tvar pro každý druh: geometrie, lift = výška středu otáčení nad zemí, tints = barvy jednotlivých kusů
 const SHAPES = {
   cube: () => ({ geo: merge([[at(new THREE.BoxGeometry(1.5, 1.5, 1.5), 0, 0.75, 0), 0xffffff], [at(new THREE.BoxGeometry(1.1, 0.12, 1.1), 0, 1.56, 0), 0xdff1ff]]), lift: 0, tints: [0xffffff, 0xfff4e6, 0xf4f8ff], fixed: true }),
@@ -44,22 +56,23 @@ const SHAPES = {
     [at(new THREE.BoxGeometry(1.2, 0.2, 0.24), 0, 1.02, 0), 0xa8642f],
     [at(new THREE.BoxGeometry(0.1, 0.1, 0.06), 0, 0.98, 0.17), 0xffffff], [at(new THREE.BoxGeometry(0.1, 0.1, 0.06), 0, 0.74, 0.17), 0xffffff],
     [at(new THREE.BoxGeometry(0.07, 0.07, 0.06), -0.11, 1.5, 0.27), 0xffffff], [at(new THREE.BoxGeometry(0.07, 0.07, 0.06), 0.11, 1.5, 0.27), 0xffffff]]), lift: 0, tints: [0xffffff] }),
-  // cukrový strom: kmen (bez tónování) a koruna jako lízátko; fixed = po prvním snímku se už nepřepočítává
-  tree: (hi) => ({ geo: merge([[at(new THREE.SphereGeometry(1.5, hi ? 12 : 8, hi ? 8 : 6).scale(1, 1, 0.45), 0, 4.4, 0), 0xffffff]]),
-    geo2: merge([[at(new THREE.CylinderGeometry(0.2, 0.3, 3.4, 6), 0, 1.7, 0), 0xfff4f8]]), lift: 0, tints: [0xff6fa8, 0xffc233, 0x6fd3ff, 0xb48cff, 0x7be08a, 0xff8a5c], fixed: true, vary: 0.5, shadow: 1.5 }),
+  // strom v cukrovém lese = cukrová hůlka; barevné pruhy (geo) se tónují po kusech, bílé (geo2) ne;
+  // fixed = po prvním snímku se už nepřepočítává
+  tree: (hi) => { const [geo, geo2] = cane(hi); return { geo, geo2, lift: 0, tints: [0xe8283c, 0xe8283c, 0x3fae5a, 0xe8283c, 0xff5fa2, 0xe8283c], fixed: true, vary: 0.5, shadow: 0.9 }; },
 };
 
 export class PropsView {
   constructor(scene, world, quality) {
     this.world = world; this.list = world.props.list; const hi = quality !== 'low';
+    const root = this.root = new THREE.Group(); scene.add(root);
     this.kinds = PROP_IDS.map((id, kind) => {
       const items = this.list.filter((p) => p.kind === kind); if (!items.length) return null;
       const sh = SHAPES[id](hi), mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: !!sh.opacity, opacity: sh.opacity || 1 });
       const mesh = new THREE.InstancedMesh(sh.geo, mat, items.length); mesh.frustumCulled = false;   // objekty se hýbou po celé trati
       items.forEach((p, i) => mesh.setColorAt(i, C.set(sh.tints[(p.id * 7 + 3) % sh.tints.length])));
-      scene.add(mesh);
+      root.add(mesh);
       let mesh2 = null;
-      if (sh.geo2) { mesh2 = new THREE.InstancedMesh(sh.geo2, new THREE.MeshLambertMaterial({ vertexColors: true }), items.length); mesh2.frustumCulled = false; scene.add(mesh2); }
+      if (sh.geo2) { mesh2 = new THREE.InstancedMesh(sh.geo2, new THREE.MeshLambertMaterial({ vertexColors: true }), items.length); mesh2.frustumCulled = false; root.add(mesh2); }
       return { mesh, mesh2, lift: sh.lift, items, fixed: !!sh.fixed, vary: sh.vary || 0, shadow: sh.shadow || 0, done: false };
     });
     // stav pro vykreslení každého objektu: základní natočení (podle svahu a směru trati), otáčení pohybem, zhoupnutí
@@ -67,12 +80,15 @@ export class PropsView {
     this.state = this.list.map((p) => {
       if (p.hs === p.hs) world.track.main.at(p.hs, p.hd, A);
       const yaw = PROP_IDS[p.kind] === 'donut' ? A.yaw : PROP_IDS[p.kind] === 'cube' || PROP_IDS[p.kind] === 'tree' ? p.id * 1.3 : 0;
-      return { base: new THREE.Quaternion().setFromUnitVectors(Y, N.set(p.nx, p.ny, p.nz)).multiply(QA.setFromAxisAngle(Y, yaw)), roll: new THREE.Quaternion(), x: p.x, z: p.z, hits: 0, wob: 0, yaw: 0 };
+      N.set(p.nx, p.ny, p.nz); if (PROP_IDS[p.kind] === 'tree') N.lerp(Y, 0.7).normalize();   // strom stojí skoro svisle i na svahu
+      return { base: new THREE.Quaternion().setFromUnitVectors(Y, N).multiply(QA.setFromAxisAngle(Y, yaw)), roll: new THREE.Quaternion(), x: p.x, z: p.z, hits: 0, wob: 0, yaw: 0 };
     });
     const sg = new THREE.CircleGeometry(1, 16); sg.rotateX(-Math.PI / 2);
     this.shadow = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }), Math.max(1, this.list.length));
-    this.shadow.frustumCulled = false; this.shadow.count = this.list.length; scene.add(this.shadow);
+    this.shadow.frustumCulled = false; this.shadow.count = this.list.length; root.add(this.shadow);
   }
+  // odstraní objekty ze scény (před novým závodem je nahradí nové)
+  dispose() { this.root.removeFromParent(); this.root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); o.dispose(); } }); }
 
   frame(alpha, dt) {
     const time = this.world.time, track = this.world.track;

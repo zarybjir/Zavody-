@@ -22,7 +22,7 @@ export const PROP = [
   { name: 'žvýkačková koule', r: 0.9, h: 1.8, mass: 0.3, bounce: 0.5, fric: 1, roll: 1, pop: 0, back: 14 },
   { name: 'kobliha', r: 1.3, h: 2.6, mass: 0, bounce: 0.3, kick: 0 },
   { name: 'perníček', r: 0.5, h: 1.6, mass: 0.08, bounce: 0.3, fric: 9, roll: 0, pop: 9, back: 8 },
-  { name: 'cukrový strom', r: 0.45, h: 6, mass: 0, bounce: 0.3, kick: 0 },
+  { name: 'cukrová hůlka', r: 0.45, h: 6, mass: 0, bounce: 0.3, kick: 0 },
 ];
 export const propId = (name) => PROP_IDS.indexOf(name);
 

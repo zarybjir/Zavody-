@@ -50,6 +50,9 @@ export const TUNE_DEF = [
   ['wallFric', 0.3, 0, 1, 'ztráta rychlosti o stěnu'],
   ['wallAlign', 6, 0, 20, 'srovnání auta podél stěny (1/s)'],
   ['wallH', 1.2, 0.5, 3, 'výška stěny (m)'],
+  // závod
+  ['rescueT', 1, 0, 3, 'stání po návratu na trať (s)'],
+  ['kartBounce', 0.3, 0, 1, 'odraz při srážce aut'],
 ];
 export const TUNE = Object.fromEntries(TUNE_DEF.map((r) => [r[0], r[1]]));
 

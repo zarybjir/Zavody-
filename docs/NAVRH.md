@@ -175,7 +175,7 @@ Druhy ve verzi 0.3 (tabulka `PROP` v `js/sim/props.js`):
 | Objekt | Poloměr | Chování |
 |---|---|---|
 | kostka cukru | 1,0 m | pevná |
-| cukrový strom | 0,45 m | pevný; stojí v lesích a po krajině mimo trať (`forests` v datech trati) |
+| cukrový strom | 0,45 m | pevný, vypadá jako cukrová hůlka; stojí v lesích a po krajině mimo trať (`forests` v datech trati) |
 | želé | 1,2 m | pevné, odhodí auto zpět nejméně 8 m/s |
 | kobliha | 1,3 m | pohyblivá, valí se přes trať |
 | perníček | 0,5 m | chodí po dráze; lehký (0,08 auta), náraz ho odhodí |

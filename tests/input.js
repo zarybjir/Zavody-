@@ -26,3 +26,16 @@ test('ovladač: nestandardní rozložení – spoušť se nečte, dokud nenahlá
   readPad(pad('', [0, 0, 1, 0, 0, 1, 1, 0]), memo, c); ok(c.gas === 1 && c.brake === 1 && c.steer === 1, 'plný plyn, brzda a kříž doprava');
   readPad(pad('', [0, 0, -1, 0, 0, -1, 0, -1]), memo, c); ok(c.up && !c.down, 'kříž nahoru na ose 7');
 });
+
+test('ovladač: menu – kříž i páčka dávají směr, A potvrzuje, B vrací, START je pauza', () => {
+  const c = {};
+  readPad(pad('standard', [0, 0, 0, 0]), {}, c); ok(c.navX === 0 && c.navY === 0 && !c.ok && !c.cancel && !c.pause, 'ovladač v klidu hlásí menu: ' + JSON.stringify(c));
+  readPad(pad('standard', [0, 0, 0, 0], { 12: 1 }), {}, c); ok(c.navY === -1 && c.navX === 0, 'kříž nahoru');
+  readPad(pad('standard', [0, 0.9, 0, 0]), {}, c); ok(c.navY === 1 && !c.up && !c.down, 'páčka dolů řídí menu, ale třídu nepřepíná');
+  readPad(pad('standard', [-0.9, 0, 0, 0], { 15: 1 }), {}, c); ok(c.navX === 0, 'kříž doprava a páčka doleva se vyruší');
+  readPad(pad('standard', [0.9, 0.3, 0, 0]), {}, c); ok(c.navX === 1 && c.navY === 0, 'páčka doprava');
+  readPad(pad('standard', [0, 0, 0, 0], { 0: 1, 9: 1 }), {}, c); ok(c.ok && c.pause && !c.cancel, 'A a START');
+  readPad(pad('standard', [0, 0, 0, 0], { 1: 1 }), {}, c); ok(c.cancel && !c.ok && !c.pause, 'B');
+  // nestandardní rozložení (Linux): START je tlačítko 7, kříž osy 6 a 7
+  readPad(pad('', [0, 0, -1, 0, 0, -1, -1, 1], { 7: 1 }), {}, c); ok(c.pause && c.navX === -1 && c.navY === 1, 'START a kříž na osách');
+});

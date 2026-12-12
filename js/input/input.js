@@ -1,28 +1,42 @@
-// ---------- Vstup: klávesnice, ovladače a dotyk → akce jednoho hráče ----------
+// ---------- Vstup: klávesnice, ovladače a dotyk → akce jednoho hráče a události pro menu ----------
 // Herní kód zná jen akce (steer, gas, brake, drift, back, rescue). Zatím se všechna zařízení sčítají pro hráče 1;
 // přiřazení zařízení hráčům a mapování tlačítek přijde v milníku M3.
-// Rychlostní třída se do té doby přepíná přímo za jízdy: kříž nahoru/dolů, klávesy 1–4, na dotyku tlačítko TŘÍDA.
+// Menu dostává události (up, down, left, right, ok, back, pause) – jednu na stisk, ne po dobu držení.
 import { readPad } from './pad.js';
 import { Touch } from './touch.js';
 
-const keys = new Set(), memo = {}, P = {};
+const keys = new Set(), memo = {}, P = {}, events = [];
 let heldUp = false, heldDown = false;
 const KB = { left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'],
   drift: ['Space', 'ShiftLeft', 'ShiftRight'], back: ['KeyC'], rescue: ['KeyR'] };
+const MENU_KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+  Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', Escape: 'pause', KeyP: 'pause', Backspace: 'back' };
 const down = (a) => KB[a].some((k) => keys.has(k));
 
 export const Input = {
   last: '–',   // poslední použité zařízení (pro test zařízení)
-  onClass: null,   // (krok, číslo, dokola) – žádost o změnu rychlostní třídy: o krok, přímo na třídu 0–3, nebo o krok dokola
+  onClass: null,   // (krok, číslo) – žádost o změnu rychlostní třídy ve volné jízdě: o krok, nebo přímo na třídu 0–3
   init() {
     addEventListener('keydown', (e) => { keys.add(e.code); this.last = 'klávesa ' + e.code; Touch.show(false);
-      if (/^Digit[1-4]$/.test(e.code) && !e.repeat && this.onClass) this.onClass(0, +e.code[5] - 1); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
+      if (MENU_KEYS[e.code]) events.push(MENU_KEYS[e.code]);   // šipky se v menu opakují při držení, to je žádoucí
+      if (/^Digit[1-4]$/.test(e.code) && !e.repeat && this.onClass) this.onClass(0, +e.code[5] - 1);
+      if (e.code.startsWith('Arrow') || e.code === 'Space' || e.code === 'Backspace') e.preventDefault(); });
     addEventListener('keyup', (e) => keys.delete(e.code));
     addEventListener('blur', () => keys.clear());
     Touch.init();
-    Touch.onTap = (a) => { if (a === 'cls' && this.onClass) this.onClass(1, undefined, true); };
+    Touch.onTap = (a) => { if (a === 'pause') events.push('pause'); };
   },
   pads() { return navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; },
+  // události pro menu od minulého volání; volá se jednou za snímek i během jízdy (kvůli pauze a hranám tlačítek)
+  menu() {
+    for (const gp of this.pads()) {
+      const m = memo[gp.index] || (memo[gp.index] = {}); readPad(gp, m, P);
+      const edge = (name, on, ev) => { if (on && !m[name]) events.push(ev); m[name] = on; };
+      edge('nu', P.navY < 0, 'up'); edge('nd', P.navY > 0, 'down'); edge('nl', P.navX < 0, 'left'); edge('nr', P.navX > 0, 'right');
+      edge('ok', P.ok, 'ok'); edge('cancel', P.cancel, 'back'); edge('pause', P.pause, 'pause');
+    }
+    return events.splice(0);
+  },
   // naplní c akcemi hráče 1
   poll(c) {
     let steer = (down('right') ? 1 : 0) - (down('left') ? 1 : 0), gas = down('gas') ? 1 : 0, brake = down('brake') ? 1 : 0;

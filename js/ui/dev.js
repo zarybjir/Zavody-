@@ -8,7 +8,8 @@ const KEY = 'zavody-tune';
 const changed = () => Object.fromEntries(TUNE_DEF.filter((r) => TUNE[r[0]] !== r[1]).map((r) => [r[0], TUNE[r[0]]]));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(changed())); } catch (e) { /* bez úložiště jen do zavření */ } };
 
-export function initDev(world) {
+// getWorld = funkce vracející právě běžící svět (při novém závodě se mění)
+export function initDev(getWorld) {
   try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const r of TUNE_DEF) if (typeof s[r[0]] === 'number') TUNE[r[0]] = Math.min(r[3], Math.max(r[2], s[r[0]])); } catch (e) { /* výchozí hodnoty */ }
   const el = document.createElement('div'); el.id = 'dev';
   el.innerHTML = '<button id="devT">Ladění</button><div id="devB" hidden><pre id="devS"></pre><div id="devL"></div>'
@@ -32,7 +33,7 @@ export function initDev(world) {
   const stat = $('devS');
   return () => {
     if ($('devB').hidden) return;
-    const k = world.karts[0];
+    const k = getWorld().karts[0];
     stat.textContent = `vpřed ${k.vf.toFixed(1)} m/s  bokem ${k.vr.toFixed(1)} m/s  ${k.ground ? SURF[k.surf].name : 'vzduch ' + k.airT.toFixed(2) + ' s'}\n`
       + `drift ${k.drift} nabití ${k.charge.toFixed(2)} s (úroveň ${mtLevel(k, TUNE)})  zrychlení ${Math.max(0, k.boostT).toFixed(2)} s\n`
       + `trať s = ${k.prog.toFixed(0)} m  odchylka ${k.d.toFixed(1)} m  výška ${k.y.toFixed(1)} m`;

@@ -4,7 +4,7 @@
 const FULL = 60;   // tah v pixelech pro plné natočení řízení
 
 export const Touch = {
-  active: false, steer: 0, drift: false, brake: false, rescue: false, cls: false,
+  active: false, steer: 0, drift: false, brake: false, rescue: false, pause: false,
   onTap: null,   // (akce) – volá se hned při stisku tlačítka; krátké klepnutí by čtení jednou za snímek mohlo minout
   held: [],
   init() {
@@ -12,8 +12,8 @@ export const Touch = {
     root.innerHTML = '<div class="zone"><div class="bar"><div class="knob"></div></div></div>'
       + '<div class="btn" data-a="drift" style="right:4vw;bottom:8vh;width:22vh;height:22vh">DRIFT</div>'
       + '<div class="btn" data-a="brake" style="right:calc(8vw + 22vh);bottom:6vh;width:16vh;height:16vh">BRZDA</div>'
-      + '<div class="btn" data-a="rescue" style="right:4vw;top:6vh;width:11vh;height:11vh">↺</div>'
-      + '<div class="btn" data-a="cls" style="right:calc(6vw + 11vh);top:6vh;width:11vh;height:11vh;font-size:2.6vh">TŘÍDA</div>';
+      + '<div class="btn" data-a="rescue" style="right:4vw;top:6vh;width:11vh;height:11vh;font-size:5.5vh">↺</div>'
+      + '<div class="btn" data-a="pause" style="right:calc(6vw + 11vh);top:6vh;width:11vh;height:11vh;font-size:4.5vh">II</div>';
     document.body.appendChild(root);
     const zone = root.querySelector('.zone'), bar = root.querySelector('.bar'), knob = root.querySelector('.knob');
     let id = null, x0 = 0;
@@ -30,5 +30,5 @@ export const Touch = {
     // ovládání se ukáže po prvním dotyku a schová, jakmile hráč použije klávesnici nebo ovladač
     addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.show(true); }, true);
   },
-  show(on) { if (this.active === on) return; this.active = on; this.root.hidden = !on; if (!on) { this.steer = 0; this.drift = this.brake = this.rescue = this.cls = false; for (const h of this.held) h.clear(); } },
+  show(on) { if (this.active === on) return; this.active = on; this.root.hidden = !on; if (!on) { this.steer = 0; this.drift = this.brake = this.rescue = this.pause = false; for (const h of this.held) h.clear(); } },
 };

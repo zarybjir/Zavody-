@@ -88,15 +88,27 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   nevolala, i když ji `server.py` umí). Zavaděč `boot.js` načítá moduly podle čísla sestavení a přes místní server
   hru při spuštění aktualizuje. Poučení: převzít z Hokeje server nestačilo, chyběla klientská část.
 
-### M2 – Závod (verze 0.5)
+### M2 – Závod (verze 0.5) – čeká na vyzkoušení na zařízeních
 
-- Kontrolní brány, kola, pořadí, start s odpočtem, cíl a výsledky, záchrana po pádu, jízda v protisměru.
-  Kola se počítají z bran, ne z polohy na trati: ta po pádu z mostu na spodní patro správně skočí o půl kola.
-- Počítačoví soupeři (trasové křivky, obtížnosti, zkratky), srážky aut, dohánění.
+- Kola, pořadí, start s odpočtem, cíl a výsledky, záchrana po pádu, jízda v protisměru.
+- Počítačoví soupeři (obtížnosti, zkratky), srážky aut, dohánění.
 - HUD (pořadí, kolo, čas, minimapa), pauza.
 - Záznam jízdy ze vstupů; nástroj na snímky a videa z pevných kamer.
 - Testy: závod osmi soupeřů dojede na každé trati, časy kol v rozmezí, zkratky ve stanoveném zisku.
 - **Přijetí:** celý závod proti soupeřům od startu po výsledky.
+- Stav 0.5: hotové je vše kromě nástroje na videa (přesunut do M5, kde bude potřeba pro kontrolu vzhledu).
+  55 testů logiky, test v prohlížeči (závod, pauza, menu, výsledky, záznam, dotyk).
+  - Kola se počítají z ujeté vzdálenosti po trati (`kart.dist`), ne z kontrolních bran: poloha na trati se hledá jen
+    v okolí té předchozí (pád na spodní patro ji neposune) a přeskočení víc než 120 m okruhu vrací auto zpět, takže
+    vzdálenost roste jen skutečnou jízdou. Brány by řešily totéž podruhé.
+  - Soupeři nejezdí po předem nakreslené křivce, ale míří na bod před sebou ve vlastní boční stopě, zpomalují podle
+    zakřivení a povrchu a řídí podle směru pohybu (na polevě se auto veze bokem). Obtížnost mění rychlost v zatáčkách,
+    maximální rychlost a ochotu jet zkratkou. Časy kol soupeřů: dětská 60–73 s, střední 48–58 s, rychlá 41–52 s,
+    závodní 34–46 s.
+  - Záznam: vstupy hráče se zaokrouhlují a ukládají po krocích; se stejným semínkem dá přehrání stejný závod.
+    Zatím jen přehrání posledního závodu z výsledků; ukládání záznamů a duchové přijdou s časovkou (M6).
+  - Stromy mají vzhled cukrových hůlek (přání ze zpětné vazby).
+  - Hra zatím začíná rovnou závodem; hlavní menu, výběr tratě a jezdce přijdou v M3 a M6.
 
 ### M3 – Více hráčů, ovládání, nastavení (verze 0.6)
 
@@ -177,8 +189,8 @@ nejspíš pro M6.
 | vývojový panel `?dev=1` | M1 ✔ | posuvníky jízdního modelu; zobrazení kolizí a křivek, volná kamera a měření výkonu později |
 | `tools/trackmap.js` | M1 ✔ | půdorys a výškový profil trati jako obrázek |
 | `tools/shot.js` | M1 ✔ | snímky ze hry při jízdě počítače, náhledové archy |
-| `tools/video.js` | M2 | videa z pevných kamer a ze záznamů jízd |
-| záznam jízdy | M2 | přehrání chyby nahlášené ze zařízení, duchové |
+| `tools/video.js` | M5 | videa z pevných kamer a ze záznamů jízd |
+| záznam jízdy | M2 ✔ | přehrání posledního závodu; později přehrání chyby nahlášené ze zařízení, duchové |
 | `tools/gen_art.js` | M5 | generování obrázků podle uložených zadání, zpracování do `gfx/`, náhledový arch |
 | `tools/gen_model.js` | M5 | Meshy → zjednodušení → `models/`, náhled |
 | editor trati ve vývojovém režimu | M6 | posun řídicích bodů a uložení dat trati |

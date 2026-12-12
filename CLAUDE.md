@@ -51,8 +51,9 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
 - `boot.js` – zavaděč (klasický skript, načítá se s časem v adrese): zjistí `build` z `version.json`, projde importy
   od `js/main.js` a načte moduly s `?v=<build>` přes import mapu (na webu se tak po vydání nenačte starý kód
   z mezipaměti); přes `server.py` navíc při spuštění stáhne novější verzi z GitHubu a hru načte znovu.
-- `js/main.js` – start hry a hlavní smyčka.
-  Parametry adresy: `?dev=1` vývojový panel, `?auto=1` řídí počítač, `?s=340&d=2` start jinde na trati, `?trida=3` rychlostní třída 1–4.
+- `js/main.js` – start hry, stavy závod / pauza / výsledky, nový závod a přehrání záznamu, hlavní smyčka.
+  Parametry adresy: `?dev=1` vývojový panel, `?auto=1` řídí počítač, `?trida=3` rychlostní třída 1–4, `?seed=5` semínko závodu,
+  `?volno=1` volná jízda jednoho auta bez závodu (s ní `?s=340&d=2` start jinde na trati).
 - `js/core/` – `util.js` (matematika, náhoda), `loop.js` (pevný krok), `settings.js` (schéma a ukládání nastavení).
 - `js/sim/` – simulace bez Three.js a DOM:
   - `tune.js` – tabulka konstant jízdního modelu `TUNE_DEF` → `TUNE`, rychlostní třídy `CLASSES` a povrchy `SURF`;
@@ -62,23 +63,28 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
     přizpůsobená silnici, jezero `lakeY`, prostorová mřížka; dotazy `ground` = povrch pod bodem včetně pater,
     `walls` = srážka se stěnami, `mainS` = vzdálenost po hlavní trati, `onPad`). Rampa je krátký pás, odbočka další
     pás. `SKIP` = o kolik metrů okruhu smí auto poskočit mimo silnici.
-  - `kart.js` – stav auta (`makeKart`), `stepKart` (země, vzduch, drift a mini-turbo, stěny, strmý svah, záchrana
-    po pádu do jezera a při přeskočení části okruhu), `place`.
+  - `kart.js` – stav auta (`makeKart`; `dist` = ujetá vzdálenost po trati, `resT` = stání po návratu), `stepKart`
+    (země, vzduch, drift a mini-turbo, stěny, strmý svah, záchrana po pádu do jezera a při přeskočení části
+    okruhu), `place`, `rescue`.
   - `props.js` – objekty na trati (`PROP` = tabulka druhů, `Props`): pevné, pohyblivé po dráze a odstrčitelné;
     srážky s auty, se stěnami a mezi sebou, návrat na místo. V datech trati jsou v `objects` vedle rampy a pásů;
     stromy vznikají z `forests` (les = kruh se stromy, nebo roztroušeně po mapě).
-  - `world.js` – `World`: trať + auta + objekty + vstupy `ctl`, `step()`, `setClass()`; `ai.js` – `autoDrive`
-    (zatím jen jízda středem trati, zpomalení před zatáčkou a objíždění objektů).
+  - `world.js` – `World`: trať + auta + objekty + vstupy `ctl`, `step()` (soupeři, auta, srážky aut, objekty,
+    závod), `setClass()`, záznam a přehrání vstupů (`pack`, `unpack`), jezdci `DRIVERS`.
+  - `race.js` – `Race`: odpočet, kola z `kart.dist`, pořadí, časy, cíl, protisměr.
+  - `ai.js` – `autoDrive` (jízda středem trati pro testy a volnou jízdu), `aiDrive` + `makeDriver` (soupeř v závodě:
+    vlastní stopa, objíždění aut a objektů, zkratky, obtížnost `SKILL`).
 - `js/render/` – `trackmesh.js` (geometrie trati, okrajů, domů, tunelu, terénu a jezera z dat `Track`), `propsmesh.js` (objekty na trati,
-  jeden `InstancedMesh` na druh), `view.js` (`View`: scéna, auto, kamera za autem `ChaseCam`; čte stav simulace
-  a interpoluje).
+  jeden `InstancedMesh` na druh; stromy jsou cukrové hůlky), `view.js` (`View`: scéna, auta jezdců `LOOK`, kamera
+  za autem `ChaseCam`; čte stav simulace a interpoluje; `bind(world)` pro nový závod).
 - `js/input/` – `pad.js` (`readPad`: ovladač → akce, čistá funkce s testy), `touch.js` (dotykové ovládání),
-  `input.js` (`Input.poll`: klávesnice + ovladače + dotyk → akce hráče).
-- `js/ui/` – `dev.js` (vývojový panel s posuvníky z `TUNE_DEF`). Menu a HUD přijdou v M2–M3.
+  `input.js` (`Input.poll`: klávesnice + ovladače + dotyk → akce hráče; `Input.menu`: události pro menu a pauzu).
+- `js/ui/` – `hud.js` (pořadí, kolo, čas, hlášení, minimapa), `menu.js` (seznam položek pro pauzu, výsledky
+  a nastavení závodu), `dev.js` (vývojový panel s posuvníky z `TUNE_DEF`).
 - `tracks/` – data tratí (`zkusebni.js`); `gfx/`, `models/`, `sounds/` – hotové podklady; `art-src/` – zdroje před zpracováním (není v gitu).
 - `tests/` – `run.js` spouští `core.js`, `sim.js`, `input.js` (společné pomůcky v `lib.js`: `flatWorld`, `run`);
   `browser.js` – test v prohlížeči (Playwright).
-- `tools/` – `trackmap.js` (mapa a výškový profil trati → SVG/PNG), `shot.js` (snímky ze hry při jízdě počítače).
+- `tools/` – `trackmap.js` (mapa a výškový profil trati → SVG/PNG), `shot.js` (snímky ze závodu počítačových jezdců nebo z volné jízdy).
   Do hry se nepřibalují.
 - `server.py` + `zavody.sh` – lokální server (port 47120) a spouštěč pro SteamOS, aktualizace z GitHubu (větev `main`).
 

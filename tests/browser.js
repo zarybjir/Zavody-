@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // ---------- Test v prohlížeči: node tests/browser.js [snímek.png] ----------
 // Potřebuje Playwright s Chromiem (není součástí repa; když chybí, test se přeskočí).
-// Spustí server.py, načte hru v rozlišení Lenova (ovladač, drift, vývojový panel) a telefonu (dotyk) a hlídá chyby
-// v konzoli. S cestou navíc uloží snímek obrazovky pořízený během driftu.
+// Spustí server.py, načte hru v rozlišení Lenova (závod, pauza, menu, výsledky, záznam; volná jízda s ovladačem,
+// driftem a vývojovým panelem) a telefonu (dotyk, pauza) a hlídá chyby v konzoli. S cestou navíc uloží snímek ze závodu.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -28,38 +28,72 @@ try {
       const pad = { index: 0, id: 'Testovací ovladač', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
       window.__pad = pad; navigator.getGamepads = () => [pad];
     });
-    await p.goto('http://127.0.0.1:' + port + '/index.html' + (mobile ? '' : '?dev=1'));
-    await p.waitForFunction(() => window.__app && window.__app.ready, null, { timeout: 60000 });
-    step(name + ': hra se načetla', true);
-    const mods = await p.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/(js|tracks)\/.*\.js/.test(n)));
-    step(name + ': moduly se načítají s číslem sestavení', mods.length > 10 && mods.every((n) => /\?v=\d+$/.test(n)), `${mods.length} modulů` + (mods.find((n) => !/\?v=\d+$/.test(n)) || ''));
+    const open = async (args) => { await p.goto('http://127.0.0.1:' + port + '/index.html' + args); await p.waitForFunction(() => window.__app && window.__app.ready, null, { timeout: 60000 }); };
     const now = () => p.evaluate(() => __app.world.time);
     const sim = async (dt) => { const t = (await now()) + dt; await p.waitForFunction((t) => __app.world.time >= t, t, { timeout: 120000, polling: 50 }); };   // počká dt sekund simulace
     const kart = () => p.evaluate(() => { const k = __app.world.karts[0]; return { v: Math.hypot(k.vx, k.vz), drift: k.drift, boost: k.boostT, prog: k.prog, ok: isFinite(k.x + k.y + k.z) }; });
+    const btn = (i, on) => p.evaluate(([i, on]) => { __pad.buttons[i].pressed = on; __pad.buttons[i].value = on ? 1 : 0; }, [i, on]);
+    const press = async (i) => { await btn(i, true); await p.waitForTimeout(150); await btn(i, false); await p.waitForTimeout(150); };   // stisk tlačítka přes několik snímků
+    const ui = () => p.evaluate(() => ({ state: __app.state, menu: __app.menu.id, rows: [...document.querySelectorAll('#menu .row')].map((r) => r.textContent), sel: document.querySelector('#menu .row.sel')?.textContent || '',
+      big: document.getElementById('big').textContent, race: document.getElementById('race').textContent, phase: __app.world.race && __app.world.race.phase, n: __app.world.karts.length, tick: __app.world.tick }));
+
+    // ---------- závod ----------
+    await open('?seed=3');
+    step(name + ': hra se načetla', true);
+    const mods = await p.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/(js|tracks)\/.*\.js/.test(n)));
+    step(name + ': moduly se načítají s číslem sestavení', mods.length > 12 && mods.every((n) => /\?v=\d+$/.test(n)), `${mods.length} modulů` + (mods.find((n) => !/\?v=\d+$/.test(n)) || ''));
+    let u = await ui(); const x0 = await p.evaluate(() => __app.world.karts.map((k) => k.x).join());
+    step(name + ': závod začíná odpočtem s osmi auty', u.phase === 'count' && u.n === 8 && /^[123]$/.test(u.big) && u.race.includes('kolo 1/3'), `hlášení „${u.big}“, ${u.race}`);
+    if (mobile) await p.touchscreen.tap(700, 200); else await btn(7, true);   // dotyk má plyn automatický, ovladač plyn na RT
+    await p.waitForFunction(() => __app.world.race.t > 3.5, null, { timeout: 180000, polling: 50 });
+    u = await ui(); let k = await kart();
+    step(name + ': po odpočtu se pole rozjelo', u.phase === 'race' && k.v > 12 && k.ok && x0 !== await p.evaluate(() => __app.world.karts.map((q) => q.x).join()), `rychlost hráče ${k.v.toFixed(1)} m/s, ${u.race}`);
+    step(name + ': HUD ukazuje pořadí, kolo a čas', /^[1-8]\.\/ 8kolo 1\/30:0\d\.\d$/.test(u.race), u.race);
     if (mobile) {
-      // dotyk: tah vlevo řídí, plyn je automatický
-      await p.touchscreen.tap(700, 200);
-      await sim(3); const k = await kart();
-      const c1 = await p.evaluate(() => __app.world.cls); await p.touchscreen.tap(728, 45); await sim(0.2);   // dotykové tlačítko TŘÍDA
-      step(name + ': tlačítko TŘÍDA přepnulo třídu', await p.evaluate(() => __app.world.cls) === (c1 + 1) % 4);
-      step(name + ': dotykové ovládání se ukázalo a auto jede samo', k.v > 10 && await p.evaluate(() => !document.getElementById('touch').hidden), `rychlost ${k.v.toFixed(1)} m/s`);
+      step(name + ': dotykové ovládání se ukázalo', await p.evaluate(() => !document.getElementById('touch').hidden));
+      await p.touchscreen.tap(728, 45); await p.waitForTimeout(300); u = await ui();   // dotykové tlačítko pauzy
+      step(name + ': tlačítko pauzy otevřelo menu', u.state === 'pause' && u.menu === 'pause' && u.rows[0] === 'Pokračovat', u.rows.join(', '));
+      await p.locator('#menu .row').first().tap(); await p.waitForTimeout(300); u = await ui();
+      step(name + ': klepnutí na Pokračovat závod obnovilo', u.state === 'race' && u.menu === '');
     } else {
-      // ovladač: plyn na RT, pak drift doleva (trať se tam stáčí vlevo) a puštění
-      await p.evaluate(() => { __pad.buttons[7].pressed = true; __pad.buttons[7].value = 1; });
-      await sim(2.5); let k = await kart();
-      step(name + ': ovladač – auto se rozjelo', k.v > 18 && k.ok, `rychlost ${k.v.toFixed(1)} m/s`);
-      await p.evaluate(() => { __pad.axes[0] = -1; __pad.buttons[5].pressed = true; __pad.buttons[5].value = 1; });
+      // pauza tlačítkem START: simulace stojí, menu se ovládá křížem
+      await press(9); u = await ui(); const t0 = u.tick; await p.waitForTimeout(400);
+      step(name + ': START otevřel pauzu a simulace stojí', u.state === 'pause' && u.rows.join() === 'Pokračovat,Nový závod,Nastavení závodu' && (await ui()).tick === t0, u.rows.join(', '));
+      await press(13); await press(13); await press(0); u = await ui();
+      step(name + ': křížem a tlačítkem A se dá dojít do nastavení závodu', u.menu === 'options' && u.rows.length === 6 && u.sel.includes('Rychlostní třída') && u.sel.includes('střední'), u.sel);
+      await press(15); u = await ui();
+      step(name + ': kříž doprava změnil třídu a uložil ji', u.sel.includes('rychlá') && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).cls) === 'rychla', u.sel);
+      await press(14); await press(1); u = await ui();
+      step(name + ': tlačítko B vrací do pauzy', u.menu === 'pause' && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).cls) === 'stredni');
+      await press(9); u = await ui();
+      step(name + ': START závod obnovil', u.state === 'race' && u.menu === '');
+      if (process.argv[2]) { await p.evaluate(() => { __app.paused = true; }); await p.screenshot({ path: process.argv[2] }); await p.evaluate(() => { __app.paused = false; }); }
+      // cíl: hráč těsně před koncem posledního kola → výsledky, záznam, nový závod
+      await p.evaluate(() => { const w = __app.world; w.karts[0].dist = w.race.laps * w.track.len - 3; });
+      await p.waitForFunction(() => __app.state === 'results', null, { timeout: 180000, polling: 50 }); u = await ui();
+      const tab = await p.evaluate(() => ({ rows: document.querySelectorAll('#menu table tr').length, me: document.querySelector('#menu tr.me')?.textContent || '' }));
+      step(name + ': po dojetí se ukážou výsledky', u.big === '' && u.rows.join() === 'Nový závod,Přehrát záznam,Nastavení závodu' && tab.rows === 9 && /^1\..*hráč/.test(tab.me), tab.me);
+      await btn(7, false); await press(13); await press(0);
+      await p.waitForFunction(() => __app.replay && __app.world.race.t > 1, null, { timeout: 180000, polling: 50 }); u = await ui(); k = await kart();
+      step(name + ': záznam se přehrává (auto jede bez vstupu)', u.state === 'race' && u.race.includes('záznam') && k.v > 5, `rychlost ${k.v.toFixed(1)} m/s`);
+      await press(9); await p.locator('#menu .row', { hasText: 'Nový závod' }).click(); await p.waitForTimeout(300); u = await ui();
+      step(name + ': Nový závod začíná znovu odpočtem', u.state === 'race' && u.phase === 'count' && !await p.evaluate(() => __app.replay) && u.n === 8);
+
+      // ---------- volná jízda (ladění): ovladač, drift, třídy, objekty, vývojový panel ----------
+      await open('?volno=1&dev=1');
+      await btn(7, true);
+      await sim(2.5); k = await kart();
+      step(name + ': volná jízda – auto se rozjelo', k.v > 18 && k.ok && (await ui()).n === 1, `rychlost ${k.v.toFixed(1)} m/s`);
+      await p.evaluate(() => { __pad.axes[0] = -1; }); await btn(5, true);
       await sim(0.55); k = await kart();
       step(name + ': drift doleva běží', k.drift === -1);
-      if (process.argv[2]) { await p.evaluate(() => { __app.paused = true; }); await p.screenshot({ path: process.argv[2] }); await p.evaluate(() => { __app.paused = false; }); }
-      await p.evaluate(() => { __pad.axes[0] = 0; __pad.buttons[5].pressed = false; __pad.buttons[5].value = 0; });
+      await p.evaluate(() => { __pad.axes[0] = 0; }); await btn(5, false);
       await sim(0.1); k = await kart();
       step(name + ': po puštění driftu přišlo mini-turbo', k.boost > 0 && k.drift === 0, `zrychlení ${k.boost.toFixed(2)} s`);
       // rychlostní třída: výchozí střední, kříž nahoru přepne na rychlou a uloží ji
       const cls = () => p.evaluate(() => ({ cls: __app.world.cls, hud: document.getElementById('hud').textContent, saved: JSON.parse(localStorage.getItem('zavody') || '{}').cls }));
       let c0 = await cls(); step(name + ': výchozí třída je střední a je vidět', c0.cls === 1 && c0.hud.includes('třída střední'), c0.hud);
-      await p.evaluate(() => { __pad.buttons[12].pressed = true; __pad.buttons[12].value = 1; }); await sim(0.2);
-      await p.evaluate(() => { __pad.buttons[12].pressed = false; __pad.buttons[12].value = 0; }); await sim(0.2); c0 = await cls();
+      await btn(12, true); await sim(0.2); await btn(12, false); await sim(0.2); c0 = await cls();
       step(name + ': kříž nahoru přepnul na rychlou třídu', c0.cls === 2 && c0.saved === 'rychla' && c0.hud.includes('třída rychlá'), c0.hud);
       const props = await p.evaluate(() => ({ n: __app.world.props.list.length, moving: __app.world.props.list.filter((q) => q.path && Math.hypot(q.vx, q.vz) > 0.01).length }));
       step(name + ': objekty na trati existují a pohyblivé se hýbou', props.n >= 25 && props.moving >= 3, `${props.n} objektů, ${props.moving} v pohybu`);

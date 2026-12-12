@@ -4,9 +4,9 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
 
-Projekt je na začátku. Verze 0.4 je prototyp jízdy bez grafiky: jedno auto na zkušebním okruhu, čtyři rychlostní
-třídy a objekty na trati. Trať je otevřená – místo plotů ji vymezuje terén, sráz a jezero, na dvou místech
-ulička mezi perníkovými domy a tunel.
+Projekt je na začátku. Verze 0.5 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
+na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená – místo plotů ji vymezuje terén,
+sráz a jezero, na dvou místech ulička mezi perníkovými domy a tunel.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
 - [Plán vývoje](docs/PLAN.md) – milníky, poučení z Hokeje, agenti, nástroje
@@ -22,7 +22,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.4)
+## Ovládání (verze 0.5)
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|
@@ -32,10 +32,23 @@ a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 | drift | RB nebo X | mezerník nebo Shift | DRIFT |
 | pohled dozadu | Y | C | – |
 | návrat na trať | VIEW / SELECT | R | ↺ |
-| rychlostní třída | kříž nahoru a dolů | 1–4 | TŘÍDA |
+| pauza | START | Esc nebo P | II |
+| menu | kříž nebo páčka, A potvrdit, B zpět | šipky, Enter, Backspace | klepnutí |
 
 Drift: ve vyšší rychlosti zatoč a podrž drift. Auto jde do smyku a nabíjí mini-turbo ve třech úrovních
 (barva jisker u zadních kol); po puštění driftu zrychlí. Stisk driftu na hraně rampy dá po dopadu krátké zrychlení.
+
+### Závod
+
+Hra začíná rovnou závodem: odpočet, tři kola, osm aut (hráč startuje z poslední řady). Nahoře je pořadí, kolo a čas,
+vlevo minimapa. Po dojetí se ukážou výsledky s časy a nejlepšími koly; odtud jde spustit nový závod nebo přehrát
+záznam právě dojetého závodu. V pauze a ve výsledcích je **Nastavení závodu**: rychlostní třída, počet soupeřů
+(0–7), obtížnost soupeřů (lehká, střední, těžká), počet kol (1–9) a dohánění (soupeř daleko před hráčem jede
+o něco pomaleji, daleko za ním o něco rychleji). Změny platí od nového závodu a zůstanou uložené.
+
+Soupeři objíždějí objekty i ostatní auta, těžší jezdí rychleji a častěji berou zkratku. Auta do sebe narážejí.
+Po pádu z trati (nebo po stisku návratu na trať) auto sekundu stojí a bliká. Jízda v protisměru se hlásí uprostřed
+obrazovky.
 
 ### Rychlostní třídy
 
@@ -47,7 +60,7 @@ Drift: ve vyšší rychlosti zatoč a podrž drift. Auto jde do smyku a nabíjí
 | závodní | 168 km/h | bez driftu a brzd to nejde |
 
 Třída mění jen maximální rychlost a zrychlení; zatáčení zůstává stejné, takže ve vyšší třídě vychází oblouk širší.
-Zvolená třída je vidět dole u rychlosti a zůstane uložená.
+Třída se volí v nastavení závodu a zůstane uložená.
 
 ### Otevřená trať
 
@@ -67,7 +80,7 @@ tak víc než 120 m okruhu ne – hra auto vrátí.
 | Objekt | Chování |
 |---|---|
 | kostka cukru | pevná překážka, náraz zpomalí |
-| cukrový strom | pevný, stojí v lese a po krajině mimo trať |
+| cukrová hůlka | strom cukrového lesa: pevná, stojí v lese a po krajině mimo trať |
 | želé | pevné, auto odhodí zpět |
 | kobliha | valí se přes trať tam a zpět, auto odstrčí |
 | perníček | přechází trať; náraz ho odhodí, po chvíli se vrátí |
@@ -82,8 +95,12 @@ Klepnutí na údaj o snímcích vlevo nahoře (nebo F2) ukáže test zařízení
 
 Adresa s `?dev=1` přidá tlačítko **Ladění** s posuvníky všech konstant jízdního modelu (rychlost, zrychlení,
 přilnavost, drift, skoky, stěny). Změny platí hned a zůstanou uložené v zařízení. **Kopírovat změny** vypíše
-upravené hodnoty; ty pak přijdou do `js/sim/tune.js`. `?trida=3` zvolí rychlostní třídu, `?s=1100` postaví auto 1100 m od startu (rampa je na 1140 m,
-zkratka odbočuje na 330 m, poleva začíná na 800 m).
+upravené hodnoty; ty pak přijdou do `js/sim/tune.js`.
+
+`?volno=1` spustí volnou jízdu jednoho auta bez závodu; třída se v ní přepíná klávesami 1–4 nebo křížem nahoru
+a dolů a `?s=1100` postaví auto 1100 m od startu (rampa je na 1140 m, zkratka odbočuje na 330 m, poleva začíná
+na 800 m). `?trida=3` zvolí rychlostní třídu, `?auto=1` nechá řídit počítač i auto hráče, `?seed=5` dá závodu pevné
+semínko (stejné chování soupeřů).
 
 ## Legion Go S / Steam Deck (SteamOS)
 

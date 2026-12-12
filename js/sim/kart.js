@@ -14,6 +14,8 @@ export function makeKart(id) {
     nx: 0, ny: 1, nz: 0,                 // normála povrchu pod autem
     ground: true, airT: 0, surf: 0, rib: -1, ramp: false, d: 0, ms: NaN,   // ms = vzdálenost po hlavní trati podle povrchu pod autem
     prog: 0,                             // vzdálenost po hlavní trati (m)
+    dist: 0,                             // ujetá vzdálenost po trati od startovní čáry včetně celých kol (pro pořadí a kola)
+    resT: 0,                             // zbývající stání po návratu na trať (s); auto je po tu dobu nehmotné
     steer: 0, vf: 0, vr: 0,              // vyhlazené řízení, podélná a boční rychlost
     drift: 0, charge: 0, boostT: 0,      // směr driftu (−1/0/1), nabití mini-turba (s), zbývající zrychlení (s)
     pressT: 9, wasDrift: false, trick: false,   // čas od stisku driftu (pro trik na rampě)
@@ -36,10 +38,15 @@ export function place(k, track, s, d = 0) {
   k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw;   // po přemístění se neinterpoluje přes celou trať
 }
 
+// návrat na trať: auto se postaví tam, kde trať opustilo, a chvíli stojí (T.rescueT)
+export function rescue(k, track, T) { place(k, track, k.prog); k.resT = T.rescueT; }
+
 export function stepKart(k, c, track, T, dt) {
   k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw;
+  if (k.resT > 0) { k.resT -= dt; return; }
+  const p0 = k.prog;
   // záchrana: na žádost hráče, po pádu ze světa a po pádu do jezera (hladina track.lakeY)
-  if (c.rescue || k.y < track.killY || (track.lakeY !== null && k.y < track.lakeY - 0.7 && (!k.ground || k.rib < 0))) { place(k, track, k.prog); return; }
+  if (c.rescue || k.y < track.killY || (track.lakeY !== null && k.y < track.lakeY - 0.7 && (!k.ground || k.rib < 0))) { rescue(k, track, T); return; }
   k.steer += clamp(clamp(c.steer, -1, 1) - k.steer, -T.steerRate * dt, T.steerRate * dt);
   k.pressT = c.drift ? (k.wasDrift ? k.pressT + dt : 0) : 9; k.wasDrift = c.drift;
   if (k.boostT > 0) k.boostT -= dt;
@@ -60,13 +67,15 @@ export function stepKart(k, c, track, T, dt) {
   if (Math.abs(k.z) > lim) { k.z = clamp(k.z, -lim, lim); k.vz = 0; }
   // poloha na trati: na hlavní trati ji přesně zná dotaz na povrch (i po návratu ze zkratky), jinde se hledá v okolí
   if (!(k.ground && k.ms === k.ms)) k.prog = track.mainS(k.x, k.z, k.prog);
+  let dp = k.prog - p0; if (track.main.closed) { if (dp > track.len / 2) dp -= track.len; else if (dp < -track.len / 2) dp += track.len; }
+  k.dist += dp;
 }
 
 // Auto stojí na hlavní trati nebo na odbočce ve vzdálenosti ms. Když je to o víc než SKIP metrů jinde, než kde bylo
 // naposledy (pád z mostu na spodní patro, zkrácení okruhu přes terén), vrací se tam, odkud trať opustilo.
-function onCourse(k, track, ms) {
+function onCourse(k, track, ms, T) {
   let d = ms - k.prog; if (track.main.closed) { if (d > track.len / 2) d -= track.len; else if (d < -track.len / 2) d += track.len; }
-  if (Math.abs(d) > SKIP) { place(k, track, k.prog); return false; }
+  if (Math.abs(d) > SKIP) { rescue(k, track, T); return false; }
   k.prog = ms; return true;
 }
 
@@ -137,7 +146,7 @@ function groundStep(k, c, track, T, dt) {
   if (sl > 1e-6) { const f = sp / sl; vx *= f; vy *= f; vz *= f; }
   k.y = Q.y; k.vx = vx; k.vy = vy; k.vz = vz;
   k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.ramp = Q.ramp; k.d = Q.d; k.ms = Q.ms;
-  if (Q.ms === Q.ms && !onCourse(k, track, Q.ms)) return;
+  if (Q.ms === Q.ms && !onCourse(k, track, Q.ms, T)) return;
   if (Q.rib === 0 && track.onPad(Q.s, Q.d)) k.boostT = Math.max(k.boostT, T.padBoost);
 }
 
@@ -158,6 +167,6 @@ function airStep(k, c, track, T, dt) {
   k.vx -= Q.nx * vn; k.vy -= Q.ny * vn; k.vz -= Q.nz * vn;
   k.y = Q.y; k.ground = true; k.landV = Math.max(k.landV, -vn);
   k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.ramp = Q.ramp; k.d = Q.d; k.ms = Q.ms;
-  if (Q.ms === Q.ms && !onCourse(k, track, Q.ms)) return;
+  if (Q.ms === Q.ms && !onCourse(k, track, Q.ms, T)) return;
   if (k.trick) { k.boostT = Math.max(k.boostT, T.trickBoost); k.trick = false; }
 }
