@@ -96,10 +96,10 @@ class ChaseCam {
     this.y = damp(this.y, pos.y, k.ground ? 10 : 4, dt);
     const dir = back ? this.yaw + Math.PI : this.yaw, sx = Math.sin(dir), sz = Math.cos(dir), boost = k.boostT > 0 ? 1 : 0;
     const dist = 6.4 + boost * 0.8 - 1.2 * clamp((sp - 26) / 22, 0, 1);   // ve vyšších třídách je kamera blíž a níž, rychlost je víc znát
-    let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 2.8 - 0.5 * clamp((sp - 26) / 22, 0, 1);
+    let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 2.6 - 0.5 * clamp((sp - 26) / 22, 0, 1);
     track.ground(cx, cy + 3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem
     this.cam.position.set(cx, cy, cz);
-    this.cam.lookAt(pos.x + sx * 4, lerp(this.y, pos.y, 0.5) + 1.1, pos.z + sz * 4);
+    this.cam.lookAt(pos.x + sx * 4, lerp(this.y, pos.y, 0.5) + 2.0, pos.z + sz * 4);
     this.fov = damp(this.fov, 62 + 18 * clamp((sp - 12) / 32, 0, 1) + boost * 7, 4, dt);   // širší záběr ve vyšší rychlosti
     this.cam.fov = fitFov(this.fov, this.cam.aspect); this.cam.updateProjectionMatrix();
   }
@@ -110,8 +110,8 @@ export class View {
     this.renderer = renderer; this.world = world; this.quality = quality;
     const scene = this.scene = new THREE.Scene();
     scene.background = Assets.tex.sky || new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, quality === 'low' ? 120 : 180, quality === 'low' ? 420 : 620);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xffe2c4, 1.55));
-    const sun = this.sun = new THREE.DirectionalLight(0xfff0d2, 1.5); sun.position.set(0.5, 1, 0.3); scene.add(sun, sun.target);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xffd9b0, 1.15));
+    const sun = this.sun = new THREE.DirectionalLight(0xfff0d2, 2.1); sun.position.set(0.5, 1, 0.3); scene.add(sun, sun.target);
     // skutečné stíny jen při vysoké kvalitě: auta a objekty vrhají stín na trať v okolí kamery
     this.shadows = quality === 'high'; renderer.shadowMap.enabled = this.shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if (this.shadows) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = c.bottom = -38; c.right = c.top = 38; c.near = 10; c.far = 220; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; }

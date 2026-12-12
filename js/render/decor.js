@@ -6,11 +6,11 @@
 import * as THREE from 'three';
 import { outlineMat } from './outline.js';
 
-const TILE = 90, CELL = 4;
+const TILE = 120, CELL = 4;
 const TINT = [0xff6fa8, 0xffc233, 0x7be08a, 0x6fd3ff, 0xb48cff, 0xff8a3c, 0xe84a4a, 0xff9ecb, 0x8fe3d0];
 const PASTEL = [0xffc4dc, 0xcdb8ff, 0xb8e6ff, 0xfff0b8, 0xc8f0d0];
 const FAR = { drop: 100, kiss: 100, shadow: 200, cupBase: 300, cupTop: 300, ball: 300, waffle: 300, stick: 420, head: 420 };   // dál se druh nekreslí (m); ostatní vždy
-const OUTL = { cupBase: 0.02, cupTop: 0.02, ball: 0.035, waffle: 0.02, stick: 0.012, head: 0.012, mound: 0.012 };   // tloušťka obrysu v měřítku tvaru
+const OUTL = { cupBase: 0.02, cupTop: 0.02, ball: 0.035, waffle: 0.02, head: 0.012, mound: 0.012, cake: 0.007, icing: 0.007 };   // tloušťka obrysu v měřítku tvaru
 const hash = (a, b, c) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // pomalý šum 0…1 (bilineárně mezi hashi v mřížce po `size` metrech)
 function noise(x, z, size, seed) {
@@ -32,6 +32,10 @@ function shapes(hi) {
   G.waffle = new THREE.ConeGeometry(0.5, 1.3, seg); G.waffle.rotateX(Math.PI); G.waffle.translate(0, 0.65, 0);                // kornout špičkou dolů
   G.hill = new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2);                                              // hora na obzoru
   G.mound = G.drop;
+  // dortový kopec: korpus a poleva se stékajícími kapkami
+  G.cake = lathe([[0, 0], [1, 0], [1, 0.86], [0.9, 1], [0, 1]], 28);
+  G.icing = lathe([[0, 1.05], [0.9, 1.05], [1.04, 0.97], [1.06, 0.62]], 40);
+  { const p = G.icing.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.7) { const a = Math.atan2(p.getZ(i), p.getX(i)); p.setY(i, 0.8 - 0.32 * Math.max(0, Math.sin(a * 5) + 0.5 * Math.sin(a * 13 + 1))); } G.icing.computeVertexNormals(); }
   G.shadow = new THREE.CircleGeometry(1, 12); G.shadow.rotateX(-Math.PI / 2);
   return G;
 }
@@ -91,6 +95,17 @@ export function buildDecor(track, quality) {
     if (h(4) < 0.65) { const s = 3.5 + 4 * h(5); put('shadow', x, y + 0.06, z, 0, s * 0.3, 1, 0x000000); put('stick', x, y - 0.2, z, 0, s * 0.8, s, 0xffffff); put('head', x, y - 0.2, z, h(7) * 6.28, s, s, col); }
     else { const r = 1.6 + 2.6 * h(5); put('mound', x, y - 0.15, z, 0, r, r * 0.9, col); }
   });
+  // dortové kopce: velké, od 20 m od silnice; někdy dvoupatrové
+  const SPONGE = [0xf2c36e, 0xe9a95c, 0x8a5a3a, 0xf7a8c4], ICE = [0xfffaf2, 0xff9ecb, 0x7a4a2a, 0xfff0b8];
+  grid(38, 50, (x, z, d, ix, iz, h) => {
+    if (d < 20 || d > 185 || h(3) > 0.5) return;
+    const y = ok(x, z, 0.7); if (y === null) return;
+    const r = 6 + 8 * h(5), hh = r * (0.55 + 0.4 * h(6)), yaw = h(7) * 6.28, c = Math.floor(h(8) * 4), ic = Math.floor(h(9) * 4);
+    put('shadow', x, y + 0.08, z, 0, r * 1.12, 1, 0x000000);
+    put('cake', x, y - 1.5, z, yaw, r, hh + 1.5, SPONGE[c]); put('icing', x, y - 1.5, z, yaw, r, hh + 1.5, ICE[ic === 2 && c === 2 ? 0 : ic]);
+    if (h(10) < 0.4) { put('cake', x, y + hh, z, yaw, r * 0.58, hh * 0.6, SPONGE[(c + 1) % 4]); put('icing', x, y + hh, z, yaw + 1, r * 0.58, hh * 0.6, ICE[(ic + 1) % 4]); put('ball', x, y + hh * 1.63 + r * 0.12, z, 0, r * 0.13, r * 0.13, 0xe8283c); }
+    else put('ball', x, y + hh * 1.05 + r * 0.14, z, 0, r * 0.16, r * 0.16, 0xe8283c);
+  });
   // balóny ve vzduchu (i nad tratí)
   grid(42, 60, (x, z, d, ix, iz, h) => {
     if (d > 160 || h(3) > 0.6) return;
@@ -112,7 +127,7 @@ export function buildDecor(track, quality) {
     m.computeBoundingSphere(); root.add(m); count += m.count;
     if (!t.far && FAR[t.kind]) list.push({ m, c: m.boundingSphere.center, r: m.boundingSphere.radius + FAR[t.kind] });
     // tmavý obrys středních a velkých kusů (jen vysoká kvalita, jen poblíž)
-    if (hi && !t.far && OUTL[t.kind]) { const ol = new THREE.InstancedMesh(G[t.kind], outlineMat(OUTL[t.kind]), m.count); ol.instanceMatrix = m.instanceMatrix; ol.boundingSphere = m.boundingSphere; root.add(ol); list.push({ m: ol, c: m.boundingSphere.center, r: m.boundingSphere.radius + 130 }); }
+    if (hi && !t.far && OUTL[t.kind]) { const ol = new THREE.InstancedMesh(G[t.kind], outlineMat(OUTL[t.kind]), m.count); ol.instanceMatrix = m.instanceMatrix; ol.boundingSphere = m.boundingSphere; root.add(ol); list.push({ m: ol, c: m.boundingSphere.center, r: m.boundingSphere.radius + (t.kind === "cake" || t.kind === "icing" ? 240 : 90) }); }
   }
   root.userData.count = count;
   // před vykreslením každého výřezu: vzdálené dlaždice drobných a středních kusů se nekreslí

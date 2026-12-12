@@ -44,6 +44,11 @@ export function buildTrack(track, quality, tex = {}) {
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const road = new Quads(), deco = new Quads();
+  // leží bod okraje pásu `own` uvnitř jiné silnice? (křižovatky: tam se linky krému nekreslí)
+  const inRoad = (own, p) => {
+    for (const o of track.ribs) { if (o === own || o.ramp) continue; for (let k = 0; k < o.n; k += 2) { const dx = o.px[k] - p[0], dz = o.pz[k] - p[2]; if (dx * dx + dz * dz < (o.hw[k] + 1) * (o.hw[k] + 1) && Math.abs(o.py[k] - p[1]) < 3) return true; } }
+    return false;
+  };
   for (const r of track.ribs) for (let i = 0; i < r.segs; i++) {
     if (r.gap[i]) continue;   // mezera: silnice tu chybí
     const j = (i + 1) % r.n, stripe = (i >> 1) % 2;
@@ -83,7 +88,10 @@ export function buildTrack(track, quality, tex = {}) {
       } else if (e === EDGE.wall) deco.quad(p0, p1, up(p1, 1), up(p0, 1), stripe ? 0xf4a6c0 : 0xfff1f6);
       if (e === EDGE.curb) deco.quad(edgeP(r, i, side, 0, 0.03), edgeP(r, j, side, 0, 0.03), edgeP(r, j, side, 0.8, 0.03), edgeP(r, i, side, 0.8, 0.03), stripe ? 0xe5484d : 0xffffff);
       // otevřený okraj: světlá krajnice, aby byla hrana silnice čitelná i bez plotu
-      if (e === EDGE.none && !r.ramp) { deco.quad(edgeP(r, i, side, -0.7, 0.05), edgeP(r, j, side, -0.7, 0.05), edgeP(r, j, side, 0, 0.05), edgeP(r, i, side, 0, 0.05), 0xfffaf0); deco.quad(edgeP(r, i, side, -2.1, 0.04), edgeP(r, j, side, -2.1, 0.04), edgeP(r, j, side, -1.8, 0.04), edgeP(r, i, side, -1.8, 0.04), 0xfffaf0); }   // dvě linky krému
+      if (e === EDGE.none && !r.ramp) if (!inRoad(r, p0) && !inRoad(r, p1)) for (const [o0, o1, hh] of [[-0.75, 0, 0.2], [-2.15, -1.8, 0.13]]) {   // dvě plastické linky krému (jen na pohled)
+        const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a, ha), edgeP(r, j, side, a, ha), edgeP(r, j, side, b, hb), edgeP(r, i, side, b, hb), 0xfffaf0, sh);
+        const m = (o1 - o0) * 0.25; q(o0, 0.02, o0 + m, hh, 0.9); q(o0 + m, hh, o1 - m, hh, 1); q(o1 - m, hh, o1, 0.02, 0.9);
+      }
       // most a násep: bok desky silnice
       if (r.bridge[i] || r.drop[i]) deco.quad(p0, p1, up(p1, -0.7), up(p0, -0.7), 0xc9a36a, 0.85);
     }

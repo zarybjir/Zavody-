@@ -204,6 +204,9 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   objektů a dekorací, skutečné stíny v okolí auta (jen vysoká kvalita), sytější tráva a piškot, teplejší světlo,
   dvě linky krému podél otevřeného okraje, auta kreslená o 30 % větší a kamera blíž. Proti zkoušce stylu chybí:
   oplatkové ploty, dortové kopce s polevou, sušenky, díry v piškotu, jiskry a plamen v kresleném podání.
+- Verze 0.8.5 (po připomínce „hrozně plochá“): 54 pahorků v terénu dál od trati (data trati, nejméně 48 m od
+  silnice), dortové kopce s polevou v dekoracích (od 20 m), plastické linky krému, silnější slunce a slabší okolní
+  světlo, kamera míří výš (víc krajiny, míň vozovky).
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

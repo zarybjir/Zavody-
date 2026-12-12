@@ -1,12 +1,11 @@
 {
-  "build": 18,
-  "version": "0.8.4",
+  "build": 19,
+  "version": "0.8.5",
   "date": "2026-12-12",
   "notes": [
-    "Kreslený vzhled: tmavé obrysy aut, objektů a dekorací",
-    "Skutečné stíny u auta (vysoká kvalita)",
-    "Sytější barvy trávy a piškotu, teplejší světlo",
-    "Větší auta a kamera blíž",
-    "Linky krému podél okraje trati"
+    "Pahorky v krajině a dortové kopce s polevou",
+    "Plastické linky krému podél trati",
+    "Výraznější světlo a stíny",
+    "Kamera ukazuje víc krajiny"
   ]
 }
