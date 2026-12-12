@@ -47,9 +47,9 @@ function start(replay = false) {
   if (!replay) players = FREE || AUTO || !nextPlayers ? [{ dev: 'any', drv: S.drv }] : nextPlayers.map((p) => ({ ...p }));
   const hum = players.length, picked = players.map((p) => p.drv);
   const drivers = [...picked, ...DRIVERS.map((d, i) => i).filter((i) => !picked.includes(i))];   // hráči mají vybrané jezdce, soupeři zbylé
-  const cfg = replay ? last.cfg : { cls, drivers, items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), humans: hum, split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
+  const cfg = replay ? last.cfg : { cls, drivers, items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), fish: S.fish, humans: hum, split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
   const track = world ? world.track : undefined;   // trať se staví jen jednou
-  world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, drivers: cfg.drivers } : { track, drivers: cfg.drivers, items: cfg.items, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
+  world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, drivers: cfg.drivers } : { track, drivers: cfg.drivers, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
     record: !replay, replay: replay ? last.rec : null });
   if (!replay) last = { cfg, rec: world.rec };
   if (FREE && ARGS.has('s')) place(world.karts[0], world.track, +ARGS.get('s') || 0, +ARGS.get('d') || 0);   // start jinde na trati (ladění)

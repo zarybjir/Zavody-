@@ -4,6 +4,8 @@
 //   lízátkový štít (ochrana před jedním zásahem).
 // Auto drží jeden předmět (kart.item = index do ITEM, 0 = nic). Po sebrání krabice se předmět chvíli losuje (itemT).
 // Zásah auto na chvíli roztočí (spinT: neřídí a nepřidává) a pak je krátce nezranitelné (safeT).
+// Rybičky leží na trati v řadách; každá přidá 1 % nejvyšší rychlosti (nejvýš FISH_MAX), zásah nebo návrat na trať
+// tři sebere. Těsně před cílem posledního kola už auto zasáhnout nejde (nedalo by se bránit ani dohnat).
 // Vše je deterministické: náhoda jde ze semínka závodu, takže předměty fungují i v záznamu.
 import { mulberry32, clamp, lerp, angDiff } from '../core/util.js';
 
@@ -14,6 +16,7 @@ export const ITEM = [null,
   { id: 'stit', name: 'lízátkový štít', w: [4, 1.5] }];
 export const FREQ = [0, 8, 2, 0.7];   // doba obnovy krabice (s) podle nastavení četnosti: vypnuto, málo, běžně, hodně
 export const ROLL = 1, BOOST = 1.5, SHIELD = 8, SPIN = 1, SAFE = 2;   // losování, zrychlení bonbónem, štít, roztočení, nezranitelnost po něm (s)
+export const FISH_MAX = 10, FISH_BACK = 8, FINISH_SAFE = 60;   // nejvíc rybiček, obnova rybičky (s), chráněný úsek před cílem (m)
 const GAP = 120;          // odstup od prvního (m), od kterého se losuje jako „daleko vzadu“
 const BOX_R = 1.7, PUD_R = 1.5, BALL_R = 1.3, PUD_LIFE = 40, BALL_LIFE = 8, MAX_ENTS = 40;
 const Q = {};
@@ -27,12 +30,16 @@ export function pickItem(r, g) {
 }
 
 export class Items {
-  // objects = objekty z dat trati; řada krabic: { t: 'items', s, n } (n krabic napříč hlavní tratí, výchozí 4)
-  constructor(track, objects, freq = 0, seed = 1) {
+  // objects = objekty z dat trati; řada krabic: { t: 'items', s, n } (n krabic napříč hlavní tratí, výchozí 4),
+  // řada rybiček za sebou: { t: 'fish', s, d, n, gap } (n rybiček po gap metrech, výchozí 5 po 4 m).
+  // freq = četnost předmětů 0–3, fish = rybičky zapnuté
+  constructor(track, objects, freq = 0, seed = 1, fish = false) {
     this.track = track; this.respawn = FREQ[freq] || 0; this.on = this.respawn > 0; this.rnd = mulberry32(seed * 31 + 7);
-    this.boxes = []; this.ents = []; this.stat = { picked: 0, used: 0, hits: 0, blocked: 0 };
-    if (!this.on) return;
+    this.boxes = []; this.ents = []; this.fish = []; this.nextId = 1; this.stat = { picked: 0, used: 0, hits: 0, blocked: 0, fish: 0 };
     const m = track.main, A = {};
+    if (fish) for (const o of objects || []) if (o.t === 'fish') for (let i = 0; i < (o.n || 5); i++) { m.at(o.s + i * (o.gap || 4), o.d || 0, A); this.fish.push({ x: A.x, y: A.y, z: A.z, t: 0 }); }
+    this.live = this.on || this.fish.length > 0;
+    if (!this.on) return;
     for (const o of objects || []) {
       if (o.t !== 'items') continue;
       const n = o.n || 4, hw = m.hw[m.index(o.s)] - 2.2;
@@ -40,11 +47,12 @@ export class Items {
     }
   }
 
-  // zásah auta pastí nebo střelou; vrací true, když auto roztočil
-  hit(k) {
+  // zásah auta pastí nebo střelou; vrací true, když auto roztočil. race = závod (kvůli ochraně před cílem)
+  hit(k, race) {
     if (k.safeT > 0) return false;
+    if (race) { const left = race.laps * this.track.len - k.dist; if (left > 0 && left < FINISH_SAFE) return false; }
     if (k.shield > 0) { k.shield = 0; k.safeT = 0.6; this.stat.blocked++; return false; }
-    k.spinT = SPIN; k.safeT = SPIN + SAFE; k.vx *= 0.4; k.vz *= 0.4; k.boostT = 0; k.drift = 0; k.charge = 0; k.hits = (k.hits || 0) + 1; this.stat.hits++;
+    k.spinT = SPIN; k.safeT = SPIN + SAFE; k.vx *= 0.4; k.vz *= 0.4; k.boostT = 0; k.drift = 0; k.charge = 0; k.hits = (k.hits || 0) + 1; this.stat.hits++; k.fish = Math.max(0, k.fish - 3);
     return true;
   }
 
@@ -56,23 +64,29 @@ export class Items {
     else if (it === 4) k.shield = SHIELD;
     else {
       const dir = it === 3 && !back ? 1 : -1, sp = Math.hypot(k.vx, k.vz), v = it === 2 ? 0 : dir > 0 ? Math.max(28, sp + 12) : 18;
-      const e = { type: it === 2 ? 'pud' : 'ball', x: k.x + fx * dir * 2.6, y: k.y, z: k.z + fz * dir * 2.6, vx: fx * dir * v, vz: fz * dir * v, sp: v, life: it === 2 ? PUD_LIFE : BALL_LIFE, owner: k.id, arm: 0.6, bounces: 0 };
+      const e = { id: this.nextId++, s: NaN, d: 0, type: it === 2 ? 'pud' : 'ball', x: k.x + fx * dir * 2.6, y: k.y, z: k.z + fz * dir * 2.6, vx: fx * dir * v, vz: fz * dir * v, sp: v, life: it === 2 ? PUD_LIFE : BALL_LIFE, owner: k.id, arm: 0.6, bounces: 0 };
       this.track.ground(e.x, e.y + 1, e.z, 0, Q); if (Q.y > e.y - 1.5) e.y = Q.y;
+      if (it === 2 && Q.rib === 0) { e.s = Q.s; e.d = Q.d; }   // poloha pasti na hlavní trati (počítačoví jezdci ji objíždějí)
       this.ents.push(e);
       if (this.ents.length > MAX_ENTS) this.ents.splice(this.ents.findIndex((x) => x.type === 'pud'), 1);   // nejstarší past zmizí
     }
   }
 
   step(world, dt) {
-    if (!this.on) return;
+    if (!this.live) return;
     const K = world.karts, T = world.T, track = this.track, lake = track.lakeY;
     let lead = -1e9; for (const k of K) lead = Math.max(lead, k.dist);
     for (const b of this.boxes) if (b.t > 0) b.t -= dt;
+    for (const f of this.fish) if (f.t > 0) f.t -= dt;
     for (let i = 0; i < K.length; i++) {
       const k = K[i], c = world.ctl[i];
       if (k.spinT > 0) k.spinT -= dt; if (k.safeT > 0) k.safeT -= dt; if (k.shield > 0) k.shield -= dt;
       if (k.itemT > 0 && (k.itemT -= dt) <= 0) { k.item = pickItem(this.rnd(), clamp((lead - k.dist) / GAP, 0, 1)); k.itemAge = 0; }
       if (k.resT > 0) continue;
+      if (k.fish < FISH_MAX) for (const f of this.fish) {
+        if (f.t > 0 || Math.abs(f.y - k.y) > 2 || Math.hypot(f.x - k.x, f.z - k.z) > 1.6) continue;
+        f.t = FISH_BACK; k.fish++; this.stat.fish++; if (k.fish >= FISH_MAX) break;
+      }
       // krabice: sebere ji auto, které nic nedrží ani nelosuje
       if (!k.item && !(k.itemT > 0)) for (const b of this.boxes) {
         if (b.t > 0 || Math.abs(b.y - k.y) > 2 || Math.hypot(b.x - k.x, b.z - k.z) > BOX_R) continue;
@@ -95,7 +109,7 @@ export class Items {
       }
       if (!gone) for (const k of K) {
         if (k.resT > 0 || (e.arm > 0 && k.id === e.owner) || Math.abs(k.y - e.y) > 1.5) continue;
-        if (Math.hypot(k.x - e.x, k.z - e.z) < (e.type === 'pud' ? PUD_R : BALL_R)) { this.hit(k); gone = true; break; }
+        if (Math.hypot(k.x - e.x, k.z - e.z) < (e.type === 'pud' ? PUD_R : BALL_R)) { this.hit(k, world.race); gone = true; break; }
       }
       if (gone) this.ents.splice(n, 1);
     }

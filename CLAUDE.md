@@ -81,7 +81,8 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
     brzdění do zatáček podle `turnRate`, smyk v ostrých zatáčkách hlavní trati od střední obtížnosti,
     obtížnost `SKILL`).
 - `js/sim/items.js` – předměty: `ITEM` (tabulka), `Items` (krabice z `{ t: 'items' }` v datech trati, losování `pickItem`,
-  použití `use`, pasti a střely `ents`, zásah `hit`, pravidla počítačových jezdců). Stav na autě: `item`, `itemT`, `shield`,
+  použití `use`, pasti a střely `ents`, zásah `hit`, rybičky `fish`, pravidla počítačových jezdců; pasti s polohou
+  na hlavní trati (`s`, `d`) objíždí `dodge` v `ai.js`). Stav na autě: `item`, `itemT`, `shield`,
   `spinT`, `safeT`. `World` `opts.items` = četnost 0–3 (výchozí 0, testy jízdy běží bez předmětů). Vzhled
   `js/render/itemsmesh.js`. Vstup `c.item`; v záznamu jsou i bity `item` a `back`.
 - `js/render/layout.js` – `splitRects` (výřezy obrazovky pro 1–4 hráče) a `fitFov` (zorný úhel podle poměru stran);

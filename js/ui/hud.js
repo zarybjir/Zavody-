@@ -68,7 +68,7 @@ export class Hud {
     const w = this.world, R = w.race, n = w.karts.length, np = this.panels.length;
     this.panels.forEach((P, i) => {
       const k = w.karts[i], lv = mtLevel(k, TUNE);
-      this.set(P.line, `${Math.round(Math.hypot(k.vx, k.vy, k.vz) * 3.6)} km/h` + (k.drift ? '  drift ' + '●'.repeat(lv) + '○'.repeat(3 - lv) : '') + (k.boostT > 0 ? '  zrychlení' : '') + (k.glide ? '  plachtění · brzda = klesání' : '')
+      this.set(P.line, `${Math.round(Math.hypot(k.vx, k.vy, k.vz) * 3.6)} km/h` + (k.drift ? '  drift ' + '●'.repeat(lv) + '○'.repeat(3 - lv) : '') + (k.boostT > 0 ? '  zrychlení' : '') + (k.glide ? '  plachtění · brzda = klesání' : '') + (k.fish ? '  rybičky ' + k.fish : '')
         + (k.ground && k.surf ? '  ' + SURF[k.surf].name : '') + (R ? '' : '  ·  třída ' + CLASSES[w.cls].name));
       let big = '';
       if (R) {

@@ -13,6 +13,7 @@ export const SCHEMA = [
   { key: 'diff', cat: 'hra', name: 'Obtížnost soupeřů', type: 'pick', opts: ['lehka', 'stredni', 'tezka'], def: 'stredni' },   // viz SKILL v js/sim/ai.js
   { key: 'catchup', cat: 'hra', name: 'Dohánění', type: 'bool', def: true },
   { key: 'items', cat: 'hra', name: 'Předměty', type: 'pick', opts: ['off', 'malo', 'bezne', 'hodne'], def: 'bezne' },   // četnost; viz FREQ v js/sim/items.js
+  { key: 'fish', cat: 'hra', name: 'Rybičky', type: 'bool', def: true },
   { key: 'split', cat: 'hra', name: 'Obrazovka pro 2 hráče', type: 'pick', opts: ['side', 'stack'], def: 'side' },   // viz js/render/layout.js
   { key: 'drv', cat: 'hraci', name: 'Jezdec', type: 'range', min: 0, max: 7, step: 1, def: 0, names: JEZDCI, wrap: true },   // jezdec při hře jednoho hráče
   { key: 'gfx', cat: 'grafika', name: 'Kvalita grafiky', type: 'pick', opts: ['auto', 'low', 'medium', 'high'], def: 'auto' },

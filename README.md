@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
 
-Projekt je na začátku. Verze 0.7.0 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.7.1 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -23,7 +23,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.7.0)
+## Ovládání (verze 0.7.1)
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|
@@ -121,8 +121,13 @@ jeden předmět (ukazuje se vpravo nahoře a jako barevná kulička nad jezdcem)
 | **lízátkový štít** | 8 s chrání před jedním zásahem |
 
 Zásah auto na 1 s roztočí (neřídí a nepřidává) a zpomalí; další 2 s je pak nezranitelné. V čele se losuje hlavně
-šlehačka a štít, daleko vzadu bonbón a klubíčko. Soupeři předměty používají také. Četnost předmětů (vypnuto, málo,
-běžně, hodně) je v nastavení závodu.
+šlehačka a štít, daleko vzadu bonbón a klubíčko. Posledních 60 m před cílem už auto zasáhnout nejde. Soupeři
+předměty používají také a šlehačku na trati objíždějí: na těžké obtížnosti skoro vždy, na lehké asi v polovině
+případů. Četnost předmětů (vypnuto, málo, běžně, hodně) je v nastavení závodu.
+
+**Rybičky** leží na trati v řadách, některé u hran srázu. Každá sebraná přidá 1 % nejvyšší rychlosti, nejvýš deset;
+zásah nebo návrat na trať tři sebere. Počet je vidět v řádku s rychlostí. Sebraná rybička se za 8 s obnoví.
+Rybičky jdou vypnout v nastavení závodu.
 
 ### Více hráčů
 

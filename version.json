@@ -1,12 +1,11 @@
 {
-  "build": 12,
-  "version": "0.7.0",
+  "build": 13,
+  "version": "0.7.1",
   "date": "2026-12-12",
   "notes": [
-    "Předměty: na trati jsou čtyři řady dárkových krabic, auto drží jeden předmět",
-    "Bonbón zrychlí, šlehačka se pokládá za auto, klubíčko se kutálí vpřed (při pohledu dozadu vzad), lízátkový štít chrání před jedním zásahem",
-    "Zásah auto na 1 s roztočí, pak je 2 s nezranitelné",
-    "Použití: LB na ovladači, E nebo F na klávesnici, tlačítko PŘEDMĚT na dotyku",
-    "Soupeři předměty používají; četnost je v nastavení závodu (vypnuto, málo, běžně, hodně)"
+    "Soupeři šlehačku na trati objíždějí: na těžké obtížnosti skoro vždy, na lehké asi v polovině případů",
+    "Rybičky na trati: každá přidá 1 % nejvyšší rychlosti, nejvýš deset; zásah nebo návrat na trať tři sebere",
+    "Posledních 60 m před cílem už auto zasáhnout nejde",
+    "Rybičky jdou vypnout v nastavení závodu"
   ]
 }

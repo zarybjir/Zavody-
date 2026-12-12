@@ -167,8 +167,14 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   štít), zásah = roztočení 1 s a nezranitelnost 2 s, soupeři předměty používají, nastavení četnosti, předměty
   v záznamu. Simulace `js/sim/items.js`, vzhled `js/render/itemsmesh.js`. V závodech počítačových jezdců
   (střední třída, běžná četnost) se sebere asi 35 předmětů a padne 2–6 zásahů za závod.
-- Zbývá z M4: rybičky, soupeři se pastem nevyhýbají, ochrana těsně před cílem, držení předmětu za autem jako
-  štít, dva držené předměty, sada předmětů v nastavení, širší test vyváženosti (pořadí podle výchozí pozice).
+- Zpětná vazba k 0.7.0: vyřešit, že se soupeři šlehačce nevyhýbají.
+- Verze 0.7.1 (hotovo, čeká na vyzkoušení na zařízeních): soupeři šlehačku na hlavní trati objíždějí (všimnou si
+  jí podle obtížnosti: lehká asi polovina, těžká přes 90 %; měřeno na volném úseku 6 / 5 / 2 nájezdy z 36 proti
+  12 bez vyhýbání), rybičky (`{ t: 'fish' }` v datech trati, +1 % rychlosti, nejvýš 10, zásah a návrat −3),
+  ochrana posledních 60 m před cílem.
+- Zbývá z M4: šlehačku na souběžných cestách soupeři neobjíždějí, držení předmětu za autem jako štít, dva držené
+  předměty, sada předmětů v nastavení, širší test vyváženosti (pořadí podle výchozí pozice), soupeři rybičky
+  cíleně nesbírají.
 
 - Krabice s předměty, držení a použití, rozdělování podle pořadí a odstupu, rybičky.
 - Čtyři základní předměty (bonbón, šlehačka, klubíčko, lízátkový štít) – po jednom z každé role.

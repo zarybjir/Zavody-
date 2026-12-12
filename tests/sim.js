@@ -6,7 +6,7 @@ import { TUNE as T, TUNE_DEF, SURF, SURF_IDS, CLASSES } from '../js/sim/tune.js'
 import { PROP, PROP_IDS, propId } from '../js/sim/props.js';
 import { SCHEMA } from '../js/core/settings.js';
 import { DynRes } from '../js/core/dynres.js';
-import { Items, ITEM, pickItem, FREQ, ROLL, SPIN, SAFE as SAFE_T, SHIELD } from '../js/sim/items.js';
+import { Items, ITEM, pickItem, FREQ, ROLL, SPIN, SAFE as SAFE_T, SHIELD, FISH_MAX, FISH_BACK, FINISH_SAFE } from '../js/sim/items.js';
 import { mulberry32 } from '../js/core/util.js';
 import { Track, EDGE } from '../js/sim/track.js';
 import { World, pack, unpack, DRIVERS } from '../js/sim/world.js';
@@ -974,4 +974,44 @@ test('předměty: závody počítačových jezdců s předměty doběhnou a nikd
     used += w.items.stat.used; hits += w.items.stat.hits; worst = Math.max(worst, ...w.karts.map((k) => k.hits));
   }
   ok(used >= 25, 'jezdci předměty používají: ' + used); ok(hits >= 2, 'předměty zasahují: ' + hits); ok(worst <= 6, 'nikdo nedostal víc než šest zásahů za závod: ' + worst);
+});
+
+test('předměty: počítačový jezdec šlehačku na trati objíždí, zdatnější spolehlivěji', () => {
+  // šlehačka uprostřed volného úseku; jezdec k ní jede ve stejné stopě. seen = jezdec o pasti ví (má polohu na trati)
+  const hits = (skill, seen) => {
+    let n = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const w = new World(zkusebni, 1, T, 1, { race: true, laps: 3, ai: 1, skill, seed, items: 2 });
+      for (let i = 0; i < COUNTDOWN / STEP + 2; i++) w.step();
+      const k = w.karts[0], A = w.track.main.at(505, 0, {});
+      w.items.ents.push({ id: seed * 7, s: seen ? 505 : NaN, d: 0, type: 'pud', x: A.x, y: A.y, z: A.z, vx: 0, vz: 0, sp: 0, life: 40, owner: 99, arm: 0, bounces: 0 });
+      place(k, w.track, 440, 0); k.dist = 440; w.ai[0].lane = 0; w.ai[0].laneT = 99;
+      for (let i = 0; i < 6 / STEP; i++) w.step();
+      n += k.hits;
+    }
+    return n;
+  };
+  const blind = hits(0.9, false), good = hits(0.9, true), weak = hits(0.1, true);
+  ok(blind >= 8, 'jezdec, který o pasti neví, do ní najede: ' + blind + ' z 10');
+  ok(good <= 2, 'zdatný jezdec ji skoro vždy objede: najel ' + good + ' z 10');
+  ok(weak > good && weak < blind, 'slabý jezdec si jí všimne jen někdy: najel ' + weak + ' z 10');
+});
+
+test('rybičky: každá přidá 1 % rychlosti, nejvýš deset, zásah a návrat na trať tři seberou', () => {
+  const w = itemWorld(1, { fish: true }), k = w.karts[0], I = w.items;
+  ok(I.fish.length >= 30 && new World(zkusebni, 1, T, 1, { items: 2 }).items.fish.length === 0, 'rybičky jsou na trati jen se zapnutou volbou: ' + I.fish.length);
+  const f = I.fish[0]; k.x = f.x; k.y = f.y; k.z = f.z; w.step(); ok(k.fish === 1 && f.t > 0 && I.stat.fish === 1, 'rybička sebrána');
+  place(k, w.track, 100, 0); stepN(w, FISH_BACK + 0.1); ok(f.t <= 0, 'rybička se obnovila');
+  k.fish = FISH_MAX; k.x = f.x; k.y = f.y; k.z = f.z; w.step(); ok(k.fish === FISH_MAX && f.t <= 0, 'jedenáctou rybičku auto nesebere');
+  I.hit(k); ok(k.fish === FISH_MAX - 3, 'zásah sebere tři rybičky'); k.fish = 2; rescue(k, w.track, T); ok(k.fish === 0, 'návrat na trať také, nejníž na nulu');
+  // nejvyšší rychlost na rovině s deseti rybičkami je o desetinu vyšší
+  const top = (fish) => { const v = flatWorld(), q = v.karts[0]; q.fish = fish; run(v, 14, (a, c) => { c.gas = 1; }); return speed(q); };
+  near(top(10) / top(0), 1.1, 'poměr nejvyšších rychlostí', 0.01);
+});
+
+test('předměty: těsně před cílem posledního kola už auto zasáhnout nejde', () => {
+  const w = itemWorld(1), k = w.karts[0], R = w.race, end = R.laps * w.track.len;
+  k.dist = end - FINISH_SAFE - 5; ok(w.items.hit(k, R) && k.hits === 1, 'kus před chráněným úsekem zásah platí');
+  k.safeT = 0; k.spinT = 0; k.dist = end - FINISH_SAFE + 5; ok(!w.items.hit(k, R) && k.hits === 1, 'v chráněném úseku ne');
+  k.dist = end - w.track.len - 10; ok(w.items.hit(k, R), 'před koncem dřívějšího kola zásah platí');
 });

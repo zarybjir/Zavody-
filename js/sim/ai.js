@@ -11,7 +11,8 @@ const DRIFT_V = 1.45;  // nejvyšší rychlost, ve které jezdec zatáčku smyke
 const FADE_K = 0.8;   // rezerva jezdce v zatáčkách, kde zatáčení slábne (šířku trati tam plně nevyužije)
 
 // boční poloha, kterou má auto mířit, aby minulo objekty (a volitelně auta) před sebou; vrací [odchylka, vzdálenost překážky]
-function dodge(k, track, T, props, karts, look, aim) {
+// ents = pasti na trati (items.js), see = podíl pastí, kterých si jezdec všimne (podle obtížnosti)
+function dodge(k, track, T, props, karts, look, aim, ents, see = 1) {
   const m = track.main; let best = 1e9, out = aim;
   const test = (s, d, r) => {
     let ds = s - k.prog; if (m.closed) { if (ds < -m.len / 2) ds += m.len; else if (ds > m.len / 2) ds -= m.len; }
@@ -23,6 +24,8 @@ function dodge(k, track, T, props, karts, look, aim) {
     best = ds; out = clamp(d + side * (need + 0.4), -room, room);
   };
   if (props) for (const p of props.list) if (p.s === p.s) test(p.s, p.d, p.r);   // odstrčený objekt (NaN) se neřeší
+  // past: každý jezdec si jí buď všimne, nebo ne (stálé rozhodnutí podle čísla pasti a auta); vlastní čerstvě položenou neřeší
+  if (ents) for (const e of ents) if (e.s === e.s && !(e.arm > 0 && e.owner === k.id) && ((Math.imul(e.id, 2654435761) + Math.imul(k.id + 1, 40503)) >>> 0) % 1000 < see * 1000) test(e.s, e.d, 0.9);
   if (karts) for (const o of karts) if (o !== k && o.rib === 0 && o.resT <= 0 && Math.hypot(o.vx, o.vz) < Math.hypot(k.vx, k.vz) - 1) test(o.prog, o.d, T.radius);
   return [out, best];
 }
@@ -123,7 +126,7 @@ export function aiDrive(world, i) {
     pathAt(track, br, sb + look, 0, A);
   }
   else {
-    const [d, near] = dodge(k, track, T, world.props, world.karts, look, aim); aim = d; if (near < 1e9) look = clamp(near, 6, look);
+    const [d, near] = dodge(k, track, T, world.props, world.karts, look, aim, world.items.ents, lerp(0.45, 0.97, D.skill)); aim = d; if (near < 1e9) look = clamp(near, 6, look);
     m.at(k.prog + look, aim, A);
   }
   // řídí se podle směru pohybu, ne podle natočení auta: na kluzkém povrchu se auto veze bokem a mířit jen přídí nestačí

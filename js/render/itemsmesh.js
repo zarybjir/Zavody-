@@ -1,5 +1,5 @@
 // ---------- Vykreslení předmětů: krabice na trati, pasti a střely ----------
-// Čte world.items (js/sim/items.js). Krabice mají pevný počet; pasti a střely vznikají a zanikají, jejich sítě se
+// Čte world.items (js/sim/items.js). Krabice a rybičky mají pevný počet; pasti a střely vznikají a zanikají, jejich sítě se
 // vytvářejí podle potřeby a po zániku se odstraní.
 import * as THREE from 'three';
 
@@ -12,6 +12,13 @@ export class ItemsView {
     this.gBox = new THREE.BoxGeometry(1.3, 1.3, 1.3); this.gRib = new THREE.BoxGeometry(1.36, 1.36, 0.3); this.gBow = new THREE.SphereGeometry(0.28, 8, 6);
     this.gPud = new THREE.CylinderGeometry(1.15, 1.4, 0.22, 16); this.gTop = new THREE.SphereGeometry(0.55, 10, 8); this.gBall = new THREE.IcosahedronGeometry(0.6, 1);
     this.mats = { box: [lam(0xff7fb4), lam(0x7fd6ff), lam(0xffd447), lam(0x9be08a)], rib: lam(0xffffff), pud: lam(0xffffff), ball: new THREE.MeshLambertMaterial({ color: ITEM_COL[3], flatShading: true }) };
+    // rybička: tělo a ocasní ploutev
+    this.gFish = new THREE.SphereGeometry(0.34, 10, 8); this.gTail = new THREE.ConeGeometry(0.24, 0.36, 4); this.mats.fish = lam(0xff9a3c);
+    this.fish = this.items.fish.map((f) => {
+      const g = new THREE.Group(), body = new THREE.Mesh(this.gFish, this.mats.fish); body.scale.set(1.5, 0.9, 0.5); g.add(body);
+      const tail = new THREE.Mesh(this.gTail, this.mats.fish); tail.rotation.z = Math.PI / 2; tail.position.x = -0.62; tail.scale.z = 0.4; g.add(tail);
+      g.position.set(f.x, f.y + 0.9, f.z); scene.add(g); return g;
+    });
     // dárková krabička s mašlí
     this.boxes = this.items.boxes.map((b, i) => {
       const g = new THREE.Group(); g.add(new THREE.Mesh(this.gBox, this.mats.box[i % 4]));
@@ -23,6 +30,7 @@ export class ItemsView {
   frame(dt) {
     const t = this.world.tick / 120;
     this.items.boxes.forEach((b, i) => { const g = this.boxes[i]; g.visible = b.t <= 0; g.rotation.y = t * 1.5 + i; g.position.y = b.y + 1.2 + 0.15 * Math.sin(t * 3 + i); });
+    this.items.fish.forEach((f, i) => { const g = this.fish[i]; g.visible = f.t <= 0; g.rotation.y = t * 2.5 + i * 0.7; });
     // pasti a střely
     for (const e of this.items.ents) {
       let m = this.map.get(e);
@@ -37,7 +45,7 @@ export class ItemsView {
     if (this.map.size > this.items.ents.length) for (const [e, m] of this.map) if (!this.items.ents.includes(e)) { m.removeFromParent(); this.map.delete(e); }
   }
   dispose() {
-    for (const g of this.boxes) g.removeFromParent(); for (const m of this.map.values()) m.removeFromParent(); this.map.clear();
+    for (const g of this.boxes) g.removeFromParent(); for (const g of this.fish) g.removeFromParent(); this.gFish.dispose(); this.gTail.dispose(); this.mats.fish.dispose(); for (const m of this.map.values()) m.removeFromParent(); this.map.clear();
     for (const g of [this.gBox, this.gRib, this.gBow, this.gPud, this.gTop, this.gBall]) g.dispose();
     for (const m of [...this.mats.box, this.mats.rib, this.mats.pud, this.mats.ball]) m.dispose();
   }

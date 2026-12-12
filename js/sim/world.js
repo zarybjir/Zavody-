@@ -27,7 +27,7 @@ export class World {
     }
     this.ctl = this.karts.map(controls);   // vstupy pro další krok; plní je ovládání hráčů, počítačoví jezdci a přehrávání záznamu
     this.props = new Props(this.track, trackDef.objects);
-    this.items = new Items(this.track, trackDef.objects, opts.items || 0, opts.seed || 1);   // opts.items = četnost předmětů 0–3 (0 = bez předmětů)
+    this.items = new Items(this.track, trackDef.objects, opts.items || 0, opts.seed || 1, !!opts.fish);   // opts.items = četnost předmětů 0–3 (0 = bez předmětů), opts.fish = rybičky
     const nAi = Math.min(count, opts.ai || 0), skill = opts.skill === undefined ? 0.55 : opts.skill;
     this.auto = this.karts.map((k, i) => i >= count - nAi); this.humans = count - nAi;   // prvních `humans` aut řídí hráči
     // soupeři mají obtížnost rozloženou kolem zadané hodnoty, aby se pole roztáhlo

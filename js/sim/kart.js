@@ -25,6 +25,7 @@ export function makeKart(id) {
     wtx: 0, wtz: 1,                      // směr stěny, o kterou se auto naposledy opřelo (po směru pásu)
     spd: 1, acc: 1,                      // násobek max. rychlosti a zrychlení (rychlostní třída, později i vlastnosti auta)
     item: 0, itemT: 0, itemAge: 0, useHeld: false,   // držený předmět (index do ITEM v items.js), losování (s), jak dlouho ho drží
+    fish: 0,                                         // sebrané rybičky (každá přidá 1 % nejvyšší rychlosti; viz items.js)
     shield: 0, spinT: 0, safeT: 0, hits: 0,          // štít (s), roztočení po zásahu (s), nezranitelnost (s), počet zásahů
   };
 }
@@ -51,7 +52,7 @@ export function place(k, track, s, d = 0) {
 export function rescue(k, track, T) {
   let d = k.safe - k.prog; if (track.main.closed) { if (d > track.len / 2) d -= track.len; else if (d < -track.len / 2) d += track.len; }
   if (d > 0 || d < -SKIP) d = 0;   // jen zpět a jen o kus; jinak zůstává poloha, kterou auto má
-  k.dist += d; place(k, track, k.prog + d); k.resT = T.rescueT;
+  k.dist += d; place(k, track, k.prog + d); k.resT = T.rescueT; k.fish = Math.max(0, k.fish - 3);   // návrat na trať stojí tři rybičky
 }
 
 export function stepKart(k, c, track, T, dt) {
@@ -107,7 +108,7 @@ function groundStep(k, c, track, T, dt) {
   let vf = k.vx * fx + k.vy * fy + k.vz * fz, vr = k.vx * rx + k.vy * ry + k.vz * rz;
 
   // motor, brzda, zpátečka
-  const vmax = T.vMax * k.spd * (boost ? Math.max(1, S.speed) * (1 + T.boostSpeed) : S.speed);
+  const vmax = T.vMax * k.spd * (1 + 0.01 * k.fish) * (boost ? Math.max(1, S.speed) * (1 + T.boostSpeed) : S.speed);
   const gas = boost ? 1 : c.gas;
   if (c.brake > 0 && !boost) {
     if (vf > 1) vf = Math.max(0, vf - T.brake * c.brake * dt);
