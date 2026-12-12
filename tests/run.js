@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+// ---------- Testy logiky: node tests/run.js [filtr] ----------
+// Běží bez prohlížeče a bez npm. Simulace je čistý JavaScript (js/core, js/sim), proto se importuje přímo.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { clamp, lerp, damp, angDiff, mulberry32 } from '../js/core/util.js';
+import { FixedLoop, STEP } from '../js/core/loop.js';
+import { Settings, SCHEMA, KEY, defaults } from '../js/core/settings.js';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const tests = [];
+const test = (name, fn) => tests.push({ name, fn });
+const ok = (cond, msg) => { if (!cond) throw new Error(msg); };
+const near = (a, b, what, eps = 1e-9) => ok(Math.abs(a - b) <= eps, `${what}: ${a} místo ${b}`);
+const memStore = (init = {}) => { const s = { ...init }; return { getItem: (k) => (k in s ? s[k] : null), setItem: (k, v) => { s[k] = String(v); }, dump: s }; };
+const walk = (dir) => !fs.existsSync(dir) ? [] : fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith('.js') ? [path.join(dir, e.name)] : []));
+
+test('util: clamp, lerp, damp, angDiff', () => {
+  near(clamp(5, 0, 3), 3, 'clamp'); near(lerp(2, 4, 0.5), 3, 'lerp');
+  near(angDiff(0.1, -0.1), -0.2, 'angDiff', 1e-12); near(angDiff(3, -3), 2 * Math.PI - 6, 'angDiff přes π', 1e-12);
+  // damp nezávisí na dělení kroku: jeden krok 1/30 s = čtyři kroky 1/120 s
+  let a = 0; for (let i = 0; i < 4; i++) a = damp(a, 10, 5, 1 / 120);
+  near(a, damp(0, 10, 5, 1 / 30), 'damp', 1e-9);
+});
+
+test('util: náhoda se stejným seedem dává stejnou řadu', () => {
+  const a = mulberry32(42), b = mulberry32(42), c = mulberry32(43);
+  let same = true, diff = false;
+  for (let i = 0; i < 100; i++) { const x = a(), y = b(), z = c(); ok(x >= 0 && x < 1, 'mimo rozsah 0–1'); if (x !== y) same = false; if (x !== z) diff = true; }
+  ok(same, 'stejný seed dal jinou řadu'); ok(diff, 'jiný seed dal stejnou řadu');
+});
+
+test('smyčka: počet kroků odpovídá času při 30, 60, 90, 120 i 144 Hz', () => {
+  for (const hz of [30, 60, 90, 120, 144]) {
+    const l = new FixedLoop(); let n = 0;
+    for (let i = 0; i < hz * 10; i++) { n += l.advance(1 / hz); ok(l.alpha >= 0 && l.alpha < 1, 'alpha mimo 0–1'); }
+    ok(Math.abs(n - 10 / STEP) <= 1, `${hz} Hz: ${n} kroků za 10 s místo ${10 / STEP}`);
+  }
+});
+
+test('smyčka: po dlouhém výpadku se čas nedohání', () => {
+  const l = new FixedLoop();
+  ok(l.advance(5) <= l.maxSteps, 'po 5 s výpadku proběhlo víc kroků, než je strop');
+  ok(l.advance(-1) === 0, 'záporný čas přidal krok');
+});
+
+test('nastavení: výchozí hodnoty, uložení a načtení', () => {
+  const st = memStore();
+  Settings.load(st);
+  for (const s of SCHEMA) ok(Settings.data[s.key] === s.def, 'výchozí hodnota ' + s.key);
+  Settings.set('gfx', 'low'); Settings.set('scale', 0.75);
+  Settings.load(memStore(st.dump));
+  ok(Settings.data.gfx === 'low' && Settings.data.scale === 0.75, 'hodnoty se po načtení nevrátily');
+});
+
+test('nastavení: poškozená a neplatná data se nahradí výchozími', () => {
+  Settings.load(memStore({ [KEY]: '{rozbité' }));
+  ok(JSON.stringify(Settings.data) === JSON.stringify(defaults()), 'poškozený JSON');
+  Settings.load(memStore({ [KEY]: JSON.stringify({ gfx: 'ultra9000', scale: 'x', fps: 1, cizi: 5 }) }));
+  ok(JSON.stringify(Settings.data) === JSON.stringify(defaults()), 'neplatné hodnoty: ' + JSON.stringify(Settings.data));
+  Settings.load(memStore({ [KEY]: JSON.stringify({ scale: 9 }) }));
+  ok(Settings.data.scale === 1, 'hodnota mimo rozsah se neořízla');
+  Settings.load({ getItem() { throw new Error('nedostupné'); }, setItem() { throw new Error('nedostupné'); } });
+  Settings.set('fps', true);
+  ok(Settings.data.fps === true, 'bez úložiště má nastavení platit aspoň do zavření');
+});
+
+test('nastavení: schéma je úplné a klíče se neopakují', () => {
+  const seen = new Set();
+  for (const s of SCHEMA) {
+    ok(s.key && s.cat && s.name && s.type, 'neúplný řádek ' + JSON.stringify(s));
+    ok(!seen.has(s.key), 'klíč dvakrát: ' + s.key); seen.add(s.key);
+    if (s.type === 'pick') ok(s.opts.includes(s.def), s.key + ': výchozí hodnota není mezi volbami');
+    if (s.type === 'range') ok(s.def >= s.min && s.def <= s.max && s.step > 0, s.key + ': výchozí hodnota mimo rozsah');
+  }
+});
+
+test('architektura: js/core a js/sim neznají Three.js, DOM ani Math.random', () => {
+  for (const f of [...walk(path.join(ROOT, 'js/core')), ...walk(path.join(ROOT, 'js/sim'))]) {
+    const src = fs.readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '');
+    const bad = src.match(/from\s+['"]three['"]|\bdocument\.|\bwindow\.|Math\.random|Date\.now|performance\.now/);
+    ok(!bad, path.relative(ROOT, f) + ' používá ' + (bad && bad[0]));
+  }
+});
+
+test('verze: version.json má všechna pole', () => {
+  const v = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
+  ok(Number.isInteger(v.build) && v.build > 0, 'build'); ok(/^\d+\.\d+$/.test(v.version), 'version');
+  ok(/^\d{4}-\d{2}-\d{2}$/.test(v.date), 'date'); ok(Array.isArray(v.notes) && v.notes.length > 0, 'notes');
+});
+
+// ---------- běh ----------
+const filter = process.argv[2];
+let fail = 0, ran = 0;
+const t0 = Date.now();
+for (const t of tests) {
+  if (filter && !t.name.includes(filter)) continue;
+  ran++;
+  try { await t.fn(); console.log('  OK    ' + t.name); } catch (e) { fail++; console.log('  CHYBA ' + t.name + '\n        ' + e.message); }
+}
+console.log(`\n${ran - fail} z ${ran} testů prošlo (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+process.exit(fail ? 1 : 0);

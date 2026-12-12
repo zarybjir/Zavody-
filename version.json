@@ -1,0 +1,9 @@
+{
+  "build": 1,
+  "version": "0.1",
+  "date": "2026-12-12",
+  "notes": [
+    "Založení projektu: kostra hry, test zařízení, automatické testy",
+    "Návrh hry a plán vývoje v docs/"
+  ]
+}

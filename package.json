@@ -1,0 +1,6 @@
+{
+  "name": "zavody",
+  "private": true,
+  "type": "module",
+  "description": "Jen označuje soubory .js jako ES moduly pro Node (testy a nástroje). Hra nemá žádné závislosti z npm."
+}

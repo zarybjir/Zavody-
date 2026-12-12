@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sladké závody</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1020; overflow: hidden;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+  canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; }
+  #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff;
+    font: bold 20px sans-serif; text-align: center; padding: 40px; white-space: pre-wrap; }
+  #diag { position: fixed; left: 12px; top: 12px; margin: 0; padding: 10px 12px; color: #fff; background: rgba(27, 16, 32, .72);
+    border-radius: 8px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; max-width: calc(100vw - 48px); }
+</style>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<pre id="diag"></pre>
+<div id="msg">Načítání…
+(hra se spouští přes zavody.sh nebo server.py – z file:// se moduly nenačtou)</div>
+<script>
+  // chyba při načítání nebo za běhu je vidět přímo na obrazovce (telefon ani kiosk nemají konzoli po ruce)
+  addEventListener('error', (e) => { const m = document.getElementById('msg'); m.style.display = ''; m.textContent = 'Chyba: ' + (e.message || 'soubor se nepodařilo načíst'); }, true);
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

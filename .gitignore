@@ -1,0 +1,8 @@
+# zdroje grafiky a modelů před zpracováním (velké soubory, do repa jde jen výsledek)
+art-src/
+# výstupy vývojových nástrojů
+*.mp4
+tmp/
+node_modules/
+__pycache__/
+.DS_Store

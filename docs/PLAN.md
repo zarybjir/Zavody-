@@ -1,0 +1,187 @@
+# Sladké závody – plán vývoje
+
+Návrh hry (jízdní model, tratě, power-upy, nastavení) je v [NAVRH.md](NAVRH.md). Tento dokument říká, v jakém
+pořadí se bude stavět, co se bere z vývoje Hokeje, kdo co dělá a jakými nástroji.
+
+## 1 Poučení z vývoje Hokeje
+
+Prošel jsem všech 217 commitů repa Hokej (21. 11. – 4. 12. 2026) a jeho `CLAUDE.md`.
+
+### Co fungovalo – přebírá se
+
+| Z Hokeje | V závodech |
+|---|---|
+| Bez build kroku a npm, Three.js přibalené, běh offline ze složky | stejně |
+| `hokej.sh` + `server.py`: kiosk na SteamOS, přístup flatpak prohlížeče k ovladačům, aktualizace z GitHubu | převzato jako `zavody.sh` + `server.py` (port 47120) |
+| Testy v Node s pevným seedem, zápasy počítač × počítač s kontrolou „rozumných čísel“ | závody počítač × počítač, validátor tratí, vyváženost zkratek a power-upů |
+| `version.json` s poznámkami, hra nabídne aktualizaci | stejně |
+| Zpětná kompatibilita uložených dat | stejně, nastavení má číslo verze od začátku |
+| Čeština všude, krátký kompaktní kód | stejně |
+| Podklady s volnou licencí (CC0), zdroje modelů mimo repo | stejně + seznam zdrojů a licencí v repu |
+
+### Co stálo zbytečnou práci – dělá se jinak
+
+| Co se stalo | Doklad v historii | Opatření |
+|---|---|---|
+| Hra začala jako 2D seshora a tentýž den se přepisovala do 3D | první dva commity | 3D, split-screen i telefon jsou v návrhu od začátku |
+| `CLAUDE.md`, rozdělení `game.js` a testy přišly až po desítkách commitů | `a9b7bce`, `8080377` (verze 1.53) | pokyny, oddělená simulace a testy jsou v prvním commitu |
+| Bruslení se ladilo metodou pokus–omyl: asi 35 commitů během dvou dnů, směr se několikrát otočil | verze 2.29–2.34 („širší postoj“ → „užší postoj“, „bruslení z videa“ → „zpět počítané“ → „zpět v plné síle“) | pocit z jízdy se ladí posuvníky ve vývojovém panelu na zařízení, do kódu jde až výsledek; měřitelné cíle předem; koťata v autě sedí, takže složitá animace postav odpadá |
+| Modely z generátoru se vracely zpět | „branka zpět z kódu“, „rolba zpět původní“, „diváci zpět původní“, helma na pět pokusů, Revert mantinelu | náhled každého podkladu se schvaluje před zapojením do hry; jednoduché tvary z kódu; původní řešení zůstává jako záloha |
+| Rozsah se rozrostl o fotbal, vodní pólo a curling; fotbal a pólo se pak odstranily a v kódu po nich zůstaly nepoužívané větve | verze 1.57–1.74, odstranění 2.35 | rozsah verze 1.0 je daný návrhem; nové režimy až po 1.0 a po domluvě; odstraněné věci mizí celé |
+| Číslo verze rostlo po drobných úpravách (osm verzí za den kvůli kolečku pod hráčem) | 2.01–2.08 | verze = ucelená změna, kterou má smysl zkoušet na zařízení |
+| Telefon se doplňoval dodatečně (nízká grafika od startu, ztráta WebGL, hláška chyby na obrazovce) | commity z 21. 11. | obojí zařízení se zkouší na konci každého milníku; kostra už má test zařízení a chyby na obrazovce |
+| Ovladače přinesly řadu oprav (nestandardní rozložení, spouště v klidu, odpojení během zápasu) | 1.37, 1.73, 2.38 | vstupní vrstva s těmito případy počítá od první verze a má na ně testy |
+| Nastavení rostlo po kouskách (kategorie, vypínače efektů, přístup z pauzy) | 1.47, 2.30, 2.37 | nastavení je od začátku tabulka; menu se z ní generuje |
+| „Oprava syntaxe po předchozí úpravě“ | `21cfc88` | testy před každým commitem |
+| Stopy jako jednotka a převod os mezi hrou a Three.js | `CLAUDE.md` Hokeje | metry a souřadnice Three.js všude |
+| Nástroj na video pro kontrolu pohybu vznikl až ve verzi 2.21 | `1ba63f2` | nástroje na snímky, videa a mapy tratí vznikají v M1–M2 |
+
+## 2 Rozhodnutí
+
+| Oblast | Rozhodnutí | Důvod |
+|---|---|---|
+| Technologie | Three.js (r170, stejné jako Hokej), ES moduly, bez build kroku | ověřeno na obou zařízeních; moduly umožní importovat simulaci přímo do testů |
+| Fyzika | vlastní arkádový model, žádný fyzikální engine | laditelnost, výkon, opakovatelnost (NAVRH 1) |
+| Kolize | analytické vrstvy (pásy trati + výšková mapa + jednoduchá tělesa) | rychlé, stejné v Node i prohlížeči, podporují mosty a patra (NAVRH 2) |
+| Tratě | data + společný generátor + validátor | tratě jdou vyrábět souběžně a kontrolovat strojově |
+| Menu | DOM a CSS generované ze schématu, vlastní navigace ovladačem; HUD v závodě na 2D plátně | rozsáhlé nastavení s posuvníky a dotykem je v DOM výrazně levnější než kreslené |
+| Grafika | tvary z kódu + textury z generátoru obrázků; Meshy jen pro koťata, dortíky a pár kulis | menší závislost na kvalitě generovaných 3D modelů |
+| Distribuce | Lenovo: `zavody.sh` jako hra mimo Steam; telefon: webová adresa (GitHub Pages) s instalací na plochu | bez obchodů s aplikacemi; případný balíček APK až podle potřeby |
+| Větve | vydané verze na `main` (odtud se aktualizuje), práce na pracovní větvi | aktualizace na zařízení nerozbije rozpracovaný stav |
+
+## 3 Milníky
+
+Každý milník končí verzí, kterou vyzkoušíš na Lenovu i na telefonu podle krátkého seznamu, co zkontrolovat.
+Další milník začíná až po tvé zpětné vazbě. Prototypy do M4 jsou záměrně bez grafiky (šedé kvádry) – nejdřív
+musí bavit jízda.
+
+### M0 – Základ (hotovo, verze 0.1)
+
+Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node a v prohlížeči, server a spouštěč.
+
+### M1 – Jízda (verze 0.2)
+
+- Simulace: jízdní model na zemi a ve vzduchu, drift a mini-turbo, povrchy, stěny.
+- Svět: pás trati z křivky, výšková mapa, výběr vrstvy; jedna zkušební trať s kopcem, skokem, ledem a odbočkou.
+- Vykreslení: síť trati a terénu z dat, auto jako kvádr s koly, kamera za autem.
+- Vstup: akce, ovladač, klávesnice, základní dotyk (řízení + automatický plyn).
+- Vývojový panel s posuvníky jízdního modelu; nástroj `tools/trackmap.js`.
+- Testy: zrychlení, brzdná dráha, poloměr zatáčky, zisk z mini-turba, skok, stabilita (žádné neplatné polohy),
+  nezávislost na frekvenci displeje.
+- **Přijetí:** jízda po zkušební trati tě baví na obou zařízeních; hodnoty z ladění jsou v repu.
+
+### M2 – Závod (verze 0.3)
+
+- Kontrolní brány, kola, pořadí, start s odpočtem, cíl a výsledky, záchrana po pádu, jízda v protisměru.
+- Počítačoví soupeři (trasové křivky, obtížnosti, zkratky), srážky aut, dohánění.
+- HUD (pořadí, kolo, čas, minimapa), pauza.
+- Záznam jízdy ze vstupů; nástroj na snímky a videa z pevných kamer.
+- Testy: závod osmi soupeřů dojede na každé trati, časy kol v rozmezí, zkratky ve stanoveném zisku.
+- **Přijetí:** celý závod proti soupeřům od startu po výsledky.
+
+### M3 – Více hráčů, ovládání, nastavení (verze 0.4)
+
+- Split-screen 2–4 hráči, lobby s přihlášením zařízení, odpojení ovladače.
+- Mapování tlačítek pro hráče a zařízení, nastavení os, test ovladače, nastavitelné dotykové rozložení.
+- Menu nastavení generované ze schématu, všechny karty z NAVRH 10, dostupné z pauzy.
+- Předvolby grafiky, dynamické rozlišení, měření rozpočtu výkonu v testu.
+- **Přijetí:** čtyři hráči na Lenovu s vlastními ovladači; na telefonu pohodlné ovládání dotykem.
+
+### M4 – Power-upy (verze 0.5)
+
+- Krabice s předměty, držení a použití, rozdělování podle pořadí a odstupu, rybičky.
+- Čtyři základní předměty (bonbón, šlehačka, klubíčko, lízátkový štít) – po jednom z každé role.
+- Soupeři používají předměty; nastavení power-upů; test vyváženosti hromadnou simulací.
+- **Přijetí:** závod s předměty je zábavnější než bez nich a nikdo není bezmocný.
+
+### M5 – Styl a první trať naostro (verze 0.6)
+
+- Stylový průvodce (koncepty koťat, dortíků a prostředí) → tvoje schválení.
+- Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.
+- Dvě koťata a dva dortíky jako modely; ikony předmětů; vzhled menu a HUD.
+- **Přijetí:** jedna trať vypadá a zní jako hotová hra na obou zařízeních a drží rozpočet výkonu.
+- Stylový průvodce lze připravit souběžně už během M1–M3, protože na kódu nezávisí.
+
+### M6 – Obsah (verze 0.7–0.9)
+
+- Tratě 2–8 s prostředími, zbylá koťata a dortíky, zbylé power-upy.
+- Pohár, jízda na čas s duchem, výuka, odemykání.
+- **Přijetí:** oba poháry se dají odehrát; každá trať projde validátorem a tvým vyzkoušením.
+
+### M7 – Dokončení (verze 1.0)
+
+- Vyvážení, výkon na obou zařízeních, instalace na plochu telefonu a běh offline, README s návodem, drobnosti.
+
+## 4 Agenti
+
+Hlavní relace drží architekturu a všechny sdílené soubory. Podřízení agenti dostávají jen práci, která je
+ohraničená, má vlastní soubory a dá se přijmout měřením. Agent nevidí naši konverzaci a jeho výsledek musím
+zkontrolovat – proto se vyplatí až tam, kde běží víc nezávislých věcí vedle sebe.
+
+| Práce | Kdo | Poznámka |
+|---|---|---|
+| Jízdní model, kolize, formát tratí, vstup, nastavení, split-screen (M1–M4) | hlavní relace | části na sobě závisí; souběžná práce by vedla ke konfliktům a nejednotnému návrhu |
+| Ladění pocitu z jízdy | ty na zařízení + hlavní relace | agent neumí posoudit, jestli jízda baví |
+| Nezávislá kontrola kódu před koncem milníku | agent | čte změny bez znalosti mého záměru, hledá chyby |
+| Průzkum (chování ovladačů v Chromiu na SteamOS, limity WebGL na telefonech) | agent, jednorázově | výsledek je krátké shrnutí |
+| Tratě 2–8 (M6) | jeden agent na trať, souběžně, každý ve vlastní pracovní kopii | zadání = formát trati + pravidla návrhu; přijetí = validátor, mapa trati a tabulka zkratek; zapojení dělá hlavní relace |
+| Podklady pro prostředí (M6) | jeden agent na prostředí | podle stylového průvodce; výstup = náhledový arch ke schválení, ne commit do hry |
+| Zvuky | agent | vyhledání na Freesound, kontrola licencí, srovnání hlasitosti, seznam zdrojů |
+| Zkušební hraní v prohlížeči | agent | odehraje závody robotem, projde snímky a hlásí vizuální chyby |
+
+Hromadné spuštění mnoha agentů najednou (workflow) stojí hodně tokenů; použiju ho jen na tvůj výslovný pokyn,
+nejspíš pro M6.
+
+## 5 Nástroje
+
+### Externí (ověřeno 12. 12. 2026 z tohoto prostředí)
+
+| Nástroj | K čemu | Stav |
+|---|---|---|
+| **Gemini – obrázky** | koncepty, textury, obloha, ikony, předlohy pro modely | přímé API odmítá obrázkové modely (kvóta bezplatného tarifu je 0); **přes Scenario funguje** (modely Gemini 3.1 a Gemini 3.0 Pro, zkušební obrázek stál 12 kreditů). Viz otevřené otázky. |
+| **Scenario** | přístup k obrázkovým modelům, generátor oblohy, zvětšování, případně hudba (Lyria) | funguje |
+| **Meshy** | převod předloh na 3D modely (koťata, dortíky, kulisy) | funguje, zůstatek 560 kreditů – stačí zhruba na 20 modelů s texturou, proto jen na hlavní modely |
+| **Freesound** | zvukové efekty | funguje |
+| **Gemini – text a hlas** | hlášení startu (hlas), pomocné texty | text funguje; hlas a hudbu ověřím, až na ně přijde řada |
+| **Playwright + Chromium** | testy v prohlížeči, snímky, videa | nainstalováno |
+| **ffmpeg** | videa, náhledové archy, převod a srovnání hlasitosti zvuků | nainstalováno |
+| **Blender** | zjednodušení a úprava modelů (v Hokeji `tools/*.py`) | v tomto prostředí není; v M5 ověřím modul `bpy` nebo jiný nástroj na zjednodušení sítí |
+| **GitHub** | repo, aktualizace hry, webová adresa pro telefon (Pages) | repo připojeno; Pages se zapnou až na tvůj pokyn |
+
+### Interní (vzniknou v repu)
+
+| Nástroj | Milník | K čemu |
+|---|---|---|
+| `tests/run.js` | M0 ✔ | testy logiky v Node; později závody počítač × počítač, validátor tratí, vyváženost |
+| `tests/browser.js` | M0 ✔ | načtení hry v rozlišení Lenova a telefonu, chyby v konzoli, později rozpočet výkonu |
+| test zařízení ve hře | M0 ✔ | grafická karta, snímky za sekundu, ovladače, dotyk |
+| vývojový panel `?dev=1` | M1 | posuvníky jízdního modelu, zobrazení kolizí a křivek, volná kamera, měření výkonu |
+| `tools/trackmap.js` | M1 | půdorys a výškový profil trati jako obrázek |
+| `tools/shot.js`, `tools/video.js` | M2 | snímky a videa z pevných kamer a ze záznamů jízd, náhledové archy |
+| záznam jízdy | M2 | přehrání chyby nahlášené ze zařízení, duchové |
+| `tools/gen_art.js` | M5 | generování obrázků podle uložených zadání, zpracování do `gfx/`, náhledový arch |
+| `tools/gen_model.js` | M5 | Meshy → zjednodušení → `models/`, náhled |
+| editor trati ve vývojovém režimu | M6 | posun řídicích bodů a uložení dat trati |
+
+## 6 Rizika
+
+| Riziko | Opatření |
+|---|---|
+| Jízda nebude bavit | M1 je jen o jízdě a končí tvým schválením; dřív se nic dalšího nestaví |
+| Výkon ve split-screenu a na telefonu | rozpočet na pohled od M1, dynamické rozlišení v M3, měření v testu |
+| Nejednotná generovaná grafika | stylový průvodce a uložená zadání; schvalování náhledů; tvary z kódu jako základ |
+| Kredity na generátory | Meshy jen pro hlavní modely; obrázky v nízkém rozlišení pro náhledy, vysoké až po schválení |
+| Rozdíly ovladačů a prohlížečů | test zařízení v kostře; převzaté postupy z Hokeje; zkoušení na zařízení každý milník |
+| Rozrůstání rozsahu | rozsah 1.0 v NAVRH 13; ostatní až poté |
+
+## 7 Otevřené otázky
+
+Žádná neblokuje M1; u každé je uvedeno, s čím počítám, dokud neřekneš jinak.
+
+1. **Obrázky z Gemini**: přímé API má nulovou kvótu na obrázky. Počítám s generováním přes Scenario
+   (stejné modely). Pokud chceš přímé API, je potřeba zapnout placený tarif u klíče.
+2. **Název hry**: pracovně „Sladké závody“.
+3. **Telefon**: počítám s Androidem a prohlížečem Chrome; hra poběží z webové adresy. Pro iPhone by se
+   některé věci (celá obrazovka, naklánění) řešily jinak.
+4. **Počet hráčů**: počítám se split-screenem až pro čtyři na Lenovu.
+5. **Větev `main`**: repo bylo prázdné; první verze je na pracovní větvi. Aktualizace ve hře čte `main`.
