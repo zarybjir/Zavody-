@@ -121,6 +121,16 @@ export function buildTrack(track, quality, tex = {}) {
   };
   // startovní čára: šachovnice přes celou šířku
   { const hw = m.hw[0], n = Math.max(4, Math.round(hw)); for (let row = 0; row < 2; row++) for (let c = 0; c < n; c++) deco.quad(pt(m, row * 0.9, -hw + c * 2 * hw / n, 0.04), pt(m, row * 0.9, -hw + (c + 1) * 2 * hw / n, 0.04), pt(m, row * 0.9 + 0.9, -hw + (c + 1) * 2 * hw / n, 0.04), pt(m, row * 0.9 + 0.9, -hw + c * 2 * hw / n, 0.04), (row + c) % 2 ? 0xffffff : 0x4a2c1c); }
+  // startovní brána: dva pruhované sloupy u okrajů a šachovnicový pás nad tratí (jen na pohled, sloupy stojí za okrajem)
+  { const hw = m.hw[0] + 1.2, H = 6.2, n = Math.max(6, Math.round(hw * 0.8));
+    for (const sd of [-1, 1]) for (let k = 0; k < 8; k++) { const y0 = k * H / 8, y1 = y0 + H / 8, c = k % 2 ? 0xffffff : 0xe8283c, w = 0.45;
+      const q = (d0, s0, d1, s1) => deco.quad(pt(m, s0, sd * hw + d0, y0), pt(m, s1, sd * hw + d1, y0), pt(m, s1, sd * hw + d1, y1), pt(m, s0, sd * hw + d0, y1), c, d0 === d1 ? 0.85 : 1);
+      q(-w, 0.6, w, 0.6); q(w, 1.5, -w, 1.5); q(w, 0.6, w, 1.5); q(-w, 1.5, -w, 0.6); }
+    for (let row = 0; row < 2; row++) for (let c = 0; c < n; c++) for (const ss of [0.9, 1.2]) {
+      const d0 = -hw + c * 2 * hw / n, d1 = -hw + (c + 1) * 2 * hw / n, y0 = H - 1.4 + row * 0.7;
+      deco.quad(pt(m, ss, d0, y0), pt(m, ss, d1, y0), pt(m, ss, d1, y0 + 0.7), pt(m, ss, d0, y0 + 0.7), (row + c) % 2 ? 0xffffff : 0x4a2c1c);
+    }
+    deco.quad(pt(m, 0.9, -hw, H), pt(m, 0.9, hw, H), pt(m, 1.2, hw, H), pt(m, 1.2, -hw, H), 0xff9ecb); deco.quad(pt(m, 0.9, -hw, H - 1.4), pt(m, 0.9, hw, H - 1.4), pt(m, 1.2, hw, H - 1.4), pt(m, 1.2, -hw, H - 1.4), 0xff9ecb); }
   for (const p of track.pads) { const r = track.ribs[p.rib]; strip(p.s0, p.s1, p.d, p.hw, 0xffc233, r); chevrons(r, p.s0, p.s1, p.d, p.hw * 0.8, 0xff5a1f, 0.07); }
   for (const r of track.ribs) if (r.ramp) chevrons(r, 0.2, r.len - 0.2, 0, r.hw[0] * 0.6, r.glide ? 0x2f7fc0 : 0xffffff, 0.05);
   const roadMat = tex.road ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: tex.road }) : mat;

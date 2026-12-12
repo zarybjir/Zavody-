@@ -1,9 +1,10 @@
 {
-  "build": 26,
-  "version": "0.9.6",
+  "build": 27,
+  "version": "0.9.7",
   "date": "2026-12-12",
   "notes": [
-    "Nový vzhled objektů: kostky cukru, marshmallow, žvýkačky, koblihy, perníčci, krabice, rybičky",
-    "Šipky na zrychlovacích pásech a rampách, šachovnice na startu"
+    "Dekorace mimo trať mají nové 3D modely: košíček, zmrzlina, lízátko, želé a dort",
+    "Nová trať Perníkové městečko",
+    "Startovní brána"
   ]
 }

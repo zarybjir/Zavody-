@@ -233,6 +233,11 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Verze 0.9.6: vzhled objektů na trati (tvary z kódu, barvy ve vrcholech): zaoblená kostka cukru s polevou,
   pruhovaný marshmallow a žvýkačka, kobliha s polevou a posypkou, perníček s polevou, dárková krabice s mašlí,
   rybička s ploutvemi, šlehačka v patrech; šipky na zrychlovacích pásech a rampách, šachovnice na startu.
+- Verze 0.9.7: velké dekorace krajiny mají modely (`assets/models/d-*.glb`: košíček, zmrzlina, lízátko, želé, dort;
+  předlohy Scenario, převod Meshy, 120–900 trojúhelníků, textura 512); bez modelu se kreslí tvar z kódu. Pátá trať
+  **Perníkové městečko** (`tracks/pernikove-mestecko.js`, 1393 m, převýšení 12 m): mřížka ulic mezi domy, náměstí
+  s kašnou, podloubí; odbočky dvorek (riskantní, skok přes kanál), kašna a park (bezpečné). Startovní brána.
+  Známé u městečka: kolo ve střední třídě asi 45 s, počítačoví jezdci ve vyšších třídách narážejí do stěn v rozích.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

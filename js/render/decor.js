@@ -6,13 +6,15 @@
 import * as THREE from 'three';
 import { outlineMat } from './outline.js';
 import { hash, noise } from '../sim/scenery.js';
+import { Assets } from './assets.js';
 
 const TILE = 120, TILE_LOW = 200;
 const TINT = [0xff6fa8, 0xffc233, 0x7be08a, 0x6fd3ff, 0xb48cff, 0xff8a3c, 0xe84a4a, 0xff9ecb, 0x8fe3d0];
 const PASTEL = [0xffc4dc, 0xcdb8ff, 0xb8e6ff, 0xfff0b8, 0xc8f0d0];
-const FAR = { drop: 100, kiss: 100, shadow: 200, cupBase: 300, cupTop: 300, ball: 300, waffle: 300, stick: 420, head: 420 };   // dál se druh nekreslí (m); ostatní vždy
-const FAR_LOW = { cupBase: 130, cupTop: 130, ball: 130, waffle: 130, stick: 200, head: 200 };   // nízká kvalita (telefon): kreslí se jen pevné kusy a blíž
-const OUTL = { cupBase: 0.02, cupTop: 0.02, ball: 0.035, waffle: 0.02, head: 0.012, mound: 0.012, cake: 0.007, icing: 0.007 };   // tloušťka obrysu v měřítku tvaru
+const FAR = { mCup: 210, mCone: 210, mLolly: 380, drop: 100, kiss: 100, shadow: 200, cupBase: 300, cupTop: 300, ball: 300, waffle: 300, stick: 420, head: 420 };   // dál se druh nekreslí (m); ostatní vždy
+const FAR_LOW = { mCup: 90, mCone: 90, mLolly: 160, mMound: 220, cupBase: 130, cupTop: 130, ball: 130, waffle: 130, stick: 200, head: 200 };   // nízká kvalita (telefon): kreslí se jen pevné kusy a blíž
+const OUTL = { mCup: 0.02, mCone: 0.02, mLolly: 0.012, mMound: 0.012, mCake: 0.007, cupBase: 0.02, cupTop: 0.02, ball: 0.035, waffle: 0.02, head: 0.012, mound: 0.012, cake: 0.007, icing: 0.007 };   // tloušťka obrysu v měřítku tvaru
+const WHITE = new THREE.Color(0xffffff);
 const lathe = (pts, seg) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
 
 function shapes(hi, low) {
@@ -38,6 +40,15 @@ function shapes(hi, low) {
 export function buildDecor(track, quality) {
   const root = new THREE.Group(); root.userData.cull = () => {};
   const low = quality === 'low', hi = quality === 'high', G = shapes(hi, low), half = track.size / 2, { grid, ok, items } = track.scenery, tile = low ? TILE_LOW : TILE, far = low ? FAR_LOW : FAR;
+  // modely velkých dekorací (assets/models/d-*.glb); kde model chybí, kreslí se tvar z kódu
+  const MATS = {};
+  for (const [kind, name] of [['mCup', 'd-kosicek'], ['mCone', 'd-zmrzlina'], ['mLolly', 'd-lizatko'], ['mMound', 'd-zele'], ['mCake', 'd-dort']]) {
+    let mesh = null; if (Assets.models[name]) Assets.models[name].traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
+    if (!mesh) continue;
+    G[kind] = mesh.geometry; if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    MATS[kind] = new THREE.MeshLambertMaterial({ map: mesh.material.map || null }); MATS[kind].color.setScalar(1.35);   // textury modelů mají zapečené stínování, proto zesvětlení
+  }
+  const mh = (kind) => G[kind].boundingBox.max.y;   // výška modelu
   const tiles = new Map(), M = new THREE.Matrix4(), Qt = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(), C = new THREE.Color();
   const put = (kind, x, y, z, yaw, sx, sy, color, far) => {
     const key = far ? kind + ':far' : kind + ':' + Math.floor(x / tile) + ':' + Math.floor(z / tile);
@@ -45,6 +56,7 @@ export function buildDecor(track, quality) {
     M.compose(P.set(x, y, z), Qt.setFromEuler(E.set(0, yaw, 0)), S.set(sx, sy, sx)); t.m.push(...M.elements); C.set(color); t.c.push(C.r, C.g, C.b);
   };
   const tint = (ix, iz, k) => TINT[Math.floor(hash(ix, iz, k) * TINT.length)];
+  const mix = (c, w) => C.set(c).lerp(WHITE, w).getHex();   // zesvětlená barva (modely mají vlastní texturu)
   // drobné: bonbony a pusinky, u trati hustě
   if (!low) grid(hi ? 4.5 : 6, 1, (x, z, d, ix, iz, h) => {
     if (d < 2 || d > 70 || h(3) > (d < 35 ? 0.75 : 0.35)) return;
@@ -58,7 +70,12 @@ export function buildDecor(track, quality) {
   for (const o of items) {
     const { x, y, z, s, ix, iz } = o, h = (k) => hash(ix, iz, o.salt + k), yaw = h(7) * 6.28, col = tint(ix, iz, 6);
     const shadow = (r) => { if (!low) put('shadow', x, y + (o.k === 'cake' ? 0.08 : 0.06), z, 0, r, 1, 0x000000); };
-    if (o.k === 'cup') { shadow(s * 0.8); put('cupBase', x, y - 0.05, z, yaw, s, s, h(8) < 0.5 ? 0xf2cf8f : 0x8a5a3a); put('cupTop', x, y - 0.05, z, yaw, s, s, h(9) < 0.3 ? 0xfffaf2 : col); put('ball', x, y - 0.05 + 1.42 * s, z, 0, 0.13 * s, 0.13 * s, 0xe8283c); }
+    if (o.k === 'cup' && G.mCup) { shadow(s * 0.8); put('mCup', x, y - 0.05, z, yaw, s, s, mix(col, 0.6)); }
+    else if (o.k === 'cone' && G.mCone) { shadow(s * 0.8); put('mCone', x, y - 0.1, z, yaw, s, s, mix(col, 0.5)); }
+    else if (o.k === 'lolly' && G.mLolly) { shadow(s * 0.3); put('mLolly', x, y - 0.2, z, yaw, s, s, mix(col, 0.1)); }
+    else if (o.k === 'mound' && G.mMound) put('mMound', x, y - 0.15, z, yaw, s, s * 0.9 * 1.15 / mh('mMound'), mix(col, 0.3));
+    else if (o.k === 'cake' && G.mCake) { shadow(s * 1.12); put('mCake', x, y - 1.5, z, yaw, s, (o.hh * 1.5 + 1.5) / mh('mCake'), mix(PASTEL[Math.floor(h(8) * PASTEL.length)], 0.75)); }
+    else if (o.k === 'cup') { shadow(s * 0.8); put('cupBase', x, y - 0.05, z, yaw, s, s, h(8) < 0.5 ? 0xf2cf8f : 0x8a5a3a); put('cupTop', x, y - 0.05, z, yaw, s, s, h(9) < 0.3 ? 0xfffaf2 : col); put('ball', x, y - 0.05 + 1.42 * s, z, 0, 0.13 * s, 0.13 * s, 0xe8283c); }
     else if (o.k === 'cone') { shadow(s * 0.8); put('waffle', x, y - 0.1, z, yaw, s, s, 0xe9b872); put('ball', x, y - 0.1 + 1.45 * s, z, 0, 0.52 * s, 0.5 * s, col); put('ball', x, y - 0.1 + 2.1 * s, z, 0, 0.4 * s, 0.4 * s, tint(ix, iz, 10)); }
     else if (o.k === 'lolly') { shadow(s * 0.3); put('stick', x, y - 0.2, z, 0, s * 0.8, s, 0xffffff); put('head', x, y - 0.2, z, yaw, s, s, col); }
     else if (o.k === 'mound') put('mound', x, y - 0.15, z, 0, s, s * 0.9, col);
@@ -86,12 +103,12 @@ export function buildDecor(track, quality) {
   const list = [];
   let count = 0;
   for (const t of tiles.values()) {
-    const m = new THREE.InstancedMesh(G[t.kind], t.kind === 'shadow' ? smat : mat, t.m.length / 16);
+    const m = new THREE.InstancedMesh(G[t.kind], t.kind === 'shadow' ? smat : MATS[t.kind] || mat, t.m.length / 16);
     m.instanceMatrix.array.set(t.m); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(t.c), 3);
     m.computeBoundingSphere(); root.add(m); count += m.count;
     if (!t.far && far[t.kind]) list.push({ m, c: m.boundingSphere.center, r: m.boundingSphere.radius + far[t.kind] });
     // tmavý obrys středních a velkých kusů (jen vysoká kvalita, jen poblíž)
-    if (hi && !t.far && OUTL[t.kind]) { const ol = new THREE.InstancedMesh(G[t.kind], outlineMat(OUTL[t.kind]), m.count); ol.instanceMatrix = m.instanceMatrix; ol.boundingSphere = m.boundingSphere; root.add(ol); list.push({ m: ol, c: m.boundingSphere.center, r: m.boundingSphere.radius + (t.kind === "cake" || t.kind === "icing" ? 240 : 90) }); }
+    if (hi && !t.far && OUTL[t.kind]) { const ol = new THREE.InstancedMesh(G[t.kind], outlineMat(OUTL[t.kind]), m.count); ol.instanceMatrix = m.instanceMatrix; ol.boundingSphere = m.boundingSphere; root.add(ol); list.push({ m: ol, c: m.boundingSphere.center, r: m.boundingSphere.radius + (t.kind === "cake" || t.kind === "icing" || t.kind === "mCake" ? 240 : 90) }); }
   }
   root.userData.count = count;
   // před vykreslením každého výřezu: vzdálené dlaždice drobných a středních kusů se nekreslí

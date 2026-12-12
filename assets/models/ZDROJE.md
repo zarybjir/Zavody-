@@ -132,3 +132,19 @@ Stejný postup jako u kotěte a štěněte, s těmito rozdíly: v zadání před
 - Zadání předlohy (za společným začátkem):
 
 > A cute brown teddy bear cub character with a big round head and small body, warm brown fur, lighter tan muzzle, round ears with lighter insides, dot eyes, rosy cheeks, dark brown nose, wearing an orange racing jumpsuit with a small honey pot badge and darker orange boots, blue racing goggles pushed up on its forehead, tiny round tail. The bear cub is SITTING upright as if in an invisible go-kart seat: legs bent forward at the knees, both arms stretched straight forward as if holding a steering wheel, but there is NO steering wheel, no seat and no vehicle, hands empty.
+
+## Dekorace krajiny – `d-kosicek.glb`, `d-zmrzlina.glb`, `d-lizatko.glb`, `d-zele.glb`, `d-dort.glb`
+
+Vyrobeno 12. 12. 2026 stejným postupem (předloha Scenario `model_google-gemini-3-1-flash` 1:1 → Meshy image-to-3d →
+zjednodušení a sjednocení). Předlohy jsou `nahled-d-<jméno>.jpg`. Barvy jsou záměrně světlé: hra kusy tónuje barvou instance.
+
+| Model | Trojúhelníků | Rozměr | Úloha Meshy |
+|---|---|---|---|
+| d-kosicek | 260 | výška 1,35 | `01a26c88-d375-7359-95f6-9cb63c5a6c8f` |
+| d-zmrzlina | 240 | výška 2,5 | `01a26c88-d185-717b-9942-ef06953b5dcf` |
+| d-lizatko | 200 | výška 1,72 | `01a26c89-50dc-736e-9f85-74c4c0791155` |
+| d-zele | 120 | šířka 2 | `01a26c89-7a8c-705e-84fc-09b1977305d1` |
+| d-dort | 900 | šířka 2 | `01a26c89-f80a-74b2-b927-a955d0aeabf8` |
+
+Textura 512×512 JPEG. Společný začátek zadání: jedna sběratelská vinylová hračka, hladké matné plochy, zaoblené tvary,
+pastelové barvy, bez obličeje, světle šedé pozadí. Meshy: `target_polycount` 800–3000, `should_remesh`, bez PBR.

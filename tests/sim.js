@@ -1082,7 +1082,7 @@ test('Cukrová hora: počítačoví jezdci dojedou, plachtění končí na přis
 });
 
 // další tratě: počítačoví jezdci dojedou jedno kolo v nejpomalejší a nejrychlejší třídě, objekty a dekorace neleží v cestě
-for (const id of ['piskotova-louka', 'cokoladovy-kanon']) test(`trať ${id}: počítačoví jezdci dojedou, dekorace nestojí na silnici, asistent drží auto na trati`, async () => {
+for (const id of ['piskotova-louka', 'cokoladovy-kanon', 'pernikove-mestecko']) test(`trať ${id}: počítačoví jezdci dojedou, dekorace nestojí na silnici, asistent drží auto na trati`, async () => {
   const def = (await import(`../tracks/${id}.js`)).default; ok(def.id === id && def.name, 'trať má mít id a jméno');
   for (const cls of [0, 3]) {
     const w = new World(def, 8, T, cls, { race: true, ai: 8, laps: 1, seed: 5 });
