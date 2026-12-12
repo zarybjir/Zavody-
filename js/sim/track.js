@@ -15,17 +15,18 @@ const key = (x, z) => (Math.floor(x / CELL) + 2048) * 4096 + Math.floor(z / CELL
 const L = { u: 0, ur: 0, d: 0, ys: 0, hw: 0, rhx: 0, rhz: 0, rl: 1 };   // pracovní výsledek Ribbon.locate
 
 // ---------- pás ----------
-// Řídicí body { p: [x, y, z], w, bank, surf, L, R, bridge, drop, deco }; vynechaná vlastnost se dědí z předchozího bodu.
+// Řídicí body { p: [x, y, z], w, bank, surf, L, R, bridge, drop, deco, gap }; vynechaná vlastnost se dědí z předchozího bodu.
 // bridge = terén se silnici nepřizpůsobí (most); drop = terén se k silnici nedosypává, takže za okrajem zůstává
-// přirozený svah nebo sráz (násep, římsa na úbočí); deco = podoba stěn (viz DECO).
+// přirozený svah nebo sráz (násep, římsa na úbočí); deco = podoba stěn (viz DECO); gap = mezera: úsek nemá povrch
+// (skok přes propast), pás přes něj vede jen myšleně – pro polohu na trati a pro počítačové jezdce.
 // Kladná odchylka d a strana R jsou vpravo ve směru jízdy. Kladné klopení sklání pravý okraj dolů.
 export class Ribbon {
   constructor(def, id) {
-    this.id = id; this.closed = !!def.closed; this.ramp = !!def.ramp; this.kind = def.kind || 'main';
-    const P = []; let prev = { w: 12, bank: 0, surf: 'cookie', L: 'none', R: 'none', bridge: false, drop: false, deco: '' };
+    this.id = id; this.closed = !!def.closed; this.ramp = !!def.ramp; this.glide = !!def.glide; this.kind = def.kind || 'main';
+    const P = []; let prev = { w: 12, bank: 0, surf: 'cookie', L: 'none', R: 'none', bridge: false, drop: false, deco: '', gap: false };
     for (const p of def.points) { prev = { ...prev, ...p }; P.push(prev); }
     const n = P.length, at = (k) => (this.closed ? P[(k + n) % n] : P[clamp(k, 0, n - 1)]);
-    const px = [], py = [], pz = [], hw = [], bank = [], surf = [], eL = [], eR = [], br = [], dr = [], dc = [];
+    const px = [], py = [], pz = [], hw = [], bank = [], surf = [], eL = [], eR = [], br = [], dr = [], dc = [], gp = [];
     const segs = this.closed ? n : n - 1;
     for (let k = 0; k < segs; k++) {
       const a = at(k - 1), b = at(k), c = at(k + 1), d = at(k + 2);
@@ -34,7 +35,7 @@ export class Ribbon {
         const t = j / m;
         px.push(cr(a.p[0], b.p[0], c.p[0], d.p[0], t)); py.push(cr(a.p[1], b.p[1], c.p[1], d.p[1], t)); pz.push(cr(a.p[2], b.p[2], c.p[2], d.p[2], t));
         hw.push(lerp(b.w, c.w, t) / 2); bank.push(lerp(b.bank, c.bank, t));
-        surf.push(surfId(b.surf)); eL.push(EDGE[b.L] || 0); eR.push(EDGE[b.R] || 0); br.push(b.bridge ? 1 : 0); dr.push(b.drop ? 1 : 0); dc.push(DECO[b.deco] || 0);
+        surf.push(surfId(b.surf)); eL.push(EDGE[b.L] || 0); eR.push(EDGE[b.R] || 0); br.push(b.bridge ? 1 : 0); dr.push(b.drop ? 1 : 0); dc.push(DECO[b.deco] || 0); gp.push(b.gap ? 1 : 0);
       }
     }
     const N = this.n = px.length, F = (a) => Float64Array.from(a);
@@ -44,7 +45,7 @@ export class Ribbon {
     }
     this.px = F(px); this.py = F(py); this.pz = F(pz); this.hw = F(hw);
     this.surf = Uint8Array.from(surf); this.eL = Uint8Array.from(eL); this.eR = Uint8Array.from(eR); this.bridge = Uint8Array.from(br);
-    this.drop = Uint8Array.from(dr); this.deco = Uint8Array.from(dc);
+    this.drop = Uint8Array.from(dr); this.deco = Uint8Array.from(dc); this.gap = Uint8Array.from(gp);
     this.tx = new Float64Array(N); this.ty = new Float64Array(N); this.tz = new Float64Array(N);
     this.rx = new Float64Array(N); this.ry = new Float64Array(N); this.rz = new Float64Array(N);
     this.nx = new Float64Array(N); this.ny = new Float64Array(N); this.nz = new Float64Array(N);
@@ -62,6 +63,9 @@ export class Ribbon {
     this.segs = this.closed ? N : N - 1;
     for (let i = 0; i < this.segs; i++) { const j = (i + 1) % N; this.s[i + 1] = this.s[i] + Math.hypot(px[j] - px[i], py[j] - py[i], pz[j] - pz[i]); }
     this.len = this.s[this.segs];
+    // první mezera pásu: od gap0 do gap1 metrů od začátku (−1 = pás mezeru nemá)
+    this.gap0 = this.gap1 = -1;
+    for (let i = 0; i < this.segs; i++) if (this.gap[i]) { if (this.gap0 < 0) this.gap0 = this.s[i]; this.gap1 = this.s[i + 1]; } else if (this.gap0 >= 0) break;
   }
 
   // poloha bodu (x, z) vůči úseku i: podíl u (ur = neoříznutý), boční odchylka d, výška povrchu ys;
@@ -126,9 +130,11 @@ export class Track {
         const r = o.rib ? this.branches.find((b) => b.name === o.rib) : this.main;
         this.pads.push({ rib: r.id, s0: o.s, s1: o.s + (o.len || 6), d: o.d || 0, hw: (o.w || 4) / 2 });
       }
-      if (o.t === 'ramp') {   // rampa = krátký rovný pás položený na hlavní trať
-        const len = o.len || 7; this.main.at(o.s, o.d || 0, A); this.main.at(o.s + len, o.d || 0, B);
-        this.ribs.push(new Ribbon({ ramp: true, kind: 'ramp', points: [
+      if (o.t === 'ramp') {   // rampa = krátký rovný pás položený na hlavní trať nebo na odbočku (rib = její jméno)
+        // glide = po odrazu z rampy auto plachtí (viz kart.js); taková rampa stojí před větší propastí
+        const r = o.rib ? this.branches.find((b) => b.name === o.rib) : this.main;
+        const len = o.len || 7; r.at(o.s, o.d || 0, A); r.at(o.s + len, o.d || 0, B);
+        this.ribs.push(new Ribbon({ ramp: true, glide: !!o.glide, kind: 'ramp', points: [
           { p: [A.x, A.y - 0.05, A.z], w: o.w || 4, L: 'none', R: 'none' }, { p: [B.x, B.y + (o.h || 1.6), B.z] }] }, this.ribs.length));
       }
     }
@@ -164,7 +170,7 @@ export class Track {
     for (const r of this.ribs) {
       if (r.ramp) continue;
       for (let i = 0; i < r.n; i++) {
-        if (r.bridge[i]) continue;
+        if (r.bridge[i] || r.gap[i]) continue;
         const rl = Math.hypot(r.rx[i], r.rz[i]), rhx = r.rx[i] / rl, rhz = r.rz[i] / rl, hw = r.hw[i], R = hw + margin;
         const x0 = Math.max(0, Math.ceil((r.px[i] - R + size / 2) / cell)), x1 = Math.min(res, Math.floor((r.px[i] + R + size / 2) / cell));
         const z0 = Math.max(0, Math.ceil((r.pz[i] - R + size / 2) / cell)), z1 = Math.min(res, Math.floor((r.pz[i] + R + size / 2) / cell));
@@ -194,6 +200,7 @@ export class Track {
   buildGrid() {
     const lists = new Map();
     for (const r of this.ribs) for (let i = 0; i < r.segs; i++) {
+      if (r.gap[i]) continue;   // mezera nemá povrch ani stěny
       const j = (i + 1) % r.n, m = Math.max(r.hw[i], r.hw[j]) + 2;
       const x0 = Math.floor((Math.min(r.px[i], r.px[j]) - m) / CELL), x1 = Math.floor((Math.max(r.px[i], r.px[j]) + m) / CELL);
       const z0 = Math.floor((Math.min(r.pz[i], r.pz[j]) - m) / CELL), z1 = Math.floor((Math.max(r.pz[i], r.pz[j]) + m) / CELL);
@@ -224,7 +231,7 @@ export class Track {
 
   // ---------- dotazy ----------
   // Povrch pod bodem: nejvyšší plocha, která není výš než y + stepUp (mosty, tunely a patra).
-  // q = { y, nx, ny, nz, surf, rib (−1 = terén), i, s, d, hw, ramp, ms }; ms = vzdálenost po hlavní trati, pokud bod leží
+  // q = { y, nx, ny, nz, surf, rib (−1 = terén), i, s, d, hw, ramp, glide, ms }; ms = vzdálenost po hlavní trati, pokud bod leží
   // na hlavní trati nebo na odbočce (poloha na odbočce se přepočítá na úsek hlavní trati, který odbočka nahrazuje), jinak NaN
   ground(x, y, z, stepUp, q) {
     const top = y + stepUp; let best = -1e9, bRib = null, bI = 0, bU = 0, bD = 0, bHw = 0;
@@ -232,18 +239,20 @@ export class Track {
     if (cell) for (let c = 0; c < cell.length; c++) {
       const r = this.ribs[cell[c] >> 16], i = cell[c] & 65535;
       if (!r.locate(i, x, z) || Math.abs(L.d) > L.hw || L.ys > top || L.ys <= best) continue;
+      // povrch končí přesně na hraně mezery a na konci rampy (jinde přesah úseku vyhlazuje napojení)
+      if (L.ur < 0 ? (i > 0 ? r.gap[i - 1] : r.ramp) : L.ur > 1 && (i + 1 < r.segs ? r.gap[i + 1] : r.ramp)) continue;
       best = L.ys; bRib = r; bI = i; bU = L.u; bD = L.d; bHw = L.hw;
     }
     const th = this.terrainH(x, z);
     if (!bRib || (th <= top && th > best + 0.5)) {
       const e = this.cell * 0.5, gx = this.terrainH(x + e, z) - this.terrainH(x - e, z), gz = this.terrainH(x, z + e) - this.terrainH(x, z - e);
       const l = Math.hypot(gx, 2 * e, gz);
-      q.y = th; q.nx = -gx / l; q.ny = 2 * e / l; q.nz = -gz / l; q.surf = this.tsurf; q.rib = -1; q.ramp = false; q.d = 0; q.hw = 0; q.ms = NaN;
+      q.y = th; q.nx = -gx / l; q.ny = 2 * e / l; q.nz = -gz / l; q.surf = this.tsurf; q.rib = -1; q.ramp = false; q.glide = false; q.d = 0; q.hw = 0; q.ms = NaN;
       return q;
     }
     const r = bRib, i = bI, j = i + 1 === r.n ? 0 : i + 1;
     let nx = lerp(r.nx[i], r.nx[j], bU), ny = lerp(r.ny[i], r.ny[j], bU), nz = lerp(r.nz[i], r.nz[j], bU); const l = Math.hypot(nx, ny, nz);
-    q.y = best; q.nx = nx / l; q.ny = ny / l; q.nz = nz / l; q.surf = r.surf[i]; q.rib = r.id; q.ramp = r.ramp; q.i = i;
+    q.y = best; q.nx = nx / l; q.ny = ny / l; q.nz = nz / l; q.surf = r.surf[i]; q.rib = r.id; q.ramp = r.ramp; q.glide = r.glide; q.i = i;
     q.s = r.s[i] + bU * (r.s[i + 1] - r.s[i]); q.d = bD; q.hw = bHw;
     q.ms = r.id === 0 ? q.s : r.kind === 'branch' ? (r.ms0 + q.s / r.len * (r.ms1 - r.ms0)) % this.len : NaN;
     return q;

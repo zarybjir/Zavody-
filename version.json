@@ -1,12 +1,12 @@
 {
-  "build": 7,
-  "version": "0.5.1",
+  "build": 8,
+  "version": "0.5.2",
   "date": "2026-12-12",
   "notes": [
-    "Širší trať: 12–30 m místo 9–20 m",
-    "Čtyři souběžné cesty: riskantní průsmyk po úbočí Cukrové hory a šlehačka podél jezírka (velký zisk, pád vrací na hlavní trať), bezpečná lávka přes jezero a lesní cesta (malý zisk)",
-    "Zrychlovací pásy na lávce a těsně u hrany srázu na hlavní trati",
-    "Soupeři volí cestu podle obtížnosti: bezpečné berou často, riskantní jen ti zdatnější",
-    "Další kostky cukru na širokých úsecích"
+    "Riskantní zkratky jsou těžší: šlehačka má 5 m (dřív 5,5 m), průsmyk 6 m (dřív 7 m)",
+    "Skok na šlehačce: rampa a mezera 8 m v lávce nad jezírkem; pomalé auto do ní spadne",
+    "Plachtění z průsmyku: za sedlem je rampa a propast s jezírkem, auto rozloží kluzák a doletí asi 58 m na hlavní trať",
+    "Za letu se řídí, plyn mírně zrychluje a brzda znamená strmé klesání; dolet je ve všech třídách stejný",
+    "Soupeři oba skoky umějí a před zúžením trati se zařadí dřív"
   ]
 }

@@ -3,8 +3,9 @@
 // drží terén (drobky zpomalují), riziko pádu (most a násep přes čokoládové jezero bez zábradlí, svah pod Cukrovou
 // horou) a logická omezení (ulička mezi perníkovými domy, tunel, cukrový les). Šířka se mění od 12 do 30 m.
 // Okruh má čtyři souběžné cesty (branches). Zkratka je buď riskantní s velkým ziskem, nebo bezpečná s malým:
-//   průsmyk   – úzká římsa po úbočí Cukrové hory nad jezírkem, o hodně kratší než objezd hory   (velké riziko, velký zisk)
-//   šlehačka  – úzký kluzký pruh podél jezírka uvnitř vlásenky                                  (velké riziko, velký zisk)
+//   průsmyk   – úzká římsa po úbočí Cukrové hory nad jezírkem; za sedlem rampa, ze které auto
+//               plachtí přes propast na hlavní trať                                            (velké riziko, velký zisk)
+//   šlehačka  – úzký kluzký pruh podél jezírka uvnitř vlásenky, skok přes mezeru v lávce       (velké riziko, velký zisk)
 //   lávka     – široká lávka přes čokoládové jezero se zrychlovacími pásy, o něco kratší         (malé riziko, malý zisk)
 //   lesní     – široká cesta cukrovým lesem, o něco kratší než oblouk s rampou                  (malé riziko, malý zisk)
 // Pád z riskantní cesty do jezera vrací auto na hlavní trať. Zisky hlídá test v tests/sim.js.
@@ -43,22 +44,27 @@ export default {
   // ai = [a, b]: pravděpodobnost, že cestu zvolí nejslabší a nejlepší počítačový jezdec
   branches: [
     { id: 'slehacka', ai: [0, 0.7], points: [
-      { p: [176, 4, -58], w: 5.5, surf: 'cream', L: 'none', R: 'none', drop: true },
-      { p: [160, 3.6, -72] },
-      { p: [130, 3.2, -84] },
+      { p: [176, 4, -58], w: 5, surf: 'cream', L: 'none', R: 'none', drop: true },
+      { p: [163, 3.65, -69.5] },
+      { p: [150, 3.45, -75.4], drop: false, bridge: true },             // lávka přes rameno jezírka, na ní rampa
+      { p: [141, 3.33, -78.5], gap: true },                             // mezera 8 m: skok
+      { p: [133.4, 3.23, -81], w: 7.5, gap: false },                    // širší dopadová plocha
+      { p: [124, 3.15, -84.2], w: 5, bridge: false, drop: true },
       { p: [104, 3, -91] },
     ] },
     { id: 'prusmyk', ai: [0, 0.7], points: [
-      { p: [148, 0.5, 109.5], w: 7, surf: 'cookie', L: 'none', R: 'none', drop: true },
+      { p: [148, 0.5, 109.5], w: 6, surf: 'cookie', L: 'none', R: 'none', drop: true },
       { p: [161, 0.75, 107] },
       { p: [174, 1.6, 95] },
       { p: [181, 3.6, 74] },
-      { p: [181, 6.3, 52] },
-      { p: [179, 7.6, 30] },                                            // sedlo
-      { p: [182, 7, 8] },
-      { p: [188, 6.2, -14] },
-      { p: [190.5, 5.45, -32.5] },
-      { p: [184, 5, -39] },
+      { p: [181, 6.6, 52] },
+      { p: [180, 9, 34] },                                              // sedlo, za ním rampa pro plachtění
+      { p: [180.5, 9.2, 20], gap: true },                               // hrana propasti: dál vede cesta jen vzduchem
+      { p: [182, 8.5, 2] },                                             // (zbytek bodů je ideální stopa letu a dojezdu:
+      { p: [183.5, 7.3, -16] },                                         //  rovně přes propast, přistání na hlavní trati
+      { p: [184, 5.6, -34] },                                           //  a po vnitřní straně její zatáčky dál)
+      { p: [182, 4.6, -46] },
+      { p: [178.5, 4, -58] },
     ] },
     { id: 'lavka', ai: [0.4, 0.8], points: [
       { p: [-70, 4.55, 57.5], w: 9, surf: 'cookie', L: 'none', R: 'none', bridge: true },
@@ -88,6 +94,8 @@ export default {
     { x: 318, z: 50, r: 42, h: -11 },     // jezero pod římsou
     { x: 156, z: 48, r: 28, h: -13 },     // jezírko pod průsmykem
     { x: 148, z: -98, r: 16, h: -10 },    // jezírko uvnitř vlásenky, podél šlehačky
+    { x: 140, z: -86, r: 13, h: -9 },     // jeho rameno pod lávkou šlehačky
+    { x: 184, z: -3, r: 15, h: -14 },     // propast s jezírkem za sedlem průsmyku
   ] },
   forests: [
     { x: 232, z: -45, r: 26, n: 40, seed: 2 }, { x: 168, z: -20, r: 22, n: 30, seed: 3 },   // cukrový les kolem šikany
@@ -101,6 +109,8 @@ export default {
     { t: 'boost', s: 868, d: -9, w: 3 },                                                  // na hraně náspu z polevy
     { t: 'boost', rib: 'lavka', s: 70, d: -1.5, w: 3.4 }, { t: 'boost', rib: 'lavka', s: 112, d: 1.5, w: 3.4 },   // pásy na lávce
     { t: 'ramp', s: 1140, d: 2, w: 5, len: 7, h: 1.6 },
+    { t: 'ramp', rib: 'slehacka', s: 35.2, w: 5, len: 6, h: 1.3 },                         // skok přes mezeru v lávce
+    { t: 'ramp', rib: 'prusmyk', s: 101, w: 6, len: 7, h: 1.6, glide: true },             // odraz k plachtění přes propast
     // objekty na trati (js/sim/props.js): pevné, pohyblivé a odstrčitelné
     { t: 'cube', s: 110, d: -3 }, { t: 'cube', s: 140, d: 2.5 }, { t: 'cube', s: 170, d: -1 }, { t: 'cube', s: 200, d: 3.5 },   // slalom do kopce
     { t: 'cube', s: 82, d: 7 }, { t: 'cube', s: 96, d: -9 }, { t: 'cube', s: 125, d: 8.5 }, { t: 'cube', s: 155, d: -7 },      // další kostky na širokém prostranství

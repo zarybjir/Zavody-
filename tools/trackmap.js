@@ -51,7 +51,11 @@ const drawRib = (r, bridgePass) => {
   for (let i = 0; i < r.segs; i++) {
     if (!!r.bridge[i] !== bridgePass) continue;
     const j = (i + 1) % r.n, a = edge(r, i, -1), b = edge(r, i, 1), c = edge(r, j, 1), d = edge(r, j, -1);
-    const fill = r.ramp ? '#ff8fb3' : COL[r.surf[i]];
+    const fill = r.glide ? '#5fb8f0' : r.ramp ? '#ff8fb3' : COL[r.surf[i]];
+    if (r.gap[i]) {   // mezera (skok): jen čárkovaný obrys
+      s.push(`<polygon points="${X(a[0])},${Z(a[1])} ${X(b[0])},${Z(b[1])} ${X(c[0])},${Z(c[1])} ${X(d[0])},${Z(d[1])}" fill="none" stroke="#fff" stroke-width="0.8" stroke-dasharray="2 3"/>`);
+      continue;
+    }
     s.push(`<polygon points="${X(a[0])},${Z(a[1])} ${X(b[0])},${Z(b[1])} ${X(c[0])},${Z(c[1])} ${X(d[0])},${Z(d[1])}" fill="${fill}" stroke="${fill}" stroke-width="0.6"/>`);
     for (const [e, p, q] of [[r.eL[i], a, d], [r.eR[i], b, c]]) {
       if (e === EDGE.none) continue;

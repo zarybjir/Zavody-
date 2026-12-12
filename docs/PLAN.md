@@ -118,6 +118,16 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   rizika a obtížnosti. Pravidlo „riziko odpovídá zisku“ je v NAVRH 3 a hlídá ho test. 60 testů logiky.
   Osa hlavní trati zůstala; větší přestavba okruhu (rozdvojení na dvě rovnocenné větve, skok přes jezero) patří
   k návrhu skutečných tratí v M6.
+- Zpětná vazba k 0.5.1: celkově odpovídá; riskantní zkratky mají být ještě o něco těžší, může tam být skok
+  a ve výskoku nad větší propastí by auta mohla plachtit.
+- Verze 0.5.2: šlehačka zúžena na 5 m a v lávce nad jezírkem má rampu a mezeru 8 m (skok na rychlost, pomalé auto
+  spadne); průsmyk zúžen na 6 m a za sedlem končí rampou, ze které auto plachtí 58 m přes propast s jezírkem
+  na hlavní trať. Simulace: mezera v pásu (`gap`), rampy na cestách (`rib`), plachtění (`glide`; dráha letu daná
+  tvarem, dolet stejný ve všech třídách, řízení, plyn, brzda = klesání), povrch končí přesně na hraně mezery
+  a rampy. Soupeři: oba skoky umějí, za letu jen řídí, s rychlostí při dopadu počítají už před odrazem a před
+  zúžením trati (tunel, ulička) se zařadí včas. Vzhled: kluzák z oplatky, modrobílá rampa pro plachtění, čelo desky
+  u mezery. Zisky ve střední třídě: šlehačka 2,4 s, průsmyk 2,7 s, lávka 1,5 s, lesní cesta 1,1 s. V rychlé
+  a závodní třídě dává průsmyk počítačovému jezdci jen 0,5–1,2 s (na úzké římse jede opatrně). 65 testů logiky.
 
 ### M3 – Více hráčů, ovládání, nastavení (verze 0.6)
 

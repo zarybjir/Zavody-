@@ -78,7 +78,9 @@ export function makeDriver(seed, skill) {
 
 export function aiDrive(world, i) {
   const k = world.karts[i], c = world.ctl[i], D = world.ai[i], track = world.track, T = world.T, m = track.main, dt = 1 / 120;
-  const sp = Math.hypot(k.vx, k.vz), hw = m.hw[m.index(k.prog)];
+  const sp = Math.hypot(k.vx, k.vz);
+  // šířka pro volbu stopy: menší z šířky pod autem a v místě, kam jezdec míří (před zúžením se včas zařadí)
+  const hw = Math.min(m.hw[m.index(k.prog)], m.hw[m.index(k.prog + 8 + sp * 0.55)], m.hw[m.index(k.prog + 16 + sp * 1.1)]);
   // stopa se pomalu mění, aby jezdci nejezdili v řadě za sebou
   D.laneT -= dt; if (D.laneT <= 0) { D.laneT = 3 + D.rnd() * 5; D.lane = (D.rnd() - 0.5) * 0.9; }
   // u srázu se jezdec drží dál od hrany (a tím i od zrychlovacích pásů, které na ní leží)
@@ -93,7 +95,7 @@ export function aiDrive(world, i) {
       if (ds > 12 + sp * 0.5 && (D.only ? D.only.includes(r.name) : D.rnd() < lerp(r.ai[0], r.ai[1], D.skill))) D.branch = r;
     }
   }
-  let br = D.branch, sb = 0;
+  let br = D.branch, sb = 0, narrow = false;
   if (br) {
     sb = along(track, br, k.prog);
     if (k.ground && k.rib === br.id) D.on = true;
@@ -102,7 +104,8 @@ export function aiDrive(world, i) {
     if (sb > br.len + 5 || (sb > 30 && sb < br.len - 10 && k.ground && k.rib !== br.id && off > br.hw[br.index(clamp(sb, 0, br.len))] + 8) || (D.on && k.resT > 0)) br = D.branch = null;
   }
   if (br) {
-    const narrow = br.hw[br.index(Math.max(0, sb))] < 4;
+    // úzká cesta bez zábradlí; za mezerou (let a dojezd po hlavní trati) už ne
+    narrow = sb < br.len && br.hw[br.index(Math.max(0, sb))] < 4 && !br.gap[br.index(Math.max(0, sb))];
     if (narrow) look = 5 + sp * 0.3;   // na úzké cestě míří blíž před sebe, aby neřezal zatáčky
     pathAt(track, br, sb + look, 0, A);
   }
@@ -116,13 +119,19 @@ export function aiDrive(world, i) {
   c.steer = clamp(-err * 2.2, -1, 1);
   // na úzké cestě bez zábradlí jede jezdec opatrněji
   const grip = lerp(0.95, 1.5, D.skill);
-  let allow = cornerSpeed(track, br, br ? sb : k.prog, T, sp, grip) * (br && br.hw[br.index(Math.max(0, sb))] < 4 ? 0.85 : 1);
+  let allow = cornerSpeed(track, br, br ? sb : k.prog, T, sp, grip) * (narrow ? 0.85 : 1);
   if (br && sb < 15 && sp > 6) {   // nájezd na odbočku: auto se musí stihnout stočit do jejího směru, na kluzké pomaleji
     const turn = Math.abs(angDiff(Math.atan2(k.vx, k.vz), pathAt(track, br, 12, 0, B).yaw));
     if (turn > 0.05) allow = Math.min(allow, grip * T.turnHigh * Math.max(12, 12 - sb) / turn * Math.sqrt(pathGrip(track, br, 12)) * 0.6);
   }
+  if (br && br.gap0 >= 0 && sb < br.gap1) {
+    // skok: ve vzduchu se brzdit nedá, takže rychlost pro zatáčky za dopadem musí mít jezdec už při odrazu
+    const land = cornerSpeed(track, br, br.gap1, T, sp, grip);
+    allow = Math.min(allow, Math.sqrt(land * land + 1.4 * T.brake * Math.max(0, br.gap0 - sb)));
+  }
   const slow = sp > allow || (sp > 16 && Math.abs(err) > 0.7);
   c.gas = slow || sp > allow - 1.5 ? 0 : 1; c.brake = sp > allow ? 1 : 0; c.drift = false;
+  if (k.glide) c.brake = 0;   // při plachtění brzda znamená strmé klesání: jezdec jen řídí k místu přistání
   // uvíznutí (o překážku, mimo trať): po chvíli se jezdec nechá vrátit na trať
   const racing = !world.race || world.race.phase !== 'count';
   D.stuckT = racing && sp < 2 && k.resT <= 0 ? D.stuckT + dt : 0;

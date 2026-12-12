@@ -34,7 +34,8 @@ export class Hud {
     this.sc = sc; this.ox = px / 2 - (x0 + x1) / 2 * sc; this.oz = px / 2 - (z0 + z1) / 2 * sc;   // pohled shora: x doprava, z dolů
     const g = this.base.getContext('2d'), track = this.world.track, m = track.main;
     g.clearRect(0, 0, px, px); g.lineJoin = g.lineCap = 'round';
-    const path = (r) => { g.beginPath(); for (let i = 0; i < r.n; i++) g.lineTo(r.px[i] * sc + this.ox, r.pz[i] * sc + this.oz); if (r.closed) g.closePath(); };
+    // mezera v pásu (skok) se nekreslí
+    const path = (r) => { g.beginPath(); for (let i = 0; i < r.n; i++) g[i > 0 && r.gap[i - 1] ? 'moveTo' : 'lineTo'](r.px[i] * sc + this.ox, r.pz[i] * sc + this.oz); if (r.closed) g.closePath(); };
     for (const [w, col] of [[px * 0.075, 'rgba(27,16,32,.7)'], [px * 0.04, '#fff']]) {
       for (const r of track.ribs) if (r.kind === 'branch') { path(r); g.lineWidth = w * 0.7; g.strokeStyle = col === '#fff' ? '#ffd9e8' : col; g.stroke(); }
       path(m); g.lineWidth = w; g.strokeStyle = col; g.stroke();
@@ -48,7 +49,7 @@ export class Hud {
   // menu = je otevřené menu (hlášení uprostřed se schová), free = volná jízda bez závodu
   frame(menu) {
     const w = this.world, k = w.karts[0], R = w.race, lv = mtLevel(k, TUNE);
-    this.set(this.line, `${Math.round(Math.hypot(k.vx, k.vy, k.vz) * 3.6)} km/h` + (k.drift ? '  drift ' + '●'.repeat(lv) + '○'.repeat(3 - lv) : '') + (k.boostT > 0 ? '  zrychlení' : '')
+    this.set(this.line, `${Math.round(Math.hypot(k.vx, k.vy, k.vz) * 3.6)} km/h` + (k.drift ? '  drift ' + '●'.repeat(lv) + '○'.repeat(3 - lv) : '') + (k.boostT > 0 ? '  zrychlení' : '') + (k.glide ? '  plachtění · brzda = klesání' : '')
       + (k.ground && k.surf ? '  ' + SURF[k.surf].name : '') + (R ? '' : '  ·  třída ' + CLASSES[w.cls].name));
     let big = '';
     if (R) {

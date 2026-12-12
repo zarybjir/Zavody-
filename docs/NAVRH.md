@@ -61,6 +61,12 @@ Jádro zábavy; inspirováno ověřeným schématem arkádových závodů.
 
 - Balistický let s vyšší gravitací (28 m/s² místo 9,8), aby skoky byly krátké a čitelné.
 - Malé ovládání ve vzduchu (natočení), žádné zrychlování.
+- **Plachtění.** Rampa označená `glide` stojí před větší propastí. Po odrazu z ní (od 10 m/s) auto rozloží kluzák
+  a plachtí až do dopadu: letí tam, kam míří (řídí se jako na zemi), sklon dráhy se během prvních metrů srovná do
+  klouzavého (6 m dopředu na 1 m klesání), plyn mírně zrychluje a brzda znamená strmé klesání (3,5×). Sklon se mění
+  s uletěnou vzdáleností, ne s časem, takže dráha letu a dolet jsou ve všech rychlostních třídách stejné a propast
+  jde navrhnout jednou pro všechny. Počítačoví jezdci za letu jen řídí po stopě, kterou cesta v datech trati přes
+  propast myšleně pokračuje.
 - Trik: stisk driftu na hraně rampy → po dopadu krátké zrychlení. Jednoduchá odměna za načasování.
 - Dopad: rychlost se promítne do roviny povrchu, tvrdý dopad ubere trochu rychlosti, vizuálně se auto zhoupne.
 
@@ -240,7 +246,7 @@ Každá trať má aspoň čtyři souběžné cesty různých druhů: aspoň jedn
 
 | Skupina | Jak vypadá | Zisk proti hlavní trati | Chyba stojí |
 |---|---|---|---|
-| **riskantní** | úzká (do 7 m), bez zábradlí, vedle jezero nebo sráz, případně kluzký povrch | velký: 2–5 s | pád a návrat na hlavní trať, ztráta větší než zisk |
+| **riskantní** | úzká (do 6 m, dopadová plocha do 8 m), bez zábradlí, vedle jezero nebo sráz, případně kluzký povrch; má skok přes mezeru nebo plachtění přes propast | velký: 2–5 s | pád a návrat na hlavní trať, ztráta větší než zisk |
 | **bezpečná** | široká (od 9 m), bez pádu, nejvýš stromy u kraje | malý: 0,5–1,5 s | skoro nic |
 
 Riskantní stopa může vést i po hlavní trati: zrychlovací pás těsně u hrany srázu. Počítačoví soupeři berou bezpečné
@@ -248,6 +254,14 @@ cesty často, riskantní jen ti zdatnější (`ai` u cesty v datech trati).
 
 Zkušební okruh: průsmyk po úbočí Cukrové hory a šlehačka podél jezírka jsou riskantní, lávka přes jezero a lesní
 cesta bezpečné.
+
+**Mezera a skok.** Bod pásu s `gap: true` začíná mezeru: úsek nemá povrch, stěny ani síť a terén se pod ním
+neupravuje. Pás přes mezeru vede dál jen myšleně – určuje polohu na trati a stopu počítačových jezdců. Před mezerou
+stojí rampa (`{ t: 'ramp', rib: 'jméno cesty', … }`); s `glide: true` se z ní plachtí. Krátká mezera (do 12 m) je skok
+na rychlost: délka skoku roste s rychlostní třídou, proto za ní musí být dost rovné a širší dopadové plochy. Propast
+delší než 40 m se přelétá plachtěním, jehož dolet na třídě nezávisí. Pod mezerou má být jezero, aby pád skončil
+návratem na trať. Zkušební okruh: šlehačka má mezeru 8 m v lávce nad jezírkem (auto ji přeskočí od asi 16 m/s),
+průsmyk končí za sedlem rampou a auto plachtí 58 m přes propast na hlavní trať.
 
 | Druh | Princip | Příklad |
 |---|---|---|

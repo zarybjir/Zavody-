@@ -4,9 +4,10 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
 
-Projekt je na začátku. Verze 0.5.1 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.5.2 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
-terén, sráz a jezero – a na čtyřech místech se dá jet jinudy.
+terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
+a plachtění přes propast.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
 - [Plán vývoje](docs/PLAN.md) – milníky, poučení z Hokeje, agenti, nástroje
@@ -22,7 +23,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.5.1)
+## Ovládání (verze 0.5.2)
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|
@@ -37,6 +38,8 @@ a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
 Drift: ve vyšší rychlosti zatoč a podrž drift. Auto jde do smyku a nabíjí mini-turbo ve třech úrovních
 (barva jisker u zadních kol); po puštění driftu zrychlí. Stisk driftu na hraně rampy dá po dopadu krátké zrychlení.
+
+Plachtění (po odrazu z modrobílé rampy): řízení zatáčí, plyn mírně zrychluje, brzda znamená strmé klesání.
 
 ### Závod
 
@@ -82,10 +85,17 @@ bezpečná s malým:
 
 | Cesta | Kde | Riziko | Zisk ve střední třídě |
 |---|---|---|---|
-| **průsmyk** | vlevo z prostranství za startem, po úbočí Cukrové hory | úzká římsa, pod ní jezírko | asi 2,5 s |
-| **šlehačka** | vpravo před uličkou mezi domy | úzký kluzký pruh podél jezírka | asi 2,5 s |
-| **lávka** | vpravo při sjezdu z mostu, přes čokoládové jezero | široká, dva zrychlovací pásy | asi 1,3 s |
-| **lesní cesta** | vpravo za tunelem, cukrovým lesem | široká, u kraje stromy | asi 1,2 s |
+| **průsmyk** | vlevo z prostranství za startem, po úbočí Cukrové hory | římsa široká 6 m, pod ní jezírko; za sedlem plachtění přes propast | asi 2,7 s |
+| **šlehačka** | vpravo před uličkou mezi domy | kluzký pruh široký 5 m, skok přes mezeru v lávce nad jezírkem | asi 2,4 s |
+| **lávka** | vpravo při sjezdu z mostu, přes čokoládové jezero | široká, dva zrychlovací pásy | asi 1,5 s |
+| **lesní cesta** | vpravo za tunelem, cukrovým lesem | široká, u kraje stromy | asi 1,1 s |
+
+**Skok na šlehačce:** růžová rampa a za ní mezera 8 m. Rozjeté auto ji přeskočí na širší dopadovou plochu, pomalé
+(pod asi 55 km/h) spadne do jezírka. Stisk driftu těsně před odrazem dá po dopadu krátké zrychlení (trik).
+
+**Plachtění z průsmyku:** za sedlem stojí modrobílá rampa a za ní propast s jezírkem. Po odrazu auto rozloží kluzák
+z oplatky a doletí asi 58 m na hlavní trať. Za letu se řídí jako na zemi, plyn mírně zrychluje a brzda znamená strmé
+klesání. Dolet nezávisí na rychlostní třídě; auto pomalejší než 36 km/h neplachtí a spadne.
 
 Pád z riskantní cesty do jezírka vrací auto na hlavní trať a stojí víc, než kolik zkratka dává. Riskantní stopa je
 i na hlavní trati: zrychlovací pás těsně u hrany srázu na římse a na náspu z polevy. Soupeři jezdí bezpečné cesty
@@ -116,7 +126,8 @@ upravené hodnoty; ty pak přijdou do `js/sim/tune.js`.
 `?volno=1` spustí volnou jízdu jednoho auta bez závodu; třída se v ní přepíná klávesami 1–4 nebo křížem nahoru
 a dolů a `?s=1100` postaví auto 1100 m od startu (rampa je na 1140 m, šlehačka odbočuje na 330 m, poleva začíná
 na 800 m). `?trida=3` zvolí rychlostní třídu, `?auto=1` nechá řídit počítač i auto hráče, `?seed=5` dá závodu pevné
-semínko (stejné chování soupeřů).
+semínko (stejné chování soupeřů). S `?auto=1&cesta=prusmyk` bere sledovaný jezdec jen vyjmenované souběžné cesty
+(`slehacka`, `prusmyk`, `lavka`, `lesni`, oddělené čárkou).
 
 ## Legion Go S / Steam Deck (SteamOS)
 

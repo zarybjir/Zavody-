@@ -19,6 +19,7 @@ export function makeKart(id) {
     steer: 0, vf: 0, vr: 0,              // vyhlazené řízení, podélná a boční rychlost
     drift: 0, charge: 0, boostT: 0,      // směr driftu (−1/0/1), nabití mini-turba (s), zbývající zrychlení (s)
     pressT: 9, wasDrift: false, trick: false,   // čas od stisku driftu (pro trik na rampě)
+    glide: false, gramp: false,          // plachtění (od odrazu z plachtící rampy do dopadu); gramp = pod autem je plachtící rampa
     hopT: 0, landV: 0, hitV: 0,          // pro vykreslení a zvuk: poskok, tvrdost dopadu, náraz do stěny
     wtx: 0, wtz: 1,                      // směr stěny, o kterou se auto naposledy opřelo (po směru pásu)
     spd: 1, acc: 1,                      // násobek max. rychlosti a zrychlení (rychlostní třída, později i vlastnosti auta)
@@ -32,7 +33,7 @@ export const mtLevel = (k, T) => (k.charge >= T.mt3 ? 3 : k.charge >= T.mt2 ? 2 
 // postaví auto na hlavní trať ve vzdálenosti s a boční odchylce d
 export function place(k, track, s, d = 0) {
   track.main.at(s, d, Q);
-  Object.assign(k, { x: Q.x, y: Q.y, z: Q.z, yaw: Q.yaw, vx: 0, vy: 0, vz: 0, vf: 0, vr: 0, ground: true, airT: 0, drift: 0, charge: 0, boostT: 0, trick: false, steer: 0 });
+  Object.assign(k, { x: Q.x, y: Q.y, z: Q.z, yaw: Q.yaw, vx: 0, vy: 0, vz: 0, vf: 0, vr: 0, ground: true, airT: 0, drift: 0, charge: 0, boostT: 0, trick: false, glide: false, gramp: false, steer: 0 });
   k.prog = track.main.closed ? ((s % track.len) + track.len) % track.len : clamp(s, 0, track.len);
   track.ground(k.x, k.y + 0.5, k.z, 1, Q); k.y = Q.y; k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.d = Q.d; k.ms = Q.ms;
   k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw;   // po přemístění se neinterpoluje přes celou trať
@@ -137,6 +138,7 @@ function groundStep(k, c, track, T, dt) {
     // odlepení: hrana rampy, propad terénu nebo ostrý horizont
     k.ground = false; k.airT = 0; k.y += vy * dt; k.vx = vx; k.vy = vy; k.vz = vz;
     k.trick = k.ramp && k.pressT < T.trickWin;
+    k.glide = k.ramp && k.gramp && Math.hypot(vx, vz) >= T.glideMin;
     return;
   }
   // zůstává na zemi: rychlost se položí do nové roviny a zachová si velikost
@@ -145,7 +147,7 @@ function groundStep(k, c, track, T, dt) {
   const sl = Math.hypot(vx, vy, vz);
   if (sl > 1e-6) { const f = sp / sl; vx *= f; vy *= f; vz *= f; }
   k.y = Q.y; k.vx = vx; k.vy = vy; k.vz = vz;
-  k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.ramp = Q.ramp; k.d = Q.d; k.ms = Q.ms;
+  k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.ramp = Q.ramp; k.gramp = Q.glide; k.d = Q.d; k.ms = Q.ms;
   if (Q.ms === Q.ms && !onCourse(k, track, Q.ms, T)) return;
   if (Q.rib >= 0 && !Q.ramp && track.onPad(Q.s, Q.d, Q.rib)) k.boostT = Math.max(k.boostT, T.padBoost);
 }
@@ -154,9 +156,20 @@ function groundStep(k, c, track, T, dt) {
 function airStep(k, c, track, T, dt) {
   k.airT += dt;
   if (k.airT > 0.3) { k.drift = 0; k.charge = 0; }
-  const drag = 1 - T.airDrag * dt;
-  k.vx *= drag; k.vz *= drag; k.vy -= T.gravity * dt;
-  k.yaw -= k.steer * T.airTurn * dt;
+  if (k.glide) {
+    // plachtění: auto letí tam, kam míří, a sklon dráhy se plynule srovná do klouzavého (brzda = strmé klesání).
+    // Sklon se mění s uletěnou vzdáleností, ne s časem, takže dráha letu je ve všech rychlostních třídách stejná.
+    k.yaw -= k.steer * T.glideTurn * dt;
+    let sp = Math.hypot(k.vx, k.vz); const top = T.vMax * k.spd * T.glideSpeed, want = -(c.brake > 0 ? T.glideDive : 1) / T.glideRatio;
+    if (sp < top) sp = Math.min(top, sp + T.glideAccel * k.acc * c.gas * dt);   // s plynem auto za letu mírně zrychluje
+    let dir = Math.atan2(k.vx, k.vz); dir += angDiff(dir, k.yaw) * Math.min(1, 8 * dt);
+    const slope = k.vy / sp + (want - k.vy / sp) * Math.min(1, sp * dt / T.glideEase);
+    k.vx = Math.sin(dir) * sp; k.vz = Math.cos(dir) * sp; k.vy = slope * sp;
+  } else {
+    const drag = 1 - T.airDrag * dt;
+    k.vx *= drag; k.vz *= drag; k.vy -= T.gravity * dt;
+    k.yaw -= k.steer * T.airTurn * dt;
+  }
   const x1 = k.x + k.vx * dt, y1 = k.y + k.vy * dt, z1 = k.z + k.vz * dt;
   // stepUp i ve vzduchu: na stoupání může povrch za krok vyrůst nad auto a bez rezervy by ho dotaz přeskočil
   track.ground(x1, Math.max(k.y, y1), z1, T.stepUp, Q);
@@ -165,8 +178,8 @@ function airStep(k, c, track, T, dt) {
   // dopad: složka rychlosti kolmá k povrchu zaniká
   const vn = k.vx * Q.nx + k.vy * Q.ny + k.vz * Q.nz;
   k.vx -= Q.nx * vn; k.vy -= Q.ny * vn; k.vz -= Q.nz * vn;
-  k.y = Q.y; k.ground = true; k.landV = Math.max(k.landV, -vn);
-  k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.ramp = Q.ramp; k.d = Q.d; k.ms = Q.ms;
+  k.y = Q.y; k.ground = true; k.glide = false; k.landV = Math.max(k.landV, -vn);
+  k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.ramp = Q.ramp; k.gramp = Q.glide; k.d = Q.d; k.ms = Q.ms;
   if (Q.ms === Q.ms && !onCourse(k, track, Q.ms, T)) return;
   if (k.trick) { k.boostT = Math.max(k.boostT, T.trickBoost); k.trick = false; }
 }

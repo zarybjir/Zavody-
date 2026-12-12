@@ -32,14 +32,19 @@ export function buildTrack(track, quality) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const road = new Quads(), deco = new Quads();
   for (const r of track.ribs) for (let i = 0; i < r.segs; i++) {
+    if (r.gap[i]) continue;   // mezera: silnice tu chybí
     const j = (i + 1) % r.n, stripe = (i >> 1) % 2;
     const a = edgeP(r, i, -1), b = edgeP(r, i, 1), c = edgeP(r, j, 1), d = edgeP(r, j, -1);
-    road.quad(a, b, c, d, r.ramp ? 0xff8fb3 : SURF_COL[r.surf[i]], stripe ? 0.93 : 1);
+    // rampa je růžová, rampa pro plachtění modrá s bílými pruhy
+    road.quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? 0xff8fb3 : SURF_COL[r.surf[i]], stripe ? 0.93 : 1);
     if (r.ramp) {   // boky rampy až k silnici
-      const y0 = r.py[0] - 0.1;
-      deco.quad([a[0], y0, a[2]], [d[0], y0, d[2]], d, a, 0xe0608c); deco.quad(b, c, [c[0], y0, c[2]], [b[0], y0, b[2]], 0xe0608c);
-      if (i === r.segs - 1) deco.quad(d, c, [c[0], y0, c[2]], [d[0], y0, d[2]], 0xc94f7a);
+      const y0 = r.py[0] - 0.1, side = r.glide ? 0x4fa8e0 : 0xe0608c;
+      deco.quad([a[0], y0, a[2]], [d[0], y0, d[2]], d, a, side); deco.quad(b, c, [c[0], y0, c[2]], [b[0], y0, b[2]], side);
+      if (i === r.segs - 1) deco.quad(d, c, [c[0], y0, c[2]], [d[0], y0, d[2]], r.glide ? 0x3b8fc8 : 0xc94f7a);
     }
+    // čelo desky na okraji mezery
+    if (i > 0 && r.gap[i - 1]) deco.quad(a, b, up(b, -0.7), up(a, -0.7), 0xc9a36a, 0.75);
+    if (i + 1 < r.segs && r.gap[i + 1]) deco.quad(d, c, up(c, -0.7), up(d, -0.7), 0xc9a36a, 0.75);
     for (const side of [-1, 1]) {
       const e = side < 0 ? r.eL[i] : r.eR[i], p0 = edgeP(r, i, side), p1 = edgeP(r, j, side);
       if (e === EDGE.wall && r.deco[i] === DECO.houses) {

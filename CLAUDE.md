@@ -53,20 +53,22 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
   z mezipaměti); přes `server.py` navíc při spuštění stáhne novější verzi z GitHubu a hru načte znovu.
 - `js/main.js` – start hry, stavy závod / pauza / výsledky, nový závod a přehrání záznamu, hlavní smyčka.
   Parametry adresy: `?dev=1` vývojový panel, `?auto=1` řídí počítač, `?trida=3` rychlostní třída 1–4, `?seed=5` semínko závodu,
-  `?volno=1` volná jízda jednoho auta bez závodu (s ní `?s=340&d=2` start jinde na trati).
+  `?volno=1` volná jízda jednoho auta bez závodu (s ní `?s=340&d=2` start jinde na trati), `?auto=1&cesta=prusmyk`
+  sledovaný jezdec bere jen vyjmenované souběžné cesty.
 - `js/core/` – `util.js` (matematika, náhoda), `loop.js` (pevný krok), `settings.js` (schéma a ukládání nastavení).
 - `js/sim/` – simulace bez Three.js a DOM:
   - `tune.js` – tabulka konstant jízdního modelu `TUNE_DEF` → `TUNE`, rychlostní třídy `CLASSES` a povrchy `SURF`;
     jediné místo pro čísla jízdy.
   - `track.js` – `Ribbon` (pás silnice z křivky: vzorky po 2 m, `locate`, `at`; vlastnosti bodů včetně okrajů,
-    `bridge`, `drop` = sráz za okrajem, `deco` = podoba stěn: domy, tunel) a `Track` (pásy, výšková mapa terénu
+    `bridge`, `drop` = sráz za okrajem, `deco` = podoba stěn: domy, tunel, `gap` = mezera bez povrchu pro skok;
+    `gap0`–`gap1` = první mezera pásu) a `Track` (pásy, výšková mapa terénu
     přizpůsobená silnici, jezero `lakeY`, prostorová mřížka; dotazy `ground` = povrch pod bodem včetně pater,
     `walls` = srážka se stěnami, `mainS` = vzdálenost po hlavní trati, `onPad`). Rampa je krátký pás, souběžná cesta
     (`branches`: `name`, `ai` = jak často ji berou soupeři, `ms0`–`ms1` = úsek hlavní trati, který nahrazuje) další
-    pás; zrychlovací pás může ležet i na cestě (`rib`). `SKIP` = o kolik metrů okruhu smí auto poskočit mimo silnici.
+    pás; zrychlovací pás i rampa mohou ležet na cestě (`rib`), rampa s `glide` spouští plachtění. `SKIP` = o kolik metrů okruhu smí auto poskočit mimo silnici.
   - `kart.js` – stav auta (`makeKart`; `dist` = ujetá vzdálenost po trati, `resT` = stání po návratu), `stepKart`
-    (země, vzduch, drift a mini-turbo, stěny, strmý svah, záchrana po pádu do jezera a při přeskočení části
-    okruhu), `place`, `rescue`.
+    (země, vzduch, plachtění `glide` po odrazu z plachtící rampy, drift a mini-turbo, stěny, strmý svah, záchrana
+    po pádu do jezera a při přeskočení části okruhu), `place`, `rescue`.
   - `props.js` – objekty na trati (`PROP` = tabulka druhů, `Props`): pevné, pohyblivé po dráze a odstrčitelné;
     srážky s auty, se stěnami a mezi sebou, návrat na místo. V datech trati jsou v `objects` vedle rampy a pásů;
     stromy vznikají z `forests` (les = kruh se stromy, nebo roztroušeně po mapě).
@@ -74,9 +76,10 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
     závod), `setClass()`, záznam a přehrání vstupů (`pack`, `unpack`), jezdci `DRIVERS`.
   - `race.js` – `Race`: odpočet, kola z `kart.dist`, pořadí, časy, cíl, protisměr.
   - `ai.js` – `autoDrive` (jízda středem trati pro testy a volnou jízdu), `aiDrive` + `makeDriver` (soupeř v závodě:
-    vlastní stopa, objíždění aut a objektů, volba souběžné cesty podle rizika, obtížnost `SKILL`).
+    vlastní stopa, objíždění aut a objektů, volba souběžné cesty podle rizika, skoky a plachtění po stopě cesty,
+    obtížnost `SKILL`).
 - `js/render/` – `trackmesh.js` (geometrie trati, okrajů, domů, tunelu, terénu a jezera z dat `Track`), `propsmesh.js` (objekty na trati,
-  jeden `InstancedMesh` na druh; stromy jsou cukrové hůlky), `view.js` (`View`: scéna, auta jezdců `LOOK`, kamera
+  jeden `InstancedMesh` na druh; stromy jsou cukrové hůlky), `view.js` (`View`: scéna, auta jezdců `LOOK` s kluzákem pro plachtění, kamera
   za autem `ChaseCam`; čte stav simulace a interpoluje; `bind(world)` pro nový závod).
 - `js/input/` – `pad.js` (`readPad`: ovladač → akce, čistá funkce s testy), `touch.js` (dotykové ovládání),
   `input.js` (`Input.poll`: klávesnice + ovladače + dotyk → akce hráče; `Input.menu`: události pro menu a pauzu).

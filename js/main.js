@@ -41,6 +41,7 @@ function start(replay = false) {
     record: !replay, replay: replay ? last.rec : null });
   if (!replay) last = { cfg, rec: world.rec };
   if (FREE && ARGS.has('s')) place(world.karts[0], world.track, +ARGS.get('s') || 0, +ARGS.get('d') || 0);   // start jinde na trati (ladění)
+  if (AUTO && !FREE && ARGS.has('cesta')) world.ai[0].only = ARGS.get('cesta').split(',');   // ladění: sledovaný jezdec bere jen tyto souběžné cesty
   if (view) view.bind(world); else view = new View(renderer, world, quality);
   hud.bind(world, replay ? 'záznam' : '');
   loop.acc = 0; finT = -1; menu.close();

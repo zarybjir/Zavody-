@@ -41,6 +41,15 @@ export const TUNE_DEF = [
   ['gravity', 28, 10, 50, 'gravitace (m/s²)'],
   ['airTurn', 1.0, 0, 3, 'otáčení ve vzduchu (rad/s)'],
   ['airDrag', 0.05, 0, 0.5, 'odpor ve vzduchu (1/s)'],
+  // plachtění po odrazu z rampy před propastí: dráha letu je daná tvarem (sklonem), ne časem, takže dolet nezávisí
+  // na rychlostní třídě
+  ['glideRatio', 6, 2, 15, 'plachtění – klouzavost (m dopředu na 1 m klesání)'],
+  ['glideEase', 10, 2, 30, 'plachtění – vzdálenost, na které se dráha srovná do klouzavého sklonu (m)'],
+  ['glideDive', 3.5, 1, 8, 'plachtění – kolikrát strměji auto klesá při brzdě'],
+  ['glideTurn', 1.1, 0.2, 3, 'plachtění – zatáčení (rad/s)'],
+  ['glideMin', 10, 0, 30, 'plachtění – nejmenší rychlost při odrazu (m/s)'],
+  ['glideAccel', 2.5, 0, 10, 'plachtění – zrychlení za letu s plynem (m/s²)'],
+  ['glideSpeed', 1.15, 0.5, 2, 'plachtění – nejvyšší rychlost za letu (násobek max. rychlosti)'],
   ['launch', 2.5, 0.5, 8, 'odlepení na horizontu (m/s)'],
   ['snap', 0.3, 0.05, 1, 'přichycení k zemi (m)'],
   ['stepUp', 0.6, 0.2, 1.5, 'nejvyšší schod (m)'],

@@ -41,8 +41,17 @@ function buildKart(look) {
   });
   const sparks = [0.62, -0.62].map((x) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.position.set(x, 0.14, -0.95); body.add(m); return m; });
   const flame = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.3, 10), new THREE.MeshBasicMaterial({ color: 0xff9a2e })); flame.rotation.x = -Math.PI / 2; flame.position.set(0, 0.5, -1.5); body.add(flame);
+  // kluzák z oplatky: rozloží se při plachtění (viz kart.js)
+  const wing = new THREE.Group(); wing.position.set(0, 1.95, -0.1); wing.visible = false; body.add(wing);
+  for (const sx of [-1, 1]) {
+    const half = new THREE.Group(); half.rotation.z = sx * 0.14; wing.add(half);
+    for (let j = 0; j < 4; j++) {   // křídlo ze čtyř dílů, ke konci užší; střídá se oplatka a krém
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 1.25 - j * 0.2), lam(j % 2 ? 0xfff1f6 : 0xf0c27a)); p.position.set(sx * (0.28 + j * 0.55), 0, -j * 0.06); half.add(p);
+    }
+  }
+  for (const sx of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.75, 0.06), lam(0xe0608c)); st.position.set(sx * 0.45, -0.38, 0.1); wing.add(st); }
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.05, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
-  return { g, body, wheels, sparks, flame, shadow, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0 };
+  return { g, body, wheels, sparks, flame, wing, shadow, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, glide: 0 };
 }
 
 // ---------- kamera za autem ----------
@@ -97,12 +106,18 @@ export class View {
       // orientace: nahoru podle povrchu (vyhlazeně), vpřed podle natočení; v driftu je korba vytočená dovnitř zatáčky
       m.up.lerp(V.set(k.ground ? k.nx : 0, k.ground ? k.ny : 1, k.ground ? k.nz : 0), 1 - Math.exp(-(k.ground ? 14 : 3) * dt)).normalize();
       const vy = yaw - k.drift * 0.2;
-      UP.copy(m.up); F.set(Math.sin(vy), 0, Math.cos(vy)).addScaledVector(UP, -UP.dot(F)).normalize(); LEFT.crossVectors(UP, F);
+      // při plachtění se rozloží kluzák a auto se skloní podle dráhy letu a nakloní do zatáčky
+      m.glide = damp(m.glide, k.glide ? 1 : 0, k.glide ? 12 : 18, dt);
+      m.wing.visible = m.glide > 0.03; m.wing.scale.set(m.glide, 1, 0.4 + 0.6 * m.glide);
+      const pitch = k.glide ? clamp(k.vy / (Math.hypot(k.vx, k.vz) || 1), -0.7, 0.4) : 0;
+      UP.copy(m.up); F.set(Math.sin(vy), pitch, Math.cos(vy)); if (!k.glide) F.addScaledVector(UP, -UP.dot(F)); F.normalize();
+      if (k.glide) UP.addScaledVector(F, -UP.dot(F)).normalize();
+      LEFT.crossVectors(UP, F);
       m.g.quaternion.setFromRotationMatrix(M.makeBasis(LEFT, UP, F));
       const hop = k.hopT > 0 ? Math.sin(Math.PI * (1 - k.hopT / 0.25)) * 0.22 : 0;
       m.g.position.set(x, y + hop, z);
       m.g.visible = !(k.resT > 0) || this.world.tick % 24 < 14;   // po návratu na trať auto bliká
-      m.roll = damp(m.roll, k.steer * clamp(Math.abs(k.vf) / T.vMax, 0, 1) * 0.07 + k.drift * 0.05, 8, dt);
+      m.roll = damp(m.roll, k.glide ? k.steer * 0.45 : k.steer * clamp(Math.abs(k.vf) / T.vMax, 0, 1) * 0.07 + k.drift * 0.05, 8, dt);
       m.body.rotation.z = m.roll; m.body.scale.y = 1 - clamp(k.landV * 0.02, 0, 0.25);
       m.spin += k.vf * dt / 0.3;
       for (const w of m.wheels) { w.w.rotation.x = m.spin; w.piv.rotation.y = w.front ? -k.steer * 0.4 : 0; }
