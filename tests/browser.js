@@ -13,7 +13,7 @@ let chromium;
 try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch (e) { console.log('Playwright není nainstalovaný – test v prohlížeči přeskočen.'); process.exit(0); }
 
 const port = 47200 + Math.floor(Math.random() * 400);
-const srv = spawn('python3', ['server.py', String(port)], { cwd: ROOT, stdio: 'ignore' });
+const srv = spawn('python3', ['server.py', String(port)], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, ZAVODY_NO_UPDATE: '1' } });
 await new Promise((r) => setTimeout(r, 1200));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errs = []; let fail = 0;
@@ -31,6 +31,8 @@ try {
     await p.goto('http://127.0.0.1:' + port + '/index.html' + (mobile ? '' : '?dev=1'));
     await p.waitForFunction(() => window.__app && window.__app.ready, null, { timeout: 60000 });
     step(name + ': hra se načetla', true);
+    const mods = await p.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/(js|tracks)\/.*\.js/.test(n)));
+    step(name + ': moduly se načítají s číslem sestavení', mods.length > 10 && mods.every((n) => /\?v=\d+$/.test(n)), `${mods.length} modulů` + (mods.find((n) => !/\?v=\d+$/.test(n)) || ''));
     const now = () => p.evaluate(() => __app.world.time);
     const sim = async (dt) => { const t = (await now()) + dt; await p.waitForFunction((t) => __app.world.time >= t, t, { timeout: 120000, polling: 50 }); };   // počká dt sekund simulace
     const kart = () => p.evaluate(() => { const k = __app.world.karts[0]; return { v: Math.hypot(k.vx, k.vz), drift: k.drift, boost: k.boostT, prog: k.prog, ok: isFinite(k.x + k.y + k.z) }; });

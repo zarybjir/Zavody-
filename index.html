@@ -31,7 +31,6 @@
   #devB pre { margin: 0 0 6px; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
   #devB textarea { width: 100%; margin-top: 6px; box-sizing: border-box; font: 11px ui-monospace, Menlo, Consolas, monospace; user-select: text; -webkit-user-select: text; }
 </style>
-<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -43,6 +42,10 @@
   // chyba při načítání nebo za běhu je vidět přímo na obrazovce (telefon ani kiosk nemají konzoli po ruce)
   addEventListener('error', (e) => { const m = document.getElementById('msg'); m.style.display = ''; m.textContent = 'Chyba: ' + (e.message || 'soubor se nepodařilo načíst'); }, true);
 </script>
-<script type="module" src="js/main.js"></script>
+<script>
+  // zavaděč (boot.js) se načítá s časem v adrese, aby ho prohlížeč nedržel v mezipaměti; ten pak načte hru
+  // v aktuální verzi a na Lenovu ji případně aktualizuje z GitHubu
+  { const s = document.createElement('script'); s.src = 'boot.js?t=' + Date.now(); document.body.appendChild(s); }
+</script>
 </body>
 </html>

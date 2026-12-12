@@ -79,6 +79,19 @@ test('architektura: js/core a js/sim neznají Three.js, DOM ani Math.random', ()
 
 test('verze: version.json má všechna pole', () => {
   const v = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
-  ok(Number.isInteger(v.build) && v.build > 0, 'build'); ok(/^\d+\.\d+$/.test(v.version), 'version');
+  ok(Number.isInteger(v.build) && v.build > 0, 'build'); ok(/^\d+\.\d+(\.\d+)?$/.test(v.version), 'version');
   ok(/^\d{4}-\d{2}-\d{2}$/.test(v.date), 'date'); ok(Array.isArray(v.notes) && v.notes.length > 0, 'notes');
+});
+
+test('zavaděč: průchod importů od js/main.js najde všechny moduly hry', async () => {
+  const vm = await import('node:vm');
+  const ctx = { globalThis: null }; ctx.globalThis = ctx; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'boot.js'), 'utf8'), ctx);
+  const seen = new Set(), go = (f) => { if (seen.has(f)) return; seen.add(f); for (const rel of ctx.zavodyImports(fs.readFileSync(f, 'utf8'))) go(path.resolve(path.dirname(f), rel)); };
+  go(path.join(ROOT, 'js/main.js'));
+  const all = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(path.join(dir, e.name)) : e.name.endsWith('.js') ? [path.join(dir, e.name)] : []));
+  const missing = all(path.join(ROOT, 'js')).filter((f) => !seen.has(f)).map((f) => path.relative(ROOT, f));
+  ok(missing.length === 0, 'zavaděč by nenačetl s číslem sestavení: ' + missing.join(', '));
+  ok([...seen].every((f) => fs.existsSync(f)), 'zavaděč našel import na neexistující soubor');
+  ok([...seen].some((f) => f.includes('tracks')), 'data trati mají být mezi moduly');
+  ok(/boot\.js\?t=/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')), 'index.html má zavaděč načítat s časem v adrese');
 });

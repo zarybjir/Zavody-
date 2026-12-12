@@ -41,7 +41,7 @@ addEventListener('resize', resize); resize();
 
 // ---------- test zařízení (po klepnutí na údaj o snímcích nebo klávesou F2) ----------
 let version = '', fps = 0, frames = 0, fpsT = 0, full = false;
-fetch('version.json').then((r) => r.json()).then((v) => { version = v.version; }).catch(() => {});
+fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => { version = v.version; }).catch(() => {});
 const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'neznámá';
 diag.addEventListener('click', () => { full = !full; }); addEventListener('keydown', (e) => { if (e.code === 'F2') full = !full; });
 function diagText() {

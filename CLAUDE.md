@@ -29,7 +29,8 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
 
 ## Architektura (závazná)
 
-- **ES moduly** (`import`/`export`), žádné globální proměnné. `index.html` má importmap pro `three`.
+- **ES moduly** (`import`/`export`), žádné globální proměnné. Import mapu (`three` a moduly hry s číslem sestavení)
+  vytváří zavaděč `boot.js`.
 - **Simulace je oddělená od vykreslování.** `js/core/` a `js/sim/` nesmí importovat Three.js, sahat na DOM,
   ani volat `Math.random`, `Date.now` a `performance.now` (hlídá to test). Náhoda jen přes `mulberry32` se seedem.
   Díky tomu běží celé závody v Node bez prohlížeče a jsou opakovatelné (testy, záznamy jízd, duchové).
@@ -46,7 +47,11 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
 
 ## Struktura
 
-- `index.html` – canvas, importmap, styly rozhraní, zachycení chyb na obrazovku; `js/main.js` – start hry a hlavní smyčka.
+- `index.html` – canvas, styly rozhraní, zachycení chyb na obrazovku; načítá `boot.js`.
+- `boot.js` – zavaděč (klasický skript, načítá se s časem v adrese): zjistí `build` z `version.json`, projde importy
+  od `js/main.js` a načte moduly s `?v=<build>` přes import mapu (na webu se tak po vydání nenačte starý kód
+  z mezipaměti); přes `server.py` navíc při spuštění stáhne novější verzi z GitHubu a hru načte znovu.
+- `js/main.js` – start hry a hlavní smyčka.
   Parametry adresy: `?dev=1` vývojový panel, `?auto=1` řídí počítač, `?s=340&d=2` start jinde na trati, `?trida=3` rychlostní třída 1–4.
 - `js/core/` – `util.js` (matematika, náhoda), `loop.js` (pevný krok), `settings.js` (schéma a ukládání nastavení).
 - `js/sim/` – simulace bez Three.js a DOM:
@@ -103,6 +108,8 @@ Přístup vždy v `try/catch`; hra musí běžet i bez úložiště.
 - Vydaná verze se po průchodu testů posílá i na větev `main` (odtud se hra na zařízeních aktualizuje); uživatel to
   12. 12. 2026 povolil trvale, není třeba se ptát. Rozpracovaný stav na `main` nepatří.
 - Při vydání zvyš `build` a `version` ve `version.json`, nastav `date` a do `notes` dej 2–4 krátké české body.
+  **Bez zvýšení `build` se změna k hráči nedostane**: web načítá moduly podle čísla sestavení a Lenovo se
+  aktualizuje, jen když je `build` na `main` vyšší než místní. Platí to i pro opravu o jednom řádku (verze 0.4.1).
 - Commit ve stylu `0.3: krátký popis změn`. Změny viditelné pro hráče zapiš i do `README.md`.
 
 ## Styl

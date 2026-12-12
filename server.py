@@ -98,6 +98,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path.startswith('/api/version'):
             return self.send_json({**local_version(), 'mode': mode()})
         if self.path.startswith('/api/check'):
+            if os.environ.get('ZAVODY_NO_UPDATE'):   # testy a nástroje: nikdy nesahat na rozpracovaný kód
+                return self.send_json({'ok': False, 'error': 'aktualizace jsou vypnuté'})
             try:
                 return self.send_json({'ok': True, 'remote': json.loads(fetch(RAW, timeout=10))})
             except Exception as e:
@@ -107,6 +109,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         if not self.path.startswith('/api/update'):
             return self.send_json({'ok': False, 'error': 'neznámá adresa'}, 404)
+        if os.environ.get('ZAVODY_NO_UPDATE'):
+            return self.send_json({'ok': False, 'error': 'aktualizace jsou vypnuté'})
         before = local_version()
         try:
             m = mode()

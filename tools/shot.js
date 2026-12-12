@@ -15,7 +15,7 @@ const out = process.argv[2] || 'snimek.png', times = (process.argv[3] || '5').sp
 const [W, H] = (process.env.SIZE || '1280x800').split('x').map(Number);
 const { chromium } = createRequire(import.meta.url)('playwright');
 const port = 47600 + Math.floor(Math.random() * 300);
-const srv = spawn('python3', ['server.py', String(port)], { cwd: ROOT, stdio: 'ignore' });
+const srv = spawn('python3', ['server.py', String(port)], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, ZAVODY_NO_UPDATE: '1' } });
 await new Promise((r) => setTimeout(r, 1000));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {

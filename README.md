@@ -92,6 +92,14 @@ zkratka odbočuje na 330 m, poleva začíná na 800 m).
 3. Spusť hru z knihovny v herním režimu. Spouštěč pustí lokální server a Chromium na celou obrazovku.
 4. Vývojový panel: ve vlastnostech hry ve Steamu nastav „Možnosti spuštění“ na `dev=1`.
 
+## Aktualizace
+
+- **Web (telefon):** hra si při každém načtení ověří číslo verze a načte aktuální kód; stačí stránku otevřít znovu.
+- **Lenovo (`zavody.sh`):** při spuštění se hra zeptá na verzi na GitHubu, novější stáhne (`git pull`, jinak ZIP)
+  a načte se znovu. Potřebuje internet; bez něj se spustí stažená verze.
+- Verze je vidět vlevo nahoře. Automatiku má hra od verze 0.4.1 – starší instalaci je potřeba jednou aktualizovat
+  ručně: `git -C ~/Games/zavody pull`.
+
 ## Testy
 
 ```

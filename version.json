@@ -1,8 +1,9 @@
 {
-  "build": 4,
-  "version": "0.4",
+  "build": 5,
+  "version": "0.4.1",
   "date": "2026-12-12",
   "notes": [
+    "Hra se sama udržuje aktuální: na webu se po vydání nové verze načte nový kód hned, na Lenovu (zavody.sh) se nová verze při spuštění stáhne z GitHubu",
     "Otevřená trať: místo plotů drží hráče terén, sráz a jezero; stěny zůstaly jen jako ulička mezi perníkovými domy a tunel",
     "Čokoládové jezero (pád vrací na trať), Cukrová hora se strmým svahem, cukrový les ze stromů, do kterých se dá narazit",
     "Most bez zábradlí, násep přes jezero, proměnná šířka trati 9–20 m",

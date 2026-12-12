@@ -84,6 +84,9 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Verze 0.4: otevřená trať. Okraje bez plotů, sráz za okrajem (`drop`), čokoládové jezero s návratem na trať, strmý
   svah, stromy jako pevné objekty (lesy), stěny jen jako domy a tunel, most bez zábradlí, šířka 9–20 m, návrat při
   přeskočení víc než 120 m okruhu. Zkušební okruh je podle toho přestavěný. 45 testů logiky, test v prohlížeči.
+- Verze 0.4.1: na zařízení se spouštěla stará verze (mezipaměť prohlížeče na webu, na Lenovu hra aktualizaci
+  nevolala, i když ji `server.py` umí). Zavaděč `boot.js` načítá moduly podle čísla sestavení a přes místní server
+  hru při spuštění aktualizuje. Poučení: převzít z Hokeje server nestačilo, chyběla klientská část.
 
 ### M2 – Závod (verze 0.5)
 
