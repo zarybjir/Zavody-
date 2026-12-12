@@ -186,6 +186,8 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Verze 0.8.0 (hotovo, neposloucháno – ověřeno jen testem, že se efekty spouštějí): syntetizovaný zvuk
   (`js/audio/sound.js`): motor a smyk pro každého hráče, efekty událostí, nastavení hlasitosti. Zvuky z Freesound,
   hlasy zvířátek, motory soupeřů podle vzdálenosti a hudba zbývají.
+- Stylový průvodce ke schválení: `docs/STYL.md` se čtyřmi listy konceptů (`docs/styl/`), zadání v `tools/art/`.
+  Výroba textur, modelů a ikon čeká na schválení.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.
