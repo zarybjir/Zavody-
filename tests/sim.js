@@ -1080,3 +1080,19 @@ test('Cukrová hora: počítačoví jezdci dojedou, plachtění končí na přis
   for (const s0 of [30, 300, 600, 900]) { place(k, w.track, s0, 0); run(w, 12, (k, c, t) => { c.gas = 1; c.steer = Math.floor(t / 2) % 2 ? -1 : 1; }, (k) => { if (k.ground && k.rib < 0) off++; if (k.resT > 0) res = 1; }); }
   ok(off === 0 && res === 0, `s asistentem nemá auto na spirále stát mimo silnici ani se vracet na trať (kroků mimo ${off}, návrat ${res})`);
 });
+
+// další tratě: počítačoví jezdci dojedou jedno kolo v nejpomalejší a nejrychlejší třídě, objekty a dekorace neleží v cestě
+for (const id of ['piskotova-louka']) test(`trať ${id}: počítačoví jezdci dojedou, dekorace nestojí na silnici, asistent drží auto na trati`, async () => {
+  const def = (await import(`../tracks/${id}.js`)).default; ok(def.id === id && def.name, 'trať má mít id a jméno');
+  for (const cls of [0, 3]) {
+    const w = new World(def, 8, T, cls, { race: true, ai: 8, laps: 1, seed: 5 });
+    for (let i = 0; i < 200 / STEP && w.race.phase !== 'done'; i++) w.step();
+    const res = w.karts.reduce((a, k) => a + (k.rescues | 0), 0);
+    ok(w.race.phase === 'done', `třída ${cls}: všech osm aut má dojet do cíle`);
+    ok(res <= 4, `třída ${cls}: málo návratů na trať (${res})`);
+  }
+  const w = new World(def, 1, T, 1, { assist: [true] }), k = w.karts[0], q = {}; let off = 0;
+  for (const o of w.track.scenery.items) { w.track.ground(o.x, 1e3, o.z, 0, q); if (q.rib >= 0) ok(false, `${o.k} stojí na silnici`); }
+  run(w, 40, (k, c, t) => { c.gas = 1; c.steer = Math.floor(t / 2.5) % 2 ? -1 : 1; }, (k) => { if (k.ground && k.rib < 0) off++; });
+  ok(off === 0, `s asistentem nemá auto stát mimo silnici (kroků mimo ${off})`);
+});

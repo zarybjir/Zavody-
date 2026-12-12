@@ -222,6 +222,10 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   Rozmístění počítá simulace (`js/sim/scenery.js`, `track.scenery`), náraz řeší `Track.bump()` uvnitř `walls()`;
   `render/decor.js` kreslí stejný seznam, při nízké kvalitě (telefon) jen pevné kusy. Drobné bonbony a pusinky
   u trati zůstávají průjezdné. Trať s `scenery: false` dekorace nemá (zkušební plochy v testech).
+- Verze 0.9.4: třetí trať **Piškotová louka** (`tracks/piskotova-louka.js`, 1294 m, převýšení 13 m): široký ovál
+  s esíčky do kopce, odbočky potok (riskantní, skok 8 m přes jezírko), lesní cesta a pole drobků (bezpečné).
+  Ověřeno závody počítačových jezdců (4 třídy × 4 semínka, vždy 8/8); hráčem nejeto. Známé: kolo ve střední třídě
+  jen asi 41 s, drobky v rychlých třídách nic nedávají, jen tři odbočky.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.
