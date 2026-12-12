@@ -1,0 +1,48 @@
+# Zdroje zvuků
+
+Všechny nahrávky pocházejí z [Freesound](https://freesound.org) a mají licenci
+**Creative Commons 0 (CC0 1.0, public domain)** – https://creativecommons.org/publicdomain/zero/1.0/.
+Uvedení autora není povinné, zde je pro pořádek. Staženy byly náhledy `preview-hq-mp3` (ne originály).
+
+**Zvuky nikdo neposlechl.** Výběr proběhl jen podle názvu, popisu, značek, hodnocení a délky na Freesound
+a podle měření (délka, špička, průměr, průběh hlasitosti po 30 ms). Sloupec „Jistota“ říká, jak moc popis
+odpovídá zadání; před vydáním je potřeba všechno jednou přehrát.
+
+Výstup: MP3, mono, 44,1 kHz, 96 kb/s, bez metadat. Celkem asi 160 kB (bez tohoto souboru). Délky v tabulkách jsou po dekódování.
+
+## Společné úpravy
+
+1. Výřez uvedeného úseku z náhledu, převod na mono 44,1 kHz, horní propust 50 Hz (pokud není uvedena jiná).
+2. Oříznutí ticha na začátku (pod −40 dB vůči špičce, ponechány 3 ms).
+3. Sjednocení hlasitosti: hlasitější polovina 20ms oken na −16 dBFS (RMS), zesílení nejvýš tak, aby špička
+   před omezením vyšla na +3 dB; měkký omezovač (tanh, koleno −7,4 dB) drží špičku pod −3 dBFS.
+4. Náběh a doběh (lineární náběh, kosinový doběh) – délky v tabulce.
+5. Kódování `libmp3lame -b:a 96k`.
+
+Výsledné průměry (ffmpeg volumedetect) jsou −18,5 až −21 dB, špičky −2,5 až −10 dB.
+
+## Hlasy
+
+| Soubor | Délka | Nahrávka | Autor | Odkaz | Úpravy | Jistota |
+|---|---|---|---|---|---|---|
+| hlas0.mp3 (kotě) | 0,44 s | Cat Meow1.wav | steffcaffrey | https://freesound.org/people/steffcaffrey/sounds/262312/ | úsek 0,02–0,52 s; posun o 2 půltóny výš převzorkováním (×1,122, tím se i zkrátí); náběh 5 ms, doběh 30 ms | střední až vysoká – „Male cat meow greeting“, značky kitten, cute, happy; hodnocení 4,8 (55×); je to dospělý kocour, proto posun výš (změřený základní tón po úpravě asi 800 Hz) |
+| hlas1.mp3 (kotě, vyšší) | 0,58 s | Cute Kitten Meow | Breviceps | https://freesound.org/people/Breviceps/sounds/448084/ | úsek 0,00–0,58 s; bez posunu výšky; náběh 5 ms, doběh 30 ms | vysoká – „A cute kitten meow“, hodnocení 4,8 (44×); změřený základní tón klesá z asi 1900 na 1050 Hz, tedy zřetelně výš než hlas0 |
+| hlas2.mp3 (kočka, hlubší) | 0,83 s | cat meow II | tuberatanka | https://freesound.org/people/tuberatanka/sounds/110010/ | úsek 0,10–0,80 s; posun o 3 půltóny níž (×0,841, tím se i prodlouží); náběh 10 ms, doběh 30 ms | vysoká – „my hungry cat meowing“, hodnocení 4,7 (104×); základní tón po úpravě asi 500–570 Hz |
+| hlas3.mp3 (štěně) | 0,36 s | Chihuahua Puppy Bark | AustinXYZ | https://freesound.org/people/AustinXYZ/sounds/350591/ | úsek 0,00–0,36 s; náběh 5 ms, doběh 40 ms | střední až vysoká – „10-month old Chihuahua giving a little bark“; značka growl, náhled má špičku −0,2 dB (originál může být lehce přebuzený) |
+| hlas4.mp3 (králík) | 0,42 s | Cartoon - Bat / Mouse Squeak | Breviceps | https://freesound.org/people/Breviceps/sounds/445958/ | celé; náběh 5 ms, doběh 30 ms | střední – není to králík, ale kreslené zapištění malého zvířátka (netopýr/myš); skutečný králík s CC0 se nenašel |
+| hlas5.mp3 (liška) | 0,41 s | foxBark2.wav | Setzilla | https://freesound.org/people/Setzilla/sounds/173208/ | úsek 0,69–1,13 s (dvě štěknutí po sobě); horní propust 250 Hz, odšumění `afftdn=nr=18:nf=-38`; náběh 15 ms, doběh 20 ms | nízká až střední – popis jen „fox bark“; nahrávka je tichá a zašuměná (štěknutí jen asi 13 dB nad šumem), po odšumění může znít nepřirozeně |
+| hlas6.mp3 (ježek) | 1,01 s | Angry hedgehog huffing snorting 1 | fthgurdy | https://freesound.org/people/fthgurdy/sounds/528177/ | úsek 0,74–1,76 s (jedno zafunění); horní propust 120 Hz; náběh 20 ms, doběh 40 ms | střední až vysoká – skutečný mladý ježek, „angrily huffs and snorts“; tichá nahrávka zesílená asi o 20 dB, může být slyšet šum |
+| hlas7.mp3 (medvídě) | 0,40 s | huf grizzly bear | Nivatius | https://freesound.org/people/Nivatius/sounds/519597/ | úsek 0,06–0,48 s; náběh 8 ms, doběh 40 ms | střední – skutečný grizzly (zdroj Yellowstone NP, public domain), ale je to spíš odfrknutí/funění dospělého medvěda než zabručení medvíděte; hodnocení 4,0 (2×) |
+
+## Efekty
+
+| Soubor | Délka | Nahrávka | Autor | Odkaz | Úpravy | Jistota |
+|---|---|---|---|---|---|---|
+| naraz.mp3 | 0,28 s | Light Body thud (on clothing) | JonasTisell | https://freesound.org/people/JonasTisell/sounds/496187/ | úsek 0,03–0,34 s; náběh 5 ms, doběh 40 ms | vysoká – lehké tlumené žuchnutí, hodnocení 4,8 (38×) |
+| dopad.mp3 | 0,36 s | Thud.ogg | egomassive | https://freesound.org/people/egomassive/sounds/536766/ | úsek 0,07–0,45 s; náběh 5 ms, doběh 40 ms | střední až vysoká – „Something heavy landing on dirt“ (ne přímo auto); odvozeno z CC0 nahrávky „Post_in_the_Ground“ (Wjoojoo) |
+| krabice.mp3 | 0,50 s | Item Sparkle | Mr._Fritz_ | https://freesound.org/people/Mr._Fritz_/sounds/545238/ | úsek 0,00–0,50 s; náběh 5 ms, doběh 60 ms | vysoká – „Item Sparkle sound. Shiny item“, hodnocení 4,6 (97×) |
+| zasah.mp3 | 0,94 s | Boing 2 | magnuswaker | https://freesound.org/people/magnuswaker/sounds/540790/ | úsek 0,00–0,95 s; náběh 5 ms, doběh 150 ms | vysoká – kreslené „boing“ na brumli, hodnocení 4,6 (162×) |
+| slehacka.mp3 | 0,52 s | Cartoon Splat | Breviceps | https://freesound.org/people/Breviceps/sounds/445117/ | úsek 0,00–0,56 s; náběh 5 ms, doběh 30 ms | vysoká – „A cartoony SPLAT!“, hodnocení 4,6 (107×); asi po 0,4 s následuje druhé kratší plácnutí, které patří k nahrávce |
+| stit.mp3 | 0,23 s | Bubble Pop | TheBuilder15 | https://freesound.org/people/TheBuilder15/sounds/411462/ | úsek 0,13–0,38 s; náběh 5 ms, doběh 30 ms | vysoká – prasknutí bubliny, hodnocení 4,6 (31×) |
+| rybicka.mp3 | 0,14 s | coin object | Leszek_Szary | https://freesound.org/people/Leszek_Szary/sounds/146723/ | celé; náběh 5 ms, doběh 20 ms | vysoká – zvuk sebrání mince pro hry, hodnocení 4,9 (74×) |
+| publikum.mp3 | 3,51 s | Cheer 2.wav | jayfrosting | https://freesound.org/people/jayfrosting/sounds/333404/ | úsek 0,08–3,60 s; náběh 20 ms, doběh 1,3 s | vysoká – „Small audience cheering with delight“, hodnocení 4,5 (134×); je to menší publikum s potleskem, ne stadion |

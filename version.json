@@ -1,11 +1,11 @@
 {
-  "build": 14,
-  "version": "0.8.0",
+  "build": 15,
+  "version": "0.8.1",
   "date": "2026-12-12",
   "notes": [
-    "Zvuk: motor podle rychlosti a plynu, smyk a zrychlení pro každého hráče",
-    "Efekty: odpočet a start, krabice a předměty, zásah, štít, rybička, dopad, náraz, návrat na trať, kolo, cíl, menu",
-    "Nastavení – Zvuk: celková hlasitost, motor, efekty",
-    "V prohlížeči se zvuk pustí až po prvním stisku klávesy nebo dotyku"
+    "Autíčka jako košíček a kobliha, figurky kotěte a štěněte (ostatní jezdci zatím z tvarů)",
+    "Textury vozovky, trávy a jezera, obloha s mraky",
+    "Ikony předmětů a portréty jezdců v menu a ve výsledcích",
+    "Nahrané efekty a hlasy zvířátek (Freesound, CC0)"
   ]
 }

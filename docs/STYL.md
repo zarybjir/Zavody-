@@ -1,4 +1,4 @@
-# Sladké závody – stylový průvodce (návrh ke schválení)
+# Sladké závody – stylový průvodce (schváleno 12. 12. 2026)
 
 Koncepty pro milník M5. Podle schválené podoby se budou vyrábět textury, modely, ikony a vzhled menu.
 Obrázky vznikly generátorem ze zadání v `tools/art/pruvodce.json` (`python3 tools/art/generuj.py pruvodce`),
@@ -18,8 +18,8 @@ nic strašidelného ani násilného. Svět je z piškotu, polevy, oplatek, suše
 | Předměty | `docs/styl/predmety.jpg` | bonbón, šlehačka, klubíčko, lízátkový štít, krabice, rybička, rampa pro plachtění, kluzák |
 | Prostředí | `docs/styl/louka.jpg` | Piškotová louka: hora s římsou, čokoládové jezero s mostem, perníkové domky, les cukrových hůlek |
 
-## K rozhodnutí
+## Rozhodnutí
 
-1. Podání postav: plastové figurky (list Zvířátka), nebo kreslené s obrysem jako ostatní listy?
-2. Odpovídají zvířátka, dortíky a prostředí představě, nebo co změnit?
-3. Hůlky („candy cones“): zůstat u cukrových hůlek, nebo kornouty?
+1. Podání: **plastové figurky** (jako list Zvířátka) pro postavy, dortíky i předměty – hladké matné povrchy, bez obrysů.
+2. Obsah listů (zvířátka, dortíky, předměty, prostředí) je schválený beze změn.
+3. Stromy zůstávají **cukrové hůlky**.

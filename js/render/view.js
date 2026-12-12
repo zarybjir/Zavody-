@@ -7,38 +7,57 @@ import { buildTrack } from './trackmesh.js';
 import { PropsView } from './propsmesh.js';
 import { splitRects, fitFov } from './layout.js';
 import { ItemsView, ITEM_COL } from './itemsmesh.js';
+import { Assets } from './assets.js';
 
 const SKY = 0xbfe9ff, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
 // Vzhled jezdců ve stejném pořadí jako DRIVERS v js/sim/world.js: barva auta, hlavy a uší, tvar uší (0 špičaté, 1 kulaté, 2 dlouhé, 3 žádné).
 export const LOOK = [
-  { kart: 0xff6fa8, head: 0xf2a65a, ear: 0xf2a65a, ears: 0 },   // zrzavé kotě
+  { kart: 0xff6fa8, head: 0xf2a65a, ear: 0xf2a65a, ears: 0, model: 'kote' },   // zrzavé kotě
   { kart: 0x6fd3ff, head: 0x9a8c7c, ear: 0x6e6257, ears: 0 },   // mourovaté kotě
   { kart: 0xffc233, head: 0xfafafa, ear: 0x2b2b2b, ears: 0 },   // černobílé kotě
-  { kart: 0x7be08a, head: 0xd9b382, ear: 0x8a5a33, ears: 1 },   // štěně
+  { kart: 0x7be08a, head: 0xd9b382, ear: 0x8a5a33, ears: 1, model: 'stene' },   // štěně
   { kart: 0xb48cff, head: 0xffffff, ear: 0xffd9e6, ears: 2 },   // králíček
   { kart: 0xff8a3c, head: 0xe8662a, ear: 0x3a2a22, ears: 0 },   // liška
   { kart: 0x35c9b5, head: 0xc9a27a, ear: 0x6b4a33, ears: 3 },   // ježek
   { kart: 0xe84a4a, head: 0x8a5a3a, ear: 0x6b422a, ears: 1 },   // medvídek
 ];
+LOOK.forEach((l, i) => { l.id = i; });
 const Q = {}, V = new THREE.Vector3(), UP = new THREE.Vector3(), F = new THREE.Vector3(), LEFT = new THREE.Vector3(), M = new THREE.Matrix4();
 
-// ---------- auto (zatím kvádr s koly) ----------
+// ---------- auto: modely ze souborů (assets/models), náhradou tvary z kódu ----------
 function buildKart(look) {
   const color = look.kart;
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
   const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); body.add(m); return m; };
-  box(1.1, 0.42, 1.7, color, 0, 0.5, 0);                    // korba
-  box(0.8, 0.4, 0.6, 0xfff6ea, 0, 0.9, -0.3);               // sedadlo
-  box(0.5, 0.16, 0.3, 0x5a3a2a, 0, 0.62, 0.95);             // příď (ukazuje směr jízdy)
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), lam(look.head)); head.position.set(0, 1.3, -0.2); body.add(head);
-  if (look.ears === 3) { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), lam(look.ear)); sp.rotation.x = -0.9; sp.position.set(0, 1.3, -0.24); body.add(sp); }   // bodliny
-  else for (const sx of [-1, 1]) {
-    const eg = look.ears === 0 ? new THREE.ConeGeometry(0.11, 0.2, 4) : look.ears === 1 ? new THREE.SphereGeometry(0.11, 8, 6) : new THREE.BoxGeometry(0.1, 0.42, 0.06);
-    const e = new THREE.Mesh(eg, lam(look.ear)); e.position.set(sx * 0.19, look.ears === 2 ? 1.72 : 1.56, -0.2); e.rotation.z = -sx * (look.ears === 2 ? 0.12 : 0.25); body.add(e);
+  // model ze souboru (sdílená síť, vlastní materiál kvůli zabarvení); vrací null, když se model nenačetl
+  const model = (name, tint, sc, x, y, z) => {
+    const src = Assets.models[name]; if (!src) return null;
+    const o = src.clone(); o.scale.setScalar(sc); o.position.set(x, y, z);
+    o.traverse((n) => { if (n.isMesh) { n.userData.shared = true; n.material = n.material.clone(); if (tint !== null) n.material.color.set(0xffffff).lerp(new THREE.Color(tint), 0.55); } });
+    body.add(o); return o;
+  };
+  // korba: košíček nebo kobliha zabarvená barvou jezdce; bez modelu kvádr s koly
+  const car = model(look.id % 2 ? 'kobliha' : 'kosicek', color, 1, 0, 0, 0);
+  const seatY = car ? 0.5 : 0.7;
+  if (!car) {
+    box(1.1, 0.42, 1.7, color, 0, 0.5, 0);                    // korba
+    box(0.8, 0.4, 0.6, 0xfff6ea, 0, 0.9, -0.3);               // sedadlo
+    box(0.5, 0.16, 0.3, 0x5a3a2a, 0, 0.62, 0.95);             // příď (ukazuje směr jízdy)
+  }
+  // jezdec: figurka ze souboru, jinak hlava z tvarů
+  if (!(look.model && model(look.model, null, 0.85, 0, seatY + 0.05, -0.12))) {
+    const hy = seatY + 0.6;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), lam(look.head)); head.position.set(0, hy, -0.2); body.add(head);
+    if (car) { const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.4, 10), lam(look.kart)); neck.position.set(0, hy - 0.4, -0.2); body.add(neck); }
+    if (look.ears === 3) { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), lam(look.ear)); sp.rotation.x = -0.9; sp.position.set(0, hy, -0.24); body.add(sp); }   // bodliny
+    else for (const sx of [-1, 1]) {
+      const eg = look.ears === 0 ? new THREE.ConeGeometry(0.11, 0.2, 4) : look.ears === 1 ? new THREE.SphereGeometry(0.11, 8, 6) : new THREE.BoxGeometry(0.1, 0.42, 0.06);
+      const e = new THREE.Mesh(eg, lam(look.ear)); e.position.set(sx * 0.19, hy + (look.ears === 2 ? 0.42 : 0.26), -0.2); e.rotation.z = -sx * (look.ears === 2 ? 0.12 : 0.25); body.add(e);
+    }
   }
   const wg = new THREE.CylinderGeometry(0.3, 0.3, 0.26, 14); wg.rotateZ(Math.PI / 2);
-  const wheels = [[0.62, 0.62], [-0.62, 0.62], [0.62, -0.62], [-0.62, -0.62]].map(([x, z]) => {
+  const wheels = car ? [] : [[0.62, 0.62], [-0.62, 0.62], [0.62, -0.62], [-0.62, -0.62]].map(([x, z]) => {
     const piv = new THREE.Group(); piv.position.set(x, 0.3, z); const w = new THREE.Mesh(wg, lam(0x4a3328)); piv.add(w); body.add(piv); return { piv, w, front: z > 0 };
   });
   const sparks = [0.62, -0.62].map((x) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.position.set(x, 0.14, -0.95); body.add(m); return m; });
@@ -84,10 +103,10 @@ export class View {
   constructor(renderer, world, quality) {
     this.renderer = renderer; this.world = world; this.quality = quality;
     const scene = this.scene = new THREE.Scene();
-    scene.background = new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, quality === 'low' ? 120 : 180, quality === 'low' ? 420 : 620);
+    scene.background = Assets.tex.sky || new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, quality === 'low' ? 120 : 180, quality === 'low' ? 420 : 620);
     scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c8c0, 2.0));
     const sun = new THREE.DirectionalLight(0xfff4e0, 1.1); sun.position.set(0.5, 1, 0.3); scene.add(sun);
-    scene.add(buildTrack(world.track, quality));
+    scene.add(buildTrack(world.track, quality, Assets.tex));
     this.cams = [new ChaseCam()]; this.backs = [false]; this.rects = splitRects(1); this.karts = []; this.props = null; this.items = null; this.w = this.h = 1;
     this.bind(world);
   }
@@ -98,7 +117,7 @@ export class View {
     this.world = world; this.rects = rects;
     while (this.cams.length < rects.length) this.cams.push(new ChaseCam());
     this.cams.length = rects.length; this.backs = rects.map(() => false);
-    for (const m of this.karts) { m.g.removeFromParent(); m.shadow.removeFromParent(); m.g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); m.shadow.geometry.dispose(); m.shadow.material.dispose(); }
+    for (const m of this.karts) { m.g.removeFromParent(); m.shadow.removeFromParent(); m.g.traverse((o) => { if (o.isMesh) { if (!o.userData.shared) o.geometry.dispose(); o.material.dispose(); } }); m.shadow.geometry.dispose(); m.shadow.material.dispose(); }
     if (this.props) this.props.dispose();
     this.props = new PropsView(this.scene, world, this.quality);
     if (this.items) this.items.dispose();

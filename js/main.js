@@ -12,6 +12,7 @@ import { TUNE, CLASSES, classIndex } from './sim/tune.js';
 import { place } from './sim/kart.js';
 import { autoDrive, SKILL } from './sim/ai.js';
 import { View } from './render/view.js';
+import { Assets } from './render/assets.js';
 import { splitRects } from './render/layout.js';
 import { Input } from './input/input.js';
 import { Touch } from './input/touch.js';
@@ -107,12 +108,14 @@ function openPause(note = '') {
   menu.open('pause', app.replay ? 'Pauza (záznam)' : 'Pauza', items, '', typeof note === 'string' ? note : '');
 }
 function resume() { menu.close(); app.state = 'race'; }
+// portrét jezdce před jménem (když je načtený)
+const face = (look) => (Assets.ui['j' + look] ? `<img src="${Assets.ui['j' + look]}" alt="">` : '');
 function resultsTable() {
   const R = world.race;
   return '<table><tr><th>Pořadí</th><th>Jezdec</th><th class="n">Čas</th><th class="n">Nejlepší kolo</th></tr>' + R.order.map((i) => {
     const r = R.info[i];
     const me = i < Math.max(1, world.humans), who = !me ? '' : world.humans > 1 ? ` (hráč ${i + 1})` : ' (hráč)';
-    return `<tr${me ? ' class="me"' : ''}><td>${r.pos}.</td><td>${world.karts[i].name}${who}</td><td class="n">${r.fin ? fmtTime(r.time) : 'jede'}</td><td class="n">${r.best ? fmtTime(r.best) : '–'}</td></tr>`;
+    return `<tr${me ? ' class="me"' : ''}><td>${r.pos}.</td><td>${face(world.karts[i].look)}${world.karts[i].name}${who}</td><td class="n">${r.fin ? fmtTime(r.time) : 'jede'}</td><td class="n">${r.best ? fmtTime(r.best) : '–'}</td></tr>`;
   }).join('') + '</table>';
 }
 function openResults() {
@@ -126,7 +129,7 @@ function openResults() {
 // Bez přihlášení nebo s jediným přihlášeným hraje jeden hráč na všech zařízeních s jezdcem z řádku Jezdec.
 function lobbyTable() {
   const J = lobby.joined;
-  return '<table><tr><th>Hráč</th><th>Jezdec</th><th>Zařízení</th></tr>' + [0, 1, 2, 3].map((i) => `<tr${J[i] ? ' class="me"' : ''}><td>${i + 1}</td><td>${J[i] ? '◀ ' + DRIVERS[J[i].drv] + ' ▶' : '–'}</td><td>${J[i] ? Input.name(J[i].dev) : '–'}</td></tr>`).join('') + '</table>';
+  return '<table><tr><th>Hráč</th><th>Jezdec</th><th>Zařízení</th></tr>' + [0, 1, 2, 3].map((i) => `<tr${J[i] ? ' class="me"' : ''}><td>${i + 1}</td><td>${J[i] ? '◀ ' + face(J[i].drv) + DRIVERS[J[i].drv] + ' ▶' : '–'}</td><td>${J[i] ? Input.name(J[i].dev) : '–'}</td></tr>`).join('') + '</table>';
 }
 // nejbližší volný jezdec od from ve směru d
 function freeDriver(from, d, J) { let x = from; do x = (x + d + DRIVERS.length) % DRIVERS.length; while (J.some((p) => p.drv === x) && x !== from); return x; }
@@ -148,6 +151,7 @@ function lobbyEvent(ev, dev) {
 }
 
 Input.init(); Sound.init(); applySettings();
+await Assets.load(renderer, quality);   // textury, obloha a modely; co chybí, nahradí tvary a barvy z kódu
 // volná jízda: změna rychlostní třídy za jízdy o krok (kříž na ovladači) nebo přímo na číslo (klávesy 1–4)
 if (FREE) Input.onClass = (step, abs) => { world.setClass(abs !== undefined ? abs : world.cls + step); Settings.set('cls', CLASSES[world.cls].id); };
 start();

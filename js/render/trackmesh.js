@@ -1,6 +1,7 @@
 // ---------- Geometrie trati pro vykreslení ----------
 // Všechno vzniká ze stejných dat, se kterými počítá simulace (Track): silnice, okraje (plot, obrubník, řada
-// perníkových domů, tunel), rampy, zrychlovací pásy, terén a jezero. Zatím bez textur (barvy ve vrcholech).
+// perníkových domů, tunel), rampy, zrychlovací pásy, terén a jezero. Barvy jsou ve vrcholech; silnice, terén a jezero
+// se k tomu násobí texturou detailu (tex z assets.js, když je načtená). Souřadnice textury jdou z polohy ve světě.
 // Stromy a další objekty kreslí propsmesh.js.
 import * as THREE from 'three';
 import { EDGE, DECO } from '../sim/track.js';
@@ -9,6 +10,7 @@ export const SURF_COL = [0xe8c48a, 0xbfe6fa, 0xb9dca0, 0xc98a3c, 0xfff6ea];
 const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
 const up = (p, h) => [p[0], p[1] + h, p[2]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const C = new THREE.Color(), C2 = new THREE.Color();
+const UV_ROAD = 7, UV_GROUND = 14, UV_LAKE = 18;   // velikost jedné dlaždice textury (m)
 
 // sběrač čtyřúhelníků s barvou; a, b, c, d proti směru hodin při pohledu zepředu
 class Quads {
@@ -21,13 +23,17 @@ class Quads {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    // textura podle polohy ve světě (svislé plochy se posouvají s výškou, aby na nich nevznikly pruhy)
+    const uv = new Float32Array(this.pos.length / 3 * 2);
+    for (let i = 0, j = 0; i < this.pos.length; i += 3, j += 2) { uv[j] = (this.pos[i] + this.pos[i + 1] * 0.7) / UV_ROAD; uv[j + 1] = (this.pos[i + 2] + this.pos[i + 1] * 0.7) / UV_ROAD; }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.computeVertexNormals();
     return new THREE.Mesh(g, mat);
   }
 }
 const edgeP = (r, i, side, out = 0, up = 0) => [r.px[i] + r.rx[i] * (r.hw[i] + out) * side, r.py[i] + r.ry[i] * (r.hw[i] + out) * side + up, r.pz[i] + r.rz[i] * (r.hw[i] + out) * side];
 
-export function buildTrack(track, quality) {
+export function buildTrack(track, quality, tex = {}) {
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const road = new Quads(), deco = new Quads();
@@ -87,7 +93,8 @@ export function buildTrack(track, quality) {
   };
   strip(0, 1.2, 0, m.hw[0], 0xffffff);
   for (const p of track.pads) strip(p.s0, p.s1, p.d, p.hw, 0xffc233, track.ribs[p.rib]);
-  group.add(road.mesh(mat), deco.mesh(mat));
+  const roadMat = tex.road ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: tex.road }) : mat;
+  group.add(road.mesh(roadMat), deco.mesh(mat));
 
   // terén
   const n = track.res + 1, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), idx = [];
@@ -105,11 +112,13 @@ export function buildTrack(track, quality) {
   const tg = new THREE.BufferGeometry();
   tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   tg.setIndex(idx); tg.computeVertexNormals();
-  group.add(new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true })));
+  if (tex.ground) { const uv = new Float32Array(pos.length / 3 * 2); for (let i = 0, j = 0; i < pos.length; i += 3, j += 2) { uv[j] = pos[i] / UV_GROUND; uv[j + 1] = pos[i + 2] / UV_GROUND; } tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+  group.add(new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.ground || null })));
 
   // čokoládové jezero
   if (track.lakeY !== null) {
-    const lake = new THREE.Mesh(new THREE.PlaneGeometry(track.size, track.size), new THREE.MeshLambertMaterial({ color: CHOCO }));
+    const lg = new THREE.PlaneGeometry(track.size, track.size); if (tex.lake) { const u = lg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * track.size / UV_LAKE, u.getY(i) * track.size / UV_LAKE); }
+    const lake = new THREE.Mesh(lg, new THREE.MeshLambertMaterial({ color: CHOCO, map: tex.lake || null }));
     lake.rotation.x = -Math.PI / 2; lake.position.y = track.lakeY; group.add(lake);
   }
   return group;

@@ -6,6 +6,7 @@ import { mtLevel } from '../sim/kart.js';
 import { LOOK } from '../render/view.js';
 import { ITEM } from '../sim/items.js';
 import { ITEM_COL } from '../render/itemsmesh.js';
+import { Assets } from '../render/assets.js';
 
 export const fmtTime = (t) => { const m = Math.floor(t / 60); return m + ':' + (t - m * 60).toFixed(1).padStart(4, '0'); };
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
@@ -86,7 +87,9 @@ export class Hud {
       const it = k.itemT > 0 ? -1 : k.item, roll = it < 0 ? 1 + (w.tick >> 3) % 4 : 0;
       if (it !== P.it || roll) {
         P.it = it; P.item.hidden = !it; this.set(P.item.children[1], it > 0 ? ITEM[it].name : '…');
-        if (it) P.item.children[0].style.background = hex(ITEM_COL[it > 0 ? it : roll]);
+        // ikona předmětu, když je načtená; jinak (a při losování) barevné kolečko
+        const icon = it > 0 ? Assets.ui[ITEM[it].id] : it < 0 ? Assets.ui[ITEM[roll].id] : null, st = P.item.children[0].style;
+        if (it) { st.background = icon ? `center / contain no-repeat url("${icon}")` : hex(ITEM_COL[it > 0 ? it : roll]); st.borderColor = icon ? 'transparent' : '#fff'; st.borderRadius = icon ? '0' : '50%'; }
       }
     });
     // minimapa: soupeři malé tečky, hráči větší s bílým okrajem a nahoře

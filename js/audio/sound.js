@@ -1,12 +1,18 @@
-// ---------- Zvuk: syntetizovaný motor a efekty (WebAudio) ----------
-// Vše se tvoří za běhu, bez zvukových souborů. Čte stav světa a z jeho změn pozná události (sebrání krabice,
+// ---------- Zvuk: syntetizovaný motor a efekty (WebAudio), nahrávky ze složky sounds/ ----------
+// Motor a základní efekty se tvoří za běhu. Kde je ve složce sounds/ nahrávka (seznam SAMPLES, zdroje v sounds/ZDROJE.md),
+// přehraje se místo syntetického zvuku nebo spolu s ním; chybějící nahrávka nevadí. Čte stav světa a z jeho změn pozná události (sebrání krabice,
 // zásah, dopad…); do simulace nezapisuje. Motor a smyk má každý hráč vlastní, efekty jsou společné.
 // Prohlížeč pustí zvuk až po prvním vstupu hráče (klávesa, dotyk); v kiosku na Lenovu hned.
 // count = počty přehraných efektů podle jména (pro testy).
 const ENG = 0.5, FX = 0.8;   // základní hlasitost motoru a efektů před nastavením
+// efekt → nahrávka, která ho nahrazuje (replace) nebo doplňuje
+const SAMPLES = { wall: ['naraz', true], land: ['dopad', true], box: ['krabice', false], hit: ['zasah', true], block: ['stit', true], fish: ['rybicka', true], finish: ['publikum', false], drop: ['slehacka', true] };
+const FILES = ['naraz', 'dopad', 'krabice', 'zasah', 'stit', 'rybicka', 'publikum', 'slehacka', ...Array.from({ length: 8 }, (x, i) => 'hlas' + i)];
+const V = new URL(import.meta.url).search;
 
 export const Sound = {
-  ctx: null, count: {}, vol: 0.7, volEng: 1, volFx: 1, voices: [], prev: [], world: null, lastT: 0, on: false,
+  ctx: null, count: {}, buf: {},   // buf = načtené nahrávky podle jména
+  vol: 0.7, volEng: 1, volFx: 1, voices: [], prev: [], world: null, lastT: 0, on: false,
 
   init() {
     const wake = () => { this.start(); if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); };
@@ -24,6 +30,9 @@ export const Sound = {
     const buf = c.createBuffer(1, c.sampleRate, c.sampleRate), d = buf.getChannelData(0); let s = 12345;
     for (let i = 0; i < d.length; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = s / 0x3fffffff - 1; }
     this.noise = buf; this.setVolume(); if (this.world) this.bind(this.world, this.n);
+    // nahrávky se načítají na pozadí; do té doby hrají syntetické zvuky
+    for (const f of FILES) fetch(new URL('../../sounds/' + f + '.mp3', import.meta.url).href.split('?')[0] + V).then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((a) => a && c.decodeAudioData(a)).then((b) => { if (b) this.buf[f] = b; }).catch(() => {});
   },
   // hlasitosti z nastavení (0–1)
   setVolume(vol = this.vol, eng = this.volEng, fx = this.volFx) {
@@ -58,15 +67,24 @@ export const Sound = {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g); g.connect(this.gFx); o.start(t); o.stop(t + dur + 0.05);
   },
+  // nahrávka jménem (bez přípony); vrací false, když není načtená
+  sample(name, vol = 0.6, rate = 1) {
+    const c = this.ctx, b = this.buf[name]; if (!c || c.state !== 'running' || !b) return false;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(this.gFx); s.start();
+    return true;
+  },
+  // hlas jezdce (index jezdce 0–7)
+  voice(look) { this.count.voice = (this.count.voice || 0) + 1; this.sample('hlas' + look, 0.7); },
   // pojmenovaný efekt
   play(name) {
     this.count[name] = (this.count[name] || 0) + 1;
+    const S = SAMPLES[name]; if (S && this.sample(S[0]) && S[1]) return;
     const T = (...a) => this.tone(...a);
     if (name === 'beep') T(440, 440, 0.18, 'square', 0.18);
     else if (name === 'go') T(880, 880, 0.5, 'square', 0.2);
     else if (name === 'box') { for (let i = 0; i < 6; i++) T(500 + i * 120, 500 + i * 120, 0.08, 'triangle', 0.2, i * 0.13); }   // losování
     else if (name === 'got') { T(660, 660, 0.1, 'triangle', 0.25); T(990, 990, 0.22, 'triangle', 0.25, 0.1); }
-    else if (name === 'use') T(300, 900, 0.18, 'triangle', 0.25);
+    else if (name === 'use' || name === 'drop') T(300, 900, 0.18, 'triangle', 0.25);
     else if (name === 'boost') T(200, 700, 0.45, 'sawtooth', 0.14);
     else if (name === 'hit') { T(700, 120, 0.5, 'sawtooth', 0.25); T(500, 90, 0.5, 'square', 0.12, 0.05); }
     else if (name === 'block') { T(1200, 1200, 0.08, 'sine', 0.3); T(1600, 800, 0.25, 'sine', 0.25, 0.06); }
@@ -101,15 +119,15 @@ export const Sound = {
       if (p && me && running) {
         if (now.itemT && !p.itemT) this.play('box');
         if (now.item && !p.item) this.play('got');
-        if (!now.item && p.item) this.play('use');
-        if (now.spin && !p.spin) this.play('hit');
+        if (!now.item && p.item) this.play(p.item === 2 ? 'drop' : 'use');
+        if (now.spin && !p.spin) { this.play('hit'); this.voice(k.look); }
         if (p.shield && !now.shield && k.safeT > 0) this.play('block');
         if (now.fish > p.fish) this.play('fish');
         if (now.boost && !p.boost) this.play('boost');
         if (now.ground && !p.ground && k.landV > 4) this.play('land');
         if (now.hitV > 5 && now.hitV > p.hitV + 2) this.play('wall');
         if (now.res && !p.res) this.play('rescue');
-        if (now.fin && !p.fin) this.play('finish'); else if (now.laps > p.laps) this.play('lap');
+        if (now.fin && !p.fin) { this.play('finish'); this.voice(k.look); } else if (now.laps > p.laps) this.play('lap');
       }
       this.prev[i] = now;
       const v = this.voices[i]; if (!v || !live) continue;

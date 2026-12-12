@@ -15,7 +15,7 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
 3. **Žádné nové závislosti ani build nástroje.** Hra musí běžet offline jen ze složky repa.
    (`package.json` jen říká Node, že `.js` jsou ES moduly; nic se neinstaluje.)
 4. **Nečti celé velké soubory.** Grepni název a čti jen okolí (Read s offset/limit).
-5. **Nikdy nečti** `lib/` (přibalené Three.js), `models/`, `sounds/` ani `gfx/` – binárky nebo cizí kód.
+5. **Nikdy nečti** `lib/` (přibalené Three.js), `assets/` ani `sounds/` – binárky nebo cizí kód.
 6. Když zadání jde udělat jednodušeji, než bylo popsáno, řekni to dřív, než začneš psát.
 7. **Drž se rozsahu v `docs/PLAN.md`.** Nový režim, mechanika nebo prostředí mimo plán se nejdřív
    domluví s uživatelem. Co se ze hry odstraní, odstraní se celé (žádné mrtvé větve).
@@ -102,7 +102,7 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
   `input.js` (`Input.poll`: klávesnice + ovladače + dotyk → akce hráče; `Input.menu`: události pro menu a pauzu).
 - `js/ui/` – `hud.js` (pořadí, kolo, čas, hlášení, minimapa), `menu.js` (seznam položek pro pauzu, výsledky
   a nastavení závodu), `dev.js` (vývojový panel s posuvníky z `TUNE_DEF`).
-- `tracks/` – data tratí (`zkusebni.js`); `gfx/`, `models/`, `sounds/` – hotové podklady; `art-src/` – zdroje před zpracováním (není v gitu).
+- `tracks/` – data tratí (`zkusebni.js`); `assets/` (`models/`, `tex/`, `ui/`; načítá `js/render/assets.js`) a `sounds/` – hotové podklady se seznamy zdrojů (`ZDROJE*.md`); `art-src/` – zdroje před zpracováním (není v gitu).
 - `tests/` – `run.js` spouští `core.js`, `sim.js`, `input.js` (společné pomůcky v `lib.js`: `flatWorld`, `run`);
   `browser.js` – test v prohlížeči (Playwright).
 - `tools/` – `trackmap.js` (mapa a výškový profil trati → SVG/PNG), `shot.js` (snímky ze závodu počítačových jezdců nebo z volné jízdy).

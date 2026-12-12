@@ -187,7 +187,13 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   (`js/audio/sound.js`): motor a smyk pro každého hráče, efekty událostí, nastavení hlasitosti. Zvuky z Freesound,
   hlasy zvířátek, motory soupeřů podle vzdálenosti a hudba zbývají.
 - Stylový průvodce ke schválení: `docs/STYL.md` se čtyřmi listy konceptů (`docs/styl/`), zadání v `tools/art/`.
-  Schváleno 12. 12.: podání plastové figurky, obsah beze změn, stromy cukrové hůlky. Probíhá výroba podkladů.
+  Schváleno 12. 12.: podání plastové figurky, obsah beze změn, stromy cukrové hůlky. 
+- Verze 0.8.1 (hotovo; zvuky neposlouchány, na zařízeních nezkoušeno): první podklady ve hře. `assets/models/` –
+  autíčka košíček a kobliha (střídají se, zabarvená barvou jezdce) a figurky kotěte (jezdec 0) a štěněte (jezdec 3),
+  ostatní jezdci mají zatím hlavu z tvarů; `assets/tex/` – detail vozovky, trávy a jezera, obloha; `assets/ui/` –
+  ikony předmětů a portréty jezdců; `sounds/` – efekty a hlasy z Freesound (CC0). Načítá `js/render/assets.js`,
+  co chybí, nahradí tvary a barvy z kódu. Zbývá: modely ostatních zvířátek, otáčivá kola, menší mraky na obloze,
+  textura cukru (generování selhalo), smyk z nahrávky, hudba, motory soupeřů.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.
