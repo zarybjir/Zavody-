@@ -59,7 +59,7 @@ musí bavit jízda.
 
 Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node a v prohlížeči, server a spouštěč.
 
-### M1 – Jízda (verze 0.2)
+### M1 – Jízda (verze 0.2) – hotovo, čeká na vyzkoušení na zařízeních
 
 - Simulace: jízdní model na zemi a ve vzduchu, drift a mini-turbo, povrchy, stěny.
 - Svět: pás trati z křivky, výšková mapa, výběr vrstvy; jedna zkušební trať s kopcem, skokem, ledem a odbočkou.
@@ -69,6 +69,8 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Testy: zrychlení, brzdná dráha, poloměr zatáčky, zisk z mini-turba, skok, stabilita (žádné neplatné polohy),
   nezávislost na frekvenci displeje.
 - **Přijetí:** jízda po zkušební trati tě baví na obou zařízeních; hodnoty z ladění jsou v repu.
+- Stav: vše výše je hotové a pokryté testy (25 testů logiky, test v prohlížeči). Kolo počítačového jezdce trvá 62,7 s.
+  Výchozí konstanty jsou první odhad; na zařízeních zatím nebyly laděné.
 
 ### M2 – Závod (verze 0.3)
 
@@ -155,9 +157,10 @@ nejspíš pro M6.
 | `tests/run.js` | M0 ✔ | testy logiky v Node; později závody počítač × počítač, validátor tratí, vyváženost |
 | `tests/browser.js` | M0 ✔ | načtení hry v rozlišení Lenova a telefonu, chyby v konzoli, později rozpočet výkonu |
 | test zařízení ve hře | M0 ✔ | grafická karta, snímky za sekundu, ovladače, dotyk |
-| vývojový panel `?dev=1` | M1 | posuvníky jízdního modelu, zobrazení kolizí a křivek, volná kamera, měření výkonu |
-| `tools/trackmap.js` | M1 | půdorys a výškový profil trati jako obrázek |
-| `tools/shot.js`, `tools/video.js` | M2 | snímky a videa z pevných kamer a ze záznamů jízd, náhledové archy |
+| vývojový panel `?dev=1` | M1 ✔ | posuvníky jízdního modelu; zobrazení kolizí a křivek, volná kamera a měření výkonu později |
+| `tools/trackmap.js` | M1 ✔ | půdorys a výškový profil trati jako obrázek |
+| `tools/shot.js` | M1 ✔ | snímky ze hry při jízdě počítače, náhledové archy |
+| `tools/video.js` | M2 | videa z pevných kamer a ze záznamů jízd |
 | záznam jízdy | M2 | přehrání chyby nahlášené ze zařízení, duchové |
 | `tools/gen_art.js` | M5 | generování obrázků podle uložených zadání, zpracování do `gfx/`, náhledový arch |
 | `tools/gen_model.js` | M5 | Meshy → zjednodušení → `models/`, náhled |

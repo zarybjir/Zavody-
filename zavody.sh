@@ -5,7 +5,8 @@
 
 DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 PORT=47120
-URL="http://127.0.0.1:$PORT/index.html"
+# volitelný první argument se předá hře jako parametry adresy (ve Steamu „Možnosti spuštění“: dev=1 → vývojový panel)
+URL="http://127.0.0.1:$PORT/index.html${1:+?$1}"
 LOG="${XDG_CACHE_HOME:-$HOME/.cache}/zavody.log"
 mkdir -p "$(dirname "$LOG")"
 exec >"$LOG" 2>&1

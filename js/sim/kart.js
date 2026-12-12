@@ -1,0 +1,146 @@
+// ---------- Jízdní model auta ----------
+// Auto je bod s natočením (viz docs/NAVRH.md, oddíl 1). Směr vpřed = (sin yaw, 0, cos yaw), kladné řízení = doprava
+// (yaw klesá). Naklánění, poskok a kola jsou jen vizuální a odvozují se ze stavu tady.
+import { angDiff, clamp, lerp } from '../core/util.js';
+import { SURF } from './tune.js';
+
+const Q = {};   // pracovní výsledek dotazu na povrch
+
+export function makeKart(id) {
+  return {
+    id, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0,
+    px: 0, py: 0, pz: 0, pyaw: 0,        // stav před posledním krokem (vykreslení mezi kroky interpoluje)
+    nx: 0, ny: 1, nz: 0,                 // normála povrchu pod autem
+    ground: true, airT: 0, surf: 0, rib: -1, ramp: false, d: 0,
+    prog: 0,                             // vzdálenost po hlavní trati (m)
+    steer: 0, vf: 0, vr: 0,              // vyhlazené řízení, podélná a boční rychlost
+    drift: 0, charge: 0, boostT: 0,      // směr driftu (−1/0/1), nabití mini-turba (s), zbývající zrychlení (s)
+    pressT: 9, wasDrift: false, trick: false,   // čas od stisku driftu (pro trik na rampě)
+    hopT: 0, landV: 0, hitV: 0,          // pro vykreslení a zvuk: poskok, tvrdost dopadu, náraz do stěny
+    wtx: 0, wtz: 1,                      // směr stěny, o kterou se auto naposledy opřelo (po směru pásu)
+  };
+}
+export const controls = () => ({ steer: 0, gas: 0, brake: 0, drift: false, rescue: false });
+
+// úroveň mini-turba podle nabití (0–3)
+export const mtLevel = (k, T) => (k.charge >= T.mt3 ? 3 : k.charge >= T.mt2 ? 2 : k.charge >= T.mt1 ? 1 : 0);
+
+// postaví auto na hlavní trať ve vzdálenosti s a boční odchylce d
+export function place(k, track, s, d = 0) {
+  track.main.at(s, d, Q);
+  Object.assign(k, { x: Q.x, y: Q.y, z: Q.z, yaw: Q.yaw, vx: 0, vy: 0, vz: 0, vf: 0, vr: 0, ground: true, airT: 0, drift: 0, charge: 0, boostT: 0, trick: false, steer: 0 });
+  k.prog = ((s % track.len) + track.len) % track.len;
+  track.ground(k.x, k.y + 0.5, k.z, 1, Q); k.y = Q.y; k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.d = Q.d;
+  k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw;   // po přemístění se neinterpoluje přes celou trať
+}
+
+export function stepKart(k, c, track, T, dt) {
+  k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw;
+  if (c.rescue || k.y < track.killY) { place(k, track, k.prog); return; }
+  k.steer += clamp(clamp(c.steer, -1, 1) - k.steer, -T.steerRate * dt, T.steerRate * dt);
+  k.pressT = c.drift ? (k.wasDrift ? k.pressT + dt : 0) : 9; k.wasDrift = c.drift;
+  if (k.boostT > 0) k.boostT -= dt;
+  if (k.hopT > 0) k.hopT -= dt;
+  k.landV *= 1 - Math.min(1, 6 * dt); k.hitV *= 1 - Math.min(1, 6 * dt);
+  if (k.ground) groundStep(k, c, track, T, dt); else airStep(k, c, track, T, dt);
+  const hit = track.walls(k, T);
+  if (hit > 0) {
+    k.hitV = Math.max(k.hitV, hit); if (hit > 6) { k.drift = 0; k.charge = 0; }
+    // auto se u stěny samo natočí podél ní (po směru trati, pokud nejede zřetelně proti), aby se o ni nedřelo
+    // a po čelním nárazu nezůstalo stát
+    const dir = Math.sin(k.yaw) * k.wtx + Math.cos(k.yaw) * k.wtz > -0.3 ? 1 : -1;
+    k.yaw += angDiff(k.yaw, Math.atan2(dir * k.wtx, dir * k.wtz)) * Math.min(1, T.wallAlign * dt);
+  }
+  // okraj světa
+  const lim = track.size / 2 - 3;
+  if (Math.abs(k.x) > lim) { k.x = clamp(k.x, -lim, lim); k.vx = 0; }
+  if (Math.abs(k.z) > lim) { k.z = clamp(k.z, -lim, lim); k.vz = 0; }
+  k.prog = track.mainS(k.x, k.z, k.prog);
+}
+
+// ---------- na zemi ----------
+function groundStep(k, c, track, T, dt) {
+  const S = SURF[k.surf], boost = k.boostT > 0;
+  // osy auta v rovině povrchu: f vpřed, r vpravo (f × n)
+  let fx = Math.sin(k.yaw), fy = 0, fz = Math.cos(k.yaw);
+  const fn = fx * k.nx + fz * k.nz; fx -= k.nx * fn; fy = -k.ny * fn; fz -= k.nz * fn;
+  const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
+  const rx = fy * k.nz - fz * k.ny, ry = fz * k.nx - fx * k.nz, rz = fx * k.ny - fy * k.nx;
+  let vf = k.vx * fx + k.vy * fy + k.vz * fz, vr = k.vx * rx + k.vy * ry + k.vz * rz;
+
+  // motor, brzda, zpátečka
+  const vmax = T.vMax * (boost ? Math.max(1, S.speed) * (1 + T.boostSpeed) : S.speed);
+  const gas = boost ? 1 : c.gas;
+  if (c.brake > 0 && !boost) {
+    if (vf > 1) vf = Math.max(0, vf - T.brake * c.brake * dt);
+    else if (vf > -T.vRev) vf = Math.max(-T.vRev, vf - T.accelRev * c.brake * dt);
+  } else if (gas > 0) {
+    if (vf < vmax) vf += (boost ? T.boostAccel : 1) * T.accel * gas * (1 - vf / vmax) * dt;
+  } else vf *= Math.exp(-T.coast * dt);
+  if (vf > vmax) vf = vmax + (vf - vmax) * Math.exp(-T.over * dt);
+  // svah
+  const gf = -T.gravity * fy * T.slope, gr = -T.gravity * ry * T.slope;
+  if (gas > 0 || c.brake > 0 || Math.abs(vf) > 0.5 || Math.abs(gf) > 3) { vf += gf * dt; vr += gr * dt; } else { vf = 0; vr = 0; }
+
+  // drift a mini-turbo
+  if (!k.drift) {
+    if (c.drift && Math.abs(k.steer) > 0.3 && vf > T.driftMinSpeed) { k.drift = k.steer > 0 ? 1 : -1; k.charge = 0; k.hopT = 0.25; }
+  } else {
+    k.charge += dt * lerp(0.6, 1.4, (k.steer * k.drift + 1) / 2) * S.charge;
+    if (vf < T.driftCancel) { k.drift = 0; k.charge = 0; }
+    else if (!c.drift) {
+      const lv = mtLevel(k, T);
+      if (lv) k.boostT = Math.max(k.boostT, T['mtBoost' + lv]);
+      k.drift = 0; k.charge = 0;
+    }
+  }
+
+  // přilnavost: boční rychlost se tlumí, část ztracené rychlosti se vrací do směru jízdy
+  const sp0 = Math.hypot(vf, vr);
+  vr *= Math.exp(-(k.drift ? T.driftGrip : T.grip) * S.grip * dt);
+  vf += (vf < 0 ? -1 : 1) * (sp0 - Math.hypot(vf, vr)) * T.keep;
+  // zatáčení
+  const w = k.drift
+    ? k.drift * lerp(T.driftMin, T.driftMax, (k.steer * k.drift + 1) / 2)
+    : k.steer * lerp(T.turnLow, T.turnHigh, clamp(Math.abs(vf) / T.vMax, 0, 1)) * clamp(Math.abs(vf) / T.turnMin, 0, 1) * (vf < 0 ? -1 : 1);
+  k.yaw -= w * dt;
+
+  let vx = fx * vf + rx * vr, vy = fy * vf + ry * vr, vz = fz * vf + rz * vr;
+  const x1 = k.x + vx * dt, z1 = k.z + vz * dt;
+  track.ground(x1, k.y, z1, T.stepUp, Q);
+  const yBall = k.y + vy * dt - 0.5 * T.gravity * dt * dt, vn = vx * Q.nx + vy * Q.ny + vz * Q.nz;
+  k.x = x1; k.z = z1; k.vf = vf; k.vr = vr;
+  if (yBall - Q.y > T.snap || vn > T.launch) {
+    // odlepení: hrana rampy, propad terénu nebo ostrý horizont
+    k.ground = false; k.airT = 0; k.y += vy * dt; k.vx = vx; k.vy = vy; k.vz = vz;
+    k.trick = k.ramp && k.pressT < T.trickWin;
+    return;
+  }
+  // zůstává na zemi: rychlost se položí do nové roviny a zachová si velikost
+  const sp = Math.hypot(vx, vy, vz);
+  vx -= Q.nx * vn; vy -= Q.ny * vn; vz -= Q.nz * vn;
+  const sl = Math.hypot(vx, vy, vz);
+  if (sl > 1e-6) { const f = sp / sl; vx *= f; vy *= f; vz *= f; }
+  k.y = Q.y; k.vx = vx; k.vy = vy; k.vz = vz;
+  k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.ramp = Q.ramp; k.d = Q.d;
+  if (Q.rib === 0 && track.onPad(Q.s, Q.d)) k.boostT = Math.max(k.boostT, T.padBoost);
+}
+
+// ---------- ve vzduchu ----------
+function airStep(k, c, track, T, dt) {
+  k.airT += dt;
+  if (k.airT > 0.3) { k.drift = 0; k.charge = 0; }
+  const drag = 1 - T.airDrag * dt;
+  k.vx *= drag; k.vz *= drag; k.vy -= T.gravity * dt;
+  k.yaw -= k.steer * T.airTurn * dt;
+  const x1 = k.x + k.vx * dt, y1 = k.y + k.vy * dt, z1 = k.z + k.vz * dt;
+  track.ground(x1, Math.max(k.y, y1), z1, 0, Q);
+  k.x = x1; k.z = z1;
+  if (y1 > Q.y) { k.y = y1; return; }
+  // dopad: složka rychlosti kolmá k povrchu zaniká
+  const vn = k.vx * Q.nx + k.vy * Q.ny + k.vz * Q.nz;
+  k.vx -= Q.nx * vn; k.vy -= Q.ny * vn; k.vz -= Q.nz * vn;
+  k.y = Q.y; k.ground = true; k.landV = Math.max(k.landV, -vn);
+  k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.ramp = Q.ramp; k.d = Q.d;
+  if (k.trick) { k.boostT = Math.max(k.boostT, T.trickBoost); k.trick = false; }
+}

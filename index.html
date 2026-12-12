@@ -10,14 +10,33 @@
   canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; }
   #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff;
     font: bold 20px sans-serif; text-align: center; padding: 40px; white-space: pre-wrap; }
-  #diag { position: fixed; left: 12px; top: 12px; margin: 0; padding: 10px 12px; color: #fff; background: rgba(27, 16, 32, .72);
-    border-radius: 8px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; max-width: calc(100vw - 48px); }
+  #diag { position: fixed; left: 10px; top: 8px; margin: 0; padding: 5px 9px; color: #fff; background: rgba(27, 16, 32, .6);
+    border-radius: 8px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; max-width: calc(100vw - 40px); z-index: 3; }
+  #hud { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 5px 14px; color: #fff; background: rgba(27, 16, 32, .6);
+    border-radius: 10px; font: bold 20px sans-serif; white-space: nowrap; z-index: 3; pointer-events: none; }
+  /* dotykové ovládání */
+  #touch .zone { position: fixed; left: 0; top: 0; width: 50vw; height: 100vh; z-index: 1; }
+  #touch .bar { position: fixed; width: 150px; height: 44px; margin: -22px 0 0 -75px; border-radius: 22px; background: rgba(255, 255, 255, .22); opacity: 0; pointer-events: none; }
+  #touch .knob { width: 44px; height: 44px; margin: 0 auto; border-radius: 50%; background: rgba(255, 255, 255, .8); }
+  #touch .btn { position: fixed; z-index: 2; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: #fff;
+    font: bold 2.6vh sans-serif; background: rgba(27, 16, 32, .38); border: 2px solid rgba(255, 255, 255, .6); }
+  #touch .btn.on { background: rgba(255, 111, 168, .7); }
+  /* vývojový panel */
+  #dev { position: fixed; right: 8px; top: 8px; z-index: 4; color: #fff; font: 12px sans-serif; text-align: right; }
+  #dev button { font: bold 12px sans-serif; padding: 6px 10px; border: 0; border-radius: 6px; background: #ff6fa8; color: #fff; }
+  #devB { margin-top: 6px; padding: 8px; width: min(380px, 80vw); max-height: 80vh; overflow-y: auto; text-align: left; background: rgba(27, 16, 32, .82); border-radius: 8px; touch-action: pan-y; }
+  #devB label { display: grid; grid-template-columns: 1fr 110px 48px; gap: 6px; align-items: center; padding: 2px 0; }
+  #devB label.ch { color: #ffd447; }
+  #devB input { width: 100%; touch-action: none; }
+  #devB pre { margin: 0 0 6px; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+  #devB textarea { width: 100%; margin-top: 6px; box-sizing: border-box; font: 11px ui-monospace, Menlo, Consolas, monospace; user-select: text; -webkit-user-select: text; }
 </style>
 <script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <pre id="diag"></pre>
+<div id="hud"></div>
 <div id="msg">Načítání…
 (hra se spouští přes zavody.sh nebo server.py – z file:// se moduly nenačtou)</div>
 <script>

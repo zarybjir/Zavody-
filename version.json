@@ -1,9 +1,10 @@
 {
-  "build": 1,
-  "version": "0.1",
+  "build": 2,
+  "version": "0.2",
   "date": "2026-12-12",
   "notes": [
-    "Založení projektu: kostra hry, test zařízení, automatické testy",
-    "Návrh hry a plán vývoje v docs/"
+    "Prototyp jízdy: auto na zkušebním okruhu, drift s mini-turbem, skoky, povrchy, stěny",
+    "Ovládání ovladačem, klávesnicí a dotykem",
+    "Vývojový panel pro ladění jízdy (adresa s ?dev=1)"
   ]
 }

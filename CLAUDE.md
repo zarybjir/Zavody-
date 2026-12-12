@@ -46,30 +46,45 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
 
 ## Struktura
 
-- `index.html` – canvas, importmap, zachycení chyb na obrazovku; `js/main.js` – start hry (zatím test zařízení).
+- `index.html` – canvas, importmap, styly rozhraní, zachycení chyb na obrazovku; `js/main.js` – start hry a hlavní smyčka.
+  Parametry adresy: `?dev=1` vývojový panel, `?auto=1` řídí počítač, `?s=340&d=2` start jinde na trati.
 - `js/core/` – `util.js` (matematika, náhoda), `loop.js` (pevný krok), `settings.js` (schéma a ukládání nastavení).
-- `js/sim/` – jízdní model, trať, závod, počítačoví soupeři, předměty (od milníku M1).
-- `js/render/` – Three.js scéna, kamera, split-screen, efekty; `js/input/` – zařízení, akce, mapování, dotyk;
-  `js/ui/` – menu (DOM) a HUD; `js/audio/` – zvuk. Vznikají podle plánu, tento seznam se doplňuje s nimi.
-- `tracks/` – data tratí; `gfx/`, `models/`, `sounds/` – hotové podklady; `art-src/` – zdroje před zpracováním (není v gitu).
-- `tests/run.js` – testy logiky v Node; `tests/browser.js` – test v prohlížeči (Playwright).
-- `tools/` – vývojové nástroje (generování grafiky, mapy tratí, snímky a videa). Do hry se nepřibalují.
+- `js/sim/` – simulace bez Three.js a DOM:
+  - `tune.js` – tabulka konstant jízdního modelu `TUNE_DEF` → `TUNE` a povrchy `SURF`; jediné místo pro čísla jízdy.
+  - `track.js` – `Ribbon` (pás silnice z křivky: vzorky po 2 m, `locate`, `at`) a `Track` (pásy, výšková mapa terénu
+    přizpůsobená silnici, prostorová mřížka; dotazy `ground` = povrch pod bodem včetně pater, `walls` = srážka se
+    stěnami, `mainS` = vzdálenost po hlavní trati, `onPad`). Rampa je krátký pás, odbočka další pás.
+  - `kart.js` – stav auta (`makeKart`), `stepKart` (země, vzduch, drift a mini-turbo, stěny, záchrana), `place`.
+  - `world.js` – `World`: trať + auta + vstupy `ctl`, `step()`; `ai.js` – `autoDrive` (zatím jen jízda středem trati).
+- `js/render/` – `trackmesh.js` (geometrie trati, terénu a dekorací z dat `Track`), `view.js` (`View`: scéna, auto,
+  kamera za autem `ChaseCam`; čte stav simulace a interpoluje).
+- `js/input/` – `pad.js` (`readPad`: ovladač → akce, čistá funkce s testy), `touch.js` (dotykové ovládání),
+  `input.js` (`Input.poll`: klávesnice + ovladače + dotyk → akce hráče).
+- `js/ui/` – `dev.js` (vývojový panel s posuvníky z `TUNE_DEF`). Menu a HUD přijdou v M2–M3.
+- `tracks/` – data tratí (`zkusebni.js`); `gfx/`, `models/`, `sounds/` – hotové podklady; `art-src/` – zdroje před zpracováním (není v gitu).
+- `tests/` – `run.js` spouští `core.js`, `sim.js`, `input.js` (společné pomůcky v `lib.js`: `flatWorld`, `run`);
+  `browser.js` – test v prohlížeči (Playwright).
+- `tools/` – `trackmap.js` (mapa a výškový profil trati → SVG/PNG), `shot.js` (snímky ze hry při jízdě počítače).
+  Do hry se nepřibalují.
 - `server.py` + `zavody.sh` – lokální server (port 47120) a spouštěč pro SteamOS, aktualizace z GitHubu (větev `main`).
 
 Nový soubor nebo složku zapiš sem jednou větou. Tento soubor má zůstat krátký; podrobnosti patří do `docs/`.
 
 ## Ukládání (localStorage)
 
-Klíč `zavody` (nastavení, pole `v` = verze formátu). Další klíče sem doplň, až vzniknou.
+Klíče: `zavody` (nastavení, pole `v` = verze formátu), `zavody-tune` (rozladěné konstanty jízdy, čte se jen s `?dev=1`).
+Další klíče sem doplň, až vzniknou.
 Při změně formátu zachovej zpětnou kompatibilitu (chybějící pole doplň výchozí hodnotou).
 Přístup vždy v `try/catch`; hra musí běžet i bez úložiště.
 
 ## Spuštění a ověření
 
 - `python3 server.py 47120` a otevřít `http://127.0.0.1:47120/index.html` (z `file://` se moduly nenačtou).
-- **Po každé změně logiky spusť `node tests/run.js`** (bez prohlížeče a bez npm). Jeden test: `node tests/run.js smyčka`.
+- **Po každé změně logiky spusť `node tests/run.js`** (bez prohlížeče a bez npm). Jeden test: `node tests/run.js drift`.
 - Po změně menu, vykreslování nebo vstupu spusť i `node tests/browser.js` (Playwright s Chromiem; rozlišení
-  Lenova i telefonu, hlídá chyby v konzoli). `node tests/browser.js snimek.png` uloží snímek obrazovky.
+  Lenova i telefonu, jízda ovladačem a dotykem, hlídá chyby v konzoli).
+- Vzhled: `node tools/shot.js arch.png 2,9,17,27` (snímky v časech simulace), `node tools/shot.js a.png 0.3 "s=318"` (konkrétní místo).
+  Po změně trati: `node tools/trackmap.js zkusebni mapa.png` a podívej se na mapu.
 - **Když opravíš chybu nebo přidáš pravidlo, přidej k tomu test**, ať se chyba nevrátí. Testy používají pevný seed.
 - Necommituj, dokud testy neprojdou.
 

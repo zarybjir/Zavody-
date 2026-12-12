@@ -1,0 +1,65 @@
+// ---------- Konstanty jízdního modelu ----------
+// Jediná tabulka: [klíč, výchozí hodnota, nejmenší, největší, popis]. Z ní vzniká objekt TUNE i posuvníky
+// ve vývojovém panelu (?dev=1). Ladí se na zařízení; sem se přepisuje až výsledek.
+export const TUNE_DEF = [
+  // motor a rychlost
+  ['vMax', 26, 10, 45, 'maximální rychlost (m/s)'],
+  ['accel', 20, 5, 50, 'zrychlení ve stoje (m/s²)'],
+  ['brake', 32, 10, 60, 'brzdění (m/s²)'],
+  ['vRev', 8, 2, 15, 'rychlost zpátečky (m/s)'],
+  ['accelRev', 10, 3, 30, 'zrychlení zpátečky (m/s²)'],
+  ['coast', 0.35, 0, 2, 'zpomalování bez plynu (1/s)'],
+  ['over', 2, 0.3, 6, 'návrat nad max. rychlostí (1/s)'],
+  ['slope', 0.6, 0, 1.5, 'vliv svahu na rychlost'],
+  // zatáčení a přilnavost
+  ['steerRate', 7, 2, 20, 'rychlost natočení řízení (1/s)'],
+  ['turnLow', 2.4, 1, 4, 'zatáčení v pomalé jízdě (rad/s)'],
+  ['turnHigh', 1.3, 0.5, 3, 'zatáčení v plné rychlosti (rad/s)'],
+  ['turnMin', 4, 1, 10, 'rychlost pro plné zatáčení (m/s)'],
+  ['grip', 12, 2, 30, 'přilnavost (1/s)'],
+  ['keep', 0.9, 0, 1, 'zachování rychlosti v zatáčce'],
+  // drift a mini-turbo
+  ['driftMinSpeed', 12, 4, 25, 'nejmenší rychlost pro drift (m/s)'],
+  ['driftCancel', 8, 2, 20, 'rychlost, pod kterou drift skončí (m/s)'],
+  ['driftGrip', 4, 1, 12, 'přilnavost v driftu (1/s)'],
+  ['driftMin', 0.7, 0.2, 2, 'drift – povolený oblouk (rad/s)'],
+  ['driftMax', 1.9, 1, 4, 'drift – utažený oblouk (rad/s)'],
+  ['mt1', 0.6, 0.2, 2, 'mini-turbo 1 – nabití (s)'],
+  ['mt2', 1.4, 0.5, 3, 'mini-turbo 2 – nabití (s)'],
+  ['mt3', 2.4, 1, 5, 'mini-turbo 3 – nabití (s)'],
+  ['mtBoost1', 0.5, 0.1, 2, 'mini-turbo 1 – délka zrychlení (s)'],
+  ['mtBoost2', 1.0, 0.2, 3, 'mini-turbo 2 – délka zrychlení (s)'],
+  ['mtBoost3', 1.6, 0.3, 4, 'mini-turbo 3 – délka zrychlení (s)'],
+  // zrychlení (boost)
+  ['boostSpeed', 0.25, 0.05, 0.8, 'zrychlení – přídavek k max. rychlosti'],
+  ['boostAccel', 2.5, 1, 6, 'zrychlení – násobek tahu motoru'],
+  ['padBoost', 1.2, 0.3, 3, 'zrychlovací pás – délka (s)'],
+  ['trickBoost', 0.7, 0.2, 2, 'trik na rampě – délka zrychlení (s)'],
+  ['trickWin', 0.35, 0.1, 1, 'trik – okno pro stisk před odrazem (s)'],
+  // vzduch
+  ['gravity', 28, 10, 50, 'gravitace (m/s²)'],
+  ['airTurn', 1.0, 0, 3, 'otáčení ve vzduchu (rad/s)'],
+  ['airDrag', 0.05, 0, 0.5, 'odpor ve vzduchu (1/s)'],
+  ['launch', 2.5, 0.5, 8, 'odlepení na horizontu (m/s)'],
+  ['snap', 0.3, 0.05, 1, 'přichycení k zemi (m)'],
+  ['stepUp', 0.6, 0.2, 1.5, 'nejvyšší schod (m)'],
+  // srážky
+  ['radius', 0.8, 0.4, 1.5, 'poloměr auta (m)'],
+  ['wallBounce', 0.2, 0, 1, 'odraz od stěny'],
+  ['wallFric', 0.3, 0, 1, 'ztráta rychlosti o stěnu'],
+  ['wallAlign', 6, 0, 20, 'srovnání auta podél stěny (1/s)'],
+  ['wallH', 1.2, 0.5, 3, 'výška stěny (m)'],
+];
+export const TUNE = Object.fromEntries(TUNE_DEF.map((r) => [r[0], r[1]]));
+
+// ---------- Povrchy ----------
+// speed = násobek max. rychlosti, grip = násobek přilnavosti, charge = násobek nabíjení mini-turba
+export const SURF_IDS = ['cookie', 'ice', 'crumbs', 'caramel', 'cream'];
+export const SURF = [
+  { name: 'sušenka', speed: 1, grip: 1, charge: 1 },
+  { name: 'poleva', speed: 1, grip: 0.35, charge: 1.3 },
+  { name: 'drobky', speed: 0.55, grip: 0.8, charge: 1 },
+  { name: 'karamel', speed: 0.4, grip: 1.2, charge: 1 },
+  { name: 'šlehačka', speed: 0.85, grip: 0.5, charge: 1 },
+];
+export const surfId = (name) => Math.max(0, SURF_IDS.indexOf(name));

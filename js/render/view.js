@@ -1,0 +1,93 @@
+// ---------- Vykreslení: scéna, auta, kamera za autem ----------
+// Čte stav simulace (World) a mezi dvěma kroky interpoluje podle alpha. Do simulace nezapisuje.
+import * as THREE from 'three';
+import { angDiff, clamp, damp, lerp } from '../core/util.js';
+import { mtLevel } from '../sim/kart.js';
+import { buildTrack } from './trackmesh.js';
+
+const SKY = 0xbfe9ff, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3], KART_COL = [0xff6fa8, 0x6fd3ff, 0xffc233, 0x7be08a];
+const Q = {}, V = new THREE.Vector3(), UP = new THREE.Vector3(), F = new THREE.Vector3(), LEFT = new THREE.Vector3(), M = new THREE.Matrix4();
+
+// ---------- auto (zatím kvádr s koly) ----------
+function buildKart(color) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
+  const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); body.add(m); return m; };
+  box(1.1, 0.42, 1.7, color, 0, 0.5, 0);                    // korba
+  box(0.8, 0.4, 0.6, 0xfff6ea, 0, 0.9, -0.3);               // sedadlo
+  box(0.5, 0.16, 0.3, 0x5a3a2a, 0, 0.62, 0.95);             // příď (ukazuje směr jízdy)
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), lam(0xf2a65a)); head.position.set(0, 1.3, -0.2); body.add(head);
+  const wg = new THREE.CylinderGeometry(0.3, 0.3, 0.26, 14); wg.rotateZ(Math.PI / 2);
+  const wheels = [[0.62, 0.62], [-0.62, 0.62], [0.62, -0.62], [-0.62, -0.62]].map(([x, z]) => {
+    const piv = new THREE.Group(); piv.position.set(x, 0.3, z); const w = new THREE.Mesh(wg, lam(0x4a3328)); piv.add(w); body.add(piv); return { piv, w, front: z > 0 };
+  });
+  const sparks = [0.62, -0.62].map((x) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.position.set(x, 0.14, -0.95); body.add(m); return m; });
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.3, 10), new THREE.MeshBasicMaterial({ color: 0xff9a2e })); flame.rotation.x = -Math.PI / 2; flame.position.set(0, 0.5, -1.5); body.add(flame);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.05, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
+  return { g, body, wheels, sparks, flame, shadow, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0 };
+}
+
+// ---------- kamera za autem ----------
+// Sleduje směr pohybu (ne natočení auta), takže je v driftu vidět úhel smyku.
+class ChaseCam {
+  constructor() { this.cam = new THREE.PerspectiveCamera(62, 1, 0.3, 900); this.yaw = null; this.y = 0; this.fov = 62; }
+  update(k, pos, yaw, track, T, dt, back) {
+    const sp = Math.hypot(k.vx, k.vz);
+    const want = sp > 3 && k.vf > 0 ? Math.atan2(k.vx, k.vz) : yaw;
+    if (this.yaw === null) { this.yaw = want; this.y = pos.y; }
+    this.yaw += angDiff(this.yaw, want) * (1 - Math.exp(-5 * dt));
+    this.y = damp(this.y, pos.y, k.ground ? 10 : 4, dt);
+    const dir = back ? this.yaw + Math.PI : this.yaw, sx = Math.sin(dir), sz = Math.cos(dir), boost = k.boostT > 0 ? 1 : 0;
+    const dist = 7 + boost * 0.8;
+    let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 3;
+    track.ground(cx, cy + 3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem
+    this.cam.position.set(cx, cy, cz);
+    this.cam.lookAt(pos.x + sx * 4, lerp(this.y, pos.y, 0.5) + 1.1, pos.z + sz * 4);
+    this.fov = damp(this.fov, 62 + 12 * clamp(sp / T.vMax - 0.5, 0, 1) + boost * 8, 4, dt);
+    this.cam.fov = this.fov; this.cam.updateProjectionMatrix();
+  }
+}
+
+export class View {
+  constructor(renderer, world, quality) {
+    this.renderer = renderer; this.world = world; this.quality = quality;
+    const scene = this.scene = new THREE.Scene();
+    scene.background = new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, quality === 'low' ? 120 : 180, quality === 'low' ? 420 : 620);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c8c0, 2.0));
+    const sun = new THREE.DirectionalLight(0xfff4e0, 1.1); sun.position.set(0.5, 1, 0.3); scene.add(sun);
+    scene.add(buildTrack(world.track, quality));
+    this.karts = world.karts.map((k, i) => { const m = buildKart(KART_COL[i % KART_COL.length]); scene.add(m.g, m.shadow); return m; });
+    this.cc = new ChaseCam(); this.back = false; this.player = 0;
+  }
+  resize(w, h) { this.cc.cam.aspect = w / h; this.cc.cam.updateProjectionMatrix(); }
+
+  // alpha = podíl mezi posledními dvěma kroky simulace, dt = čas od minulého snímku
+  frame(alpha, dt) {
+    const T = this.world.T, track = this.world.track;
+    this.world.karts.forEach((k, i) => {
+      const m = this.karts[i];
+      const x = lerp(k.px, k.x, alpha), y = lerp(k.py, k.y, alpha), z = lerp(k.pz, k.z, alpha), yaw = k.pyaw + angDiff(k.pyaw, k.yaw) * alpha;
+      // orientace: nahoru podle povrchu (vyhlazeně), vpřed podle natočení; v driftu je korba vytočená dovnitř zatáčky
+      m.up.lerp(V.set(k.ground ? k.nx : 0, k.ground ? k.ny : 1, k.ground ? k.nz : 0), 1 - Math.exp(-(k.ground ? 14 : 3) * dt)).normalize();
+      const vy = yaw - k.drift * 0.2;
+      UP.copy(m.up); F.set(Math.sin(vy), 0, Math.cos(vy)).addScaledVector(UP, -UP.dot(F)).normalize(); LEFT.crossVectors(UP, F);
+      m.g.quaternion.setFromRotationMatrix(M.makeBasis(LEFT, UP, F));
+      const hop = k.hopT > 0 ? Math.sin(Math.PI * (1 - k.hopT / 0.25)) * 0.22 : 0;
+      m.g.position.set(x, y + hop, z);
+      m.roll = damp(m.roll, k.steer * clamp(Math.abs(k.vf) / T.vMax, 0, 1) * 0.07 + k.drift * 0.05, 8, dt);
+      m.body.rotation.z = m.roll; m.body.scale.y = 1 - clamp(k.landV * 0.02, 0, 0.25);
+      m.spin += k.vf * dt / 0.3;
+      for (const w of m.wheels) { w.w.rotation.x = m.spin; w.piv.rotation.y = w.front ? -k.steer * 0.4 : 0; }
+      const lv = mtLevel(k, T);
+      for (const s of m.sparks) { s.visible = k.drift !== 0; s.material.color.set(MT_COL[lv]); s.scale.setScalar(0.7 + lv * 0.35 + 0.15 * Math.sin(this.world.tick * 0.9)); }
+      m.flame.visible = k.boostT > 0; m.flame.scale.set(1, 0.8 + 0.3 * Math.sin(this.world.tick * 1.3), 1);
+      // stín na povrchu pod autem – při skoku ukazuje, kam auto dopadne
+      track.ground(x, y + 0.3, z, 0, Q);
+      m.shadow.position.set(x + Q.nx * 0.05, Q.y + Q.ny * 0.05, z + Q.nz * 0.05);
+      m.shadow.quaternion.setFromUnitVectors(V.set(0, 0, 1), UP.set(Q.nx, Q.ny, Q.nz));
+      m.shadow.scale.setScalar(clamp(1 - (y - Q.y) * 0.06, 0.4, 1));
+      if (i === this.player) this.cc.update(k, m.g.position, yaw, track, T, dt, this.back);
+    });
+    this.renderer.render(this.scene, this.cc.cam);
+  }
+}

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // ---------- Test v prohlížeči: node tests/browser.js [snímek.png] ----------
 // Potřebuje Playwright s Chromiem (není součástí repa; když chybí, test se přeskočí).
-// Spustí server.py, načte hru s testovacím ovladačem a hlídá chyby v konzoli. S cestou navíc uloží snímek obrazovky.
+// Spustí server.py, načte hru v rozlišení Lenova (ovladač, drift, vývojový panel) a telefonu (dotyk) a hlídá chyby
+// v konzoli. S cestou navíc uloží snímek obrazovky pořízený během driftu.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -27,15 +28,34 @@ try {
       const pad = { index: 0, id: 'Testovací ovladač', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
       window.__pad = pad; navigator.getGamepads = () => [pad];
     });
-    await p.goto('http://127.0.0.1:' + port + '/index.html');
+    await p.goto('http://127.0.0.1:' + port + '/index.html' + (mobile ? '' : '?dev=1'));
     await p.waitForFunction(() => window.__app && window.__app.ready, null, { timeout: 60000 });
     step(name + ': hra se načetla', true);
-    await p.evaluate(() => { window.__pad.buttons[0].pressed = true; });
-    await p.waitForFunction(() => /Testovací ovladač/.test(document.getElementById('diag').textContent) && /tlačítko 0/.test(document.getElementById('diag').textContent), null, { timeout: 15000 })
-      .then(() => step(name + ': ovladač a stisk tlačítka jsou vidět', true), () => step(name + ': ovladač a stisk tlačítka jsou vidět', false));
-    const info = await p.evaluate(() => ({ w: __app.renderer.domElement.width, calls: __app.renderer.info.render.calls, hidden: document.getElementById('msg').style.display === 'none' }));
-    step(name + ': scéna se kreslí', info.calls > 0 && info.w > 0 && info.hidden, `${info.calls} vykreslení, šířka ${info.w}`);
-    if (process.argv[2] && !mobile) await p.screenshot({ path: process.argv[2] });
+    const now = () => p.evaluate(() => __app.world.time);
+    const sim = async (dt) => { const t = (await now()) + dt; await p.waitForFunction((t) => __app.world.time >= t, t, { timeout: 120000, polling: 50 }); };   // počká dt sekund simulace
+    const kart = () => p.evaluate(() => { const k = __app.world.karts[0]; return { v: Math.hypot(k.vx, k.vz), drift: k.drift, boost: k.boostT, prog: k.prog, ok: isFinite(k.x + k.y + k.z) }; });
+    if (mobile) {
+      // dotyk: tah vlevo řídí, plyn je automatický
+      await p.touchscreen.tap(700, 200);
+      await sim(3); const k = await kart();
+      step(name + ': dotykové ovládání se ukázalo a auto jede samo', k.v > 10 && await p.evaluate(() => !document.getElementById('touch').hidden), `rychlost ${k.v.toFixed(1)} m/s`);
+    } else {
+      // ovladač: plyn na RT, pak drift doleva (trať se tam stáčí vlevo) a puštění
+      await p.evaluate(() => { __pad.buttons[7].pressed = true; __pad.buttons[7].value = 1; });
+      await sim(2.5); let k = await kart();
+      step(name + ': ovladač – auto se rozjelo', k.v > 18 && k.ok, `rychlost ${k.v.toFixed(1)} m/s`);
+      await p.evaluate(() => { __pad.axes[0] = -1; __pad.buttons[5].pressed = true; __pad.buttons[5].value = 1; });
+      await sim(0.55); k = await kart();
+      step(name + ': drift doleva běží', k.drift === -1);
+      if (process.argv[2]) { await p.evaluate(() => { __app.paused = true; }); await p.screenshot({ path: process.argv[2] }); await p.evaluate(() => { __app.paused = false; }); }
+      await p.evaluate(() => { __pad.axes[0] = 0; __pad.buttons[5].pressed = false; __pad.buttons[5].value = 0; });
+      await sim(0.1); k = await kart();
+      step(name + ': po puštění driftu přišlo mini-turbo', k.boost > 0 && k.drift === 0, `zrychlení ${k.boost.toFixed(2)} s`);
+      await p.click('#devT');
+      step(name + ': vývojový panel má posuvníky', await p.evaluate(() => document.querySelectorAll('#devL input').length) > 30);
+    }
+    const info = await p.evaluate(() => ({ w: __app.renderer.domElement.width, calls: __app.renderer.info.render.calls, tris: __app.renderer.info.render.triangles, hidden: document.getElementById('msg').style.display === 'none' }));
+    step(name + ': scéna se kreslí', info.calls > 0 && info.calls < 250 && info.w > 0 && info.hidden, `${info.calls} vykreslení, ${info.tris} trojúhelníků`);
     await ctx.close();
   }
   step('žádné chyby v konzoli', errs.length === 0, errs.slice(0, 3).join(' | '));

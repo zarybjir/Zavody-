@@ -1,0 +1,260 @@
+// ---------- Trať: pásy silnice, terén, dotazy na povrch ----------
+// Svět pro simulaci tvoří analytické vrstvy (viz docs/NAVRH.md, oddíl 2): pásy vzniklé z křivek, výšková mapa
+// terénu a jednoduché spouště. Stejná data používá vykreslování, takže hráč vidí to, s čím simulace počítá.
+import { clamp, lerp, mulberry32 } from '../core/util.js';
+import { surfId } from './tune.js';
+
+export const SPACING = 2;            // rozteč vzorků pásu (m)
+const CELL = 8;                      // buňka prostorové mřížky (m)
+export const EDGE = { none: 0, curb: 1, wall: 2 };
+const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - 3 * c + d - a) * t * t * t);
+const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const key = (x, z) => (Math.floor(x / CELL) + 2048) * 4096 + Math.floor(z / CELL) + 2048;
+const L = { u: 0, d: 0, ys: 0, hw: 0, rhx: 0, rhz: 0, rl: 1 };   // pracovní výsledek Ribbon.locate
+
+// ---------- pás ----------
+// Řídicí body { p: [x, y, z], w, bank, surf, L, R, bridge }; vynechaná vlastnost se dědí z předchozího bodu.
+// Kladná odchylka d a strana R jsou vpravo ve směru jízdy. Kladné klopení sklání pravý okraj dolů.
+export class Ribbon {
+  constructor(def, id) {
+    this.id = id; this.closed = !!def.closed; this.ramp = !!def.ramp; this.kind = def.kind || 'main';
+    const P = []; let prev = { w: 12, bank: 0, surf: 'cookie', L: 'wall', R: 'wall', bridge: false };
+    for (const p of def.points) { prev = { ...prev, ...p }; P.push(prev); }
+    const n = P.length, at = (k) => (this.closed ? P[(k + n) % n] : P[clamp(k, 0, n - 1)]);
+    const px = [], py = [], pz = [], hw = [], bank = [], surf = [], eL = [], eR = [], br = [];
+    const segs = this.closed ? n : n - 1;
+    for (let k = 0; k < segs; k++) {
+      const a = at(k - 1), b = at(k), c = at(k + 1), d = at(k + 2);
+      const m = Math.max(1, Math.ceil(Math.hypot(c.p[0] - b.p[0], c.p[1] - b.p[1], c.p[2] - b.p[2]) / SPACING));
+      for (let j = 0; j < m + (!this.closed && k === segs - 1 ? 1 : 0); j++) {
+        const t = j / m;
+        px.push(cr(a.p[0], b.p[0], c.p[0], d.p[0], t)); py.push(cr(a.p[1], b.p[1], c.p[1], d.p[1], t)); pz.push(cr(a.p[2], b.p[2], c.p[2], d.p[2], t));
+        hw.push(lerp(b.w, c.w, t) / 2); bank.push(lerp(b.bank, c.bank, t));
+        surf.push(surfId(b.surf)); eL.push(EDGE[b.L] || 0); eR.push(EDGE[b.R] || 0); br.push(b.bridge ? 1 : 0);
+      }
+    }
+    const N = this.n = px.length, F = (a) => Float64Array.from(a);
+    this.px = F(px); this.py = F(py); this.pz = F(pz); this.hw = F(hw);
+    this.surf = Uint8Array.from(surf); this.eL = Uint8Array.from(eL); this.eR = Uint8Array.from(eR); this.bridge = Uint8Array.from(br);
+    this.tx = new Float64Array(N); this.ty = new Float64Array(N); this.tz = new Float64Array(N);
+    this.rx = new Float64Array(N); this.ry = new Float64Array(N); this.rz = new Float64Array(N);
+    this.nx = new Float64Array(N); this.ny = new Float64Array(N); this.nz = new Float64Array(N);
+    this.s = new Float64Array(N + 1);
+    for (let i = 0; i < N; i++) {
+      const a = this.closed ? (i + N - 1) % N : Math.max(0, i - 1), b = this.closed ? (i + 1) % N : Math.min(N - 1, i + 1);
+      let tx = px[b] - px[a], ty = py[b] - py[a], tz = pz[b] - pz[a]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      const hl = Math.hypot(tx, tz) || 1, r0x = -tz / hl, r0z = tx / hl;                 // vodorovně vpravo
+      const ux = -r0z * ty, uy = r0z * tx - r0x * tz, uz = r0x * ty;                     // r0 × t = nahoru bez klopení
+      const cb = Math.cos(bank[i]), sb = Math.sin(bank[i]);
+      const rx = r0x * cb - ux * sb, ry = -uy * sb, rz = r0z * cb - uz * sb;
+      this.tx[i] = tx; this.ty[i] = ty; this.tz[i] = tz; this.rx[i] = rx; this.ry[i] = ry; this.rz[i] = rz;
+      this.nx[i] = ry * tz - rz * ty; this.ny[i] = rz * tx - rx * tz; this.nz[i] = rx * ty - ry * tx;   // r × t
+    }
+    this.segs = this.closed ? N : N - 1;
+    for (let i = 0; i < this.segs; i++) { const j = (i + 1) % N; this.s[i + 1] = this.s[i] + Math.hypot(px[j] - px[i], py[j] - py[i], pz[j] - pz[i]); }
+    this.len = this.s[this.segs];
+  }
+
+  // poloha bodu (x, z) vůči úseku i: podíl u, boční odchylka d, výška povrchu ys; false = bod leží před nebo za úsekem
+  locate(i, x, z) {
+    const j = i + 1 === this.n ? 0 : i + 1;
+    const ax = this.px[i], az = this.pz[i], bx = this.px[j] - ax, bz = this.pz[j] - az, l2 = bx * bx + bz * bz;
+    let u = ((x - ax) * bx + (z - az) * bz) / l2;
+    const over = u < 0 ? -u : u > 1 ? u - 1 : 0;
+    if (over * over * l2 > 1) return false;
+    u = clamp(u, 0, 1);
+    let rx = lerp(this.rx[i], this.rx[j], u), ry = lerp(this.ry[i], this.ry[j], u), rz = lerp(this.rz[i], this.rz[j], u);
+    const r3 = Math.hypot(rx, ry, rz); rx /= r3; ry /= r3; rz /= r3;
+    const rl = Math.hypot(rx, rz), rhx = rx / rl, rhz = rz / rl;
+    const d = ((x - ax - bx * u) * rhx + (z - az - bz * u) * rhz) / rl;
+    L.u = u; L.d = d; L.ys = lerp(this.py[i], this.py[j], u) + ry * d; L.hw = lerp(this.hw[i], this.hw[j], u);
+    L.rhx = rhx; L.rhz = rhz; L.rl = rl;
+    return true;
+  }
+
+  // index úseku pro vzdálenost s (uzavřený pás se přetáčí)
+  index(s) {
+    if (this.closed) s = ((s % this.len) + this.len) % this.len; else s = clamp(s, 0, this.len);
+    let lo = 0, hi = this.segs - 1;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (this.s[mid] <= s) lo = mid; else hi = mid - 1; }
+    return lo;
+  }
+
+  // bod pásu ve vzdálenosti s a boční odchylce d → out { x, y, z, yaw, tx, ty, tz }
+  at(s, d, out) {
+    if (this.closed) s = ((s % this.len) + this.len) % this.len; else s = clamp(s, 0, this.len);
+    const i = this.index(s), j = i + 1 === this.n ? 0 : i + 1, u = clamp((s - this.s[i]) / (this.s[i + 1] - this.s[i]), 0, 1);
+    const rx = lerp(this.rx[i], this.rx[j], u), ry = lerp(this.ry[i], this.ry[j], u), rz = lerp(this.rz[i], this.rz[j], u);
+    out.x = lerp(this.px[i], this.px[j], u) + rx * d; out.y = lerp(this.py[i], this.py[j], u) + ry * d; out.z = lerp(this.pz[i], this.pz[j], u) + rz * d;
+    out.tx = lerp(this.tx[i], this.tx[j], u); out.ty = lerp(this.ty[i], this.ty[j], u); out.tz = lerp(this.tz[i], this.tz[j], u);
+    out.yaw = Math.atan2(out.tx, out.tz);
+    return out;
+  }
+}
+
+// ---------- trať ----------
+export class Track {
+  constructor(def) {
+    this.def = def; this.id = def.id; this.name = def.name;
+    this.ribs = [new Ribbon({ ...def.main, kind: 'main' }, 0)];
+    this.main = this.ribs[0]; this.len = this.main.len;
+    for (const b of def.branches || []) this.ribs.push(new Ribbon({ ...b, kind: 'branch' }, this.ribs.length));
+    this.pads = [];
+    const A = {}, B = {};
+    for (const o of def.objects || []) {
+      if (o.t === 'boost') this.pads.push({ s0: o.s, s1: o.s + (o.len || 6), d: o.d || 0, hw: (o.w || 4) / 2 });
+      if (o.t === 'ramp') {   // rampa = krátký rovný pás položený na hlavní trať
+        const len = o.len || 7; this.main.at(o.s, o.d || 0, A); this.main.at(o.s + len, o.d || 0, B);
+        this.ribs.push(new Ribbon({ ramp: true, kind: 'ramp', points: [
+          { p: [A.x, A.y - 0.05, A.z], w: o.w || 4, L: 'none', R: 'none' }, { p: [B.x, B.y + (o.h || 1.6), B.z] }] }, this.ribs.length));
+      }
+    }
+    this.buildTerrain(def.terrain || {});
+    this.buildGrid();
+    this.openJunctions();
+  }
+
+  // ---------- terén ----------
+  buildTerrain(t) {
+    const size = this.size = t.size || 600, res = this.res = t.res || 120, n = res + 1, cell = this.cell = size / res;
+    const h = this.h = new Float64Array(n * n); this.tsurf = surfId(t.surf || 'crumbs');
+    // šum: náhodné hodnoty v hrubé mřížce, hladce interpolované
+    const amp = t.amp === undefined ? 1.5 : t.amp, sc = t.scale || 60, gn = Math.ceil(size / sc) + 2, rnd = mulberry32(t.seed || 1);
+    const g = Float64Array.from({ length: gn * gn }, () => rnd() * 2 - 1);
+    for (let iz = 0; iz < n; iz++) for (let ix = 0; ix < n; ix++) {
+      const x = ix * cell - size / 2, z = iz * cell - size / 2, fx = ix * cell / sc, fz = iz * cell / sc;
+      const gx = Math.floor(fx), gz = Math.floor(fz), ux = smooth(fx - gx), uz = smooth(fz - gz);
+      let y = (t.base || 0) + amp * lerp(lerp(g[gz * gn + gx], g[gz * gn + gx + 1], ux), lerp(g[(gz + 1) * gn + gx], g[(gz + 1) * gn + gx + 1], ux), uz);
+      for (const k of t.hills || []) { const dx = x - k.x, dz = z - k.z; y += k.h * Math.exp(-(dx * dx + dz * dz) / (k.r * k.r)); }
+      h[iz * n + ix] = y;
+    }
+    // přizpůsobení silnici: terén pod pásem a v jeho okolí se plynule dotáhne těsně pod silnici (mosty se vynechávají)
+    const margin = t.margin || 12, w = new Float64Array(n * n), tg = new Float64Array(n * n);
+    for (const r of this.ribs) {
+      if (r.ramp) continue;
+      for (let i = 0; i < r.n; i++) {
+        if (r.bridge[i]) continue;
+        const rl = Math.hypot(r.rx[i], r.rz[i]), rhx = r.rx[i] / rl, rhz = r.rz[i] / rl, hw = r.hw[i], R = hw + margin;
+        const x0 = Math.max(0, Math.ceil((r.px[i] - R + size / 2) / cell)), x1 = Math.min(res, Math.floor((r.px[i] + R + size / 2) / cell));
+        const z0 = Math.max(0, Math.ceil((r.pz[i] - R + size / 2) / cell)), z1 = Math.min(res, Math.floor((r.pz[i] + R + size / 2) / cell));
+        for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
+          const dx = ix * cell - size / 2 - r.px[i], dz = iz * cell - size / 2 - r.pz[i];
+          const lat = dx * rhx + dz * rhz, along = -dx * rhz + dz * rhx;
+          const dd = Math.hypot(Math.max(Math.abs(lat) - hw, 0), Math.max(Math.abs(along) - SPACING, 0));
+          const wt = 1 - smooth((dd - 1.5) / (margin - 1.5)), v = iz * n + ix;
+          const target = r.py[i] + r.ry[i] * clamp(lat / rl, -hw, hw) - 0.3;
+          if (wt > w[v] + 1e-9 || (wt > w[v] - 1e-9 && wt > 0 && target < tg[v])) { w[v] = wt; tg[v] = target; }
+        }
+      }
+    }
+    let min = Infinity;
+    for (let v = 0; v < h.length; v++) { h[v] = lerp(h[v], tg[v], w[v]); if (h[v] < min) min = h[v]; }
+    this.killY = min - 30;
+  }
+
+  terrainH(x, z) {
+    const n = this.res + 1, fx = clamp((x + this.size / 2) / this.cell, 0, this.res - 1e-6), fz = clamp((z + this.size / 2) / this.cell, 0, this.res - 1e-6);
+    const ix = Math.floor(fx), iz = Math.floor(fz), ux = fx - ix, uz = fz - iz, h = this.h, v = iz * n + ix;
+    return lerp(lerp(h[v], h[v + 1], ux), lerp(h[v + n], h[v + n + 1], ux), uz);
+  }
+
+  // ---------- prostorová mřížka úseků ----------
+  buildGrid() {
+    const lists = new Map();
+    for (const r of this.ribs) for (let i = 0; i < r.segs; i++) {
+      const j = (i + 1) % r.n, m = Math.max(r.hw[i], r.hw[j]) + 2;
+      const x0 = Math.floor((Math.min(r.px[i], r.px[j]) - m) / CELL), x1 = Math.floor((Math.max(r.px[i], r.px[j]) + m) / CELL);
+      const z0 = Math.floor((Math.min(r.pz[i], r.pz[j]) - m) / CELL), z1 = Math.floor((Math.max(r.pz[i], r.pz[j]) + m) / CELL);
+      for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) {
+        const k = (cx + 2048) * 4096 + cz + 2048; let a = lists.get(k); if (!a) lists.set(k, a = []);
+        a.push(r.id * 65536 + i);
+      }
+    }
+    this.grid = new Map(); for (const [k, a] of lists) this.grid.set(k, Int32Array.from(a));
+  }
+
+  // stěna končí tam, kde by stála na jiném pásu (napojení odbočky, rampa) – autor trati to nemusí hlídat ručně
+  openJunctions() {
+    for (const r of this.ribs) for (const side of [-1, 1]) {
+      const e = side < 0 ? r.eL : r.eR, inside = new Uint8Array(r.n);
+      for (let i = 0; i < r.n; i++) {
+        if (e[i] !== EDGE.wall) continue;
+        const x = r.px[i] + r.rx[i] * r.hw[i] * side, y = r.py[i] + r.ry[i] * r.hw[i] * side, z = r.pz[i] + r.rz[i] * r.hw[i] * side;
+        const cell = this.grid.get(key(x, z)); if (!cell) continue;
+        for (const code of cell) {
+          const o = this.ribs[code >> 16]; if (o === r || o.ramp) continue;
+          if (o.locate(code & 65535, x, z) && Math.abs(L.d) < L.hw - 0.3 && Math.abs(L.ys - y) < 1.5) { inside[i] = 1; break; }
+        }
+      }
+      for (let i = 0; i < r.segs; i++) if (inside[i] || inside[(i + 1) % r.n]) e[i] = EDGE.none;
+    }
+  }
+
+  // ---------- dotazy ----------
+  // Povrch pod bodem: nejvyšší plocha, která není výš než y + stepUp (mosty, tunely a patra).
+  // q = { y, nx, ny, nz, surf, rib (−1 = terén), i, s, d, hw, ramp }
+  ground(x, y, z, stepUp, q) {
+    const top = y + stepUp; let best = -1e9, bRib = null, bI = 0, bU = 0, bD = 0, bHw = 0;
+    const cell = this.grid.get(key(x, z));
+    if (cell) for (let c = 0; c < cell.length; c++) {
+      const r = this.ribs[cell[c] >> 16], i = cell[c] & 65535;
+      if (!r.locate(i, x, z) || Math.abs(L.d) > L.hw || L.ys > top || L.ys <= best) continue;
+      best = L.ys; bRib = r; bI = i; bU = L.u; bD = L.d; bHw = L.hw;
+    }
+    const th = this.terrainH(x, z);
+    if (!bRib || (th <= top && th > best + 0.5)) {
+      const e = this.cell * 0.5, gx = this.terrainH(x + e, z) - this.terrainH(x - e, z), gz = this.terrainH(x, z + e) - this.terrainH(x, z - e);
+      const l = Math.hypot(gx, 2 * e, gz);
+      q.y = th; q.nx = -gx / l; q.ny = 2 * e / l; q.nz = -gz / l; q.surf = this.tsurf; q.rib = -1; q.ramp = false; q.d = 0; q.hw = 0;
+      return q;
+    }
+    const r = bRib, i = bI, j = i + 1 === r.n ? 0 : i + 1;
+    let nx = lerp(r.nx[i], r.nx[j], bU), ny = lerp(r.ny[i], r.ny[j], bU), nz = lerp(r.nz[i], r.nz[j], bU); const l = Math.hypot(nx, ny, nz);
+    q.y = best; q.nx = nx / l; q.ny = ny / l; q.nz = nz / l; q.surf = r.surf[i]; q.rib = r.id; q.ramp = r.ramp; q.i = i;
+    q.s = r.s[i] + bU * (r.s[i + 1] - r.s[i]); q.d = bD; q.hw = bHw;
+    return q;
+  }
+
+  // Srážka kruhu (auto, střela) se stěnami pásů: posune polohu a upraví rychlost. Vrací rychlost nárazu (0 = bez nárazu)
+  // a do k.wtx, k.wtz uloží směr stěny po směru pásu.
+  walls(k, T) {
+    const cell = this.grid.get(key(k.x, k.z)); if (!cell) return 0;
+    let hit = 0;
+    for (let c = 0; c < cell.length; c++) {
+      const r = this.ribs[cell[c] >> 16], i = cell[c] & 65535;
+      if (!r.locate(i, k.x, k.z)) continue;
+      const side = L.d >= 0 ? 1 : -1;
+      if ((side > 0 ? r.eR[i] : r.eL[i]) !== EDGE.wall) continue;
+      const dy = k.y - L.ys, ad = Math.abs(L.d);
+      if (dy < -1 || dy > T.wallH || Math.abs(ad - L.hw) >= T.radius) continue;
+      const inside = ad < L.hw, push = ((inside ? L.hw - T.radius : L.hw + T.radius) - ad) * side * L.rl;
+      k.x += L.rhx * push; k.z += L.rhz * push;
+      const nrm = inside ? -side : side, wx = L.rhx * nrm, wz = L.rhz * nrm, vo = -(k.vx * wx + k.vz * wz);
+      if (vo > 0) {
+        const sp = Math.hypot(k.vx, k.vz) || 1, f = 1 - T.wallFric * Math.min(1, vo / sp);
+        k.vx = (k.vx + wx * vo * (1 + T.wallBounce)) * f; k.vz = (k.vz + wz * vo * (1 + T.wallBounce)) * f;
+        if (vo > hit) { hit = vo; k.wtx = L.rhz; k.wtz = -L.rhx; }
+      }
+    }
+    return hit;
+  }
+
+  // Vzdálenost po hlavní trati nejblíž bodu (x, z); hledá jen v okolí poslední známé hodnoty, takže se na křížení
+  // nepřeskočí na druhé patro. Slouží pro průběh závodu, záchranu a počítačové jezdce.
+  mainS(x, z, hint) {
+    const r = this.main, i0 = r.index(hint); let best = Infinity, bs = hint;
+    for (let k = -30; k <= 30; k++) {
+      const i = ((i0 + k) % r.n + r.n) % r.n, j = (i + 1) % r.n;
+      const bx = r.px[j] - r.px[i], bz = r.pz[j] - r.pz[i], u = clamp(((x - r.px[i]) * bx + (z - r.pz[i]) * bz) / (bx * bx + bz * bz), 0, 1);
+      const dx = x - r.px[i] - bx * u, dz = z - r.pz[i] - bz * u, d2 = dx * dx + dz * dz;
+      if (d2 < best) { best = d2; bs = r.s[i] + u * (r.s[i + 1] - r.s[i]); }
+    }
+    return bs;
+  }
+
+  // zrychlovací pás pod autem na hlavní trati?
+  onPad(s, d) {
+    for (const p of this.pads) if (s >= p.s0 && s <= p.s1 && Math.abs(d - p.d) <= p.hw) return true;
+    return false;
+  }
+}

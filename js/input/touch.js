@@ -1,0 +1,29 @@
+// ---------- Dotykové ovládání ----------
+// Vlevo se řídí tažením prstu do stran (kdekoli na levé polovině), vpravo jsou tlačítka. Plyn je automatický.
+// Zatím pevné rozložení; velikost, průhlednost a režim pro leváky přijdou s nastavením v milníku M3.
+const FULL = 60;   // tah v pixelech pro plné natočení řízení
+
+export const Touch = {
+  active: false, steer: 0, drift: false, brake: false, rescue: false,
+  init() {
+    const root = this.root = document.createElement('div'); root.id = 'touch'; root.hidden = true;
+    root.innerHTML = '<div class="zone"><div class="bar"><div class="knob"></div></div></div>'
+      + '<div class="btn" data-a="drift" style="right:4vw;bottom:8vh;width:22vh;height:22vh">DRIFT</div>'
+      + '<div class="btn" data-a="brake" style="right:calc(8vw + 22vh);bottom:6vh;width:16vh;height:16vh">BRZDA</div>'
+      + '<div class="btn" data-a="rescue" style="right:4vw;top:6vh;width:11vh;height:11vh">↺</div>';
+    document.body.appendChild(root);
+    const zone = root.querySelector('.zone'), bar = root.querySelector('.bar'), knob = root.querySelector('.knob');
+    let id = null, x0 = 0;
+    const end = (e) => { if (e.pointerId !== id) return; id = null; this.steer = 0; knob.style.transform = ''; bar.style.opacity = ''; };
+    zone.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; x0 = e.clientX; zone.setPointerCapture(id); bar.style.left = x0 + 'px'; bar.style.top = e.clientY + 'px'; bar.style.opacity = 1; });
+    zone.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; this.steer = Math.max(-1, Math.min(1, (e.clientX - x0) / FULL)); knob.style.transform = `translateX(${this.steer * FULL}px)`; });
+    zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
+    for (const b of root.querySelectorAll('.btn')) {
+      const set = (on) => (e) => { e.preventDefault(); this[b.dataset.a] = on; b.classList.toggle('on', on); if (on) b.setPointerCapture(e.pointerId); };
+      b.addEventListener('pointerdown', set(true)); b.addEventListener('pointerup', set(false)); b.addEventListener('pointercancel', set(false));
+    }
+    // ovládání se ukáže po prvním dotyku a schová, jakmile hráč použije klávesnici nebo ovladač
+    addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.show(true); }, true);
+  },
+  show(on) { if (this.active === on) return; this.active = on; this.root.hidden = !on; if (!on) { this.steer = 0; this.drift = this.brake = this.rescue = false; } },
+};

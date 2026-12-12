@@ -1,84 +1,71 @@
 // ---------- Start hry ----------
-// Zatím kostra: ověřuje, že na zařízení běží WebGL, pevný krok simulace, ovladače a dotyk.
-// Obrazovka „test zařízení“ později zůstane v Nastavení.
+// Milník M1: jízda jednoho auta po zkušebním okruhu. Parametry adresy: ?dev=1 vývojový panel, ?auto=1 řídí počítač,
+// ?s=340 start ve vzdálenosti 340 m po trati (a ?d=2 boční odchylka).
 import * as THREE from 'three';
 import { Settings } from './core/settings.js';
 import { FixedLoop, STEP } from './core/loop.js';
-import { lerp } from './core/util.js';
+import { World } from './sim/world.js';
+import { SURF, TUNE } from './sim/tune.js';
+import { mtLevel, place } from './sim/kart.js';
+import { autoDrive } from './sim/ai.js';
+import { View } from './render/view.js';
+import { Input } from './input/input.js';
+import trackDef from '../tracks/zkusebni.js';
 
-const msg = document.getElementById('msg'), diag = document.getElementById('diag'), canvas = document.getElementById('gl');
-const IS_MOBILE = matchMedia('(pointer: coarse)').matches;
+const $ = (id) => document.getElementById(id), msg = $('msg'), diag = $('diag'), hud = $('hud'), canvas = $('gl');
+const IS_MOBILE = matchMedia('(pointer: coarse)').matches, ARGS = new URLSearchParams(location.search);
 
 Settings.load();   // před 3D enginem: kvalita grafiky platí hned od prvního snímku
 const quality = Settings.data.gfx === 'auto' ? (IS_MOBILE ? 'low' : 'high') : Settings.data.gfx;
-
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', powerPreference: 'high-performance' });
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); msg.style.display = ''; msg.textContent = 'Grafický kontext byl ztracen. Hra se po jeho obnovení načte znovu.'; });
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 
-// ---------- zkušební scéna: dortík na talíři ----------
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf7c9d8);
-const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 100); cam.position.set(0, 2.2, 5); cam.lookAt(0, 0.6, 0);
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd9a0b8, 1.4));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 5, 2); scene.add(sun);
-const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
-const cake = new THREE.Group(); scene.add(cake);
-const part = (geo, color, y) => { const m = new THREE.Mesh(geo, mat(color)); m.position.y = y; cake.add(m); return m; };
-part(new THREE.CylinderGeometry(1.5, 1.5, 0.08, 40), 0xffffff, 0.04);
-part(new THREE.CylinderGeometry(1, 1, 0.8, 40), 0x8a5a3c, 0.5);
-part(new THREE.CylinderGeometry(1.03, 1.03, 0.14, 40), 0xfff3e0, 0.95);
-part(new THREE.SphereGeometry(0.16, 20, 14), 0xd81e4a, 1.16).position.x = 0.55;
+const world = new World(trackDef, 1), auto = ARGS.has('auto');
+if (ARGS.has('s')) place(world.karts[0], world.track, +ARGS.get('s') || 0, +ARGS.get('d') || 0);   // start jinde na trati (ladění)
+const view = new View(renderer, world, quality);
+Input.init();
+const devTick = ARGS.has('dev') ? (await import('./ui/dev.js')).initDev(world) : null;
 
 function resize() {
-  const dpr = Math.min(devicePixelRatio || 1, quality === 'low' ? 1 : 2) * Settings.data.scale;
-  renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false);
-  cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, quality === 'low' ? 1 : 2) * Settings.data.scale);
+  renderer.setSize(innerWidth, innerHeight, false); view.resize(innerWidth, innerHeight);
 }
 addEventListener('resize', resize); resize();
 
-// ---------- test zařízení ----------
-let version = '?', lastIn = '–', touches = 0, fps = 0, frames = 0, fpsT = 0;
-fetch('version.json').then((r) => r.json()).then((v) => { version = v.version + ' (sestavení ' + v.build + ')'; }).catch(() => {});
-addEventListener('keydown', (e) => { lastIn = 'klávesa ' + e.code; });
-for (const ev of ['touchstart', 'touchend', 'touchcancel']) addEventListener(ev, (e) => { touches = e.touches.length; if (touches) lastIn = 'dotyk'; }, { passive: true });
-const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
-const gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'neznámá';
-
-function pads() {
-  const out = [];
-  for (const p of (navigator.getGamepads ? navigator.getGamepads() : [])) {
-    if (!p) continue;
-    const on = p.buttons.map((b, i) => (b.pressed ? i : -1)).filter((i) => i >= 0);
-    if (on.length) lastIn = 'ovladač ' + p.index + ', tlačítko ' + on.join('+');
-    out.push(`  ${p.index}: ${p.id.slice(0, 48)} [${p.mapping || 'nestandardní'}] osy ${p.axes.map((a) => a.toFixed(1)).join(' ')}`);
-  }
-  return out;
+// ---------- test zařízení (po klepnutí na údaj o snímcích nebo klávesou F2) ----------
+let version = '', fps = 0, frames = 0, fpsT = 0, full = false;
+fetch('version.json').then((r) => r.json()).then((v) => { version = v.version; }).catch(() => {});
+const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'neznámá';
+diag.addEventListener('click', () => { full = !full; }); addEventListener('keydown', (e) => { if (e.code === 'F2') full = !full; });
+function diagText() {
+  const head = `Sladké závody ${version} · ${fps} sn./s`;
+  if (!full) return head;
+  const pads = Input.pads().map((p) => `  ${p.index}: ${p.id.slice(0, 48)} [${p.mapping || 'nestandardní'}] osy ${p.axes.map((a) => a.toFixed(1)).join(' ')} tl. ${p.buttons.map((b, i) => (b.pressed ? i : '')).filter((x) => x !== '').join('+') || '–'}`);
+  return [head, `grafika: ${quality}, ${canvas.width}×${canvas.height}, ${renderer.info.render.calls} vykreslení, ${renderer.info.render.triangles} trojúhelníků`,
+    'karta: ' + gpu, 'simulace: ' + Math.round(1 / STEP) + ' kroků/s', 'dotykový displej: ' + (IS_MOBILE ? 'ano' : 'ne'),
+    'ovladače: ' + (pads.length ? '\n' + pads.join('\n') : 'žádný (stiskni tlačítko na ovladači)'), 'poslední vstup: ' + Input.last,
+    'ovládání: šipky nebo WASD, mezerník drift, C pohled dozadu, R návrat na trať'].join('\n');
 }
 
 // ---------- hlavní smyčka ----------
-const loop = new FixedLoop(); let ang = 0, angPrev = 0, last = performance.now(), steps = 0;
+const loop = new FixedLoop(), k = world.karts[0], c = world.ctl[0]; let last = performance.now();
+const app = window.__app = { renderer, world, view, loop, paused: false, ready: true };   // pro testy a nástroje
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = (now - last) / 1000; last = now;
-  const n = loop.advance(dt);
-  for (let i = 0; i < n; i++) { angPrev = ang; ang += STEP * 0.8; steps++; }
-  cake.rotation.y = lerp(angPrev, ang, loop.alpha);
-  renderer.render(scene, cam);
-  frames++; fpsT += dt;
-  if (fpsT >= 0.5) {
-    fps = Math.round(frames / fpsT); frames = 0; fpsT = 0;
-    const p = pads();
-    diag.textContent = [
-      'Sladké závody ' + version + ' – test zařízení',
-      `grafika: ${quality}, ${renderer.domElement.width}×${renderer.domElement.height}, ${fps} sn./s`,
-      'karta: ' + gpu,
-      'simulace: ' + Math.round(1 / STEP) + ' kroků/s, celkem ' + steps,
-      'dotykový displej: ' + (IS_MOBILE ? 'ano' : 'ne') + ', dotyků: ' + touches,
-      'ovladače: ' + (p.length ? '\n' + p.join('\n') : 'žádný (stiskni tlačítko na ovladači)'),
-      'poslední vstup: ' + lastIn,
-    ].join('\n');
+  const dt = Math.min(0.25, (now - last) / 1000); last = now;
+  if (!app.paused) {
+    if (auto) autoDrive(k, world.track, c); else Input.poll(c);
+    view.back = !!c.back;
+    for (let i = loop.advance(dt); i > 0; i--) world.step();
   }
+  view.frame(loop.alpha, app.paused ? 0 : dt);
+  frames++; fpsT += dt;
+  if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; diag.textContent = diagText(); }
+  const lv = mtLevel(k, TUNE);
+  hud.textContent = `${Math.round(Math.hypot(k.vx, k.vy, k.vz) * 3.6)} km/h` + (k.drift ? '  drift ' + '●'.repeat(lv) + '○'.repeat(3 - lv) : '') + (k.boostT > 0 ? '  zrychlení' : '')
+    + (k.ground && k.surf ? '  ' + SURF[k.surf].name : '');
+  if (devTick) devTick();
 }
 msg.style.display = 'none';
-window.__app = { renderer, loop, ready: true };
 requestAnimationFrame(frame);
