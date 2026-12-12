@@ -246,10 +246,14 @@ Dává důvod jezdit ideální stopou a vybírat riskantní linie.
 | **Lízátkový štít** | ochrání před jedním zásahem, vydrží 8 s | okamžitě | přední |
 | **Mléko** | 6 s nezranitelnost, vyšší rychlost, pomalé povrchy nezpomalují | okamžitě | zadní |
 | **Laserové ukazovátko** | soupeři vpředu 2 s sledují červenou tečku: počítač vybočí, hráči se chvěje kamera a ubere se přilnavost | okamžitě | zadní |
-| **Cukrová bouře** | všem před hráčem na 3 s sníží rychlost (lepkavý déšť) | okamžitě | poslední místa, vzácně |
+| **Hlasité mňouknutí** | zvířátko za volantem hlasitě zavolá (kotě mňoukne; každý řidič má vlastní hlas) a soupeři v okruhu asi 30 m se na 1 s leknou: auto jede dál setrvačností, ale neřídí a nepřidává | okamžitě; lízátkový štít a mléko před ním chrání | střed a zadní |
 | **Raketa z kornoutu** | 4 s autopilot po trati vysokou rychlostí | okamžitě | poslední místa |
 
-Deset až jedenáct předmětů pokrývá čtyři role: zrychlení, past, střela, ochrana. První hratelná verze
+Hlasité mňouknutí nahrazuje původně navrženou cukrovou bouři (obojí je plošný účinek pro hráče vzadu). Působí jen
+v okolí, takže se mu dá ujet nebo se před ním schovat za štít, a leknutí je kratší než běžný zásah. Klakson
+(tiché mňouknutí na tlačítko) zůstává jen pro radost a nic nedělá.
+
+Deset předmětů pokrývá čtyři role: zrychlení, past, střela, ochrana. První hratelná verze
 předmětů (milník M4) obsahuje čtyři – bonbón, šlehačku, klubíčko, štít – po jednom z každé role; zbytek se
 přidává až po ověření, že základ baví.
 
