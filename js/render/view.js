@@ -8,6 +8,7 @@ import { PropsView } from './propsmesh.js';
 import { splitRects, fitFov } from './layout.js';
 import { ItemsView, ITEM_COL } from './itemsmesh.js';
 import { Assets } from './assets.js';
+import { buildDecor } from './decor.js';
 
 const SKY = 0xbfe9ff, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
 // Vzhled jezdců ve stejném pořadí jako DRIVERS v js/sim/world.js: barva auta, hlavy a uší, tvar uší (0 špičaté, 1 kulaté, 2 dlouhé, 3 žádné).
@@ -46,7 +47,7 @@ function buildKart(look) {
     box(0.5, 0.16, 0.3, 0x5a3a2a, 0, 0.62, 0.95);             // příď (ukazuje směr jízdy)
   }
   // jezdec: figurka ze souboru, jinak hlava z tvarů
-  if (!(look.model && model(look.model, null, 0.85, 0, seatY + 0.05, -0.12))) {
+  if (!(look.model && model(look.model, null, 1.1, 0, seatY + 0.02, -0.1))) {
     const hy = seatY + 0.6;
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), lam(look.head)); head.position.set(0, hy, -0.2); body.add(head);
     if (car) { const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.4, 10), lam(look.kart)); neck.position.set(0, hy - 0.4, -0.2); body.add(neck); }
@@ -107,6 +108,7 @@ export class View {
     scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c8c0, 2.0));
     const sun = new THREE.DirectionalLight(0xfff4e0, 1.1); sun.position.set(0.5, 1, 0.3); scene.add(sun);
     scene.add(buildTrack(world.track, quality, Assets.tex));
+    scene.add(buildDecor(world.track, quality));
     this.cams = [new ChaseCam()]; this.backs = [false]; this.rects = splitRects(1); this.karts = []; this.props = null; this.items = null; this.w = this.h = 1;
     this.bind(world);
   }

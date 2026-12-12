@@ -194,6 +194,9 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   ikony předmětů a portréty jezdců; `sounds/` – efekty a hlasy z Freesound (CC0). Načítá `js/render/assets.js`,
   co chybí, nahradí tvary a barvy z kódu. Zbývá: modely ostatních zvířátek, otáčivá kola, menší mraky na obloze,
   textura cukru (generování selhalo), smyk z nahrávky, hudba, motory soupeřů.
+- Verze 0.8.2 (po připomínce „bez detailů a low res“): textury povrchů a modelů 1024 px, obloha poskládaná třikrát
+  dokola (menší mraky), dekorace krajiny `js/render/decor.js` (želé bonbony, pusinky, lízátka, želé kopečky; jen na
+  pohled, velké kusy nejméně 28 m od silnice; při nízké kvalitě vypnuté), větší figurka jezdce.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

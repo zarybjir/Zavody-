@@ -10,13 +10,15 @@ const url = (p) => new URL('../../assets/' + p, import.meta.url).href.split('?')
 const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]).catch(() => null);
 
 // obrázek → opakovatelná textura detailu
-function detail(img, aniso) {
+function detail(img, aniso, gray) {
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height), p = d.data, m = [0, 0, 0];
   for (let i = 0; i < p.length; i += 4) { m[0] += p[i]; m[1] += p[i + 1]; m[2] += p[i + 2]; }
   for (let k = 0; k < 3; k++) m[k] = 242 / (m[k] / (p.length / 4) || 1);
   for (let i = 0; i < p.length; i += 4) { p[i] = Math.min(255, p[i] * m[0]); p[i + 1] = Math.min(255, p[i + 1] * m[1]); p[i + 2] = Math.min(255, p[i + 2] * m[2]); }
+  // vozovka: jen jas, aby textura nešpinila jinak barevné povrchy (poleva, led)
+  if (gray) for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = Math.min(255, 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]);
   g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   return t;
@@ -32,9 +34,17 @@ export const Assets = {
     const aniso = Math.min(quality === 'high' ? 8 : 2, renderer.capabilities.getMaxAnisotropy());
     const jobs = [];
     if (quality !== 'low') for (const [key, file] of [['road', 'tex/piskot.jpg'], ['ground', 'tex/poleva.jpg'], ['lake', 'tex/cokolada.jpg']])
-      jobs.push(withTimeout(image(file), 8000).then((img) => { if (img) this.tex[key] = detail(img, aniso); }));
+      jobs.push(withTimeout(image(file), 8000).then((img) => { if (img) this.tex[key] = detail(img, aniso, key === 'road'); }));
     jobs.push(withTimeout(image('tex/obloha.jpg'), 8000).then((img) => {
-      if (!img) return; const t = new THREE.Texture(img); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; this.tex.sky = t;
+      if (!img) return;
+      // panorama: obrázek se zopakuje třikrát dokola a zabere jen pás nad obzorem, jinak by mraky vyšly obří;
+      // nad pásem pokračuje barva horního okraje, pod ním barva spodního
+      const c = document.createElement('canvas'); c.width = 4096; c.height = 2048;
+      const g = c.getContext('2d'), w = c.width / 3, h = w * img.height / img.width, y0 = c.height / 2 + 150 - h;
+      g.drawImage(img, 0, 0, img.width, 2, 0, 0, c.width, y0 + 2); g.drawImage(img, 0, img.height - 2, img.width, 2, 0, y0 + h - 2, c.width, c.height - y0 - h + 2);
+      for (let i = 0; i < 3; i++) g.drawImage(img, i * w, y0, w + 1, h);
+      const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+      this.tex.sky = t;
     }));
     for (const name of ['bonbon', 'slehacka', 'klubicko', 'stit', 'krabice', 'rybicka', ...Array.from({ length: 8 }, (x, i) => 'j' + i)])
       jobs.push(withTimeout(image('ui/' + name + '.png'), 8000).then((img) => { if (img) this.ui[name] = img.src; }));

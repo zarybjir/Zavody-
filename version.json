@@ -1,11 +1,11 @@
 {
-  "build": 15,
-  "version": "0.8.1",
+  "build": 16,
+  "version": "0.8.2",
   "date": "2026-12-12",
   "notes": [
-    "Autíčka jako košíček a kobliha, figurky kotěte a štěněte (ostatní jezdci zatím z tvarů)",
-    "Textury vozovky, trávy a jezera, obloha s mraky",
-    "Ikony předmětů a portréty jezdců v menu a ve výsledcích",
-    "Nahrané efekty a hlasy zvířátek (Freesound, CC0)"
+    "Ostřejší textury vozovky, krajiny a modelů",
+    "Menší mraky na obloze",
+    "Dekorace kolem trati: želé bonbony, pusinky, lízátka, želé kopečky",
+    "Větší figurka jezdce v autíčku"
   ]
 }

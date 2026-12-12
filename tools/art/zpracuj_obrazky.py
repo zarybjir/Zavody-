@@ -13,7 +13,7 @@ from PIL import Image, ImageFilter
 ZDE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(ZDE, '..', '..'))
 UI, TEX = os.path.join(ROOT, 'assets', 'ui'), os.path.join(ROOT, 'assets', 'tex')
-IKONA, TEXTURA, OBLOHA = 256, 512, (2048, 1024)
+IKONA, TEXTURA, OBLOHA = 256, 1024, (2048, 1024)
 
 def rozmaz_dokola(a, r):  # Gaussovo rozmazání (přes FFT), obraz se bere jako opakovaný – vhodné pro dlaždice
     fy, fx = np.fft.fftfreq(a.shape[0])[:, None], np.fft.rfftfreq(a.shape[1])[None, :]

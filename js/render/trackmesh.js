@@ -10,7 +10,7 @@ export const SURF_COL = [0xe8c48a, 0xbfe6fa, 0xb9dca0, 0xc98a3c, 0xfff6ea];
 const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
 const up = (p, h) => [p[0], p[1] + h, p[2]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const C = new THREE.Color(), C2 = new THREE.Color();
-const UV_ROAD = 7, UV_GROUND = 14, UV_LAKE = 18;   // velikost jedné dlaždice textury (m)
+const UV_ROAD = 6, UV_GROUND = 11, UV_LAKE = 16;   // velikost jedné dlaždice textury (m)
 
 // sběrač čtyřúhelníků s barvou; a, b, c, d proti směru hodin při pohledu zepředu
 class Quads {
