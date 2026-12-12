@@ -1,12 +1,13 @@
 {
-  "build": 8,
-  "version": "0.5.2",
+  "build": 9,
+  "version": "0.5.3",
   "date": "2026-12-12",
   "notes": [
-    "Riskantní zkratky jsou těžší: šlehačka má 5 m (dřív 5,5 m), průsmyk 6 m (dřív 7 m)",
-    "Skok na šlehačce: rampa a mezera 8 m v lávce nad jezírkem; pomalé auto do ní spadne",
-    "Plachtění z průsmyku: za sedlem je rampa a propast s jezírkem, auto rozloží kluzák a doletí asi 58 m na hlavní trať",
-    "Za letu se řídí, plyn mírně zrychluje a brzda znamená strmé klesání; dolet je ve všech třídách stejný",
-    "Soupeři oba skoky umějí a před zúžením trati se zařadí dřív"
+    "Ve vyšších rychlostních třídách auto v plné rychlosti zatáčí méně: ostřejší zatáčky jdou projet jen smykem nebo s přibrzděním",
+    "Dětská třída se nemění, celý okruh jde projet naplno",
+    "Brzda ukončí běžící zrychlení (pás, mini-turbo)",
+    "Návrat na trať staví auto tam, kde naposledy stálo na silnici",
+    "Soupeři brzdí před zatáčkami a na střední a těžké obtížnosti driftují",
+    "Lávka přes jezero je bez zrychlovacích pásů"
   ]
 }

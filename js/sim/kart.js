@@ -14,6 +14,7 @@ export function makeKart(id) {
     nx: 0, ny: 1, nz: 0,                 // normála povrchu pod autem
     ground: true, airT: 0, surf: 0, rib: -1, ramp: false, d: 0, ms: NaN,   // ms = vzdálenost po hlavní trati podle povrchu pod autem
     prog: 0,                             // vzdálenost po hlavní trati (m)
+    safe: 0,                             // poloha na trati, kde auto naposledy stálo na silnici (sem se vrací po pádu)
     dist: 0,                             // ujetá vzdálenost po trati od startovní čáry včetně celých kol (pro pořadí a kola)
     resT: 0,                             // zbývající stání po návratu na trať (s); auto je po tu dobu nehmotné
     steer: 0, vf: 0, vr: 0,              // vyhlazené řízení, podélná a boční rychlost
@@ -27,6 +28,10 @@ export function makeKart(id) {
 }
 export const controls = () => ({ steer: 0, gas: 0, brake: 0, drift: false, rescue: false });
 
+// největší rychlost zatáčení bez driftu (rad/s) při rychlosti v: do rychlosti dětské třídy klesá z turnLow na turnHigh,
+// nad ní slábne s mocninou turnFade – ve vyšších třídách tak zatáčky nejdou projet naplno
+export const turnRate = (T, v) => (v <= T.vMax ? lerp(T.turnLow, T.turnHigh, v / T.vMax) : T.turnHigh * Math.pow(T.vMax / v, T.turnFade));
+
 // úroveň mini-turba podle nabití (0–3)
 export const mtLevel = (k, T) => (k.charge >= T.mt3 ? 3 : k.charge >= T.mt2 ? 2 : k.charge >= T.mt1 ? 1 : 0);
 
@@ -34,13 +39,18 @@ export const mtLevel = (k, T) => (k.charge >= T.mt3 ? 3 : k.charge >= T.mt2 ? 2 
 export function place(k, track, s, d = 0) {
   track.main.at(s, d, Q);
   Object.assign(k, { x: Q.x, y: Q.y, z: Q.z, yaw: Q.yaw, vx: 0, vy: 0, vz: 0, vf: 0, vr: 0, ground: true, airT: 0, drift: 0, charge: 0, boostT: 0, trick: false, glide: false, gramp: false, steer: 0 });
-  k.prog = track.main.closed ? ((s % track.len) + track.len) % track.len : clamp(s, 0, track.len);
+  k.prog = k.safe = track.main.closed ? ((s % track.len) + track.len) % track.len : clamp(s, 0, track.len);
   track.ground(k.x, k.y + 0.5, k.z, 1, Q); k.y = Q.y; k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.d = Q.d; k.ms = Q.ms;
   k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw;   // po přemístění se neinterpoluje přes celou trať
 }
 
-// návrat na trať: auto se postaví tam, kde trať opustilo, a chvíli stojí (T.rescueT)
-export function rescue(k, track, T) { place(k, track, k.prog); k.resT = T.rescueT; }
+// návrat na trať: auto se postaví tam, kde naposledy stálo na silnici (ne tam, kam mezitím doletělo nebo dojelo
+// terénem – pád se nesmí vyplatit), a chvíli stojí (T.rescueT)
+export function rescue(k, track, T) {
+  let d = k.safe - k.prog; if (track.main.closed) { if (d > track.len / 2) d -= track.len; else if (d < -track.len / 2) d += track.len; }
+  if (d > 0 || d < -SKIP) d = 0;   // jen zpět a jen o kus; jinak zůstává poloha, kterou auto má
+  k.dist += d; place(k, track, k.prog + d); k.resT = T.rescueT;
+}
 
 export function stepKart(k, c, track, T, dt) {
   k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw;
@@ -68,6 +78,7 @@ export function stepKart(k, c, track, T, dt) {
   if (Math.abs(k.z) > lim) { k.z = clamp(k.z, -lim, lim); k.vz = 0; }
   // poloha na trati: na hlavní trati ji přesně zná dotaz na povrch (i po návratu ze zkratky), jinde se hledá v okolí
   if (!(k.ground && k.ms === k.ms)) k.prog = track.mainS(k.x, k.z, k.prog);
+  else k.safe = k.prog;
   let dp = k.prog - p0; if (track.main.closed) { if (dp > track.len / 2) dp -= track.len; else if (dp < -track.len / 2) dp += track.len; }
   k.dist += dp;
 }
@@ -82,6 +93,7 @@ function onCourse(k, track, ms, T) {
 
 // ---------- na zemi ----------
 function groundStep(k, c, track, T, dt) {
+  if (c.brake > 0.5) k.boostT = 0;   // brzda zrychlení ukončí (před zatáčkou je potřeba umět zpomalit)
   const S = SURF[k.surf], boost = k.boostT > 0;
   // strmý svah (cukrová hora): od sklonu T.steep auto ztrácí tah i přilnavost a klouže dolů; st = 1 běžný povrch, 0 strmý
   const st = clamp((k.ny - T.steep + 0.1) / 0.1, 0, 1);
@@ -126,7 +138,7 @@ function groundStep(k, c, track, T, dt) {
   // zatáčení
   const w = k.drift
     ? k.drift * lerp(T.driftMin, T.driftMax, (k.steer * k.drift + 1) / 2)
-    : k.steer * lerp(T.turnLow, T.turnHigh, clamp(Math.abs(vf) / T.vMax, 0, 1)) * clamp(Math.abs(vf) / T.turnMin, 0, 1) * (vf < 0 ? -1 : 1);
+    : k.steer * turnRate(T, Math.abs(vf)) * clamp(Math.abs(vf) / T.turnMin, 0, 1) * (vf < 0 ? -1 : 1);
   k.yaw -= w * dt;
 
   let vx = fx * vf + rx * vr, vy = fy * vf + ry * vr, vz = fz * vf + rz * vr;

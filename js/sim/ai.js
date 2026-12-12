@@ -4,8 +4,11 @@
 // Vše je deterministické: náhoda jde ze semínka jezdce.
 import { angDiff, clamp, lerp, mulberry32 } from '../core/util.js';
 import { TUNE, SURF } from './tune.js';
+import { turnRate } from './kart.js';
 
 const A = {}, B = {};
+const DRIFT_V = 1.45;  // nejvyšší rychlost, ve které jezdec zatáčku smykem ještě jede (násobek rychlosti dětské třídy); rychlejší přibrzdí
+const FADE_K = 0.8;   // rezerva jezdce v zatáčkách, kde zatáčení slábne (šířku trati tam plně nevyužije)
 
 // boční poloha, kterou má auto mířit, aby minulo objekty (a volitelně auta) před sebou; vrací [odchylka, vzdálenost překážky]
 function dodge(k, track, T, props, karts, look, aim) {
@@ -42,12 +45,20 @@ function pathGrip(track, br, s) {
 
 // rychlost, kterou snesou zatáčky v brzdné vzdálenosti, přepočtená na teď; grip = jak blízko k mezi jezdec jede;
 // base = poloha auta na trase (viz pathAt)
-function cornerSpeed(track, br, base, T, sp, grip) {
+function cornerSpeed(track, br, base, T, sp, grip, drift = 0) {
   let allow = 1e9;
   for (let ds = 4, reach = sp * sp / (2 * T.brake) + 20; ds < reach; ds += 6) {
     const y0 = pathAt(track, br, base + ds - 5, 0, A).yaw, y1 = pathAt(track, br, base + ds + 5, 0, A).yaw, curv = Math.abs(angDiff(y0, y1)) / 10;
     // šířka trati dovolí širší stopu, než je poloměr středu; na kluzkém povrchu auto zatáčku tak rychle neprojede
-    const vc = curv > 1e-3 ? grip * T.turnHigh / curv * Math.sqrt(pathGrip(track, br, base + ds)) : 1e9;
+    let vc = 1e9;
+    if (curv > 1e-3) {
+      vc = grip * T.turnHigh / curv;
+      if (vc > T.vMax) {   // nad rychlostí dětské třídy zatáčení slábne; jezdec, který umí smyk, zatáčku projede rychleji
+        vc = Math.pow(grip * FADE_K * T.turnHigh * Math.pow(T.vMax, T.turnFade) / curv, 1 / (1 + T.turnFade));
+        if (drift > 0) vc = Math.max(vc, clamp(drift * T.driftMax / curv, T.vMax, T.vMax * DRIFT_V));
+      }
+      vc *= Math.sqrt(pathGrip(track, br, base + ds));
+    }
     allow = Math.min(allow, Math.sqrt(vc * vc + 1.4 * T.brake * ds));
   }
   return allow;
@@ -59,7 +70,7 @@ export function autoDrive(k, track, c, T = TUNE, props = null) {
   if (props) { const [d, near] = dodge(k, track, T, props, null, look, 0); aim = d; if (near < 1e9) look = clamp(near, 6, look); }
   m.at(k.prog + look, aim, A);
   const err = angDiff(k.yaw, Math.atan2(A.x - k.x, A.z - k.z));
-  c.steer = clamp(-err * 2.2, -1, 1);
+  c.steer = clamp(-err * 2.2 * T.turnHigh / Math.min(T.turnHigh, turnRate(T, sp)), -1, 1);
   const allow = cornerSpeed(track, null, k.prog, T, sp, 1.35);
   const slow = sp > allow || (sp > 16 && Math.abs(err) > 0.7);
   c.gas = slow || sp > allow - 1.5 ? 0 : 1; c.brake = sp > allow ? 1 : 0; c.drift = false; c.rescue = false;
@@ -73,7 +84,9 @@ export const SKILL = { lehka: 0.25, stredni: 0.55, tezka: 0.85 };
 export function makeDriver(seed, skill) {
   const rnd = mulberry32(seed);
   // only = jména odboček, které jezdec vždy bere (ostatní nikdy); null = rozhoduje se náhodně podle obtížnosti
-  return { skill, rnd, lane: (rnd() - 0.5) * 0.7, laneT: 0, branch: null, on: false, decided: -1, only: null, stuckT: 0, offT: 0, top: 0.84 + 0.16 * skill };
+  return { skill, rnd, lane: (rnd() - 0.5) * 0.7, laneT: 0, branch: null, on: false, decided: -1, only: null, stuckT: 0, offT: 0, top: 0.84 + 0.16 * skill,
+    // smyk: drift = směr právě jetého smyku, driftK = jak moc jezdec smyku věří (0 = nedriftuje; slabší jezdci jen brzdí)
+    drift: 0, driftT: 0, driftK: skill < 0.35 ? 0 : lerp(0.4, 0.62, skill) };
 }
 
 export function aiDrive(world, i) {
@@ -116,13 +129,19 @@ export function aiDrive(world, i) {
   // řídí se podle směru pohybu, ne podle natočení auta: na kluzkém povrchu se auto veze bokem a mířit jen přídí nestačí
   const to = Math.atan2(A.x - k.x, A.z - k.z), slip = sp > 6 ? clamp(angDiff(k.yaw, Math.atan2(k.vx, k.vz)), -0.5, 0.5) : 0;
   const err = angDiff(k.yaw, to) - slip;
-  c.steer = clamp(-err * 2.2, -1, 1);
+  // ve vyšší rychlosti auto zatáčí slaběji (T.turnFade), jezdec proto točí volantem o to víc
+  const turn = Math.min(T.turnHigh, turnRate(T, sp));
+  c.steer = clamp(-err * 2.2 * T.turnHigh / turn, -1, 1);
   // na úzké cestě bez zábradlí jede jezdec opatrněji
   const grip = lerp(0.95, 1.5, D.skill);
-  let allow = cornerSpeed(track, br, br ? sb : k.prog, T, sp, grip) * (narrow ? 0.85 : 1);
+  // smykem jezdí jen na pevném povrchu hlavní trati, kde je na něj místo (aspoň 16 m šířky, i kus před autem);
+  // na souběžných cestách, při nájezdu na ně a před zúžením (ulička, tunel) jen brzdí
+  // a ne se zrychlením z mini-turba (to raději ubrzdí)
+  const canDrift = D.driftK > 0 && !br && hw >= 8 && SURF[k.surf].grip >= 0.8 && k.rib === 0 && !(k.boostT > 0 && !k.drift);
+  let allow = cornerSpeed(track, br, br ? sb : k.prog, T, sp, grip, canDrift ? D.driftK : 0) * (narrow ? 0.95 : 1);
   if (br && sb < 15 && sp > 6) {   // nájezd na odbočku: auto se musí stihnout stočit do jejího směru, na kluzké pomaleji
-    const turn = Math.abs(angDiff(Math.atan2(k.vx, k.vz), pathAt(track, br, 12, 0, B).yaw));
-    if (turn > 0.05) allow = Math.min(allow, grip * T.turnHigh * Math.max(12, 12 - sb) / turn * Math.sqrt(pathGrip(track, br, 12)) * 0.6);
+    const need = Math.abs(angDiff(Math.atan2(k.vx, k.vz), pathAt(track, br, 12, 0, B).yaw));
+    if (need > 0.05) allow = Math.min(allow, grip * turn * Math.max(12, 12 - sb) / need * Math.sqrt(pathGrip(track, br, 12)) * 0.6);
   }
   if (br && br.gap0 >= 0 && sb < br.gap1) {
     // skok: ve vzduchu se brzdit nedá, takže rychlost pro zatáčky za dopadem musí mít jezdec už při odrazu
@@ -131,6 +150,24 @@ export function aiDrive(world, i) {
   }
   const slow = sp > allow || (sp > 16 && Math.abs(err) > 0.7);
   c.gas = slow || sp > allow - 1.5 ? 0 : 1; c.brake = sp > allow ? 1 : 0; c.drift = false;
+  // smyk: zatáčku, na kterou běžné zatáčení v té rychlosti nestačí, projede jezdec smykem (viz T.turnFade)
+  const base = br ? sb : k.prog, la = sp * 0.3;
+  const bend = angDiff(pathAt(track, br, base + la - 5, 0, B).yaw, pathAt(track, br, base + la + 5, 0, B).yaw) / 10;   // křivost kus před autem, záporná = doprava
+  const need = sp * Math.abs(bend), dir = bend < 0 ? 1 : -1;
+  if (D.drift) {
+    D.driftT += dt;
+    const e = -err * D.drift;   // kladné = auto se má stáčet víc ve směru smyku
+    // konec: auto je stočené víc, než zatáčka žádá, zatáčka povolila, nebo se láme na druhou stranu
+    const over = e < -0.3 || (need < 0.35 && e < 0.12) || (dir !== D.drift && need > 0.4);
+    if (!canDrift || !k.ground || (D.driftT > 0.3 && k.drift !== D.drift) || over) D.drift = 0;
+    else {
+      const w = clamp(need + e * 2.5, T.driftMin, T.driftMax);
+      c.drift = true; c.steer = D.drift * ((w - T.driftMin) / (T.driftMax - T.driftMin) * 2 - 1);
+    }
+  } else if (canDrift && k.ground && sp > T.driftMinSpeed + 4 && need > 0.5 && need > turn * 0.85 && -err * dir > 0.05) {
+    // začátek: volant naplno do zatáčky; smyk se chytí, až je řízení natočené správným směrem
+    c.steer = dir; if (k.steer * dir > 0.3) { c.drift = true; D.drift = dir; D.driftT = 0; }
+  }
   if (k.glide) c.brake = 0;   // při plachtění brzda znamená strmé klesání: jezdec jen řídí k místu přistání
   // uvíznutí (o překážku, mimo trať): po chvíli se jezdec nechá vrátit na trať
   const racing = !world.race || world.race.phase !== 'count';

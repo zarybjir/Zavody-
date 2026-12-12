@@ -68,7 +68,8 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
     pás; zrychlovací pás i rampa mohou ležet na cestě (`rib`), rampa s `glide` spouští plachtění. `SKIP` = o kolik metrů okruhu smí auto poskočit mimo silnici.
   - `kart.js` – stav auta (`makeKart`; `dist` = ujetá vzdálenost po trati, `resT` = stání po návratu), `stepKart`
     (země, vzduch, plachtění `glide` po odrazu z plachtící rampy, drift a mini-turbo, stěny, strmý svah, záchrana
-    po pádu do jezera a při přeskočení části okruhu), `place`, `rescue`.
+    po pádu do jezera a při přeskočení části okruhu), `place`, `rescue` (návrat na `safe` = poslední místo
+    na silnici), `turnRate` (zatáčení bez smyku; nad rychlostí dětské třídy slábne podle `turnFade`).
   - `props.js` – objekty na trati (`PROP` = tabulka druhů, `Props`): pevné, pohyblivé po dráze a odstrčitelné;
     srážky s auty, se stěnami a mezi sebou, návrat na místo. V datech trati jsou v `objects` vedle rampy a pásů;
     stromy vznikají z `forests` (les = kruh se stromy, nebo roztroušeně po mapě).
@@ -77,6 +78,7 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
   - `race.js` – `Race`: odpočet, kola z `kart.dist`, pořadí, časy, cíl, protisměr.
   - `ai.js` – `autoDrive` (jízda středem trati pro testy a volnou jízdu), `aiDrive` + `makeDriver` (soupeř v závodě:
     vlastní stopa, objíždění aut a objektů, volba souběžné cesty podle rizika, skoky a plachtění po stopě cesty,
+    brzdění do zatáček podle `turnRate`, smyk v ostrých zatáčkách hlavní trati od střední obtížnosti,
     obtížnost `SKILL`).
 - `js/render/` – `trackmesh.js` (geometrie trati, okrajů, domů, tunelu, terénu a jezera z dat `Track`), `propsmesh.js` (objekty na trati,
   jeden `InstancedMesh` na druh; stromy jsou cukrové hůlky), `view.js` (`View`: scéna, auta jezdců `LOOK` s kluzákem pro plachtění, kamera

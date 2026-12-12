@@ -17,6 +17,8 @@ export const TUNE_DEF = [
   ['turnLow', 2.4, 1, 4, 'zatáčení v pomalé jízdě (rad/s)'],
   ['turnHigh', 1.3, 0.5, 3, 'zatáčení v plné rychlosti (rad/s)'],
   ['turnMin', 4, 1, 10, 'rychlost pro plné zatáčení (m/s)'],
+  // nad rychlostí dětské třídy zatáčení slábne (auto je nedotáčivé): zatáčku pak projede jen s přibrzděním nebo driftem
+  ['turnFade', 2.5, 0, 4, 'slábnutí zatáčení nad rychlostí dětské třídy (mocnina; 0 = žádné)'],
   ['grip', 12, 2, 30, 'přilnavost (1/s)'],
   ['keep', 0.9, 0, 1, 'zachování rychlosti v zatáčce'],
   // drift a mini-turbo

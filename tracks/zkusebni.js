@@ -103,11 +103,10 @@ export default {
     { n: 110, seed: 5, gap: 8, keep: 6 },                                                   // roztroušené stromy
   ],
   objects: [
-    { t: 'boost', s: 40, d: -3 },
+    { t: 'boost', s: 40, d: 4 },                                                          // vpravo: mimo nájezd na průsmyk
     // riskantní stopa na hlavní trati: zrychlovací pásy těsně u hrany srázu (počítačoví jezdci se jim vyhýbají)
     { t: 'boost', s: 186, d: 6.3, w: 3 },                                                 // na vnější hraně římsy
     { t: 'boost', s: 868, d: -9, w: 3 },                                                  // na hraně náspu z polevy
-    { t: 'boost', rib: 'lavka', s: 70, d: -1.5, w: 3.4 }, { t: 'boost', rib: 'lavka', s: 112, d: 1.5, w: 3.4 },   // pásy na lávce
     { t: 'ramp', s: 1140, d: 2, w: 5, len: 7, h: 1.6 },
     { t: 'ramp', rib: 'slehacka', s: 35.2, w: 5, len: 6, h: 1.3 },                         // skok přes mezeru v lávce
     { t: 'ramp', rib: 'prusmyk', s: 101, w: 6, len: 7, h: 1.6, glide: true },             // odraz k plachtění přes propast

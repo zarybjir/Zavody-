@@ -128,6 +128,18 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   zúžením trati (tunel, ulička) se zařadí včas. Vzhled: kluzák z oplatky, modrobílá rampa pro plachtění, čelo desky
   u mezery. Zisky ve střední třídě: šlehačka 2,4 s, průsmyk 2,7 s, lávka 1,5 s, lesní cesta 1,1 s. V rychlé
   a závodní třídě dává průsmyk počítačovému jezdci jen 0,5–1,2 s (na úzké římse jede opatrně). 65 testů logiky.
+- Zpětná vazba k 0.5.2: v plné rychlosti mají jít zatáčky projet jen smykem nebo s přibrzděním, a to ve vyšších
+  rychlostních třídách.
+- Verze 0.5.3: zatáčení bez smyku slábne nad rychlostí dětské třídy (`turnFade` 2,5; `turnRate` v `kart.js`).
+  Poloměr oblouku naplno: dětská asi 12 m, každá další třída zhruba dvojnásobek; smyk zatáčí jako dřív. Jízda
+  naplno bez smyku: dětská projede celý okruh, střední vyjede ve vlásence, rychlá navíc v šikaně, závodní na osmi
+  místech. Brzda ukončí běžící zrychlení. Návrat na trať staví auto na místo, kde naposledy stálo na silnici
+  (`k.safe`), takže se nevyplácí jako zkratka. Soupeři: brzdí podle nového zatáčení a na střední a těžké obtížnosti
+  driftují (jen na hlavní trati široké aspoň 16 m, ne na kluzkém povrchu a ne během mini-turba). Trať: pás u nájezdu
+  na průsmyk posunut ke kraji, lávka bez pásů. Zisky ve střední třídě (počítačový jezdec): šlehačka 2,0 s, průsmyk
+  2,0 s, lávka 1,9 s, lesní cesta 0,9 s – lávka je pro počítač skoro stejně výhodná jako riskantní cesty, protože
+  na úzkých cestách nedriftuje; k vyvážení při návrhu skutečných tratí. Závody osmi aut: bez návratů na trať
+  v dětské až rychlé třídě, v závodní 1–2 za závod. 68 testů logiky.
 
 ### M3 – Více hráčů, ovládání, nastavení (verze 0.6)
 

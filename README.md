@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
 
-Projekt je na začátku. Verze 0.5.2 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.5.3 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -23,7 +23,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.5.2)
+## Ovládání (verze 0.5.3)
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|
@@ -38,6 +38,10 @@ a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
 Drift: ve vyšší rychlosti zatoč a podrž drift. Auto jde do smyku a nabíjí mini-turbo ve třech úrovních
 (barva jisker u zadních kol); po puštění driftu zrychlí. Stisk driftu na hraně rampy dá po dopadu krátké zrychlení.
+
+Zatáčky podle třídy: v dětské třídě jde celý okruh projet naplno. Ve vyšších třídách auto v plné rychlosti zatáčí
+méně (čím rychlejší třída, tím delší oblouk), takže ostřejší zatáčky jdou projet jen smykem nebo s přibrzděním.
+Brzda ukončí běžící zrychlení (pás, mini-turbo).
 
 Plachtění (po odrazu z modrobílé rampy): řízení zatáčí, plyn mírně zrychluje, brzda znamená strmé klesání.
 
@@ -85,10 +89,10 @@ bezpečná s malým:
 
 | Cesta | Kde | Riziko | Zisk ve střední třídě |
 |---|---|---|---|
-| **průsmyk** | vlevo z prostranství za startem, po úbočí Cukrové hory | římsa široká 6 m, pod ní jezírko; za sedlem plachtění přes propast | asi 2,7 s |
-| **šlehačka** | vpravo před uličkou mezi domy | kluzký pruh široký 5 m, skok přes mezeru v lávce nad jezírkem | asi 2,4 s |
-| **lávka** | vpravo při sjezdu z mostu, přes čokoládové jezero | široká, dva zrychlovací pásy | asi 1,5 s |
-| **lesní cesta** | vpravo za tunelem, cukrovým lesem | široká, u kraje stromy | asi 1,1 s |
+| **průsmyk** | vlevo z prostranství za startem, po úbočí Cukrové hory | římsa široká 6 m, pod ní jezírko; za sedlem plachtění přes propast | asi 2,0 s |
+| **šlehačka** | vpravo před uličkou mezi domy | kluzký pruh široký 5 m, skok přes mezeru v lávce nad jezírkem | asi 2,0 s |
+| **lávka** | vpravo při sjezdu z mostu, přes čokoládové jezero | široká, bez pásů | asi 1,9 s |
+| **lesní cesta** | vpravo za tunelem, cukrovým lesem | široká, u kraje stromy | asi 0,9 s |
 
 **Skok na šlehačce:** růžová rampa a za ní mezera 8 m. Rozjeté auto ji přeskočí na širší dopadovou plochu, pomalé
 (pod asi 55 km/h) spadne do jezírka. Stisk driftu těsně před odrazem dá po dopadu krátké zrychlení (trik).
@@ -97,9 +101,11 @@ bezpečná s malým:
 z oplatky a doletí asi 58 m na hlavní trať. Za letu se řídí jako na zemi, plyn mírně zrychluje a brzda znamená strmé
 klesání. Dolet nezávisí na rychlostní třídě; auto pomalejší než 36 km/h neplachtí a spadne.
 
-Pád z riskantní cesty do jezírka vrací auto na hlavní trať a stojí víc, než kolik zkratka dává. Riskantní stopa je
+Zisky jsou měřené počítačovým jezdcem, který na úzkých cestách nedriftuje; hráč se smykem získá na riskantních
+cestách víc. Pád z riskantní cesty do jezírka vrací auto na hlavní trať a stojí víc, než kolik zkratka dává.
+Návrat na trať (i ruční) staví auto tam, kde naposledy stálo na silnici, ne dál po trati. Riskantní stopa je
 i na hlavní trati: zrychlovací pás těsně u hrany srázu na římse a na náspu z polevy. Soupeři jezdí bezpečné cesty
-často, riskantní jen ti zdatnější.
+často, riskantní jen ti zdatnější. Na střední a těžké obtížnosti projíždějí ostré zatáčky hlavní trati smykem.
 
 ### Objekty na trati
 

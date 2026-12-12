@@ -40,7 +40,10 @@ povrch pod koly, stav driftu (směr, nabití), časovače zrychlení, držený p
 5. **Přilnavost**: `vr` se tlumí exponenciálně, `vr *= exp(−grip · dt)`. Jeden parametr určuje, jestli auto drží
    stopu (grip 12), klouže v driftu (2,5) nebo plave po polevě (násobek povrchu 0,35).
 6. **Zatáčení**: úhlová rychlost = řízení × křivka podle rychlosti (2,4 rad/s v pomalé jízdě → 1,3 rad/s
-   v maximální rychlosti, tedy poloměr asi 20 m). Ve stoje se auto netočí.
+   v maximální rychlosti dětské třídy, tedy poloměr asi 12 m). Ve stoje se auto netočí. Nad rychlostí dětské
+   třídy zatáčení bez smyku slábne: `ω = 1,3 · (vMax/v)^2,5`. Poloměr oblouku naplno tak s každou třídou roste
+   zhruba na dvojnásobek a ostřejší zatáčky jdou ve vyšších třídách projet jen smykem (ten zatáčí stejně ve všech
+   třídách) nebo s přibrzděním. Brzda ukončí běžící zrychlení, aby šlo přibrzdit i po přejetí pásu.
 7. **Svah**: složka gravitace v rovině povrchu přidává zrychlení (z kopce rychleji, do kopce pomaleji).
 8. **Držení u země**: pokud se povrch pod autem propadá rychleji, než stihne gravitace (horizont, hrana rampy),
    auto přejde do stavu `vzduch`.
@@ -385,10 +388,11 @@ pozice, počet zásahů na hráče, podíl času v čele. Hlídá, že poslední
 
 - **Průběh tratí**: každé auto má `kolo + s/délka`; zkratky se mapují na úsek hlavní trati. Pořadí = řazení podle průběhu.
 - **Kontrolní brány** v pořadí, detekce jízdy v protisměru, **záchrana** (balónek z cukrové vaty vrátí auto na trať
-  po pádu, při uvíznutí nebo na tlačítko; stojí asi 2,5 s).
+  po pádu, při uvíznutí nebo na tlačítko; stojí asi 2,5 s). Auto se vrací tam, kde naposledy stálo na silnici.
 - **Start**: odpočet, zrychlený start při stisku plynu ve správný okamžik.
 - **Počítačoví soupeři**: jedou po trasových křivkách (ideální stopa + varianty přes zkratky), řídí se bodem
   před sebou, rychlost podle zakřivení, drift v ostrých zatáčkách, vyhýbání autům a pastem, zotavení z uvíznutí.
+  Drift používají od střední obtížnosti, jen na široké hlavní trati s dobrou přilnavostí; jinde přibrzdí.
   Obtížnost mění maximální rychlost, přesnost stopy, používání zkratek a driftu a prodlevy.
 - **Dohánění**: mírné (soupeři daleko vpředu jedou o pár procent pomaleji, vzadu rychleji); vypínatelné, hlavní
   roli mají předměty. Dětská obtížnost má dohánění silné.

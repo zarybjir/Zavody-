@@ -9,7 +9,7 @@ import { mulberry32 } from '../js/core/util.js';
 import { Track, EDGE } from '../js/sim/track.js';
 import { World, pack, unpack, DRIVERS } from '../js/sim/world.js';
 import { COUNTDOWN } from '../js/sim/race.js';
-import { mtLevel, place, rescue } from '../js/sim/kart.js';
+import { mtLevel, place, rescue, turnRate } from '../js/sim/kart.js';
 import { autoDrive } from '../js/sim/ai.js';
 import zkusebni from '../tracks/zkusebni.js';
 
@@ -427,7 +427,9 @@ test('okruh s objekty: počítačový jezdec objede dvě kola v každé třídě
     }
     ok(laps.length === 3, `třída ${C.name}: jezdec neobjel dvě kola (s = ${k.prog.toFixed(0)})`);
     ok(still < 4, `třída ${C.name}: jezdec stál ${still.toFixed(1)} s`);
-    const lap = Math.min(laps[1], laps[2]); ok(lap < prevLap - 2, `třída ${C.name}: kolo ${lap.toFixed(1)} s není rychlejší než v nižší třídě`); prevLap = lap;
+    // jezdec, který jen brzdí (bez smyku), je ve vyšší třídě rychlejší jen na rovinkách: do střední třídy se kolo zřetelně
+    // zkracuje, výš už nesmí být znatelně pomalejší
+    const lap = Math.min(laps[1], laps[2]); ok(lap < prevLap - (cls < 2 ? 2 : -2), `třída ${C.name}: kolo ${lap.toFixed(1)} s proti ${prevLap.toFixed(1)} s v nižší třídě`); prevLap = lap;
   });
 });
 
@@ -667,16 +669,19 @@ test('souběžné cesty: riskantní zkratka dá jezdci velký zisk, bezpečná m
     for (const seed of [1, 2, 3]) {
       const a = branchRun(name, true, seed), b = branchRun(name, false, seed);
       ok(a.t === a.t && b.t === b.t, `${name}: jezdec úsek nedojel`);
-      ok(a.on > 1.5 && b.on < 1.2, `${name}: jezdec má jet po cestě, jen když ji zvolí (${a.on.toFixed(1)} s a ${b.on.toFixed(1)} s)`);
+      ok(a.on > 1.5 && b.on < 1.6, `${name}: jezdec má jet po cestě, jen když ji zvolí (${a.on.toFixed(1)} s a ${b.on.toFixed(1)} s)`);
       ok(a.fell === 0 && a.wrong === 0, `${name}: jezdec spadl (${a.fell}×) nebo se hlásil protisměr (${a.wrong} kroků)`);
       g += (b.t - a.t) / 3;
     }
     gain[name] = g;
   }
   const txt = Object.entries(gain).map(([n, g]) => `${n} ${g.toFixed(1)} s`).join(', ');
-  for (const n of RISKY) between(gain[n], 1.8, 6, `zisk riskantní cesty ${n} (${txt})`);
-  for (const n of SAFE) between(gain[n], 0.4, 1.8, `zisk bezpečné cesty ${n} (${txt})`);
-  ok(Math.min(...RISKY.map((n) => gain[n])) > Math.max(...SAFE.map((n) => gain[n])) + 0.3, 'riskantní cesty mají dát znatelně víc než bezpečné: ' + txt);
+  for (const n of RISKY) between(gain[n], 1.7, 6, `zisk riskantní cesty ${n} (${txt})`);
+  for (const n of SAFE) between(gain[n], 0.4, 1.9, `zisk bezpečné cesty ${n} (${txt})`);
+  // od verze 0.5.3 (zatáčky nejdou naplno) dává lávka počítačovému jezdci skoro tolik co riskantní cesty; viz docs/PLAN.md
+  ok(Math.min(...RISKY.map((n) => gain[n])) > Math.max(...SAFE.map((n) => gain[n])) - 0.25, 'riskantní cesta nemá dát méně než bezpečná: ' + txt);
+  const mean = (a) => a.reduce((s, n) => s + gain[n], 0) / a.length;
+  ok(mean(RISKY) > mean(SAFE) + 0.5, 'riskantní cesty mají dát v průměru znatelně víc než bezpečné: ' + txt);
 });
 
 test('souběžné cesty: pád z průsmyku do jezírka vrací auto na hlavní trať a stojí víc, než zkratka dává', () => {
@@ -697,9 +702,11 @@ test('souběžné cesty: pád z průsmyku do jezírka vrací auto na hlavní tra
   near(TR.mainS(x, z, mj - 10), mj, 'poloha vedle průsmyku', 6);
 });
 
-test('souběžné cesty: zrychlovací pás na lávce zrychlí auto, pásy u hrany srázu jsou mimo stopu soupeřů', () => {
-  const w = new World(zkusebni, 1), k = w.karts[0], TR = w.track, b = TR.branches.find((r) => r.name === 'lavka'), A = {};
-  const pads = TR.pads.filter((p) => p.rib === b.id); ok(pads.length === 2, 'lávka má mít dva zrychlovací pásy');
+test('souběžné cesty: zrychlovací pás na cestě zrychlí auto, pásy u hrany srázu jsou mimo stopu soupeřů', () => {
+  // okruh sám pás na cestě nemá (lávka by pak dávala příliš), zkouší se na okruhu s pásem přidaným na lávku
+  const def = { ...zkusebni, objects: [...zkusebni.objects, { t: 'boost', rib: 'lavka', s: 70, d: -1.5, w: 3.4 }] };
+  const w = new World(def, 1), k = w.karts[0], TR = w.track, b = TR.branches.find((r) => r.name === 'lavka'), A = {};
+  const pads = TR.pads.filter((p) => p.rib === b.id); ok(pads.length === 1, 'přidaný pás má ležet na lávce');
   b.at(pads[0].s0 - 12, pads[0].d, A);
   Object.assign(k, { x: A.x, y: A.y, z: A.z, yaw: A.yaw, vx: A.tx * 20, vz: A.tz * 20, ground: true, prog: b.ms0 + (pads[0].s0 - 12) / b.len * (b.ms1 - b.ms0) });
   let boost = 0; for (let i = 0; i < 1.2 / STEP; i++) { w.ctl[0].gas = 1; w.step(); boost = Math.max(boost, k.boostT); }
@@ -801,4 +808,41 @@ test('skoky: počítačoví jezdci zvládnou oba skoky ve všech třídách', ()
     const a = branchRun(name, true, 4, cls);
     ok(a.t === a.t && a.fell === 0, `${name}, třída ${cls}: jezdec spadl (${a.fell}×) nebo úsek nedojel`);
   }
+});
+
+// ---------- zatáčení ve vyšších třídách: naplno jen smykem nebo s přibrzděním ----------
+// poloměr ustáleného oblouku (m) při plném řízení na rovině: bez smyku, nebo smykem
+function circleRadius(cls, drift) {
+  const w = flatWorld(), k = w.karts[0], c = w.ctl[0]; k.spd = CLASSES[cls].speed; k.acc = CLASSES[cls].accel;
+  run(w, 6, () => { c.gas = 1; });
+  run(w, 0.6, () => { c.gas = 1; c.steer = 1; c.drift = drift; });
+  const y0 = k.yaw; let t = 0, dist = 0;
+  for (; t < 3; t += STEP) { c.gas = 1; c.steer = 1; c.drift = drift; w.step(); dist += speed(k) * STEP; }
+  return dist / Math.abs(k.yaw - y0);
+}
+
+test('zatáčení: do rychlosti dětské třídy beze změny, nad ní slábne a oblouk bez smyku se prodlužuje', () => {
+  near(turnRate(T, T.vMax), T.turnHigh, 'zatáčení v rychlosti dětské třídy', 1e-9);
+  near(turnRate(T, 0), T.turnLow, 'zatáčení v pomalé jízdě', 1e-9);
+  let prev = turnRate(T, T.vMax);
+  for (const C of CLASSES.slice(1)) { const r = turnRate(T, T.vMax * C.speed); ok(r < prev * 0.75, `třída ${C.name}: zatáčení má znatelně zeslábnout (${r.toFixed(2)} rad/s)`); prev = r; }
+  const R = CLASSES.map((_, cls) => circleRadius(cls, false));
+  between(R[0], 9, 16, 'poloměr oblouku naplno v dětské třídě (m)');
+  ok(R[1] > R[0] * 1.6 && R[2] > R[1] * 1.6 && R[3] > R[2] * 1.6, 'poloměr oblouku naplno má s třídou výrazně růst: ' + R.map((r) => r.toFixed(0)).join(', ') + ' m');
+});
+
+test('zatáčení: smykem projede auto v závodní třídě oblouk, na který bez smyku nestačí; brzda ukončí zrychlení', () => {
+  const plain = circleRadius(3, false), drift = circleRadius(3, true);
+  ok(drift < plain * 0.4 && drift < 45, `smyk má oblouk výrazně utáhnout (${drift.toFixed(0)} m proti ${plain.toFixed(0)} m)`);
+  const w = flatWorld(), k = w.karts[0], c = w.ctl[0];
+  run(w, 3, () => { c.gas = 1; }); k.boostT = 1; w.step(); ok(k.boostT > 0.9, 'zrychlení běží');
+  c.brake = 1; w.step(); ok(k.boostT === 0, 'brzda má zrychlení ukončit');
+});
+
+test('návrat na trať: auto se vrací tam, kde naposledy stálo na silnici, ne dopředu', () => {
+  const w = raceWorld(1, 1, { ai: 0 }), k = w.karts[0], TR = w.track;
+  for (let i = 0; i < COUNTDOWN / STEP + 2; i++) w.step();
+  place(k, TR, 500); k.dist = 500; w.step(); near(k.safe, 500, 'poslední místo na silnici', 1);
+  k.prog = 560; k.dist = 560;   // auto mezitím doletělo nebo dojelo terénem o 60 m dál
+  rescue(k, TR, T); near(k.prog, 500, 'po návratu stojí tam, kde silnici opustilo', 1); near(k.dist, 500, 'ujetá vzdálenost se vrací s ním', 1);
 });
