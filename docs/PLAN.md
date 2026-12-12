@@ -226,6 +226,10 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   s esíčky do kopce, odbočky potok (riskantní, skok 8 m přes jezírko), lesní cesta a pole drobků (bezpečné).
   Ověřeno závody počítačových jezdců (4 třídy × 4 semínka, vždy 8/8); hráčem nejeto. Známé: kolo ve střední třídě
   jen asi 41 s, drobky v rychlých třídách nic nedávají, jen tři odbočky.
+- Verze 0.9.5: čtvrtá trať **Čokoládový kaňon** (`tracks/cokoladovy-kanon.js`, 1595 m, převýšení 24 m): okruh po obou
+  březích řeky, římsy, vysoký a nízký most, serpentina; odbočky skok (mezera 10 m) a hřeben (riskantní), údolí
+  (bezpečná). Závody počítačových jezdců vždy 8/8, 0–1 návrat; hráčem nejeto. Známé: tři odbočky místo čtyř,
+  tři rychlé zatáčky mají zábradlí, auto spadlé na svah nad hladinou se samo nevrátí (hráč musí požádat o návrat).
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.
