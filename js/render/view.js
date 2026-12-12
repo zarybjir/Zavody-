@@ -108,7 +108,7 @@ export class View {
     scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c8c0, 2.0));
     const sun = new THREE.DirectionalLight(0xfff4e0, 1.1); sun.position.set(0.5, 1, 0.3); scene.add(sun);
     scene.add(buildTrack(world.track, quality, Assets.tex));
-    scene.add(buildDecor(world.track, quality));
+    this.decor = buildDecor(world.track, quality); scene.add(this.decor);
     this.cams = [new ChaseCam()]; this.backs = [false]; this.rects = splitRects(1); this.karts = []; this.props = null; this.items = null; this.w = this.h = 1;
     this.bind(world);
   }
@@ -176,6 +176,7 @@ export class View {
       cc.cam.aspect = w / Math.max(1, h);
       cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i]);
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
+      this.decor.userData.cull(cc.cam.position);
       R.render(this.scene, cc.cam);
     });
   }

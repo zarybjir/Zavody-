@@ -197,6 +197,9 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Verze 0.8.2 (po připomínce „bez detailů a low res“): textury povrchů a modelů 1024 px, obloha poskládaná třikrát
   dokola (menší mraky), dekorace krajiny `js/render/decor.js` (želé bonbony, pusinky, lízátka, želé kopečky; jen na
   pohled, velké kusy nejméně 28 m od silnice; při nízké kvalitě vypnuté), větší figurka jezdce.
+- Verze 0.8.3 (po připomínce „hrozně prázdně“): husté dekorace – košíčky a zmrzliny od 6 m, lízátka a želé kopečky
+  od 10 m od silnice, háje podle šumu, balóny ve vzduchu, hory na obzoru, barevné skvrny polevy v terénu. Dekorace
+  jsou dál jen na pohled: auto mimo trať jimi projede. Výkon na zařízeních neměřen.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

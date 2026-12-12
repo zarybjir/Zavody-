@@ -1,11 +1,10 @@
 {
-  "build": 16,
-  "version": "0.8.2",
+  "build": 17,
+  "version": "0.8.3",
   "date": "2026-12-12",
   "notes": [
-    "Ostřejší textury vozovky, krajiny a modelů",
-    "Menší mraky na obloze",
-    "Dekorace kolem trati: želé bonbony, pusinky, lízátka, želé kopečky",
-    "Větší figurka jezdce v autíčku"
+    "Zaplněná krajina: košíčky, zmrzliny, lízátka a želé kopečky kolem trati",
+    "Balóny ve vzduchu a hory na obzoru",
+    "Barevné skvrny polevy v terénu"
   ]
 }

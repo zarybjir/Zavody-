@@ -12,6 +12,13 @@ const up = (p, h) => [p[0], p[1] + h, p[2]], mix = (a, b, t) => [a[0] + (b[0] - 
 const C = new THREE.Color(), C2 = new THREE.Color();
 const UV_ROAD = 6, UV_GROUND = 11, UV_LAKE = 16;   // velikost jedné dlaždice textury (m)
 
+const ph = (a, b, c) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+// pomalý šum 0…1 pro skvrny v krajině
+function patch(x, z, size, seed) {
+  const fx = x / size, fz = z / size, ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, sx = tx * tx * (3 - 2 * tx), sz = tz * tz * (3 - 2 * tz);
+  return (ph(ix, iz, seed) * (1 - sx) + ph(ix + 1, iz, seed) * sx) * (1 - sz) + (ph(ix, iz + 1, seed) * (1 - sx) + ph(ix + 1, iz + 1, seed) * sx) * sz;
+}
+
 // sběrač čtyřúhelníků s barvou; a, b, c, d proti směru hodin při pohledu zepředu
 class Quads {
   constructor() { this.pos = []; this.col = []; }
@@ -105,6 +112,8 @@ export function buildTrack(track, quality, tex = {}) {
     const hx = track.h[iz * n + Math.min(track.res, ix + 1)] - track.h[iz * n + Math.max(0, ix - 1)], hz = track.h[Math.min(track.res, iz + 1) * n + ix] - track.h[Math.max(0, iz - 1) * n + ix];
     const steep = Math.hypot(hx, hz) / (2 * track.cell), sugar = Math.min(1, Math.max(0, (steep - 0.45) / 0.3, (y - 16) / 8));
     C.set(SURF_COL[track.tsurf]).multiplyScalar(((ix + iz) % 2 ? 0.95 : 1) * (0.92 + Math.min(0.12, Math.max(-0.05, y * 0.008)))).lerp(C2.set(SUGAR), sugar);
+    // velké skvrny polevy (růžová, krémová, mátová), aby krajina nebyla jednobarevná
+    if (track.tsurf === 2) { const px = ix * track.cell, pz = iz * track.cell, q = patch(px, pz, 60, 1), w = Math.min(1, Math.max(0, (patch(px, pz, 38, 2) - 0.5) * 5)) * (1 - sugar); C.lerp(C2.set(q < 0.33 ? 0xf7c6d9 : q < 0.66 ? 0xfff0c9 : 0x9fdcc0), w * 0.8); }
     if (track.lakeY !== null && y < track.lakeY + 0.9) C.lerp(C2.set(0xd9a860), Math.min(1, (track.lakeY + 0.9 - y) / 0.6));
     col[v * 3] = C.r; col[v * 3 + 1] = C.g; col[v * 3 + 2] = C.b;
     if (ix < track.res && iz < track.res) idx.push(v, v + n, v + 1, v + 1, v + n, v + n + 1);
