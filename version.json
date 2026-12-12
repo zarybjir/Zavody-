@@ -1,13 +1,12 @@
 {
-  "build": 6,
-  "version": "0.5",
+  "build": 7,
+  "version": "0.5.1",
   "date": "2026-12-12",
   "notes": [
-    "Závod: odpočet, kola, pořadí, čas, cíl a výsledky; hráč startuje z poslední řady proti sedmi počítačovým soupeřům",
-    "Soupeři ve třech obtížnostech: objíždějí auta i objekty, berou zkratku, volitelné dohánění; auta do sebe narážejí",
-    "HUD s pořadím, kolem, časem a minimapou; hlášení Protisměr a Poslední kolo",
-    "Pauza (START, Esc, na dotyku II) a nastavení závodu: rychlostní třída, počet soupeřů, obtížnost, počet kol",
-    "Po dojetí jde přehrát záznam závodu",
-    "Stromy cukrového lesa mají vzhled cukrových hůlek"
+    "Širší trať: 12–30 m místo 9–20 m",
+    "Čtyři souběžné cesty: riskantní průsmyk po úbočí Cukrové hory a šlehačka podél jezírka (velký zisk, pád vrací na hlavní trať), bezpečná lávka přes jezero a lesní cesta (malý zisk)",
+    "Zrychlovací pásy na lávce a těsně u hrany srázu na hlavní trati",
+    "Soupeři volí cestu podle obtížnosti: bezpečné berou často, riskantní jen ti zdatnější",
+    "Další kostky cukru na širokých úsecích"
   ]
 }

@@ -61,8 +61,9 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
   - `track.js` – `Ribbon` (pás silnice z křivky: vzorky po 2 m, `locate`, `at`; vlastnosti bodů včetně okrajů,
     `bridge`, `drop` = sráz za okrajem, `deco` = podoba stěn: domy, tunel) a `Track` (pásy, výšková mapa terénu
     přizpůsobená silnici, jezero `lakeY`, prostorová mřížka; dotazy `ground` = povrch pod bodem včetně pater,
-    `walls` = srážka se stěnami, `mainS` = vzdálenost po hlavní trati, `onPad`). Rampa je krátký pás, odbočka další
-    pás. `SKIP` = o kolik metrů okruhu smí auto poskočit mimo silnici.
+    `walls` = srážka se stěnami, `mainS` = vzdálenost po hlavní trati, `onPad`). Rampa je krátký pás, souběžná cesta
+    (`branches`: `name`, `ai` = jak často ji berou soupeři, `ms0`–`ms1` = úsek hlavní trati, který nahrazuje) další
+    pás; zrychlovací pás může ležet i na cestě (`rib`). `SKIP` = o kolik metrů okruhu smí auto poskočit mimo silnici.
   - `kart.js` – stav auta (`makeKart`; `dist` = ujetá vzdálenost po trati, `resT` = stání po návratu), `stepKart`
     (země, vzduch, drift a mini-turbo, stěny, strmý svah, záchrana po pádu do jezera a při přeskočení části
     okruhu), `place`, `rescue`.
@@ -73,7 +74,7 @@ Návrh hry je v `docs/NAVRH.md`, plán vývoje a poučení z Hokeje v `docs/PLAN
     závod), `setClass()`, záznam a přehrání vstupů (`pack`, `unpack`), jezdci `DRIVERS`.
   - `race.js` – `Race`: odpočet, kola z `kart.dist`, pořadí, časy, cíl, protisměr.
   - `ai.js` – `autoDrive` (jízda středem trati pro testy a volnou jízdu), `aiDrive` + `makeDriver` (soupeř v závodě:
-    vlastní stopa, objíždění aut a objektů, zkratky, obtížnost `SKILL`).
+    vlastní stopa, objíždění aut a objektů, volba souběžné cesty podle rizika, obtížnost `SKILL`).
 - `js/render/` – `trackmesh.js` (geometrie trati, okrajů, domů, tunelu, terénu a jezera z dat `Track`), `propsmesh.js` (objekty na trati,
   jeden `InstancedMesh` na druh; stromy jsou cukrové hůlky), `view.js` (`View`: scéna, auta jezdců `LOOK`, kamera
   za autem `ChaseCam`; čte stav simulace a interpoluje; `bind(world)` pro nový závod).

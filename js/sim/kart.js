@@ -147,7 +147,7 @@ function groundStep(k, c, track, T, dt) {
   k.y = Q.y; k.vx = vx; k.vy = vy; k.vz = vz;
   k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.ramp = Q.ramp; k.d = Q.d; k.ms = Q.ms;
   if (Q.ms === Q.ms && !onCourse(k, track, Q.ms, T)) return;
-  if (Q.rib === 0 && track.onPad(Q.s, Q.d)) k.boostT = Math.max(k.boostT, T.padBoost);
+  if (Q.rib >= 0 && !Q.ramp && track.onPad(Q.s, Q.d, Q.rib)) k.boostT = Math.max(k.boostT, T.padBoost);
 }
 
 // ---------- ve vzduchu ----------

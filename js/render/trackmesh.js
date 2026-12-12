@@ -73,15 +73,15 @@ export function buildTrack(track, quality) {
   }
   // startovní čára a zrychlovací pásy leží těsně nad silnicí
   const A = {}, B = {}, m = track.main;
-  const strip = (s0, s1, d, hw, color) => {
+  const strip = (s0, s1, d, hw, color, r = m) => {
     for (let s = s0; s < s1 - 1e-6; s += 2) {
       const e = Math.min(s + 2, s1);
-      const p = (ss, dd) => { m.at(ss, dd, A); return [A.x, A.y + 0.04, A.z]; };
+      const p = (ss, dd) => { r.at(ss, dd, A); return [A.x, A.y + 0.04, A.z]; };
       deco.quad(p(s, d - hw), p(s, d + hw), p(e, d + hw), p(e, d - hw), color, ((s - s0) / 2) % 2 ? 0.85 : 1);
     }
   };
   strip(0, 1.2, 0, m.hw[0], 0xffffff);
-  for (const p of track.pads) strip(p.s0, p.s1, p.d, p.hw, 0xffc233);
+  for (const p of track.pads) strip(p.s0, p.s1, p.d, p.hw, 0xffc233, track.ribs[p.rib]);
   group.add(road.mesh(mat), deco.mesh(mat));
 
   // terén

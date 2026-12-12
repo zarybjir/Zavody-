@@ -4,9 +4,9 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
 
-Projekt je na začátku. Verze 0.5 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
-na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená – místo plotů ji vymezuje terén,
-sráz a jezero, na dvou místech ulička mezi perníkovými domy a tunel.
+Projekt je na začátku. Verze 0.5.1 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
+na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
+terén, sráz a jezero – a na čtyřech místech se dá jet jinudy.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
 - [Plán vývoje](docs/PLAN.md) – milníky, poučení z Hokeje, agenti, nástroje
@@ -22,7 +22,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.5)
+## Ovládání (verze 0.5.1)
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|
@@ -72,8 +72,24 @@ Zkušební okruh nemá ploty. Na trati hráče drží:
 - **logická omezení** – ulička mezi perníkovými domy (vlásenka), tunel, cukrový les (do stromů se dá narazit),
   Cukrová hora (svah je tak strmý, že po něm auto sklouzne zpět).
 
-Šířka trati se mění od 9 m (ulička) do 20 m (prostranství za startem). Zkrátit si cestu přes terén jde, ale přeskočit
+Šířka trati se mění od 12 m (ulička) do 30 m (prostranství za startem). Zkrátit si cestu přes terén jde, ale přeskočit
 tak víc než 120 m okruhu ne – hra auto vrátí.
+
+### Souběžné cesty
+
+Na čtyřech místech okruhu se dá jet jinudy než po hlavní trati. Zkratka je buď riskantní s velkým ziskem, nebo
+bezpečná s malým:
+
+| Cesta | Kde | Riziko | Zisk ve střední třídě |
+|---|---|---|---|
+| **průsmyk** | vlevo z prostranství za startem, po úbočí Cukrové hory | úzká římsa, pod ní jezírko | asi 2,5 s |
+| **šlehačka** | vpravo před uličkou mezi domy | úzký kluzký pruh podél jezírka | asi 2,5 s |
+| **lávka** | vpravo při sjezdu z mostu, přes čokoládové jezero | široká, dva zrychlovací pásy | asi 1,3 s |
+| **lesní cesta** | vpravo za tunelem, cukrovým lesem | široká, u kraje stromy | asi 1,2 s |
+
+Pád z riskantní cesty do jezírka vrací auto na hlavní trať a stojí víc, než kolik zkratka dává. Riskantní stopa je
+i na hlavní trati: zrychlovací pás těsně u hrany srázu na římse a na náspu z polevy. Soupeři jezdí bezpečné cesty
+často, riskantní jen ti zdatnější.
 
 ### Objekty na trati
 
@@ -98,7 +114,7 @@ přilnavost, drift, skoky, stěny). Změny platí hned a zůstanou uložené v z
 upravené hodnoty; ty pak přijdou do `js/sim/tune.js`.
 
 `?volno=1` spustí volnou jízdu jednoho auta bez závodu; třída se v ní přepíná klávesami 1–4 nebo křížem nahoru
-a dolů a `?s=1100` postaví auto 1100 m od startu (rampa je na 1140 m, zkratka odbočuje na 330 m, poleva začíná
+a dolů a `?s=1100` postaví auto 1100 m od startu (rampa je na 1140 m, šlehačka odbočuje na 330 m, poleva začíná
 na 800 m). `?trida=3` zvolí rychlostní třídu, `?auto=1` nechá řídit počítač i auto hráče, `?seed=5` dá závodu pevné
 semínko (stejné chování soupeřů).
 

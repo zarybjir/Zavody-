@@ -62,7 +62,7 @@ const drawRib = (r, bridgePass) => {
 };
 for (const pass of [false, true]) for (const r of T.ribs) drawRib(r, pass);
 const A = {};
-for (const p of T.pads) { M.at((p.s0 + p.s1) / 2, p.d, A); s.push(`<circle cx="${X(A.x)}" cy="${Z(A.z)}" r="6" fill="#ffd447" stroke="#a07800"/>`); }
+for (const p of T.pads) { T.ribs[p.rib].at((p.s0 + p.s1) / 2, p.d, A); s.push(`<circle cx="${X(A.x)}" cy="${Z(A.z)}" r="6" fill="#ffd447" stroke="#a07800"/>`); }
 // objekty na trati: kruh ve skutečné velikosti, u pohyblivých i dráha
 const PCOL = ['#ffffff', '#ff4f6d', '#ffc4dc', '#4fc3f7', '#d9a05b', '#a8642f', '#2f9e44'], B = {};
 for (const p of new Props(T, def.objects).list) {

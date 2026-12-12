@@ -1,47 +1,84 @@
 // ---------- Zkušební okruh ----------
 // Trať pro ladění jízdního modelu, bez grafiky. Osmička s mostem (dvě patra nad sebou). Trať je otevřená: hráče na ní
 // drží terén (drobky zpomalují), riziko pádu (most a násep přes čokoládové jezero bez zábradlí, svah pod Cukrovou
-// horou) a logická omezení (ulička mezi perníkovými domy, tunel, cukrový les). Šířka se mění od 9 do 20 m.
-// Dál: kopec s horizontem, klopená zatáčka, šikana, vlásenka se zkratkou přes šlehačku, úsek na polevě, rampa,
-// zrychlovací pás a objekty na trati (kostky cukru, želé, koblihy, žvýkačkové koule, marshmallow, perníčci).
+// horou) a logická omezení (ulička mezi perníkovými domy, tunel, cukrový les). Šířka se mění od 12 do 30 m.
+// Okruh má čtyři souběžné cesty (branches). Zkratka je buď riskantní s velkým ziskem, nebo bezpečná s malým:
+//   průsmyk   – úzká římsa po úbočí Cukrové hory nad jezírkem, o hodně kratší než objezd hory   (velké riziko, velký zisk)
+//   šlehačka  – úzký kluzký pruh podél jezírka uvnitř vlásenky                                  (velké riziko, velký zisk)
+//   lávka     – široká lávka přes čokoládové jezero se zrychlovacími pásy, o něco kratší         (malé riziko, malý zisk)
+//   lesní     – široká cesta cukrovým lesem, o něco kratší než oblouk s rampou                  (malé riziko, malý zisk)
+// Pád z riskantní cesty do jezera vrací auto na hlavní trať. Zisky hlídá test v tests/sim.js.
 // Body: p = [x, y, z]; vynechaná vlastnost se dědí z předchozího bodu (viz js/sim/track.js).
 export default {
   id: 'zkusebni', name: 'Zkušební okruh', laps: 3,
   main: { closed: true, points: [
-    { p: [110, 0, 90], w: 16, surf: 'cookie', L: 'curb', R: 'curb' },   // start
-    { p: [175, 1, 115], w: 20 },                                        // široké prostranství se slalomem
-    { p: [235, 3, 95], w: 14, bank: -0.12, drop: true, L: 'none', R: 'none' },   // římsa pod Cukrovou horou
-    { p: [262, 6, 45], w: 11, bank: -0.18 },                            // klopená levá, stoupání
-    { p: [245, 8.5, -10], w: 12, bank: -0.06, L: 'curb' },              // horizont
-    { p: [200, 6, -25], w: 13, bank: 0, drop: false, L: 'none' },       // šikana cukrovým lesem
-    { p: [175, 4, -60], w: 12 },                                        // odbočka zkratky
-    { p: [195, 3, -100], w: 9, L: 'wall', R: 'wall', deco: 'houses' },  // vlásenka uličkou mezi perníkovými domy
+    { p: [110, 0, 90], w: 22, surf: 'cookie', L: 'curb', R: 'curb' },   // start
+    { p: [175, 1, 115], w: 30 },                                        // široké prostranství se slalomem, vlevo odbočuje průsmyk
+    { p: [235, 3, 95], w: 20, bank: -0.12, drop: true, L: 'none', R: 'none' },   // římsa pod Cukrovou horou
+    { p: [262, 6, 45], w: 16, bank: -0.18 },                            // klopená levá, stoupání
+    { p: [245, 8.5, -10], w: 18, bank: -0.06, L: 'curb' },              // horizont
+    { p: [200, 6, -25], w: 20, bank: 0, drop: false, L: 'none' },       // šikana cukrovým lesem, návrat průsmyku
+    { p: [175, 4, -60], w: 18 },                                        // odbočka šlehačky
+    { p: [195, 3, -100], w: 12, L: 'wall', R: 'wall', deco: 'houses' }, // vlásenka uličkou mezi perníkovými domy
     { p: [170, 2, -135] },
     { p: [125, 2, -125] },
-    { p: [105, 3, -90], w: 12, L: 'none', R: 'none', deco: '' },        // návrat zkratky
+    { p: [105, 3, -90], w: 18, L: 'none', R: 'none', deco: '' },        // návrat šlehačky
     { p: [70, 4.5, -58] },
-    { p: [30, 8, -25], w: 11, bridge: true },                           // most přes spodní patro, bez zábradlí
+    { p: [30, 8, -25], w: 15, bridge: true },                           // most přes spodní patro, bez zábradlí
     { p: [0, 9, 0] },
     { p: [-30, 8, 25] },
-    { p: [-70, 4.5, 58], w: 13, bridge: false },
-    { p: [-115, 1.5, 95], w: 18, surf: 'ice', drop: true },             // poleva: násep přes čokoládové jezero
-    { p: [-170, 0.5, 120], w: 14 },
-    { p: [-235, 0, 105], w: 10 },
-    { p: [-270, 0, 50], w: 10, surf: 'cookie', drop: false, L: 'wall', R: 'wall', deco: 'tunnel' },   // tunel
-    { p: [-262, 0, -15], w: 13, L: 'none', R: 'none', deco: '' },
-    { p: [-230, 0, -70] },                                              // rovinka s rampou
-    { p: [-170, 0, -110], w: 16 },
-    { p: [-100, 0, -95], w: 13 },
-    { p: [-45, 0, -45], w: 12 },
+    { p: [-70, 4.5, 58], w: 18, bridge: false },                        // vpravo odbočuje lávka
+    { p: [-115, 1.5, 95], w: 26, surf: 'ice', drop: true },             // poleva: násep přes čokoládové jezero
+    { p: [-170, 0.5, 120], w: 22 },
+    { p: [-235, 0, 105], w: 26 },                                       // široký návrat lávky
+    { p: [-270, 0, 50], w: 13, surf: 'cookie', drop: false, L: 'wall', R: 'wall', deco: 'tunnel' },   // tunel
+    { p: [-262, 0, -15], w: 18, L: 'none', R: 'none', deco: '' },       // vpravo odbočuje lesní cesta
+    { p: [-230, 0, -70], w: 22 },                                       // oblouk s rampou
+    { p: [-170, 0, -110], w: 26 },
+    { p: [-100, 0, -95], w: 20 },                                       // návrat lesní cesty
+    { p: [-45, 0, -45], w: 18 },
     { p: [0, 0, 0] },                                                   // pod mostem
-    { p: [45, 0, 40], w: 14 },
+    { p: [45, 0, 40], w: 22 },
   ] },
+  // ai = [a, b]: pravděpodobnost, že cestu zvolí nejslabší a nejlepší počítačový jezdec
   branches: [
-    { id: 'slehacka', points: [
-      { p: [176, 4, -58], w: 5.5, surf: 'cream', L: 'none', R: 'none' },
+    { id: 'slehacka', ai: [0, 0.7], points: [
+      { p: [176, 4, -58], w: 5.5, surf: 'cream', L: 'none', R: 'none', drop: true },
       { p: [160, 3.6, -72] },
       { p: [130, 3.2, -84] },
       { p: [104, 3, -91] },
+    ] },
+    { id: 'prusmyk', ai: [0, 0.7], points: [
+      { p: [148, 0.5, 109.5], w: 7, surf: 'cookie', L: 'none', R: 'none', drop: true },
+      { p: [161, 0.75, 107] },
+      { p: [174, 1.6, 95] },
+      { p: [181, 3.6, 74] },
+      { p: [181, 6.3, 52] },
+      { p: [179, 7.6, 30] },                                            // sedlo
+      { p: [182, 7, 8] },
+      { p: [188, 6.2, -14] },
+      { p: [190.5, 5.45, -32.5] },
+      { p: [184, 5, -39] },
+    ] },
+    { id: 'lavka', ai: [0.4, 0.8], points: [
+      { p: [-70, 4.55, 57.5], w: 9, surf: 'cookie', L: 'none', R: 'none', bridge: true },
+      { p: [-90, 3.05, 72] },
+      { p: [-112, 1.85, 81] },
+      { p: [-140, 1.5, 83.5] },
+      { p: [-170, 1.2, 82] },
+      { p: [-205, 1, 82.5] },
+      { p: [-232, 0.5, 85] },
+      { p: [-250, 0.15, 82] },
+      { p: [-259.5, 0, 74] },
+    ] },
+    { id: 'lesni', ai: [0.45, 0.8], points: [
+      { p: [-249, 0, -38], w: 10, surf: 'cookie', L: 'none', R: 'none' },
+      { p: [-232, 0, -52] },
+      { p: [-205, 0.3, -62] },
+      { p: [-170, 0.5, -72] },
+      { p: [-135, 0.3, -80] },
+      { p: [-108, 0, -86] },
+      { p: [-87.4, 0, -83] },
     ] },
   ],
   terrain: { size: 720, res: 144, seed: 3, amp: 2, scale: 70, lake: -2.6, hills: [
@@ -49,6 +86,8 @@ export default {
     { x: 216, z: 50, r: 32, h: 42 },      // Cukrová hora: tak strmá, že přes ni cesta nevede
     { x: -190, z: 125, r: 75, h: -11 },   // pánev čokoládového jezera pod polevou
     { x: 318, z: 50, r: 42, h: -11 },     // jezero pod římsou
+    { x: 156, z: 48, r: 28, h: -13 },     // jezírko pod průsmykem
+    { x: 148, z: -98, r: 16, h: -10 },    // jezírko uvnitř vlásenky, podél šlehačky
   ] },
   forests: [
     { x: 232, z: -45, r: 26, n: 40, seed: 2 }, { x: 168, z: -20, r: 22, n: 30, seed: 3 },   // cukrový les kolem šikany
@@ -57,18 +96,24 @@ export default {
   ],
   objects: [
     { t: 'boost', s: 40, d: -3 },
+    // riskantní stopa na hlavní trati: zrychlovací pásy těsně u hrany srázu (počítačoví jezdci se jim vyhýbají)
+    { t: 'boost', s: 186, d: 6.3, w: 3 },                                                 // na vnější hraně římsy
+    { t: 'boost', s: 868, d: -9, w: 3 },                                                  // na hraně náspu z polevy
+    { t: 'boost', rib: 'lavka', s: 70, d: -1.5, w: 3.4 }, { t: 'boost', rib: 'lavka', s: 112, d: 1.5, w: 3.4 },   // pásy na lávce
     { t: 'ramp', s: 1140, d: 2, w: 5, len: 7, h: 1.6 },
     // objekty na trati (js/sim/props.js): pevné, pohyblivé a odstrčitelné
     { t: 'cube', s: 110, d: -3 }, { t: 'cube', s: 140, d: 2.5 }, { t: 'cube', s: 170, d: -1 }, { t: 'cube', s: 200, d: 3.5 },   // slalom do kopce
+    { t: 'cube', s: 82, d: 7 }, { t: 'cube', s: 96, d: -9 }, { t: 'cube', s: 125, d: 8.5 }, { t: 'cube', s: 155, d: -7 },      // další kostky na širokém prostranství
     { t: 'gumball', s: 288, d: -2.5 }, { t: 'gumball', s: 296, d: 2 },                    // za horizontem: po nárazu se kutálí z kopce
     { t: 'jelly', s: 545, d: -2 }, { t: 'jelly', s: 568, d: 2.5 },                        // želé před mostem
-    { t: 'donut', s: 655, d: -4, d1: 4, period: 5 },                                      // koblihy se valí přes most
-    { t: 'donut', s: 690, d: -4, d1: 4, period: 5, phase: 0.5 },
+    { t: 'donut', s: 655, d: -5.5, d1: 5.5, period: 5 },                                  // koblihy se valí přes most
+    { t: 'donut', s: 690, d: -5.5, d1: 5.5, period: 5, phase: 0.5 },
     { t: 'gumball', s: 735, d: 3 }, { t: 'gumball', s: 750, d: -3.5 },                    // sjezd z mostu
     { t: 'mallow', s: 900, d: 0, n: 10, form: 'tri' },                                    // kuželky na polevě
     { t: 'mallow', s: 985, d: 0, n: 3, form: 'row', gap: 2.2 },
-    { t: 'walker', s: 1245, d: -5, d1: 5, period: 9, n: 3, form: 'line', gap: 3 },        // perníčci přecházejí trať
-    { t: 'donut', s: 1395, d: -4.5, d1: 4.5, period: 4 },                                 // rovinka pod mostem
+    { t: 'walker', s: 1245, d: -9, d1: 9, period: 11, n: 3, form: 'line', gap: 3 },       // perníčci přecházejí trať
+    { t: 'donut', s: 1395, d: -7, d1: 7, period: 5 },                                     // rovinka pod mostem
     { t: 'cube', s: 1440, d: -3.5 }, { t: 'cube', s: 1465, d: 0 }, { t: 'cube', s: 1490, d: 3.5 },
+    { t: 'cube', s: 1452, d: 7.5 }, { t: 'cube', s: 1478, d: -8 },
   ],
 };

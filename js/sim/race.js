@@ -7,7 +7,7 @@ export class Race {
   constructor(world, laps) {
     this.world = world; this.laps = laps; this.t = -COUNTDOWN; this.phase = 'count';   // count → race → done (všichni v cíli)
     this.finished = 0;
-    this.info = world.karts.map(() => ({ pos: 0, lap: 1, laps: 0, lapStart: 0, lapTimes: [], best: 0, fin: false, time: 0, place: 0, wrongT: 0, wrong: false }));
+    this.info = world.karts.map((k) => ({ pos: 0, lap: 1, laps: 0, lapStart: 0, lapTimes: [], best: 0, fin: false, time: 0, place: 0, wrongT: 0, wrong: false, d0: k.dist, rate: 0 }));
     this.order = world.karts.map((k, i) => i);
     this.rank();
   }
@@ -18,7 +18,7 @@ export class Race {
     this.order.forEach((i, n) => { I[i].pos = n + 1; });
   }
   update(dt) {
-    const w = this.world, len = w.track.len, A = {};
+    const w = this.world, len = w.track.len;
     this.t += dt;
     if (this.phase === 'count') { if (this.t >= 0) this.phase = 'race'; return; }
     w.karts.forEach((k, i) => {
@@ -30,9 +30,9 @@ export class Race {
       }
       r.lap = Math.min(this.laps, Math.max(1, r.laps + 1));
       if (r.laps >= this.laps) { r.fin = true; r.time = this.t; r.place = ++this.finished; w.auto[i] = true; return; }   // po dojetí řídí počítač
-      // jízda v protisměru: rychlost proti směru trati déle než sekundu
-      w.track.main.at(k.prog, 0, A);
-      r.wrongT = k.vx * A.tx + k.vz * A.tz < -3 ? r.wrongT + dt : 0; r.wrong = r.wrongT > 1;
+      // jízda v protisměru: poloha na trati déle než sekundu couvá (platí i na odbočkách, které vedou jinudy než hlavní trať)
+      r.rate += ((k.dist - r.d0) / dt - r.rate) * Math.min(1, 5 * dt); r.d0 = k.dist;   // vyhlazená rychlost postupu po trati
+      r.wrongT = r.rate < -3 && k.resT <= 0 ? r.wrongT + dt : 0; r.wrong = r.wrongT > 1;
     });
     this.rank();
     if (this.finished === w.karts.length) this.phase = 'done';

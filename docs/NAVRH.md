@@ -152,8 +152,11 @@ Zpětná vazba k 0.3: trať nemá být uzavřená bariérou. Hráče na ní maj�
    stěny jsou tam vysoké a nejde je přeskočit), cukrový les (stromy jsou pevné objekty – projet lesem jde, ale je to
    risk) a Cukrová hora (svah strmější než asi 37° bere tah i přilnavost a auto sklouzne zpět).
 
-- **Šířka trati je proměnná** (bod `w`, mezi body se mění plynule): úzká místa 8–10 m (ulička, tunel, most), běžná
-  12–14 m, prostranství 18–22 m. Úzké místo je samo o sobě překážka, široké dává prostor pro předjíždění a objekty.
+- **Šířka trati je proměnná** (bod `w`, mezi body se mění plynule): úzká místa 12–15 m (ulička, tunel, most), běžná
+  18–22 m, prostranství 26–30 m. Úzké místo je samo o sobě překážka, široké dává prostor pro předjíždění, objekty
+  a volbu stopy.
+- **Souběžné cesty.** Okruh není jedna čára: na několika místech se dá jet jinudy (viz oddíl 3). Auto, které jede
+  terénem vedle souběžné cesty, postupuje po trati podle ní; pád z ní do jezera vrací auto na hlavní trať.
 - **Přeskočení okruhu.** Kdo se mimo silnici dostane na část trati vzdálenou víc než 120 m po směru okruhu
   (přes vnitřek osmičky, pádem z mostu), toho hra vrátí tam, kde trať opustil. Krátká zkrácení tím nejsou dotčená,
   odbočky se počítají jako trať. Kontrolní brány v M2 z toho udělají pravidlo pro počítání kol.
@@ -215,7 +218,9 @@ Kontrolní brány, startovní rošt, body záchrany, trasy soupeřů a minimapa 
 
 ### Pravidla návrhu trati
 
-- Délka 900–1800 m, kolo 45–80 s ve střední třídě, 3 kola. Šířka 10–14 m (osm aut vedle sebe se vejde na start).
+- Délka 900–1800 m, kolo 45–80 s ve střední třídě, 3 kola. Šířka běžně 18–22 m, úzká místa 12–15 m.
+- Trať není lineární: aspoň čtyři místa na kolo, kde se dá jet jinudy (souběžná cesta, rozdvojení), a široké úseky
+  s více stopami. Hlavní trať je vždy bezpečná volba bez zisku.
 - Rytmus: střídání rychlého úseku, technické pasáže a „události“ (skok, tunel, výhled). Žádné dvě stejné zatáčky za sebou.
 - Ve střední třídě je každá zatáčka buď na plný plyn, nebo na drift; brzdit se musí až v rychlé a závodní třídě.
   Poloměr se kontroluje proti jízdnímu modelu.
@@ -229,7 +234,20 @@ Kontrolní brány, startovní rošt, body záchrany, trasy soupeřů a minimapa 
 
 ### Druhy zkratek
 
-Každá trať má 2–3 zkratky různých druhů: aspoň jednu viditelnou pro začátečníky a jednu pro zkušené.
+Každá trať má aspoň čtyři souběžné cesty různých druhů: aspoň jednu viditelnou pro začátečníky a jednu pro zkušené.
+
+**Riziko odpovídá zisku.** Každá zkratka patří do jedné ze dvou skupin, nic mezi tím:
+
+| Skupina | Jak vypadá | Zisk proti hlavní trati | Chyba stojí |
+|---|---|---|---|
+| **riskantní** | úzká (do 7 m), bez zábradlí, vedle jezero nebo sráz, případně kluzký povrch | velký: 2–5 s | pád a návrat na hlavní trať, ztráta větší než zisk |
+| **bezpečná** | široká (od 9 m), bez pádu, nejvýš stromy u kraje | malý: 0,5–1,5 s | skoro nic |
+
+Riskantní stopa může vést i po hlavní trati: zrychlovací pás těsně u hrany srázu. Počítačoví soupeři berou bezpečné
+cesty často, riskantní jen ti zdatnější (`ai` u cesty v datech trati).
+
+Zkušební okruh: průsmyk po úbočí Cukrové hory a šlehačka podél jezírka jsou riskantní, lávka přes jezero a lesní
+cesta bezpečné.
 
 | Druh | Princip | Příklad |
 |---|---|---|
@@ -243,10 +261,11 @@ Každá trať má 2–3 zkratky různých druhů: aspoň jednu viditelnou pro za
 
 ### Vyvážení zkratek (měří se, neodhaduje)
 
-- Zkratka ušetří 1,5–4 s (2–6 % kola). Neúspěšný pokus stojí 2–3× tolik.
-- Test v Node projede každou trať počítačovým jezdcem po hlavní trase a po každé zkratce a zapíše zisk do tabulky.
-  Zkratka mimo rozmezí test neprojde.
-- Pravidlo kontrolních bran: kolo platí jen s branami v pořadí. Zkratky brány obsahují, zkrácení mimo ně ne.
+- Riskantní zkratka ušetří 2–5 s, bezpečná 0,5–1,5 s; riskantní musí dát znatelně víc než nejlepší bezpečná.
+- Test v Node projede počítačovým jezdcem úsek kolem každé cesty po ní a po hlavní trati (průměr tří jízd)
+  a porovná časy. Cesta mimo rozmezí své skupiny test neprojde.
+- Kolo se počítá z ujeté vzdálenosti po trati; cesty se přepočítávají na úsek hlavní trati, který nahrazují.
+  Zkrácení mimo cesty o víc než 120 m okruhu vrací auto zpět.
 
 ### Nástroje pro tratě
 

@@ -114,11 +114,18 @@ export class Track {
       // místo na hlavní trati, kde odbočka začíná a končí: poloha na odbočce se přepočítává na vzdálenost po hlavní trati
       r.ms0 = this.nearestMain(r.px[0], r.py[0], r.pz[0]); r.ms1 = this.nearestMain(r.px[r.n - 1], r.py[r.n - 1], r.pz[r.n - 1]);
       if (this.main.closed && r.ms1 < r.ms0) r.ms1 += this.len;
+      // name = jméno z dat trati; ai = [a, b]: s jakou pravděpodobností cestu zvolí nejslabší a nejlepší počítačový jezdec
+      // (riskantní zkratka [0, 0.7], bezpečná [0.45, 0.8])
+      r.name = b.id; r.ai = b.ai || [0.1, 0.75];
     }
+    this.branches = this.ribs.filter((r) => r.kind === 'branch');
     this.pads = [];
     const A = {}, B = {};
     for (const o of def.objects || []) {
-      if (o.t === 'boost') this.pads.push({ s0: o.s, s1: o.s + (o.len || 6), d: o.d || 0, hw: (o.w || 4) / 2 });
+      if (o.t === 'boost') {   // zrychlovací pás na hlavní trati, nebo na odbočce (rib = její jméno)
+        const r = o.rib ? this.branches.find((b) => b.name === o.rib) : this.main;
+        this.pads.push({ rib: r.id, s0: o.s, s1: o.s + (o.len || 6), d: o.d || 0, hw: (o.w || 4) / 2 });
+      }
       if (o.t === 'ramp') {   // rampa = krátký rovný pás položený na hlavní trať
         const len = o.len || 7; this.main.at(o.s, o.d || 0, A); this.main.at(o.s + len, o.d || 0, B);
         this.ribs.push(new Ribbon({ ramp: true, kind: 'ramp', points: [
@@ -271,7 +278,8 @@ export class Track {
   }
 
   // Vzdálenost po hlavní trati nejblíž bodu (x, z); hledá jen v okolí poslední známé hodnoty, takže se na křížení
-  // nepřeskočí na druhé patro. Používá se, když auto nestojí přímo na hlavní trati (vzduch, terén, odbočka).
+  // nepřeskočí na druhé patro. Používá se, když auto nestojí přímo na silnici (vzduch, terén). Počítají se i odbočky
+  // (přepočtené na vzdálenost po hlavní trati): auto, které jede terénem vedle souběžné cesty, postupuje podle ní.
   mainS(x, z, hint) {
     const r = this.main, i0 = r.index(hint); let best = Infinity, bs = hint;
     for (let k = -30; k <= 30; k++) {
@@ -281,12 +289,23 @@ export class Track {
       const dx = x - r.px[i] - bx * u, dz = z - r.pz[i] - bz * u, d2 = dx * dx + dz * dz;
       if (d2 < best) { best = d2; bs = r.s[i] + u * (r.s[i + 1] - r.s[i]); }
     }
+    for (const b of this.branches) {
+      let rel = hint - b.ms0; if (r.closed) { if (rel < -this.len / 2) rel += this.len; else if (rel > this.len / 2) rel -= this.len; }
+      const k = (b.ms1 - b.ms0) / b.len;   // metry hlavní trati na metr odbočky
+      if (rel < -60 || rel > b.ms1 - b.ms0 + 60) continue;
+      for (let i = 0; i < b.segs; i++) {
+        if (Math.abs(b.s[i] * k - rel) > 60) continue;
+        const bx = b.px[i + 1] - b.px[i], bz = b.pz[i + 1] - b.pz[i], u = clamp(((x - b.px[i]) * bx + (z - b.pz[i]) * bz) / (bx * bx + bz * bz), 0, 1);
+        const dx = x - b.px[i] - bx * u, dz = z - b.pz[i] - bz * u, d2 = dx * dx + dz * dz;
+        if (d2 < best) { best = d2; bs = (b.ms0 + (b.s[i] + u * (b.s[i + 1] - b.s[i])) * k) % this.len; }
+      }
+    }
     return bs;
   }
 
-  // zrychlovací pás pod autem na hlavní trati?
-  onPad(s, d) {
-    for (const p of this.pads) if (s >= p.s0 && s <= p.s1 && Math.abs(d - p.d) <= p.hw) return true;
+  // zrychlovací pás pod autem? (s, d = poloha na pásu rib)
+  onPad(s, d, rib = 0) {
+    for (const p of this.pads) if (p.rib === rib && s >= p.s0 && s <= p.s1 && Math.abs(d - p.d) <= p.hw) return true;
     return false;
   }
 }

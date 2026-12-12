@@ -109,6 +109,15 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
     Zatím jen přehrání posledního závodu z výsledků; ukládání záznamů a duchové přijdou s časovkou (M6).
   - Stromy mají vzhled cukrových hůlek (přání ze zpětné vazby).
   - Hra zatím začíná rovnou závodem; hlavní menu, výběr tratě a jezdce přijdou v M3 a M6.
+- Zpětná vazba k 0.5: trať má být širší a nabízet víc možností, kudy jet, klidně víc souběžných cest – mapa je
+  příliš lineární; zkratky mají být buď s velkým rizikem a velkým ziskem, nebo s malým rizikem a malým ziskem.
+- Verze 0.5.1: silnice 12–30 m široká (dřív 9–20 m), čtyři souběžné cesty na okruh – riskantní průsmyk a šlehačka
+  (úzké, vedle jezírka, zisk asi 2,5 s), bezpečná lávka a lesní cesta (široké, zisk asi 1,3 s) – a zrychlovací pásy
+  u hrany srázu jako riskantní stopa na hlavní trati. Simulace: poloha na trati se mimo silnici počítá i podle
+  souběžných cest, pásy mohou ležet na cestě, protisměr se pozná z couvání po trati, soupeři volí cestu podle
+  rizika a obtížnosti. Pravidlo „riziko odpovídá zisku“ je v NAVRH 3 a hlídá ho test. 60 testů logiky.
+  Osa hlavní trati zůstala; větší přestavba okruhu (rozdvojení na dvě rovnocenné větve, skok přes jezero) patří
+  k návrhu skutečných tratí v M6.
 
 ### M3 – Více hráčů, ovládání, nastavení (verze 0.6)
 

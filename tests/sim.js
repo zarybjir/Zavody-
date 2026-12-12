@@ -439,7 +439,7 @@ test('otevřená trať: stěny jen u uličky a tunelu, šířka se mění, za ok
     lo = Math.min(lo, m.hw[i] * 2); hi = Math.max(hi, m.hw[i] * 2);
   }
   ok(walls / m.n < 0.2 && walls > 20 && plain === 0, `stěny mají být jen jako domy nebo tunel na menší části trati (${(100 * walls / m.n).toFixed(0)} %, obyčejných ${plain})`);
-  ok(lo <= 9.5 && hi >= 19, `šířka trati se má měnit (teď ${lo.toFixed(1)}–${hi.toFixed(1)} m)`);
+  ok(lo >= 11.5 && lo <= 14 && hi >= 28, `trať má být široká a šířka se má měnit (teď ${lo.toFixed(1)}–${hi.toFixed(1)} m)`);
   ok(TR.lakeY < -1, 'okruh má mít jezero');
   for (const s of [880, 930, 960]) for (const side of [-1, 1]) {   // násep přes jezero
     m.at(s, side * (m.hw[m.index(s)] + 7), A); TR.ground(A.x, 1e3, A.z, 0, q);
@@ -608,10 +608,10 @@ test('závod: auta se při srážce nepřekryjí a předají si rychlost', () =>
 });
 
 test('závod: zkratka jezdci čas ušetří, ale ne příliš; obtížnost a dohánění mění rychlost soupeřů', () => {
-  const lap = (take, skill) => { const w = raceWorld(1, 1, { laps: 2, skill }); w.ai[0].rnd = () => (take ? 0 : 0.999); runRace(w, 200); return w.race.info[0].time; };
+  const lap = (take, skill) => { const w = raceWorld(1, 1, { laps: 2, skill }); w.ai[0].only = take ? ['slehacka'] : []; runRace(w, 200); return w.race.info[0].time; };
   const gain = lap(false, 0.6) - lap(true, 0.6);
   between(gain / 2, 0.5, 7, 'zisk zkratky na kolo (s)');
-  const total = (skill) => { const w = raceWorld(1, 1, { laps: 1, skill }); w.ai[0].rnd = () => 0.999; runRace(w, 120); ok(w.race.phase === 'done', 'jezdec nedojel'); return w.race.info[0].time; };
+  const total = (skill) => { const w = raceWorld(1, 1, { laps: 1, skill }); w.ai[0].only = []; runRace(w, 120); ok(w.race.phase === 'done', 'jezdec nedojel'); return w.race.info[0].time; };
   const easy = total(0.25), mid = total(0.55), hard = total(0.85);
   ok(easy > mid && mid > hard, 'těžší soupeř má být rychlejší');
   between(easy - hard, 3, 15, 'rozdíl lehkého a těžkého soupeře na kolo (s)');
@@ -621,4 +621,89 @@ test('závod: zkratka jezdci čas ušetří, ale ne příliš; obtížnost a doh
   w.karts[0].dist = w.karts[1].dist + 300; w.step(); const fast = w.karts[1].spd;
   near(fast / slow, 1.06 / 0.94, 'dohánění mění rychlost soupeře o ±6 %', 1e-9);
   const off = raceWorld(2, 1, { ai: 1, catchup: false }); off.karts[0].dist = 1e4; off.step(); near(off.karts[1].spd, CLASSES[1].speed * off.ai[1].top, 'bez dohánění jede soupeř svou rychlostí');
+});
+
+// ---------- souběžné cesty: riskantní zkratka s velkým ziskem, nebo bezpečná s malým ----------
+const RISKY = ['slehacka', 'prusmyk'], SAFE = ['lavka', 'lesni'];
+// čas počítačového jezdce na úseku kolem cesty (60 m před ní až 40 m za ní), jednou po ní a jednou po hlavní trati
+function branchRun(name, take, seed, cls = 1) {
+  const w = raceWorld(1, cls, { laps: 2, skill: 0.6, seed }), k = w.karts[0], b = w.track.branches.find((r) => r.name === name), len = w.track.len;
+  w.ai[0].only = take ? [name] : [];
+  let t0 = -1, on = 0, fell = 0, wrong = 0, res = 0;
+  for (let i = 0; i < 200 / STEP; i++) {
+    w.step(); if (k.resT > res) fell++; res = k.resT;
+    if (t0 < 0 && k.dist >= b.ms0 - 60 + len) t0 = w.race.t;
+    if (t0 >= 0) { if (k.rib === b.id) on += STEP; if (w.race.info[0].wrong) wrong++; }
+    if (k.dist >= b.ms1 + 40 + len) return { t: w.race.t - t0, on, fell, wrong };
+  }
+  return { t: NaN, on, fell, wrong };
+}
+
+test('souběžné cesty: okruh má dvě riskantní a dvě bezpečné, každá navazuje na hlavní trať', () => {
+  const TR = new Track(zkusebni), q = {};
+  ok(TR.branches.map((b) => b.name).sort().join() === [...RISKY, ...SAFE].sort().join(), 'cesty: ' + TR.branches.map((b) => b.name).join(', '));
+  for (const b of TR.branches) {
+    const risky = RISKY.includes(b.name), w = 2 * Math.max(...b.hw);
+    ok(risky ? w <= 7 : w >= 9, `${b.name}: šířka ${w} m neodpovídá riziku`);
+    ok(risky ? b.ai[0] === 0 && b.ai[1] <= 0.75 : b.ai[0] >= 0.3, `${b.name}: slabý jezdec nemá brát riskantní cestu, bezpečnou ano`);
+    ok(b.ms1 - b.ms0 > b.len + 15, `${b.name}: cesta má být kratší než úsek hlavní trati, který nahrazuje (${b.len.toFixed(0)} m místo ${(b.ms1 - b.ms0).toFixed(0)} m)`);
+    // začátek a konec leží na hlavní trati, uprostřed je povrch cesty; vedle riskantní cesty je jezero
+    for (const i of [0, b.n - 1]) { TR.ground(b.px[i], b.py[i] + 0.4, b.pz[i], T.stepUp, q); ok(q.rib === 0 || q.rib === b.id, `${b.name}: konec cesty neleží na silnici`); ok(Math.abs(q.y - b.py[i]) < 0.3, `${b.name}: schod na napojení (${(q.y - b.py[i]).toFixed(2)} m)`); }
+    let lake = 0;
+    for (let i = 8; i < b.n - 8; i++) {
+      TR.ground(b.px[i], b.py[i] + 0.4, b.pz[i], T.stepUp, q); ok(q.rib === b.id || q.rib === 0, `${b.name}: vzorek ${i} neleží na cestě`);
+      for (const side of [-1, 1]) { TR.ground(b.px[i] + b.rx[i] * side * (b.hw[i] + 9), 1e3, b.pz[i] + b.rz[i] * side * (b.hw[i] + 9), 0, q); if (q.rib < 0 && q.y < TR.lakeY) lake++; }
+    }
+    if (risky) ok(lake >= 5, `${b.name}: vedle riskantní cesty má být jezero (${lake} vzorků)`);
+  }
+});
+
+test('souběžné cesty: riskantní zkratka dá jezdci velký zisk, bezpečná malý; protisměr se na nich nehlásí', () => {
+  const gain = {};
+  for (const name of [...RISKY, ...SAFE]) {
+    let g = 0;
+    for (const seed of [1, 2, 3]) {
+      const a = branchRun(name, true, seed), b = branchRun(name, false, seed);
+      ok(a.t === a.t && b.t === b.t, `${name}: jezdec úsek nedojel`);
+      ok(a.on > 2 && b.on < 1.2, `${name}: jezdec má jet po cestě, jen když ji zvolí (${a.on.toFixed(1)} s a ${b.on.toFixed(1)} s)`);
+      ok(a.fell === 0 && a.wrong === 0, `${name}: jezdec spadl (${a.fell}×) nebo se hlásil protisměr (${a.wrong} kroků)`);
+      g += (b.t - a.t) / 3;
+    }
+    gain[name] = g;
+  }
+  const txt = Object.entries(gain).map(([n, g]) => `${n} ${g.toFixed(1)} s`).join(', ');
+  for (const n of RISKY) between(gain[n], 1.8, 6, `zisk riskantní cesty ${n} (${txt})`);
+  for (const n of SAFE) between(gain[n], 0.4, 1.8, `zisk bezpečné cesty ${n} (${txt})`);
+  ok(Math.min(...RISKY.map((n) => gain[n])) > Math.max(...SAFE.map((n) => gain[n])) + 0.3, 'riskantní cesty mají dát znatelně víc než bezpečné: ' + txt);
+});
+
+test('souběžné cesty: pád z průsmyku do jezírka vrací auto na hlavní trať a stojí víc, než zkratka dává', () => {
+  const w = raceWorld(1, 1, { ai: 0 }), k = w.karts[0], TR = w.track, b = TR.branches.find((r) => r.name === 'prusmyk'), q = {};
+  for (let i = 0; i < COUNTDOWN / STEP + 2; i++) w.step();
+  // auto stojí na průsmyku čelem k jezírku a rozjede se z cesty ven
+  let i = 0, side = 0;
+  for (let j = 10; j < b.n - 10 && !side; j++) for (const sd of [-1, 1]) { TR.ground(b.px[j] + b.rx[j] * sd * (b.hw[j] + 9), 1e3, b.pz[j] + b.rz[j] * sd * (b.hw[j] + 9), 0, q); if (q.y < TR.lakeY) { i = j; side = sd; } }
+  ok(side, 'vedle průsmyku nenašel test jezírko');
+  const ms = b.ms0 + b.s[i] / b.len * (b.ms1 - b.ms0);
+  Object.assign(k, { x: b.px[i], y: b.py[i], z: b.pz[i], yaw: Math.atan2(b.rx[i] * side, b.rz[i] * side), vx: 0, vy: 0, vz: 0, ground: true, prog: ms }); k.dist = ms;
+  let t = 0; for (; t < 6 && k.resT <= 0; t += STEP) { w.ctl[0].gas = 1; w.step(); }
+  ok(k.resT > 0 && t < 5, 'auto mělo spadnout do jezírka a vrátit se na trať');
+  TR.ground(k.x, k.y + 0.5, k.z, T.stepUp, q);
+  ok(q.rib === 0 && Math.abs(k.prog - ms) < 25 && Math.abs(k.dist - ms) < 25, `auto se má vrátit na hlavní trať v místě, které průsmyku odpovídá (s = ${k.prog.toFixed(0)}, čekáno ${ms.toFixed(0)})`);
+  // mimo silnici vedle souběžné cesty se poloha na trati počítá podle ní
+  const j = b.n >> 1, x = b.px[j] + b.rx[j] * (b.hw[j] + 4), z = b.pz[j] + b.rz[j] * (b.hw[j] + 4), mj = b.ms0 + b.s[j] / b.len * (b.ms1 - b.ms0);
+  near(TR.mainS(x, z, mj - 10), mj, 'poloha vedle průsmyku', 6);
+});
+
+test('souběžné cesty: zrychlovací pás na lávce zrychlí auto, pásy u hrany srázu jsou mimo stopu soupeřů', () => {
+  const w = new World(zkusebni, 1), k = w.karts[0], TR = w.track, b = TR.branches.find((r) => r.name === 'lavka'), A = {};
+  const pads = TR.pads.filter((p) => p.rib === b.id); ok(pads.length === 2, 'lávka má mít dva zrychlovací pásy');
+  b.at(pads[0].s0 - 12, pads[0].d, A);
+  Object.assign(k, { x: A.x, y: A.y, z: A.z, yaw: A.yaw, vx: A.tx * 20, vz: A.tz * 20, ground: true, prog: b.ms0 + (pads[0].s0 - 12) / b.len * (b.ms1 - b.ms0) });
+  let boost = 0; for (let i = 0; i < 1.2 / STEP; i++) { w.ctl[0].gas = 1; w.step(); boost = Math.max(boost, k.boostT); }
+  ok(boost > 0.5 && k.rib === b.id, `pás na lávce má dát zrychlení (${boost.toFixed(2)} s, pás ${k.rib})`);
+  ok(TR.onPad(pads[0].s0 + 1, pads[0].d, b.id) && !TR.onPad(pads[0].s0 + 1, pads[0].d), 'pás patří lávce, ne hlavní trati');
+  const m = TR.main, edge = TR.pads.filter((p) => p.rib === 0 && m.drop[m.index(p.s0)]);
+  ok(edge.length >= 2, 'na hlavní trati mají být pásy u hrany srázu');
+  for (const p of edge) { const hw = m.hw[m.index(p.s0)]; ok(Math.abs(p.d) + p.hw <= hw && Math.abs(p.d) - p.hw > hw - 4.5 + T.radius, `pás na s = ${p.s0} má ležet u hrany, mimo stopu soupeřů`); }
 });
