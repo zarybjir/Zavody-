@@ -97,7 +97,7 @@ export class View {
     for (const m of this.karts) { m.g.removeFromParent(); m.shadow.removeFromParent(); m.g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); m.shadow.geometry.dispose(); m.shadow.material.dispose(); }
     if (this.props) this.props.dispose();
     this.props = new PropsView(this.scene, world, this.quality);
-    this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[i % LOOK.length]); this.scene.add(m.g, m.shadow); return m; });
+    this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[k.look]); this.scene.add(m.g, m.shadow); return m; });
     for (const c of this.cams) c.yaw = null;
   }
   resize(w, h) { this.w = w; this.h = h; }

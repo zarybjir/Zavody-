@@ -27,7 +27,7 @@ export class Hud {
       + `<div class="big"${i ? '' : ' id="big"'}></div><div class="line"${i ? '' : ' id="hud"'}></div></div>`).join('');
     this.panels = [...this.root.children].map((p, i) => {
       const race = p.children[0]; race.hidden = !world.race;
-      if (n > 1) race.children[4].style.color = hex(LOOK[i % LOOK.length].kart);
+      if (n > 1) race.children[4].style.color = hex(LOOK[world.karts[i].look].kart);
       return { race, big: p.children[1], line: p.children[2] };
     });
     // minimapa: jeden hráč vlevo nahoře; dva hráči na dělicí čáře (vedle sebe dole, nad sebou vlevo), kde nepřekrývá údaje;
@@ -86,7 +86,7 @@ export class Hud {
     const g = this.map.getContext('2d'), px = this.size; g.clearRect(0, 0, px, px); g.drawImage(this.base, 0, 0);
     for (let i = w.karts.length - 1; i >= 0; i--) {
       const o = w.karts[i], me = i < np, x = o.x * this.sc + this.ox, y = o.z * this.sc + this.oz, rad = this.dot * (me ? 1.5 : 1);
-      g.beginPath(); g.arc(x, y, rad, 0, 6.2832); g.fillStyle = hex(LOOK[i % LOOK.length].kart); g.fill(); g.lineWidth = px * (me ? 0.016 : 0.008); g.strokeStyle = me ? '#fff' : 'rgba(27,16,32,.9)'; g.stroke();
+      g.beginPath(); g.arc(x, y, rad, 0, 6.2832); g.fillStyle = hex(LOOK[o.look].kart); g.fill(); g.lineWidth = px * (me ? 0.016 : 0.008); g.strokeStyle = me ? '#fff' : 'rgba(27,16,32,.9)'; g.stroke();
     }
   }
 }

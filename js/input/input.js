@@ -15,6 +15,7 @@ const MENU_KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', 
 const down = (a) => KB[a].some((k) => keys.has(k));
 
 export const Input = {
+  map: undefined,   // mapování tlačítek ovladače (mapFrom z pad.js); bez něj výchozí
   last: '–',   // poslední použité zařízení (pro test zařízení)
   onClass: null,   // (krok, číslo) – žádost o změnu rychlostní třídy ve volné jízdě: o krok, nebo přímo na třídu 0–3
   init() {
@@ -34,7 +35,7 @@ export const Input = {
   // události pro menu od minulého volání; volá se jednou za snímek i během jízdy (kvůli pauze a hranám tlačítek)
   menu() {
     for (const gp of this.pads()) {
-      const m = memo[gp.index] || (memo[gp.index] = {}); readPad(gp, m, P);
+      const m = memo[gp.index] || (memo[gp.index] = {}); readPad(gp, m, P, this.map);
       const dev = 'pad:' + gp.index, edge = (name, on, ev) => { if (on && !m[name]) events.push({ ev, dev }); m[name] = on; };
       edge('nu', P.navY < 0, 'up'); edge('nd', P.navY > 0, 'down'); edge('nl', P.navX < 0, 'left'); edge('nr', P.navX > 0, 'right');
       edge('ok', P.ok, 'ok'); edge('cancel', P.cancel, 'back'); edge('pause', P.pause, 'pause');
@@ -48,7 +49,7 @@ export const Input = {
     let drift = kb && down('drift'), back = kb && down('back'), rescue = kb && down('rescue'), up = false, dn = false;
     for (const gp of this.pads()) {
       if (!any && dev !== 'pad:' + gp.index) continue;
-      readPad(gp, memo[gp.index] || (memo[gp.index] = {}), P);
+      readPad(gp, memo[gp.index] || (memo[gp.index] = {}), P, this.map);
       if (P.steer || P.gas || P.brake || P.drift || P.back || P.rescue) { this.last = 'ovladač ' + gp.index; Touch.show(false); }
       steer += P.steer; gas = Math.max(gas, P.gas); brake = Math.max(brake, P.brake); drift = drift || P.drift; back = back || P.back; rescue = rescue || P.rescue; up = up || P.up; dn = dn || P.down;
     }

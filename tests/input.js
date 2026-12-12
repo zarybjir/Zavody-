@@ -1,6 +1,7 @@
 // ---------- Testy vstupu: čtení ovladače ----------
 import { test, ok, near } from './lib.js';
-import { readPad } from '../js/input/pad.js';
+import { readPad, MAP, mapFrom } from '../js/input/pad.js';
+import { defaults } from '../js/core/settings.js';
 
 const pad = (mapping, axes, pressed = {}) => ({ mapping, axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: !!pressed[i], value: pressed[i] || 0 })) });
 
@@ -38,4 +39,13 @@ test('ovladač: menu – kříž i páčka dávají směr, A potvrzuje, B vrací
   readPad(pad('standard', [0, 0, 0, 0], { 1: 1 }), {}, c); ok(c.cancel && !c.ok && !c.pause, 'B');
   // nestandardní rozložení (Linux): START je tlačítko 7, kříž osy 6 a 7
   readPad(pad('', [0, 0, -1, 0, 0, -1, -1, 1], { 7: 1 }), {}, c); ok(c.pause && c.navX === -1 && c.navY === 1, 'START a kříž na osách');
+});
+
+test('ovladač: mapování tlačítek z nastavení', () => {
+  const c = {}, S = defaults();
+  ok(JSON.stringify(mapFrom(S)) === JSON.stringify(MAP), 'výchozí nastavení dává výchozí mapování');
+  const map = mapFrom({ ...S, bGas: 0, bGas2: 0, bBrake: 2, bBrake2: 2, bDrift: 7, bDrift2: 7, bBack: 4, bRescue: 3, dead: 0.3 });
+  readPad(pad('standard', [0.25, 0, 0, 0], { 7: 1 }), {}, c, map); ok(c.gas === 0 && c.drift && c.steer === 0, 'RT je drift, páčka v mrtvé zóně neřídí');
+  readPad(pad('standard', [0, 0, 0, 0], { 0: 1, 2: 1, 4: 1, 3: 1 }), {}, c, map); ok(c.gas === 1 && c.brake === 1 && c.back && c.rescue && !c.drift, 'A plyn, X brzda, LB pohled dozadu, Y návrat');
+  readPad(pad('standard', [0, 0, 0, 0], { 0: 1, 1: 1, 9: 1 }), {}, c, map); ok(c.ok && c.cancel && c.pause, 'menu se ovládá stále A, B a START');
 });

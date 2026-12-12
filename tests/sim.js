@@ -5,6 +5,7 @@ import { angDiff } from '../js/core/util.js';
 import { TUNE as T, TUNE_DEF, SURF, SURF_IDS, CLASSES } from '../js/sim/tune.js';
 import { PROP, PROP_IDS, propId } from '../js/sim/props.js';
 import { SCHEMA } from '../js/core/settings.js';
+import { DynRes } from '../js/core/dynres.js';
 import { mulberry32 } from '../js/core/util.js';
 import { Track, EDGE } from '../js/sim/track.js';
 import { World, pack, unpack, DRIVERS } from '../js/sim/world.js';
@@ -869,4 +870,21 @@ test('více hráčů: první auta řídí hráči, každý svými vstupy, a záz
   ok(speed(w.karts[0]) < 0.5, 'hráč bez vstupu stojí'); ok(speed(w.karts[1]) > 10, 'hráč s plynem jede');
   const r = mk(w.rec); for (let i = 0; i < n; i++) r.step();
   for (let i = 0; i < 6; i++) { near(r.karts[i].x, w.karts[i].x, `záznam: poloha x auta ${i}`, 1e-9); near(r.karts[i].z, w.karts[i].z, `záznam: poloha z auta ${i}`, 1e-9); }
+});
+
+test('jezdci: hráč má vybraného jezdce, soupeři zbylé; nabídka v nastavení odpovídá jezdcům', () => {
+  const w = new World(zkusebni, 8, T, 1, { race: true, ai: 7, drivers: [5, 0, 1, 2, 3, 4, 6, 7] });
+  ok(w.karts[0].name === 'liška' && w.karts[0].look === 5, 'hráč jede za lišku'); ok(new Set(w.karts.map((k) => k.look)).size === 8, 'každý jezdec jede jen jednou');
+  ok(new World(zkusebni, 3).karts.every((k, i) => k.look === i), 'bez výběru má auto i jezdce i');
+  ok(SCHEMA.find((s) => s.key === 'drv').names.join() === DRIVERS.join(), 'nabídka jezdců v nastavení');
+});
+
+test('dynamické rozlišení: při pomalém běhu klesá, při plynulém se vrací a po neúspěšném zvýšení počká', () => {
+  const d = new DynRes(); for (let i = 0; i < 20; i++) d.update(60, 0.5); near(d.k, 1, 'plynulý běh měřítko nemění');
+  d.update(45, 0.5); near(d.k, 0.95, 'mírný pokles snímků'); d.update(20, 0.5); near(d.k, 0.8, 'velký pokles snímků');
+  for (let i = 0; i < 40; i++) d.update(20, 0.5); near(d.k, 0.5, 'měřítko má dolní mez');
+  for (let i = 0; i < 7; i++) d.update(60, 0.5); near(d.k, 0.5, 'před uplynutím čtyř sekund se nezvyšuje'); d.update(60, 0.5); near(d.k, 0.55, 'po čtyřech sekundách plynulého běhu se zvýší');
+  d.update(40, 0.5); near(d.k, 0.5, 'zvýšení způsobilo pokles');
+  for (let i = 0; i < 40; i++) d.update(60, 0.5); near(d.k, 0.5, 'po neúspěšném zvýšení se půl minuty nezvyšuje');
+  for (let i = 0; i < 30; i++) d.update(60, 0.5); ok(d.k > 0.5, 'po půl minutě to zkusí znovu');
 });

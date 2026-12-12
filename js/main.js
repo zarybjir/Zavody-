@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { Settings, SCHEMA } from './core/settings.js';
 import { FixedLoop, STEP } from './core/loop.js';
+import { DynRes } from './core/dynres.js';
 import { World, DRIVERS } from './sim/world.js';
 import { TUNE, CLASSES, classIndex } from './sim/tune.js';
 import { place } from './sim/kart.js';
@@ -14,6 +15,7 @@ import { View } from './render/view.js';
 import { splitRects } from './render/layout.js';
 import { Input } from './input/input.js';
 import { Touch } from './input/touch.js';
+import { mapFrom } from './input/pad.js';
 import { Hud, fmtTime } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
 import trackDef from '../tracks/zkusebni.js';
@@ -34,19 +36,20 @@ const loop = new FixedLoop(), hud = new Hud(), menu = new Menu();
 const app = window.__app = { renderer, loop, menu, world: null, view: null, state: 'race', replay: false, paused: false, ready: false };   // pro testy a nástroje
 // hráči = zařízení každého hráče; jeden hráč hraje na všech zařízeních dohromady ('any').
 // players platí pro běžící závod, nextPlayers (z obrazovky Hráči) pro příští.
-let players = ['any'], nextPlayers = ['any'], lobby = null;
-if (+ARGS.get('hraci') > 1) nextPlayers = ['kb', 'pad:0', 'pad:1', 'pad:2'].slice(0, Math.min(4, +ARGS.get('hraci')));   // ladění: klávesnice a první ovladače
+let players = [{ dev: 'any', drv: 0 }], nextPlayers = null, lobby = null;   // nextPlayers = null: jeden hráč s jezdcem z nastavení
+if (+ARGS.get('hraci') > 1) nextPlayers = ['kb', 'pad:0', 'pad:1', 'pad:2'].slice(0, Math.min(4, +ARGS.get('hraci'))).map((dev, drv) => ({ dev, drv }));   // ladění: klávesnice a první ovladače
 const lost = new Set();
 let world = null, view = null, seed = ARGS.has('seed') ? +ARGS.get('seed') || 1 : Date.now() % 1e6, last = null, finT = -1, tableT = 0;
 
 // nový závod podle nastavení, nebo přehrání záznamu posledního závodu
 function start(replay = false) {
   const S = Settings.data, cls = ARGS.has('trida') ? (+ARGS.get('trida') || 1) - 1 : classIndex(S.cls);
-  if (!replay) players = FREE || AUTO ? ['any'] : [...nextPlayers];
-  const hum = players.length;
-  const cfg = replay ? last.cfg : { cls, humans: hum, split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
+  if (!replay) players = FREE || AUTO || !nextPlayers ? [{ dev: 'any', drv: S.drv }] : nextPlayers.map((p) => ({ ...p }));
+  const hum = players.length, picked = players.map((p) => p.drv);
+  const drivers = [...picked, ...DRIVERS.map((d, i) => i).filter((i) => !picked.includes(i))];   // hráči mají vybrané jezdce, soupeři zbylé
+  const cfg = replay ? last.cfg : { cls, drivers, humans: hum, split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
   const track = world ? world.track : undefined;   // trať se staví jen jednou
-  world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track } : { track, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
+  world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, drivers: cfg.drivers } : { track, drivers: cfg.drivers, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
     record: !replay, replay: replay ? last.rec : null });
   if (!replay) last = { cfg, rec: world.rec };
   if (FREE && ARGS.has('s')) place(world.karts[0], world.track, +ARGS.get('s') || 0, +ARGS.get('d') || 0);   // start jinde na trati (ladění)
@@ -61,27 +64,42 @@ function start(replay = false) {
 }
 
 // ---------- menu ----------
-const NAMES = { side: 'vedle sebe', stack: 'nad sebou', detska: 'dětská', stredni: 'střední', rychla: 'rychlá', zavodni: 'závodní', lehka: 'lehká', tezka: 'těžká', true: 'zapnuto', false: 'vypnuto' };
+const NAMES = { auto: 'automaticky', low: 'nízká', medium: 'střední', high: 'vysoká', side: 'vedle sebe', stack: 'nad sebou', detska: 'dětská', stredni: 'střední', rychla: 'rychlá', zavodni: 'závodní', lehka: 'lehká', tezka: 'těžká', true: 'zapnuto', false: 'vypnuto' };
 // řádek menu pro jednu volbu z nastavení
 function option(key) {
   const s = SCHEMA.find((x) => x.key === key);
-  return { label: s.name, value: () => { const v = Settings.data[key]; return v in NAMES ? NAMES[v] : String(v); },
+  return { label: s.name, value: () => { const v = Settings.data[key]; return s.names ? s.names[v] : v in NAMES ? NAMES[v] : String(v); },
     step: (d, wrap) => {
       const v = Settings.data[key];
       if (s.type === 'bool') Settings.set(key, !v);
       else if (s.type === 'pick') Settings.set(key, s.opts[(s.opts.indexOf(v) + d + s.opts.length) % s.opts.length]);
-      else Settings.set(key, wrap && v + d * s.step > s.max ? s.min : v + d * s.step);
+      else { const x = v + d * s.step; Settings.set(key, (wrap || s.wrap) && x > s.max + 1e-9 ? s.min : s.wrap && x < s.min - 1e-9 ? s.max : x); }
+      applySettings();
     } };
 }
-function openOptions(back) {
-  menu.open('options', 'Nastavení závodu', [...['cls', 'opp', 'diff', 'laps', 'catchup', 'split'].map(option), { label: 'Zpět', act: back }], '', 'Změny platí od nového závodu.');
+// obrazovka nastavení jedné kategorie; řádky se berou ze schématu
+const CATS = [['hra', 'Závod', 'options', 'Změny platí od nového závodu.'], ['grafika', 'Grafika', 'gfx', 'Kvalita grafiky se projeví po novém načtení hry. Dynamické rozlišení snižuje ostrost obrazu, když hra neběží plynule.'],
+  ['pad', 'Ovladač', 'pad', 'Platí pro ovladače se standardním rozložením a pro všechny hráče. Menu se vždy ovládá křížem nebo páčkou, A, B a START.'], ['dotyk', 'Dotyk', 'touch', '']];
+function openCat(cat, back) {
+  const [, title, id, note] = CATS.find((c) => c[0] === cat);
+  menu.open(id, 'Nastavení – ' + title, [...SCHEMA.filter((s) => s.cat === cat).map((s) => option(s.key)), { label: 'Zpět', act: back }], '', note);
 }
-const lobbyRow = (back) => ({ label: 'Hráči: ' + nextPlayers.length, act: () => openLobby(back) });
+function openSettings(back) {
+  const again = () => openSettings(back);
+  menu.open('settings', 'Nastavení', [...CATS.map(([cat, title]) => ({ label: title, act: () => openCat(cat, again) })), { label: 'Zpět', act: back }]);
+}
+// nastavení, která se projeví hned
+function applySettings() {
+  const S = Settings.data;
+  Input.map = mapFrom(S); Touch.layout({ size: S.tSize, alpha: S.tAlpha, left: S.tLeft });
+  if (view) resize();
+}
+const lobbyRow = (back) => ({ label: 'Hráči: ' + (nextPlayers ? nextPlayers.length : 1), act: () => openLobby(back) });
 // note = důvod pauzy (např. odpojený ovladač)
 function openPause(note = '') {
   app.state = 'pause';
   const items = [{ label: 'Pokračovat', act: resume }];
-  if (!FREE) items.push({ label: 'Nový závod', act: () => start() }, lobbyRow(openPause), { label: 'Nastavení závodu', act: () => openOptions(openPause) });
+  if (!FREE) items.push({ label: 'Nový závod', act: () => start() }, lobbyRow(openPause), { label: 'Nastavení', act: () => openSettings(openPause) });
   menu.open('pause', app.replay ? 'Pauza (záznam)' : 'Pauza', items, '', typeof note === 'string' ? note : '');
 }
 function resume() { menu.close(); app.state = 'race'; }
@@ -96,39 +114,45 @@ function resultsTable() {
 function openResults() {
   app.state = 'results';
   menu.open('results', app.replay ? 'Výsledky (záznam)' : 'Výsledky', [{ label: 'Nový závod', act: () => start() }, { label: 'Přehrát záznam', act: () => start(true) },
-    lobbyRow(openResults), { label: 'Nastavení závodu', act: () => openOptions(openResults) }], resultsTable());
+    lobbyRow(openResults), { label: 'Nastavení', act: () => openSettings(openResults) }], resultsTable());
 }
 // ---------- hráči ----------
 // Každý hráč se přihlásí potvrzením na svém zařízení (ovladač nebo klávesnice); pořadí přihlášení = číslo hráče.
-// Bez přihlášení nebo s jediným přihlášeným hraje jeden hráč na všech zařízeních.
+// Přihlášený hráč si na svém zařízení vybírá jezdce (doleva a doprava; každý jezdec jen jednou).
+// Bez přihlášení nebo s jediným přihlášeným hraje jeden hráč na všech zařízeních s jezdcem z řádku Jezdec.
 function lobbyTable() {
   const J = lobby.joined;
-  return '<table><tr><th>Hráč</th><th>Jezdec</th><th>Zařízení</th></tr>' + [0, 1, 2, 3].map((i) => `<tr${J[i] ? ' class="me"' : ''}><td>${i + 1}</td><td>${DRIVERS[i]}</td><td>${J[i] ? Input.name(J[i]) : '–'}</td></tr>`).join('') + '</table>';
+  return '<table><tr><th>Hráč</th><th>Jezdec</th><th>Zařízení</th></tr>' + [0, 1, 2, 3].map((i) => `<tr${J[i] ? ' class="me"' : ''}><td>${i + 1}</td><td>${J[i] ? '◀ ' + DRIVERS[J[i].drv] + ' ▶' : '–'}</td><td>${J[i] ? Input.name(J[i].dev) : '–'}</td></tr>`).join('') + '</table>';
 }
+// nejbližší volný jezdec od from ve směru d
+function freeDriver(from, d, J) { let x = from; do x = (x + d + DRIVERS.length) % DRIVERS.length; while (J.some((p) => p.drv === x) && x !== from); return x; }
 function openLobby(back) {
-  lobby = { joined: nextPlayers.length > 1 ? [...nextPlayers] : [] };
-  const keep = () => { nextPlayers = lobby.joined.length > 1 ? [...lobby.joined] : ['any']; };
-  menu.open('lobby', 'Hráči', [{ label: 'Spustit závod', act: () => { keep(); start(); } }, { label: 'Zpět', act: () => { keep(); back(); } }], lobbyTable(),
-    'Přihlášení: tlačítko A na ovladači nebo Enter na klávesnici. Odhlášení: B nebo Backspace. S jedním nebo žádným přihlášeným hraje jeden hráč na všech zařízeních.');
+  lobby = { joined: nextPlayers ? nextPlayers.map((p) => ({ ...p })) : [] };
+  const keep = () => { nextPlayers = lobby.joined.length > 1 ? lobby.joined : null; if (lobby.joined.length === 1) Settings.set('drv', lobby.joined[0].drv); };
+  menu.open('lobby', 'Hráči', [{ label: 'Spustit závod', act: () => { keep(); start(); } }, { ...option('drv'), label: 'Jezdec (jeden hráč)' }, { label: 'Zpět', act: () => { keep(); back(); } }], lobbyTable(),
+    'Přihlášení: tlačítko A na ovladači nebo Enter na klávesnici. Odhlášení: B nebo Backspace. Přihlášený hráč vybírá jezdce doleva a doprava. S jedním nebo žádným přihlášeným hraje jeden hráč na všech zařízeních.');
 }
 // událost ze vstupu na obrazovce Hráči; vrací true, když ji obrazovka zpracovala
 function lobbyEvent(ev, dev) {
-  const J = lobby.joined, at = J.indexOf(dev);
-  if (ev === 'ok' && at < 0 && dev !== 'touch' && J.length < 4) J.push(dev);
+  const J = lobby.joined, at = J.findIndex((p) => p.dev === dev);
+  if (ev === 'ok' && at < 0 && dev !== 'touch' && J.length < 4) J.push({ dev, drv: freeDriver(J.length ? -1 : Settings.data.drv - 1, 1, J) });
   else if (ev === 'back' && at >= 0) J.splice(at, 1);
-  else if (ev === 'back' || ev === 'pause') { menu.items[1].act(); return true; }
+  else if ((ev === 'left' || ev === 'right') && at >= 0) J[at].drv = freeDriver(J[at].drv, ev === 'left' ? -1 : 1, J);
+  else if (ev === 'back' || ev === 'pause') { menu.items[menu.items.length - 1].act(); return true; }
   else return false;
   menu.extra.innerHTML = lobbyTable(); return true;
 }
 
-Input.init();
+Input.init(); applySettings();
 // volná jízda: změna rychlostní třídy za jízdy o krok (kříž na ovladači) nebo přímo na číslo (klávesy 1–4)
 if (FREE) Input.onClass = (step, abs) => { world.setClass(abs !== undefined ? abs : world.cls + step); Settings.set('cls', CLASSES[world.cls].id); };
 start();
 const devTick = ARGS.has('dev') ? (await import('./ui/dev.js')).initDev(() => world) : null;
 
+// dynamické rozlišení se nepoužívá při automatickém testu (snímky mají být ostré a opakovatelné)
+const dyn = new DynRes(), DYN = !navigator.webdriver;
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, quality === 'low' ? 1 : 2) * Settings.data.scale);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, quality === 'low' ? 1 : 2) * Settings.data.scale * (DYN && Settings.data.dyn ? dyn.k : 1));
   renderer.setSize(innerWidth, innerHeight, false); view.resize(innerWidth, innerHeight);
 }
 addEventListener('resize', resize); resize();
@@ -139,10 +163,10 @@ fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => {
 const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'neznámá';
 diag.addEventListener('click', () => { full = !full; }); addEventListener('keydown', (e) => { if (e.code === 'F2') full = !full; });
 function diagText() {
-  const head = `Sladké závody ${version} · ${fps} sn./s`;
+  const head = `Sladké závody ${version}` + (Settings.data.fps || full ? ` · ${fps} sn./s` : '');
   if (!full) return head;
   const pads = Input.pads().map((p) => `  ${p.index}: ${p.id.slice(0, 48)} [${p.mapping || 'nestandardní'}] osy ${p.axes.map((a) => a.toFixed(1)).join(' ')} tl. ${p.buttons.map((b, i) => (b.pressed ? i : '')).filter((x) => x !== '').join('+') || '–'}`);
-  return [head, `grafika: ${quality}, ${canvas.width}×${canvas.height}, ${renderer.info.render.calls} vykreslení, ${renderer.info.render.triangles} trojúhelníků`,
+  return [head, `grafika: ${quality}, ${canvas.width}×${canvas.height} (měřítko ${Math.round(Settings.data.scale * (DYN && Settings.data.dyn ? dyn.k : 1) * 100)} %), ${renderer.info.render.calls} vykreslení, ${renderer.info.render.triangles} trojúhelníků`,
     'karta: ' + gpu, 'simulace: ' + Math.round(1 / STEP) + ' kroků/s', 'dotykový displej: ' + (IS_MOBILE ? 'ano' : 'ne'),
     'ovladače: ' + (pads.length ? '\n' + pads.join('\n') : 'žádný (stiskni tlačítko na ovladači)'), 'poslední vstup: ' + Input.last,
     'ovládání: šipky nebo WASD, mezerník drift, C pohled dozadu, R návrat na trať, Esc pauza (na ovladači START)'].join('\n');
@@ -157,19 +181,19 @@ function frame(now) {
   for (const { ev, dev } of Input.menu()) {
     if (app.state === 'race') { if (ev === 'pause') openPause(); }
     else if (menu.id === 'lobby' && lobbyEvent(ev, dev)) continue;
-    else if (ev === 'pause' || ev === 'back') { if (menu.id === 'pause') resume(); else if (menu.id === 'options') menu.items[menu.items.length - 1].act(); }
+    else if (ev === 'pause' || ev === 'back') { const it = menu.items[menu.items.length - 1]; if (menu.id === 'pause') resume(); else if (it && it.label === 'Zpět') it.act(); }
     else menu.event(ev);
   }
   // odpojený ovladač hráče závod pozastaví (jednou; po připojení se dá pokračovat)
   if (app.state === 'race' && !app.replay) players.forEach((d, i) => {
-    if (Input.connected(d)) lost.delete(i);
+    if (Input.connected(d.dev)) lost.delete(i);
     else if (!lost.has(i)) { lost.add(i); openPause(`Ovladač hráče ${i + 1} je odpojený. Po připojení lze pokračovat.`); }
   });
   const running = app.state !== 'pause' && !app.paused, k = world.karts[0], c = world.ctl[0];
   if (running) {
     view.backs.forEach((b, i) => {
       const ci = world.ctl[i], live = app.state === 'race' && !world.auto[i] && !world.replay;
-      if (live) Input.read(players[i] || 'any', ci);
+      if (live) Input.read(players[i] ? players[i].dev : 'any', ci);
       view.backs[i] = live && !!ci.back;
     });
     for (let i = loop.advance(dt); i > 0; i--) { if (FREE && AUTO) autoDrive(k, world.track, c, world.T, world.props); world.step(); }   // jezdec řídí v každém kroku, jízda pak nezávisí na sn./s
@@ -184,7 +208,11 @@ function frame(now) {
   view.frame(loop.alpha, running ? dt : 0);
   hud.frame(menu.isOpen);
   frames++; fpsT += dt;
-  if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; diag.textContent = diagText(); }
+  if (fpsT >= 0.5) {
+    fps = Math.round(frames / fpsT);
+    if (DYN && Settings.data.dyn && !document.hidden) { const k0 = dyn.k; if (dyn.update(fps, fpsT) !== k0) resize(); }
+    frames = 0; fpsT = 0; diag.textContent = diagText();
+  }
   if (devTick) devTick();
 }
 msg.style.display = 'none'; app.ready = true;

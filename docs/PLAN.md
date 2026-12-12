@@ -146,8 +146,13 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Verze 0.6.0 (hotovo, čeká na vyzkoušení na zařízeních): rozdělená obrazovka pro 2–4 hráče (`js/render/layout.js`,
   kamera a panel HUD pro každý výřez, společná minimapa), obrazovka Hráči s přihlášením zařízení (ovladače,
   klávesnice), vstupy podle zařízení (`Input.read`), pauza při odpojení ovladače, výsledky po dojetí všech hráčů,
-  záznam závodu více hráčů. Výkon se čtyřmi výřezy na Lenovu není změřený. Zbývá z M3: mapování tlačítek,
-  nastavení dotyku, úplné menu nastavení, předvolby grafiky a dynamické rozlišení, výběr jezdce.
+  záznam závodu více hráčů. Výkon se čtyřmi výřezy na Lenovu není změřený.
+- Verze 0.6.1 (hotovo, čeká na vyzkoušení na zařízeních): menu Nastavení po kategoriích generované ze schématu
+  (Závod, Grafika, Ovladač, Dotyk), mapování tlačítek ovladače a mrtvá zóna páčky (společné pro všechny hráče,
+  jen standardní rozložení), nastavení dotyku (velikost, krytí, leváci), dynamické rozlišení (`js/core/dynres.js`),
+  výběr jezdce na obrazovce Hráči (`World` `opts.drivers`, `kart.look`).
+- Zbývá z M3: mapování zvlášť pro každého hráče a pro ovladače bez standardního rozložení, test ovladače
+  v menu, mapování kláves, další karty nastavení z NAVRH 10 (zvuk, asistence), měření rozpočtu výkonu v testu.
 
 - Split-screen 2–4 hráči, lobby s přihlášením zařízení, odpojení ovladače.
 - Mapování tlačítek pro hráče a zařízení, nastavení os, test ovladače, nastavitelné dotykové rozložení.

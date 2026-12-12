@@ -1,6 +1,6 @@
 // ---------- Dotykové ovládání ----------
 // Vlevo se řídí tažením prstu do stran (kdekoli na levé polovině), vpravo jsou tlačítka. Plyn je automatický.
-// Zatím pevné rozložení; velikost, průhlednost a režim pro leváky přijdou s nastavením v milníku M3.
+// Velikost a krytí tlačítek a rozložení pro leváky se berou z nastavení (layout).
 const FULL = 60;   // tah v pixelech pro plné natočení řízení
 
 export const Touch = {
@@ -9,13 +9,23 @@ export const Touch = {
   onTap: null,   // (akce) – volá se hned při stisku tlačítka; krátké klepnutí by čtení jednou za snímek mohlo minout
   held: [],
   init() {
-    const root = this.root = document.createElement('div'); root.id = 'touch'; root.hidden = true;
-    root.innerHTML = '<div class="zone"><div class="bar"><div class="knob"></div></div></div>'
-      + '<div class="btn" data-a="drift" style="right:4vw;bottom:8vh;width:22vh;height:22vh">DRIFT</div>'
-      + '<div class="btn" data-a="brake" style="right:calc(8vw + 22vh);bottom:6vh;width:16vh;height:16vh">BRZDA</div>'
-      + '<div class="btn" data-a="rescue" style="right:4vw;top:6vh;width:11vh;height:11vh;font-size:5.5vh">↺</div>'
-      + '<div class="btn" data-a="pause" style="right:calc(6vw + 11vh);top:6vh;width:11vh;height:11vh;font-size:4.5vh">II</div>';
-    document.body.appendChild(root);
+    this.root = document.createElement('div'); this.root.id = 'touch'; this.root.hidden = true;
+    document.body.appendChild(this.root);
+    this.layout();
+    // ovládání se ukáže po prvním dotyku a schová, jakmile hráč použije klávesnici nebo ovladač
+    addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.show(true); }, true);
+  },
+  // rozložení podle nastavení: size = násobek velikosti tlačítek, alpha = krytí, left = drift a brzda vlevo a řízení vpravo
+  // (návrat na trať a pauza zůstávají vpravo nahoře, vlevo nahoře je minimapa)
+  layout({ size = 1, alpha = 1, left = false } = {}) {
+    const root = this.root, side = left ? 'left' : 'right', u = (v) => (v * size).toFixed(2) + 'vh';
+    this.steer = 0; this.drift = this.brake = this.rescue = this.pause = false; this.held = [];
+    root.innerHTML = `<div class="zone" style="${left ? 'left:50vw' : 'left:0'}"><div class="bar"><div class="knob"></div></div></div>`
+      + `<div class="btn" data-a="drift" style="${side}:4vw;bottom:8vh;width:${u(22)};height:${u(22)};font-size:${u(2.6)}">DRIFT</div>`
+      + `<div class="btn" data-a="brake" style="${side}:calc(8vw + ${u(22)});bottom:6vh;width:${u(16)};height:${u(16)};font-size:${u(2.6)}">BRZDA</div>`
+      + `<div class="btn" data-a="rescue" style="right:4vw;top:6vh;width:${u(11)};height:${u(11)};font-size:${u(5.5)}">↺</div>`
+      + `<div class="btn" data-a="pause" style="right:calc(6vw + ${u(11)});top:6vh;width:${u(11)};height:${u(11)};font-size:${u(4.5)}">II</div>`;
+    for (const e of root.querySelectorAll('.btn')) e.style.opacity = alpha;
     const zone = root.querySelector('.zone'), bar = root.querySelector('.bar'), knob = root.querySelector('.knob');
     let id = null, x0 = 0;
     const end = (e) => { if (e.pointerId !== id) return; id = null; this.steer = 0; knob.style.transform = ''; bar.style.opacity = ''; };
@@ -28,8 +38,6 @@ export const Touch = {
         this[b.dataset.a] = ids.size > 0; b.classList.toggle('on', ids.size > 0); };
       b.addEventListener('pointerdown', set(true)); b.addEventListener('pointerup', set(false)); b.addEventListener('pointercancel', set(false)); b.addEventListener('lostpointercapture', set(false));
     }
-    // ovládání se ukáže po prvním dotyku a schová, jakmile hráč použije klávesnici nebo ovladač
-    addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.show(true); }, true);
   },
   show(on) { if (on && this.off) return; if (this.active === on) return; this.active = on; this.root.hidden = !on; if (!on) { this.steer = 0; this.drift = this.brake = this.rescue = this.pause = false; for (const h of this.held) h.clear(); } },
 };

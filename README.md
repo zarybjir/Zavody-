@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
 
-Projekt je na začátku. Verze 0.6.0 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.6.1 je prototyp závodu bez grafiky: závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -23,7 +23,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.6.0)
+## Ovládání (verze 0.6.1)
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|
@@ -111,11 +111,24 @@ i na hlavní trati: zrychlovací pás těsně u hrany srázu na římse a na ná
 
 V pauze a ve výsledcích je položka **Hráči**. Na obrazovce Hráči se každý přihlásí na svém zařízení: tlačítkem A
 na ovladači nebo klávesou Enter na klávesnici (odhlášení B nebo Backspace). Pořadí přihlášení určuje číslo hráče
-a jezdce. **Spustit závod** začne závod pro 2–4 hráče na rozdělené obrazovce: dva hráči vedle sebe nebo nad sebou
+(první hráč má jezdce z řádku Jezdec, další prvního volného). Přihlášený hráč si na svém zařízení vybírá jezdce doleva
+a doprava; každý jezdec může jet jen jednou. Při hře jednoho hráče se jezdec volí na řádku **Jezdec (jeden hráč)**.
+**Spustit závod** začne závod pro 2–4 hráče na rozdělené obrazovce: dva hráči vedle sebe nebo nad sebou
 (volba „Obrazovka pro 2 hráče“ v nastavení závodu), tři a čtyři ve čtvrtinách. Každý hráč má vlastní pořadí, kolo,
 čas a rychlost; minimapa je společná. Zbytek pole do osmi aut doplní počítačoví soupeři podle nastavení.
 Výsledky se ukážou, až dojedou všichni hráči. Odpojení ovladače závod pozastaví. S jedním nebo žádným přihlášeným
 hraje jeden hráč na všech zařízeních jako dřív. Dotykové ovládání je jen pro hru jednoho hráče.
+
+### Nastavení
+
+V pauze a ve výsledcích je položka **Nastavení** se čtyřmi kategoriemi. Vše se ukládá v zařízení.
+
+- **Závod:** rychlostní třída, soupeři, obtížnost, počet kol, dohánění, rozdělení obrazovky pro 2 hráče.
+- **Grafika:** kvalita (projeví se po novém načtení hry), měřítko vykreslování, dynamické rozlišení (když hra neběží
+  plynule, sníží se ostrost obrazu až na polovinu a po uklidnění se vrátí), ukazatel snímků za sekundu.
+- **Ovladač:** tlačítka pro plyn, brzdu a drift (po dvou), pohled dozadu a návrat na trať a mrtvá zóna páčky. Platí
+  pro ovladače se standardním rozložením a pro všechny hráče stejně; menu se ovládá vždy křížem nebo páčkou, A, B, START.
+- **Dotyk:** velikost a krytí tlačítek a rozložení pro leváky (drift a brzda vlevo, řízení na pravé polovině).
 
 ### Objekty na trati
 
