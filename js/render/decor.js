@@ -4,11 +4,13 @@
 // pomalý šum, aby vznikaly háje a paseky. Kusy jsou rozdělené do dlaždic (InstancedMesh na druh a dlaždici):
 // kreslí se jen dlaždice v záběru a drobné jen do určité vzdálenosti (cull).
 import * as THREE from 'three';
+import { outlineMat } from './outline.js';
 
 const TILE = 90, CELL = 4;
 const TINT = [0xff6fa8, 0xffc233, 0x7be08a, 0x6fd3ff, 0xb48cff, 0xff8a3c, 0xe84a4a, 0xff9ecb, 0x8fe3d0];
 const PASTEL = [0xffc4dc, 0xcdb8ff, 0xb8e6ff, 0xfff0b8, 0xc8f0d0];
 const FAR = { drop: 100, kiss: 100, shadow: 200, cupBase: 300, cupTop: 300, ball: 300, waffle: 300, stick: 420, head: 420 };   // dál se druh nekreslí (m); ostatní vždy
+const OUTL = { cupBase: 0.02, cupTop: 0.02, ball: 0.035, waffle: 0.02, stick: 0.012, head: 0.012, mound: 0.012 };   // tloušťka obrysu v měřítku tvaru
 const hash = (a, b, c) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // pomalý šum 0…1 (bilineárně mezi hashi v mřížce po `size` metrech)
 function noise(x, z, size, seed) {
@@ -23,12 +25,13 @@ function shapes(hi) {
   G.drop = new THREE.SphereGeometry(1, seg, 4, 0, Math.PI * 2, 0, Math.PI / 2); G.drop.scale(1, 1.15, 1);            // želé bonbon / kopeček / hora
   G.kiss = lathe([[0.6, 0], [0.62, 0.22], [0.42, 0.5], [0.12, 0.8], [0, 1]], seg);                                           // pusinka
   G.stick = new THREE.CylinderGeometry(0.09, 0.09, 1, 6); G.stick.translate(0, 0.5, 0);                                       // tyčka lízátka (výška 1)
-  G.head = new THREE.SphereGeometry(0.42, seg + 2, 6); G.head.scale(1, 1, 0.3); G.head.translate(0, 1.3, 0);        // lízátko
+  G.head = new THREE.SphereGeometry(0.42, seg + 2, 6); G.head.scale(1, 1, 0.75); G.head.translate(0, 1.3, 0);        // lízátko
   G.cupBase = lathe([[0, 0], [0.42, 0], [0.6, 0.55], [0, 0.55]], seg);                                                        // košíček: papírový kalíšek
   G.cupTop = lathe([[0.66, 0.55], [0.7, 0.7], [0.5, 0.85], [0.52, 0.95], [0.3, 1.1], [0.3, 1.18], [0, 1.35]], seg);           // košíček: krém
   G.ball = new THREE.SphereGeometry(1, seg, 6);                                                                      // třešnička, kopeček zmrzliny, balón
   G.waffle = new THREE.ConeGeometry(0.5, 1.3, seg); G.waffle.rotateX(Math.PI); G.waffle.translate(0, 0.65, 0);                // kornout špičkou dolů
   G.hill = new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2);                                              // hora na obzoru
+  G.mound = G.drop;
   G.shadow = new THREE.CircleGeometry(1, 12); G.shadow.rotateX(-Math.PI / 2);
   return G;
 }
@@ -86,7 +89,7 @@ export function buildDecor(track, quality) {
     const y = ok(x, z, 0.35); if (y === null) return;
     const col = tint(ix, iz, 6);
     if (h(4) < 0.65) { const s = 3.5 + 4 * h(5); put('shadow', x, y + 0.06, z, 0, s * 0.3, 1, 0x000000); put('stick', x, y - 0.2, z, 0, s * 0.8, s, 0xffffff); put('head', x, y - 0.2, z, h(7) * 6.28, s, s, col); }
-    else { const r = 1.6 + 2.6 * h(5); put('drop', x, y - 0.15, z, 0, r, r * 0.9, col); }
+    else { const r = 1.6 + 2.6 * h(5); put('mound', x, y - 0.15, z, 0, r, r * 0.9, col); }
   });
   // balóny ve vzduchu (i nad tratí)
   grid(42, 60, (x, z, d, ix, iz, h) => {
@@ -108,6 +111,8 @@ export function buildDecor(track, quality) {
     m.instanceMatrix.array.set(t.m); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(t.c), 3);
     m.computeBoundingSphere(); root.add(m); count += m.count;
     if (!t.far && FAR[t.kind]) list.push({ m, c: m.boundingSphere.center, r: m.boundingSphere.radius + FAR[t.kind] });
+    // tmavý obrys středních a velkých kusů (jen vysoká kvalita, jen poblíž)
+    if (hi && !t.far && OUTL[t.kind]) { const ol = new THREE.InstancedMesh(G[t.kind], outlineMat(OUTL[t.kind]), m.count); ol.instanceMatrix = m.instanceMatrix; ol.boundingSphere = m.boundingSphere; root.add(ol); list.push({ m: ol, c: m.boundingSphere.center, r: m.boundingSphere.radius + 130 }); }
   }
   root.userData.count = count;
   // před vykreslením každého výřezu: vzdálené dlaždice drobných a středních kusů se nekreslí

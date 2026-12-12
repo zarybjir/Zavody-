@@ -200,6 +200,10 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Verze 0.8.3 (po připomínce „hrozně prázdně“): husté dekorace – košíčky a zmrzliny od 6 m, lízátka a želé kopečky
   od 10 m od silnice, háje podle šumu, balóny ve vzduchu, hory na obzoru, barevné skvrny polevy v terénu. Dekorace
   jsou dál jen na pohled: auto mimo trať jimi projede. Výkon na zařízeních neměřen.
+- Verze 0.8.4 (přiblížení ke zkoušce stylu `docs/styl-zkouska.jpg`): tmavé obrysy (`js/render/outline.js`) u aut,
+  objektů a dekorací, skutečné stíny v okolí auta (jen vysoká kvalita), sytější tráva a piškot, teplejší světlo,
+  dvě linky krému podél otevřeného okraje, auta kreslená o 30 % větší a kamera blíž. Proti zkoušce stylu chybí:
+  oplatkové ploty, dortové kopce s polevou, sušenky, díry v piškotu, jiskry a plamen v kresleném podání.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

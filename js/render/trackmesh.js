@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { EDGE, DECO } from '../sim/track.js';
 
-export const SURF_COL = [0xe8c48a, 0xbfe6fa, 0xb9dca0, 0xc98a3c, 0xfff6ea];
+export const SURF_COL = [0xf0bd6c, 0xbfe6fa, 0x8edb62, 0xc98a3c, 0xfff6ea];
 const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
 const up = (p, h) => [p[0], p[1] + h, p[2]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const C = new THREE.Color(), C2 = new THREE.Color();
@@ -83,7 +83,7 @@ export function buildTrack(track, quality, tex = {}) {
       } else if (e === EDGE.wall) deco.quad(p0, p1, up(p1, 1), up(p0, 1), stripe ? 0xf4a6c0 : 0xfff1f6);
       if (e === EDGE.curb) deco.quad(edgeP(r, i, side, 0, 0.03), edgeP(r, j, side, 0, 0.03), edgeP(r, j, side, 0.8, 0.03), edgeP(r, i, side, 0.8, 0.03), stripe ? 0xe5484d : 0xffffff);
       // otevřený okraj: světlá krajnice, aby byla hrana silnice čitelná i bez plotu
-      if (e === EDGE.none && !r.ramp) deco.quad(edgeP(r, i, side, -0.45, 0.03), edgeP(r, j, side, -0.45, 0.03), edgeP(r, j, side, 0, 0.03), edgeP(r, i, side, 0, 0.03), 0xfffaf0);
+      if (e === EDGE.none && !r.ramp) { deco.quad(edgeP(r, i, side, -0.7, 0.05), edgeP(r, j, side, -0.7, 0.05), edgeP(r, j, side, 0, 0.05), edgeP(r, i, side, 0, 0.05), 0xfffaf0); deco.quad(edgeP(r, i, side, -2.1, 0.04), edgeP(r, j, side, -2.1, 0.04), edgeP(r, j, side, -1.8, 0.04), edgeP(r, i, side, -1.8, 0.04), 0xfffaf0); }   // dvě linky krému
       // most a násep: bok desky silnice
       if (r.bridge[i] || r.drop[i]) deco.quad(p0, p1, up(p1, -0.7), up(p0, -0.7), 0xc9a36a, 0.85);
     }
@@ -101,7 +101,7 @@ export function buildTrack(track, quality, tex = {}) {
   strip(0, 1.2, 0, m.hw[0], 0xffffff);
   for (const p of track.pads) strip(p.s0, p.s1, p.d, p.hw, 0xffc233, track.ribs[p.rib]);
   const roadMat = tex.road ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: tex.road }) : mat;
-  group.add(road.mesh(roadMat), deco.mesh(mat));
+  const rm = road.mesh(roadMat), dm = deco.mesh(mat); rm.receiveShadow = dm.receiveShadow = true; group.add(rm, dm);
 
   // terén
   const n = track.res + 1, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), idx = [];
@@ -113,7 +113,7 @@ export function buildTrack(track, quality, tex = {}) {
     const steep = Math.hypot(hx, hz) / (2 * track.cell), sugar = Math.min(1, Math.max(0, (steep - 0.45) / 0.3, (y - 16) / 8));
     C.set(SURF_COL[track.tsurf]).multiplyScalar(((ix + iz) % 2 ? 0.95 : 1) * (0.92 + Math.min(0.12, Math.max(-0.05, y * 0.008)))).lerp(C2.set(SUGAR), sugar);
     // velké skvrny polevy (růžová, krémová, mátová), aby krajina nebyla jednobarevná
-    if (track.tsurf === 2) { const px = ix * track.cell, pz = iz * track.cell, q = patch(px, pz, 60, 1), w = Math.min(1, Math.max(0, (patch(px, pz, 38, 2) - 0.5) * 5)) * (1 - sugar); C.lerp(C2.set(q < 0.33 ? 0xf7c6d9 : q < 0.66 ? 0xfff0c9 : 0x9fdcc0), w * 0.8); }
+    if (track.tsurf === 2) { const px = ix * track.cell, pz = iz * track.cell, q = patch(px, pz, 60, 1), w = Math.min(1, Math.max(0, (patch(px, pz, 38, 2) - 0.5) * 5)) * (1 - sugar); C.lerp(C2.set(q < 0.33 ? 0xf9b4d0 : q < 0.66 ? 0xffe9a8 : 0x5fcf8a), w * 0.75); }
     if (track.lakeY !== null && y < track.lakeY + 0.9) C.lerp(C2.set(0xd9a860), Math.min(1, (track.lakeY + 0.9 - y) / 0.6));
     col[v * 3] = C.r; col[v * 3 + 1] = C.g; col[v * 3 + 2] = C.b;
     if (ix < track.res && iz < track.res) idx.push(v, v + n, v + 1, v + 1, v + n, v + n + 1);
@@ -122,7 +122,7 @@ export function buildTrack(track, quality, tex = {}) {
   tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   tg.setIndex(idx); tg.computeVertexNormals();
   if (tex.ground) { const uv = new Float32Array(pos.length / 3 * 2); for (let i = 0, j = 0; i < pos.length; i += 3, j += 2) { uv[j] = pos[i] / UV_GROUND; uv[j + 1] = pos[i + 2] / UV_GROUND; } tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
-  group.add(new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.ground || null })));
+  const tm = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.ground || null })); tm.receiveShadow = true; group.add(tm);
 
   // čokoládové jezero
   if (track.lakeY !== null) {

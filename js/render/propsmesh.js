@@ -2,6 +2,7 @@
 // Jeden InstancedMesh na druh objektu a jeden na stíny. Tvary jsou zatím jednoduché a vznikají z kódu; čte se jen
 // stav simulace (Props), kutálení a převracení se odvozuje z pohybu mezi snímky.
 import * as THREE from 'three';
+import { outlineMat } from './outline.js';
 import { clamp, lerp } from '../core/util.js';
 import { PROP_IDS } from '../sim/props.js';
 
@@ -70,9 +71,10 @@ export class PropsView {
       const sh = SHAPES[id](hi), mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: !!sh.opacity, opacity: sh.opacity || 1 });
       const mesh = new THREE.InstancedMesh(sh.geo, mat, items.length); mesh.frustumCulled = false;   // objekty se hýbou po celé trati
       items.forEach((p, i) => mesh.setColorAt(i, C.set(sh.tints[(p.id * 7 + 3) % sh.tints.length])));
-      root.add(mesh);
+      mesh.castShadow = true; root.add(mesh);
+      if (hi) { const ol = new THREE.InstancedMesh(sh.geo, outlineMat(0.04), items.length); ol.instanceMatrix = mesh.instanceMatrix; ol.frustumCulled = false; root.add(ol); }
       let mesh2 = null;
-      if (sh.geo2) { mesh2 = new THREE.InstancedMesh(sh.geo2, new THREE.MeshLambertMaterial({ vertexColors: true }), items.length); mesh2.frustumCulled = false; root.add(mesh2); }
+      if (sh.geo2) { mesh2 = new THREE.InstancedMesh(sh.geo2, new THREE.MeshLambertMaterial({ vertexColors: true }), items.length); mesh2.frustumCulled = false; mesh2.castShadow = true; root.add(mesh2); if (hi) { const ol = new THREE.InstancedMesh(sh.geo2, outlineMat(0.04), items.length); ol.instanceMatrix = mesh.instanceMatrix; ol.frustumCulled = false; root.add(ol); } }
       return { mesh, mesh2, lift: sh.lift, items, fixed: !!sh.fixed, vary: sh.vary || 0, shadow: sh.shadow || 0, done: false };
     });
     // stav pro vykreslení každého objektu: základní natočení (podle svahu a směru trati), otáčení pohybem, zhoupnutí
@@ -88,7 +90,7 @@ export class PropsView {
     this.shadow.frustumCulled = false; this.shadow.count = this.list.length; root.add(this.shadow);
   }
   // odstraní objekty ze scény (před novým závodem je nahradí nové)
-  dispose() { this.root.removeFromParent(); this.root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); o.dispose(); } }); }
+  dispose() { this.root.removeFromParent(); this.root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (!o.material.userData.keep) o.material.dispose(); o.dispose(); } }); }
 
   frame(alpha, dt) {
     const time = this.world.time, track = this.world.track;

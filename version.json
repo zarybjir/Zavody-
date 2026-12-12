@@ -1,10 +1,12 @@
 {
-  "build": 17,
-  "version": "0.8.3",
+  "build": 18,
+  "version": "0.8.4",
   "date": "2026-12-12",
   "notes": [
-    "Zaplněná krajina: košíčky, zmrzliny, lízátka a želé kopečky kolem trati",
-    "Balóny ve vzduchu a hory na obzoru",
-    "Barevné skvrny polevy v terénu"
+    "Kreslený vzhled: tmavé obrysy aut, objektů a dekorací",
+    "Skutečné stíny u auta (vysoká kvalita)",
+    "Sytější barvy trávy a piškotu, teplejší světlo",
+    "Větší auta a kamera blíž",
+    "Linky krému podél okraje trati"
   ]
 }

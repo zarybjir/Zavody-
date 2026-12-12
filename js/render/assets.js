@@ -18,7 +18,7 @@ function detail(img, aniso, gray) {
   for (let k = 0; k < 3; k++) m[k] = 242 / (m[k] / (p.length / 4) || 1);
   for (let i = 0; i < p.length; i += 4) { p[i] = Math.min(255, p[i] * m[0]); p[i + 1] = Math.min(255, p[i + 1] * m[1]); p[i + 2] = Math.min(255, p[i + 2] * m[2]); }
   // vozovka: jen jas, aby textura nešpinila jinak barevné povrchy (poleva, led)
-  if (gray) for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = Math.min(255, 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]);
+  if (gray) for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = 255 - (255 - Math.min(255, 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2])) * 0.55;
   g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   return t;
