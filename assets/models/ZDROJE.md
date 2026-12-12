@@ -62,3 +62,73 @@ Jezdci sedí s nohama nataženýma dopředu a rukama před sebou; v autíčku bu
 - Zadání předlohy (za společným začátkem):
 
 > A toy go-kart car made from a big chocolate glazed donut: body is a golden donut lying flat with glossy-free matte chocolate icing and pastel sprinkles, four wheels made of round chocolate chip sandwich cookies with cream filling, an open empty cockpit in the donut hole with a caramel tan seat for a driver, a small steering wheel. No driver, empty seat. Slightly elongated oval car shape, front of the car facing the viewer's left-front.
+
+## Dalších šest jezdců (doplněno 12. 12. 2026)
+
+Stejný postup jako u kotěte a štěněte, s těmito rozdíly: v zadání předlohy je místo `plain solid very light grey background` uvedeno `plain solid pure white background`; textura je zmenšena na 1024×1024 JPEG (kvalita 86, u ježka 70 kvůli velikosti souboru). Vzhled a barvy podle portrétů `assets/ui/j1.png` … `j7.png`. Každá předloha i každý převod vyšly napoprvé (6 generování Scenario, 6 převodů Meshy = 180 kreditů). Všechny modely vyšly z Meshy obličejem k +Z, žádný nebylo třeba otáčet (ověřeno renderem zepředu, z boku a shora).
+
+### Mourované kotě (jezdec 1) – `kote2.glb`
+
+- Předloha: `nahled-kote2.jpg`, náhled modelu: `nahled-3d-kote2.jpg`
+- Trojúhelníků: 6 000, textura 1024×1024 JPEG (kvalita 86), velikost souboru 274 kB
+- Rozměry (šířka X × výška Y × délka Z): 0,59 × 0,90 × 0,83 m
+- Úprava: bez otočení, měřítko 0,472 (výška vsedě 0,9 m)
+- Úloha Meshy: `01a26c16-d978-709f-9e00-80997b933623`
+- Zadání předlohy (za společným začátkem):
+
+> A cute grey tabby kitten character with a big round head and small body, light grey fur with darker grey tabby stripes on the cheeks and forehead, pink inner ears, dot eyes, rosy cheeks, tiny pink nose, wearing a pink racing jumpsuit with a small yellow star badge and darker pink boots, pink racing goggles pushed up on its forehead, grey striped tail. The kitten is SITTING upright as if in an invisible go-kart seat: legs bent forward at the knees, both arms stretched straight forward as if holding a steering wheel, but there is NO steering wheel, no seat and no vehicle, hands empty.
+
+### Černobílé kotě (jezdec 2) – `kote3.glb`
+
+- Předloha: `nahled-kote3.jpg`, náhled modelu: `nahled-3d-kote3.jpg`
+- Trojúhelníků: 6 000, textura 1024×1024 JPEG (kvalita 86), velikost souboru 313 kB
+- Rozměry (šířka X × výška Y × délka Z): 0,53 × 0,90 × 0,70 m
+- Úprava: bez otočení, měřítko 0,472 (výška vsedě 0,9 m)
+- Úloha Meshy: `01a26c16-e048-736c-b158-228e962e07b3`
+- Zadání předlohy (za společným začátkem):
+
+> A cute black and white tuxedo kitten character with a big round head and small body, black fur on the top of the head and ears, white muzzle, white blaze between the eyes and white chin, pink inner ears, dot eyes, rosy cheeks, tiny pink nose, white paws, wearing a yellow racing jumpsuit with a small orange bow tie and orange boots, yellow racing goggles pushed up on its forehead, black tail with a white tip. The kitten is SITTING upright as if in an invisible go-kart seat: legs bent forward at the knees, both arms stretched straight forward as if holding a steering wheel, but there is NO steering wheel, no seat and no vehicle, hands empty.
+
+### Králíček (jezdec 4) – `kralik.glb`
+
+- Předloha: `nahled-kralik.jpg`, náhled modelu: `nahled-3d-kralik.jpg`
+- Trojúhelníků: 6 000, textura 1024×1024 JPEG (kvalita 86), velikost souboru 259 kB
+- Rozměry (šířka X × výška Y × délka Z): 0,46 × 0,90 × 0,59 m
+- Úprava: bez otočení, měřítko 0,473 (výška vsedě 0,9 m)
+- Úloha Meshy: `01a26c16-e811-72d4-a727-0d23c4afa484`
+- Zadání předlohy (za společným začátkem):
+
+> A cute white bunny rabbit character with a big round head and small body, white fur, two long upright ears with pink insides, dot eyes, rosy cheeks, tiny pink nose, wearing a pastel lilac pink racing jumpsuit with a small orange carrot badge and pink boots, light purple lilac racing goggles pushed up on its forehead in front of the ears, small round white fluffy tail. The bunny is SITTING upright as if in an invisible go-kart seat: legs bent forward at the knees, both arms stretched straight forward as if holding a steering wheel, but there is NO steering wheel, no seat and no vehicle, hands empty.
+
+### Liška (jezdec 5) – `liska.glb`
+
+- Předloha: `nahled-liska.jpg`, náhled modelu: `nahled-3d-liska.jpg`
+- Trojúhelníků: 6 000, textura 1024×1024 JPEG (kvalita 86), velikost souboru 382 kB
+- Rozměry (šířka X × výška Y × délka Z): 0,58 × 0,90 × 0,81 m
+- Úprava: bez otočení, měřítko 0,473 (výška vsedě 0,9 m)
+- Úloha Meshy: `01a26c16-f0a9-76c3-8e27-d204a3961066`
+- Zadání předlohy (za společným začátkem):
+
+> A cute fox character with a big round head and small body, bright orange fur, white cheeks and white muzzle, big pointed ears with dark brown tips and cream insides, dot eyes, rosy cheeks, small black nose, dark brown paws, wearing an orange racing jumpsuit with a small green leaf badge and darker orange boots, orange racing goggles pushed up on its forehead, big bushy orange tail with a white tip. The fox is SITTING upright as if in an invisible go-kart seat: legs bent forward at the knees, both arms stretched straight forward as if holding a steering wheel, but there is NO steering wheel, no seat and no vehicle, hands empty.
+
+### Ježek (jezdec 6) – `jezek.glb`
+
+- Předloha: `nahled-jezek.jpg`, náhled modelu: `nahled-3d-jezek.jpg`
+- Trojúhelníků: 5 999, textura 1024×1024 JPEG (kvalita 70), velikost souboru 426 kB
+- Rozměry (šířka X × výška Y × délka Z): 0,66 × 0,90 × 0,72 m
+- Úprava: bez otočení, měřítko 0,474 (výška vsedě 0,9 m)
+- Úloha Meshy: `01a26c16-f79f-7031-b5ac-ec289fddf5a9`
+- Zadání předlohy (za společným začátkem):
+
+> A cute hedgehog character with a big round head and small body, beige cream face, a chunky dark brown spiky coat of short rounded blunt spikes covering the top and back of the head and the back, small round ears, dot eyes, rosy cheeks, small brown nose, wearing a purple racing jumpsuit with a small berry badge and darker purple boots, purple racing goggles pushed up on its forehead. The hedgehog is SITTING upright as if in an invisible go-kart seat: legs bent forward at the knees, both arms stretched straight forward as if holding a steering wheel, but there is NO steering wheel, no seat and no vehicle, hands empty.
+
+### Medvídek (jezdec 7) – `medved.glb`
+
+- Předloha: `nahled-medved.jpg`, náhled modelu: `nahled-3d-medved.jpg`
+- Trojúhelníků: 6 000, textura 1024×1024 JPEG (kvalita 86), velikost souboru 368 kB
+- Rozměry (šířka X × výška Y × délka Z): 0,64 × 0,90 × 0,72 m
+- Úprava: bez otočení, měřítko 0,473 (výška vsedě 0,9 m)
+- Úloha Meshy: `01a26c16-ff41-7561-8627-0e37936da5fc`
+- Zadání předlohy (za společným začátkem):
+
+> A cute brown teddy bear cub character with a big round head and small body, warm brown fur, lighter tan muzzle, round ears with lighter insides, dot eyes, rosy cheeks, dark brown nose, wearing an orange racing jumpsuit with a small honey pot badge and darker orange boots, blue racing goggles pushed up on its forehead, tiny round tail. The bear cub is SITTING upright as if in an invisible go-kart seat: legs bent forward at the knees, both arms stretched straight forward as if holding a steering wheel, but there is NO steering wheel, no seat and no vehicle, hands empty.

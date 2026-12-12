@@ -1015,3 +1015,17 @@ test('předměty: těsně před cílem posledního kola už auto zasáhnout nejd
   k.safeT = 0; k.spinT = 0; k.dist = end - FINISH_SAFE + 5; ok(!w.items.hit(k, R) && k.hits === 1, 'v chráněném úseku ne');
   k.dist = end - w.track.len - 10; ok(w.items.hit(k, R), 'před koncem dřívějšího kola zásah platí');
 });
+
+test('asistent: auto se zapnutým asistentem z trati nevyjede, bez něj ano', () => {
+  // z několika míst zkušebního okruhu (římsa, most, násep, rovinka) plný plyn a volant střídavě naplno do stran
+  const drive = (assist, s0, cls) => {
+    const w = new World(zkusebni, 1, T, cls, { assist: [assist] }), k = w.karts[0]; place(k, w.track, s0, 0);
+    let off = 0, res0 = k.rescues | 0, far = 0;
+    run(w, 25, (k, c, t) => { c.gas = 1; c.steer = Math.floor(t / 2.5) % 2 ? -1 : 1; }, (k) => { if (k.ground && k.rib < 0) off++; far = Math.max(far, k.resT > 0 ? 1 : 0); });
+    return { off, res: far };
+  };
+  let offA = 0, resA = 0, offN = 0;
+  for (const cls of [0, 2]) for (const s0 of [20, 190, 620, 880, 1300]) { const a = drive(true, s0, cls), b = drive(false, s0, cls); offA += a.off; resA += a.res; offN += b.off + b.res * 1000; }
+  ok(offA === 0 && resA === 0, `s asistentem nemá auto stát mimo silnici ani se vracet na trať (kroků mimo ${offA}, návratů ${resA})`);
+  ok(offN > 200, `bez asistenta má auto při stejném řízení z trati vyjet (${offN})`);
+});

@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
 
-Projekt je na začátku. Verze 0.8.5 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.9.0 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -23,7 +23,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.8.5)
+## Ovládání (verze 0.9.0)
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|
@@ -138,6 +138,13 @@ a doprava; každý jezdec může jet jen jednou. Při hře jednoho hráče se je
 **Spustit závod** začne závod pro 2–4 hráče na rozdělené obrazovce: dva hráči vedle sebe nebo nad sebou
 (volba „Obrazovka pro 2 hráče“ v nastavení závodu), tři a čtyři ve čtvrtinách. Každý hráč má vlastní pořadí, kolo,
 čas a rychlost; minimapa je společná. Zbytek pole do osmi aut doplní počítačoví soupeři podle nastavení.
+
+### Asistent pro děti
+
+Asistent nenechá auto vyjet z trati: podél celé silnice má takový hráč neviditelné měkké zábradlí, po kterém auto
+sklouzne bez odrazu a skoro bez ztráty rychlosti. Odbočky a rampy zůstávají průjezdné. Zapíná se pro každého hráče
+zvlášť na obrazovce **Hráči**: přihlášený hráč směrem nahoru nebo dolů, při hře jednoho hráče řádkem
+**Asistent (jeden hráč)**. Řídit, brzdit a vyhýbat se překážkám musí hráč dál sám.
 Výsledky se ukážou, až dojedou všichni hráči. Odpojení ovladače závod pozastaví. S jedním nebo žádným přihlášeným
 hraje jeden hráč na všech zařízeních jako dřív. Dotykové ovládání je jen pro hru jednoho hráče.
 
@@ -146,8 +153,8 @@ hraje jeden hráč na všech zařízeních jako dřív. Dotykové ovládání je
 V pauze a ve výsledcích je položka **Nastavení** s pěti kategoriemi. Vše se ukládá v zařízení.
 
 - **Závod:** rychlostní třída, soupeři, obtížnost, počet kol, dohánění, rozdělení obrazovky pro 2 hráče.
-- **Zvuk:** celková hlasitost, hlasitost motoru a efektů. Zvuky se tvoří přímo ve hře (motor podle rychlosti a plynu,
-  smyk, zrychlení, odpočet, krabice a předměty, zásah, rybička, dopad, náraz, kolo, cíl, menu), část efektů a hlasy zvířátek jsou nahrávky z Freesound (CC0, seznam v `sounds/ZDROJE.md`); hudba zatím není.
+- **Zvuk:** celková hlasitost, hlasitost motoru, efektů a hudby. Zvuky se tvoří přímo ve hře (motor podle rychlosti a plynu,
+  smyk, zrychlení, odpočet, krabice a předměty, zásah, rybička, dopad, náraz, kolo, cíl, menu), část efektů a hlasy zvířátek jsou nahrávky z Freesound (CC0, seznam v `sounds/ZDROJE.md`). Hudba hraje jiná v závodě a jiná v menu, po dojetí zazní znělka.
   V prohlížeči se zvuk pustí až po prvním stisku klávesy nebo dotyku, v kiosku na Lenovu hned.
 - **Grafika:** kvalita (projeví se po novém načtení hry), měřítko vykreslování, dynamické rozlišení (když hra neběží
   plynule, sníží se ostrost obrazu až na polovinu a po uklidnění se vrátí), ukazatel snímků za sekundu.

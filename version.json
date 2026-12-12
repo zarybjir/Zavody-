@@ -1,11 +1,11 @@
 {
-  "build": 19,
-  "version": "0.8.5",
+  "build": 20,
+  "version": "0.9.0",
   "date": "2026-12-12",
   "notes": [
-    "Pahorky v krajině a dortové kopce s polevou",
-    "Plastické linky krému podél trati",
-    "Výraznější světlo a stíny",
-    "Kamera ukazuje víc krajiny"
+    "Asistent pro děti: auto nevyjede z trati; zapíná se pro každého hráče zvlášť na obrazovce Hráči",
+    "Modely všech osmi zvířátek",
+    "Vozovka s dírami v piškotu, perníkové domky",
+    "Hudba v závodě a v menu, znělka v cíli; hlasitost hudby v nastavení zvuku"
   ]
 }

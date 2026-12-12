@@ -20,6 +20,7 @@ export function makeKart(id) {
     steer: 0, vf: 0, vr: 0,              // vyhlazené řízení, podélná a boční rychlost
     drift: 0, charge: 0, boostT: 0,      // směr driftu (−1/0/1), nabití mini-turba (s), zbývající zrychlení (s)
     pressT: 9, wasDrift: false, trick: false,   // čas od stisku driftu (pro trik na rampě)
+    assist: false,                       // asistent: neviditelné zábradlí drží auto na trati (viz Track.buildGuards)
     glide: false, gramp: false,          // plachtění (od odrazu z plachtící rampy do dopadu); gramp = pod autem je plachtící rampa
     hopT: 0, landV: 0, hitV: 0,          // pro vykreslení a zvuk: poskok, tvrdost dopadu, náraz do stěny
     wtx: 0, wtz: 1,                      // směr stěny, o kterou se auto naposledy opřelo (po směru pásu)

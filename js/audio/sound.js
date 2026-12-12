@@ -4,14 +4,16 @@
 // zásah, dopad…); do simulace nezapisuje. Motor a smyk má každý hráč vlastní, efekty jsou společné.
 // Prohlížeč pustí zvuk až po prvním vstupu hráče (klávesa, dotyk); v kiosku na Lenovu hned.
 // count = počty přehraných efektů podle jména (pro testy).
-const ENG = 0.5, FX = 0.8;   // základní hlasitost motoru a efektů před nastavením
+const ENG = 0.5, FX = 0.8, MUS = 0.5;
+const LOOP_END = { 'hudba-zavod': 56.938889, 'hudba-menu': 38.45 };   // konec smyčky hudby (s)   // základní hlasitost motoru a efektů před nastavením
 // efekt → nahrávka, která ho nahrazuje (replace) nebo doplňuje
 const SAMPLES = { wall: ['naraz', true], land: ['dopad', true], box: ['krabice', false], hit: ['zasah', true], block: ['stit', true], fish: ['rybicka', true], finish: ['publikum', false], drop: ['slehacka', true] };
-const FILES = ['naraz', 'dopad', 'krabice', 'zasah', 'stit', 'rybicka', 'publikum', 'slehacka', ...Array.from({ length: 8 }, (x, i) => 'hlas' + i)];
+const FILES = ['naraz', 'dopad', 'krabice', 'zasah', 'stit', 'rybicka', 'publikum', 'slehacka', 'hudba-zavod', 'hudba-menu', 'hudba-cil', ...Array.from({ length: 8 }, (x, i) => 'hlas' + i)];
 const V = new URL(import.meta.url).search;
 
 export const Sound = {
   ctx: null, count: {}, buf: {},   // buf = načtené nahrávky podle jména
+  volMus: 0.5, mus: null, musName: '',   // hudba: právě hrající smyčka
   vol: 0.7, volEng: 1, volFx: 1, voices: [], prev: [], world: null, lastT: 0, on: false,
 
   init() {
@@ -25,7 +27,7 @@ export const Sound = {
     try { this.ctx = new AC(); } catch (e) { return; }
     const c = this.ctx;
     this.master = c.createGain(); this.master.connect(c.destination);
-    this.gEng = c.createGain(); this.gEng.connect(this.master); this.gFx = c.createGain(); this.gFx.connect(this.master);
+    this.gEng = c.createGain(); this.gEng.connect(this.master); this.gFx = c.createGain(); this.gFx.connect(this.master); this.gMus = c.createGain(); this.gMus.connect(this.master);
     // šum pro smyk a zrychlení: jedna sekunda dokola
     const buf = c.createBuffer(1, c.sampleRate, c.sampleRate), d = buf.getChannelData(0); let s = 12345;
     for (let i = 0; i < d.length; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = s / 0x3fffffff - 1; }
@@ -35,9 +37,9 @@ export const Sound = {
       .then((a) => a && c.decodeAudioData(a)).then((b) => { if (b) this.buf[f] = b; }).catch(() => {});
   },
   // hlasitosti z nastavení (0–1)
-  setVolume(vol = this.vol, eng = this.volEng, fx = this.volFx) {
-    this.vol = vol; this.volEng = eng; this.volFx = fx; if (!this.ctx) return;
-    this.master.gain.value = vol; this.gEng.gain.value = ENG * eng; this.gFx.gain.value = FX * fx;
+  setVolume(vol = this.vol, eng = this.volEng, fx = this.volFx, mus = this.volMus) {
+    this.vol = vol; this.volEng = eng; this.volFx = fx; this.volMus = mus; if (!this.ctx) return;
+    this.gMus.gain.value = MUS * mus; this.master.gain.value = vol; this.gEng.gain.value = ENG * eng; this.gFx.gain.value = FX * fx;
   },
 
   // nový závod: motor a smyk pro n hráčů (auta 0…n−1)
@@ -66,6 +68,17 @@ export const Sound = {
     o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g); g.connect(this.gFx); o.start(t); o.stop(t + dur + 0.05);
+  },
+  // hudba: smyčka jménem (bez přípony), '' = ticho; přechod mezi skladbami krátkým prolnutím
+  music(name) {
+    const c = this.ctx; if (!c || c.state !== 'running' || name === this.musName || (name && !this.buf[name])) return;
+    const t = c.currentTime;
+    if (this.mus) { const { s, g } = this.mus; g.gain.setTargetAtTime(0, t, 0.15); s.stop(t + 0.8); this.mus = null; }
+    this.musName = name; if (!name) return;
+    const b = this.buf[name], s = c.createBufferSource(), g = c.createGain();
+    s.buffer = b; s.loop = true; s.loopStart = 0.05; s.loopEnd = LOOP_END[name] || b.duration - 0.05;   // smyčka leží 0,05 s uvnitř souboru (viz sounds/ZDROJE.md)
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.4); s.connect(g); g.connect(this.gMus); s.start(t, 0.05);
+    this.mus = { s, g }; this.count.music = (this.count.music || 0) + 1;
   },
   // nahrávka jménem (bez přípony); vrací false, když není načtená
   sample(name, vol = 0.6, rate = 1) {
@@ -100,6 +113,7 @@ export const Sound = {
 
   // jednou za snímek; running = simulace běží (v pauze motory mlčí)
   frame(running) {
+    this.music(running ? 'hudba-zavod' : 'hudba-menu');
     const w = this.world; if (!w) return;
     const c = this.ctx, live = !!c && c.state === 'running', R = w.race, T = w.T;
     this.on = live;
@@ -127,7 +141,7 @@ export const Sound = {
         if (now.ground && !p.ground && k.landV > 4) this.play('land');
         if (now.hitV > 5 && now.hitV > p.hitV + 2) this.play('wall');
         if (now.res && !p.res) this.play('rescue');
-        if (now.fin && !p.fin) { this.play('finish'); this.voice(k.look); } else if (now.laps > p.laps) this.play('lap');
+        if (now.fin && !p.fin) { this.play('finish'); this.voice(k.look); this.sample('hudba-cil', 0.5); } else if (now.laps > p.laps) this.play('lap');
       }
       this.prev[i] = now;
       const v = this.voices[i]; if (!v || !live) continue;

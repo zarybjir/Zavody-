@@ -46,3 +46,49 @@ Výsledné průměry (ffmpeg volumedetect) jsou −18,5 až −21 dB, špičky �
 | stit.mp3 | 0,23 s | Bubble Pop | TheBuilder15 | https://freesound.org/people/TheBuilder15/sounds/411462/ | úsek 0,13–0,38 s; náběh 5 ms, doběh 30 ms | vysoká – prasknutí bubliny, hodnocení 4,6 (31×) |
 | rybicka.mp3 | 0,14 s | coin object | Leszek_Szary | https://freesound.org/people/Leszek_Szary/sounds/146723/ | celé; náběh 5 ms, doběh 20 ms | vysoká – zvuk sebrání mince pro hry, hodnocení 4,9 (74×) |
 | publikum.mp3 | 3,51 s | Cheer 2.wav | jayfrosting | https://freesound.org/people/jayfrosting/sounds/333404/ | úsek 0,08–3,60 s; náběh 20 ms, doběh 1,3 s | vysoká – „Small audience cheering with delight“, hodnocení 4,5 (134×); je to menší publikum s potleskem, ne stadion |
+
+## Hudba
+
+Také z Freesound, licence **CC0 1.0** ověřena u každé nahrávky v odpovědi API (`license` =
+`http://creativecommons.org/publicdomain/zero/1.0/`). Staženy náhledy `preview-hq-mp3`.
+Na rozdíl od efektů: MP3 **stereo**, 44,1 kHz, 112 kb/s, bez metadat; dohromady asi 1,39 MB.
+
+**Hudbu nikdo neposlechl.** Výběr jen podle názvu, popisu, značek, hodnocení a počtu stažení a podle měření
+(tempo z autokorelace onsetů, poloha dob na mřížce, podobnost taktů, průběh hlasitosti). Před vydáním přehrát.
+
+| Soubor | Délka souboru / smyčky | Velikost | Nahrávka | Autor | Odkaz | Úpravy | Jistota |
+|---|---|---|---|---|---|---|---|
+| hudba-zavod.mp3 | 56,989 s / smyčka 56,889 s (32 taktů, 135 BPM) | 799 kB | Happy 8bit Pixel Adenture.wav (id 240376) | edtijo | https://freesound.org/people/edtijo/sounds/240376/ | úsek 8–72 s originálu (takty 5–36 ze 120 BPM); zrychleno ×1,125 převzorkováním (120 → 135 BPM, tím i o 2 půltóny výš, bez artefaktů časového roztahování); prolnutí 30 ms dozvuku těsně před první dobou; −4,0 dB | střední až vysoká – značky 8bit, happy, fun, game, loop; hodnocení 4,9 (284×), 19 800 stažení; doby sedí přesně na mřížce 0,5 s; popis autora je jen „Just a song i made“, náladu tedy dokládají jen značky a hodnocení |
+| hudba-menu.mp3 | 38,500 s / smyčka 38,400 s (16 taktů, 100 BPM) | 540 kB | Nodens (Field Song) (id 172707) | axtoncrolley | https://freesound.org/people/axtoncrolley/sounds/172707/ | úsek 0–38,4 s (tichý úvod 4 takty + hlavní část 12 taktů; závěrečné 4 takty jsou opakování úvodu, proto vynechány); prolnutí 250 ms začátku s pokračováním za koncem; −2,2 dB | střední až vysoká – „A relaxing but lighthearted piece that I imagined for a menu screen“, hodnocení 4,8 (150×), 15 000 stažení; nástroje popis neuvádí, takže „hravost“ je nejistá; prvních 9,6 s je asi o 6 dB tišších než zbytek (patří ke skladbě) |
+| hudba-cil.mp3 | 3,48 s (bez smyčky) | 50 kB | Level win.wav (id 258142) | Tuudurt | https://freesound.org/people/Tuudurt/sounds/258142/ | celé; +1,9 dB; náběh 3 ms, doběh 250 ms | střední až vysoká – „When you complete the level“, značky happy, victory, winning; hodnocení 4,8 (121×); nahrávka končí při −27 dB (dozvuk je v originále useknutý, proto delší doběh) |
+
+Hlasitost (po dekódování): závod −18,5 LUFS / průměr −19,8 dB / špička −3,5 dB; menu −18,6 LUFS / −20,2 dB / −2,4 dB;
+cíl −17,4 LUFS / −20,7 dB / −6,5 dB. Bez omezovače (jen zeslabení/zesílení).
+
+### Přehrávání smyček (Web Audio)
+
+Soubory smyček **nejsou dlouhé přesně jako smyčka**: obsahují 0,05 s periodického pokračování před začátkem
+a 0,05 s za koncem smyčky. Díky tomu smyčka sedí, i když dekodér MP3 posune zvuk o výplň (ověřeno pro posun ±25 ms).
+Je proto **nutné** nastavit `loopStart`/`loopEnd`; při pouhém `loop = true` by se na švu zopakovalo 0,1 s.
+
+| Soubor | `loopStart` | `loopEnd` | Délka smyčky |
+|---|---|---|---|
+| hudba-zavod.mp3 | 0.05 | 56.938889 | 56,888889 s = 2 508 800 vzorků |
+| hudba-menu.mp3 | 0.05 | 38.45 | 38,4 s = 1 693 440 vzorků |
+
+```js
+src.loop = true; src.loopStart = 0.05; src.loopEnd = 0.05 + DELKA_SMYCKY; src.start(0, 0.05);
+```
+
+`loopEnd` zadávat jako pevné číslo z tabulky, ne počítat z `buffer.duration` (ta se podle dekodéru může lišit
+o výplň; ffmpeg dekóduje přesně 56,9889 s a 38,5000 s). Pokud má `AudioContext` jinou vzorkovací frekvenci
+(48 kHz), časy v sekundách platí dál. Závodní hudbu lze dál zrychlit přes `playbackRate` (např. 1,1 v posledním kole).
+
+Kontrola švu (dekódovaný soubor přehraný dvakrát za sebou): průběh RMS po 20 ms kolem švu se od nepřerušené
+hudby liší nejvýš o 1 dB, skok mezi sousedními vzorky na švu (0,002–0,04) je menší než běžné rozdíly v okolí.
+Prolnutí: křivka se stejným výkonem (sin/cos) s opravou na změřenou korelaci obou úseků (0,13 a 0,04, tedy téměř čisté sin/cos).
+
+Zvažované náhrady (vše CC0, nestaženo do repa): závod – „Fun Cute Simple Song“ (Seth_Makes_Sounds, id 701610),
+„Rabbit Bop“ (code_box, id 575759); menu – „BirdFish Happy Loop“ (pinkinblue, id 425971, marimba, 16 s),
+„(Cute Loop) Pink Bunny Death Metal“ (plasterbrain, id 464914, zvonkohra, 17 s); cíl – „Success Fanfare Trumpets“
+(FunWithSound, id 456966), „Gewonnen2“ (Kastenfrosch, id 162458).

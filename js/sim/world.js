@@ -21,7 +21,7 @@ export class World {
     this.track = opts.track || new Track(trackDef); this.T = T; this.tick = 0; this.karts = []; this.opts = opts;
     const s0 = this.track.main.closed ? 0 : 8 + 6 * ((count - 1) >> 1);   // otevřená trať nemá nic před startem, rošt stojí za ním
     for (let i = 0; i < count; i++) {
-      const k = makeKart(i); this.karts.push(k); k.look = opts.drivers ? opts.drivers[i] : i % DRIVERS.length; k.name = DRIVERS[k.look];   // look = index jezdce (jméno, vzhled)
+      const k = makeKart(i); this.karts.push(k); k.look = opts.drivers ? opts.drivers[i] : i % DRIVERS.length; k.name = DRIVERS[k.look]; k.assist = !!(opts.assist && opts.assist[i]);   // look = index jezdce (jméno, vzhled)
       const slot = opts.race ? count - 1 - i : i;   // v závodě stojí hráč vzadu, soupeři před ním
       const s = s0 - 8 - 6 * (slot >> 1); place(k, this.track, s, slot % 2 ? 2.5 : -2.5); k.dist = s - s0;   // startovní rošt po dvojicích
     }

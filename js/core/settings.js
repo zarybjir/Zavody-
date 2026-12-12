@@ -14,11 +14,14 @@ export const SCHEMA = [
   { key: 'catchup', cat: 'hra', name: 'Dohánění', type: 'bool', def: true },
   { key: 'items', cat: 'hra', name: 'Předměty', type: 'pick', opts: ['off', 'malo', 'bezne', 'hodne'], def: 'bezne' },   // četnost; viz FREQ v js/sim/items.js
   { key: 'fish', cat: 'hra', name: 'Rybičky', type: 'bool', def: true },
+  { key: 'trat', cat: 'hra', name: 'Trať', type: 'pick', opts: ['zkusebni'], def: 'zkusebni' },   // id tratí; viz TRACKS v js/main.js
   { key: 'split', cat: 'hra', name: 'Obrazovka pro 2 hráče', type: 'pick', opts: ['side', 'stack'], def: 'side' },   // viz js/render/layout.js
   { key: 'drv', cat: 'hraci', name: 'Jezdec', type: 'range', min: 0, max: 7, step: 1, def: 0, names: JEZDCI, wrap: true },   // jezdec při hře jednoho hráče
+  { key: 'assist', cat: 'hraci', name: 'Asistent', type: 'bool', def: false },   // neviditelné zábradlí: auto nevyjede z trati (při hře jednoho hráče)
   { key: 'vol', cat: 'zvuk', name: 'Hlasitost', type: 'range', min: 0, max: 1, step: 0.1, def: 0.7 },
   { key: 'volEng', cat: 'zvuk', name: 'Motor', type: 'range', min: 0, max: 1, step: 0.1, def: 0.6 },
   { key: 'volFx', cat: 'zvuk', name: 'Efekty', type: 'range', min: 0, max: 1, step: 0.1, def: 1 },
+  { key: 'volMus', cat: 'zvuk', name: 'Hudba', type: 'range', min: 0, max: 1, step: 0.1, def: 0.5 },
   { key: 'gfx', cat: 'grafika', name: 'Kvalita grafiky', type: 'pick', opts: ['auto', 'low', 'medium', 'high'], def: 'auto' },
   { key: 'scale', cat: 'grafika', name: 'Měřítko vykreslování', type: 'range', min: 0.5, max: 1, step: 0.05, def: 1 },
   { key: 'dyn', cat: 'grafika', name: 'Dynamické rozlišení', type: 'bool', def: true },   // viz js/core/dynres.js

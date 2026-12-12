@@ -23,6 +23,21 @@ function detail(img, aniso, gray) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   return t;
 }
+// vozovka z piškotu: světlý podklad s řídkými oválnými dírami (kreslený vzhled); vzniká z kódu, dlaždice se opakuje
+function sponge(aniso) {
+  const N = 1024, c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, N, N);
+  let seed = 7; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  const blob = (x, y, rx, ry, a, fill) => { for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, a, 0, 6.3); g.fillStyle = fill; g.fill(); } };
+  for (let i = 0; i < 260; i++) blob(rnd() * N, rnd() * N, 30 + rnd() * 60, 30 + rnd() * 60, 0, `rgba(${rnd() < 0.5 ? '255,236,200' : '236,200,150'},0.10)`);   // jemné skvrny
+  for (let i = 0; i < 46; i++) {   // díry: tmavší ovál se světlým spodním okrajem
+    const x = rnd() * N, y = rnd() * N, rx = 9 + rnd() * 16, ry = rx * (0.45 + rnd() * 0.3), a = rnd() * 3.1;
+    blob(x, y + 3, rx + 2, ry + 2, a, 'rgba(255,250,235,0.9)'); blob(x, y, rx, ry, a, '#d9a55e'); blob(x, y - ry * 0.25, rx * 0.8, ry * 0.6, a, '#c78f4a');
+  }
+  for (let i = 0; i < 500; i++) blob(rnd() * N, rnd() * N, 1.5 + rnd() * 2, 1.5 + rnd() * 2, 0, 'rgba(200,150,90,0.35)');   // drobné póry
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
+  return t;
+}
 const image = (p) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url(p); });
 
 export const Assets = {
@@ -33,8 +48,9 @@ export const Assets = {
   async load(renderer, quality) {
     const aniso = Math.min(quality === 'high' ? 8 : 2, renderer.capabilities.getMaxAnisotropy());
     const jobs = [];
-    if (quality !== 'low') for (const [key, file] of [['road', 'tex/piskot.jpg'], ['ground', 'tex/poleva.jpg'], ['lake', 'tex/cokolada.jpg']])
-      jobs.push(withTimeout(image(file), 8000).then((img) => { if (img) this.tex[key] = detail(img, aniso, key === 'road'); }));
+    if (quality !== 'low') this.tex.road = sponge(aniso);
+    if (quality !== 'low') for (const [key, file] of [['ground', 'tex/poleva.jpg'], ['lake', 'tex/cokolada.jpg'], ['waffle', 'tex/oplatka.jpg'], ['cookie', 'tex/susenka.jpg']])
+      jobs.push(withTimeout(image(file), 8000).then((img) => { if (img) this.tex[key] = detail(img, aniso, false); }));
     jobs.push(withTimeout(image('tex/obloha.jpg'), 8000).then((img) => {
       if (!img) return;
       // panorama: obrázek se zopakuje třikrát dokola a zabere jen pás nad obzorem, jinak by mraky vyšly obří;
@@ -49,7 +65,7 @@ export const Assets = {
     for (const name of ['bonbon', 'slehacka', 'klubicko', 'stit', 'krabice', 'rybicka', ...Array.from({ length: 8 }, (x, i) => 'j' + i)])
       jobs.push(withTimeout(image('ui/' + name + '.png'), 8000).then((img) => { if (img) this.ui[name] = img.src; }));
     const gl = new GLTFLoader();
-    for (const name of ['kote', 'stene', 'kosicek', 'kobliha'])
+    for (const name of ['kosicek', 'kobliha', 'kote', 'kote2', 'kote3', 'stene', 'kralik', 'liska', 'jezek', 'medved'])
       jobs.push(withTimeout(gl.loadAsync(url('models/' + name + '.glb')), 12000).then((g) => { if (g && g.scene) this.models[name] = g.scene; }));
     await Promise.all(jobs);
   },

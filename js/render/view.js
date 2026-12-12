@@ -15,13 +15,13 @@ const SKY = 0xbfe9ff, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
 // Vzhled jezdců ve stejném pořadí jako DRIVERS v js/sim/world.js: barva auta, hlavy a uší, tvar uší (0 špičaté, 1 kulaté, 2 dlouhé, 3 žádné).
 export const LOOK = [
   { kart: 0xff6fa8, head: 0xf2a65a, ear: 0xf2a65a, ears: 0, model: 'kote' },   // zrzavé kotě
-  { kart: 0x6fd3ff, head: 0x9a8c7c, ear: 0x6e6257, ears: 0 },   // mourovaté kotě
-  { kart: 0xffc233, head: 0xfafafa, ear: 0x2b2b2b, ears: 0 },   // černobílé kotě
+  { kart: 0x6fd3ff, head: 0x9a8c7c, ear: 0x6e6257, ears: 0, model: 'kote2' },   // mourovaté kotě
+  { kart: 0xffc233, head: 0xfafafa, ear: 0x2b2b2b, ears: 0, model: 'kote3' },   // černobílé kotě
   { kart: 0x7be08a, head: 0xd9b382, ear: 0x8a5a33, ears: 1, model: 'stene' },   // štěně
-  { kart: 0xb48cff, head: 0xffffff, ear: 0xffd9e6, ears: 2 },   // králíček
-  { kart: 0xff8a3c, head: 0xe8662a, ear: 0x3a2a22, ears: 0 },   // liška
-  { kart: 0x35c9b5, head: 0xc9a27a, ear: 0x6b4a33, ears: 3 },   // ježek
-  { kart: 0xe84a4a, head: 0x8a5a3a, ear: 0x6b422a, ears: 1 },   // medvídek
+  { kart: 0xb48cff, head: 0xffffff, ear: 0xffd9e6, ears: 2, model: 'kralik' },   // králíček
+  { kart: 0xff8a3c, head: 0xe8662a, ear: 0x3a2a22, ears: 0, model: 'liska' },   // liška
+  { kart: 0x35c9b5, head: 0xc9a27a, ear: 0x6b4a33, ears: 3, model: 'jezek' },   // ježek
+  { kart: 0xe84a4a, head: 0x8a5a3a, ear: 0x6b422a, ears: 1, model: 'medved' },   // medvídek
 ];
 LOOK.forEach((l, i) => { l.id = i; });
 const KART_SCALE = 1.3;   // auta se kreslí větší, než jsou v simulaci, aby byla na široké trati vidět
@@ -115,8 +115,7 @@ export class View {
     // skutečné stíny jen při vysoké kvalitě: auta a objekty vrhají stín na trať v okolí kamery
     this.shadows = quality === 'high'; renderer.shadowMap.enabled = this.shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if (this.shadows) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = c.bottom = -38; c.right = c.top = 38; c.near = 10; c.far = 220; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; }
-    scene.add(buildTrack(world.track, quality, Assets.tex));
-    this.decor = buildDecor(world.track, quality); scene.add(this.decor);
+    this.track = null; this.trackMesh = null; this.decor = null;
     this.cams = [new ChaseCam()]; this.backs = [false]; this.rects = splitRects(1); this.karts = []; this.props = null; this.items = null; this.w = this.h = 1;
     this.bind(world);
   }
@@ -125,6 +124,10 @@ export class View {
   // rects = výřezy obrazovky (viz layout.js); výřez i sleduje auto i
   bind(world, rects = splitRects(1)) {
     this.world = world; this.rects = rects;
+    if (world.track !== this.track) {   // jiná trať: geometrie trati a dekorace se postaví znovu
+      for (const o of [this.trackMesh, this.decor]) if (o) { o.removeFromParent(); o.traverse((n) => { if (n.isMesh) { n.geometry.dispose(); if (!n.material.userData.keep) n.material.dispose(); } }); }
+      this.track = world.track; this.trackMesh = buildTrack(world.track, this.quality, Assets.tex); this.decor = buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
+    }
     while (this.cams.length < rects.length) this.cams.push(new ChaseCam());
     this.cams.length = rects.length; this.backs = rects.map(() => false);
     for (const m of this.karts) { m.g.removeFromParent(); m.shadow.removeFromParent(); m.g.traverse((o) => { if (o.isMesh) { if (!o.userData.shared) o.geometry.dispose(); if (!o.material.userData.keep) o.material.dispose(); } }); m.shadow.geometry.dispose(); m.shadow.material.dispose(); }

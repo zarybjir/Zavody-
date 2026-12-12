@@ -10,7 +10,7 @@ export const SURF_COL = [0xf0bd6c, 0xbfe6fa, 0x8edb62, 0xc98a3c, 0xfff6ea];
 const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
 const up = (p, h) => [p[0], p[1] + h, p[2]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const C = new THREE.Color(), C2 = new THREE.Color();
-const UV_ROAD = 6, UV_GROUND = 11, UV_LAKE = 16;   // velikost jedné dlaždice textury (m)
+const UV_ROAD = 9, UV_GROUND = 11, UV_LAKE = 16;   // velikost jedné dlaždice textury (m)
 
 const ph = (a, b, c) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // pomalý šum 0…1 pro skvrny v krajině
@@ -43,7 +43,7 @@ const edgeP = (r, i, side, out = 0, up = 0) => [r.px[i] + r.rx[i] * (r.hw[i] + o
 export function buildTrack(track, quality, tex = {}) {
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const road = new Quads(), deco = new Quads();
+  const road = new Quads(), plain = new Quads(), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
   // leží bod okraje pásu `own` uvnitř jiné silnice? (křižovatky: tam se linky krému nekreslí)
   const inRoad = (own, p) => {
     for (const o of track.ribs) { if (o === own || o.ramp) continue; for (let k = 0; k < o.n; k += 2) { const dx = o.px[k] - p[0], dz = o.pz[k] - p[2]; if (dx * dx + dz * dz < (o.hw[k] + 1) * (o.hw[k] + 1) && Math.abs(o.py[k] - p[1]) < 3) return true; } }
@@ -54,7 +54,7 @@ export function buildTrack(track, quality, tex = {}) {
     const j = (i + 1) % r.n, stripe = (i >> 1) % 2;
     const a = edgeP(r, i, -1), b = edgeP(r, i, 1), c = edgeP(r, j, 1), d = edgeP(r, j, -1);
     // rampa je růžová, rampa pro plachtění modrá s bílými pruhy
-    road.quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? 0xff8fb3 : SURF_COL[r.surf[i]], stripe ? 0.93 : 1);
+    (r.ramp || r.surf[i] !== 0 ? plain : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? 0xff8fb3 : SURF_COL[r.surf[i]], stripe ? 0.93 : 1);   // díry v piškotu jen na piškotu
     if (r.ramp) {   // boky rampy až k silnici
       const y0 = r.py[0] - 0.1, side = r.glide ? 0x4fa8e0 : 0xe0608c;
       deco.quad([a[0], y0, a[2]], [d[0], y0, d[2]], d, a, side); deco.quad(b, c, [c[0], y0, c[2]], [b[0], y0, b[2]], side);
@@ -68,10 +68,10 @@ export function buildTrack(track, quality, tex = {}) {
       if (e === EDGE.wall && r.deco[i] === DECO.houses) {
         // řada perníkových domů: čelo stojí přesně na hraně silnice (tam je i stěna pro simulaci), dům po 4 úsecích
         const k = i - (i % 4), hgt = 4.2 + ((k * 7 + (side > 0 ? 3 : 0)) % 5) * 0.5, o0 = edgeP(r, i, side, 6), o1 = edgeP(r, j, side, 6);
-        deco.quad(p0, p1, up(p1, hgt), up(p0, hgt), GINGER, stripe ? 0.94 : 1);                       // čelo
-        deco.quad(o0, o1, up(o1, hgt), up(o0, hgt), GINGER, 0.8);                                     // zadní stěna
-        if (i % 4 === 0) deco.quad(p0, o0, up(o0, hgt), up(p0, hgt), GINGER, 0.86);                   // štíty mezi domy
-        if (i % 4 === 3 || r.deco[j] !== DECO.houses) deco.quad(p1, o1, up(o1, hgt), up(p1, hgt), GINGER, 0.86);
+        ginger.quad(p0, p1, up(p1, hgt), up(p0, hgt), GINGER, stripe ? 0.94 : 1);                       // čelo
+        ginger.quad(o0, o1, up(o1, hgt), up(o0, hgt), GINGER, 0.8);                                     // zadní stěna
+        if (i % 4 === 0) ginger.quad(p0, o0, up(o0, hgt), up(p0, hgt), GINGER, 0.86);                   // štíty mezi domy
+        if (i % 4 === 3 || r.deco[j] !== DECO.houses) ginger.quad(p1, o1, up(o1, hgt), up(p1, hgt), GINGER, 0.86);
         const m0 = up(mix(p0, o0, 0.5), hgt + 2), m1 = up(mix(p1, o1, 0.5), hgt + 2);                 // sedlová střecha s polevou
         deco.quad(up(p0, hgt), up(p1, hgt), m1, m0, ICING); deco.quad(up(o0, hgt), up(o1, hgt), m1, m0, ICING, 0.92);
         const q = (t0, t1, y0, y1, color) => deco.quad(up(mix(mix(p0, p1, t0), o0, -0.012), y0), up(mix(mix(p0, p1, t1), o1, -0.012), y0), up(mix(mix(p0, p1, t1), o1, -0.012), y1), up(mix(mix(p0, p1, t0), o0, -0.012), y1), color);
@@ -85,7 +85,13 @@ export function buildTrack(track, quality, tex = {}) {
           const a = r.deco[j] !== DECO.tunnel ? p1 : p0, kk = r.deco[j] !== DECO.tunnel ? k1 : k0, cc = r.deco[j] !== DECO.tunnel ? c1 : c0, o = edgeP(r, r.deco[j] !== DECO.tunnel ? j : i, side, 1.2);
           deco.quad(a, o, up(o, 5), up(a, 4), ICING); deco.quad(up(a, 4), up(o, 5), up(mix(kk, o, 0.2), 1.3), kk, ICING); deco.quad(kk, up(mix(kk, o, 0.2), 1.3), up(cc, 1.2), cc, ICING);
         }
-      } else if (e === EDGE.wall) deco.quad(p0, p1, up(p1, 1), up(p0, 1), stripe ? 0xf4a6c0 : 0xfff1f6);
+      } else if (e === EDGE.wall) {
+        // oplatkový plot: panel po dvou úsecích s mezerou, tloušťka 0,5 m (stěna pro simulaci je na vnitřní hraně)
+        const q0 = edgeP(r, i, side, 0.5), q1 = edgeP(r, j, side, 0.5), W = 0xf0c27a, hh = 1.15;
+        waffle.quad(p0, p1, up(p1, hh), up(p0, hh), W); waffle.quad(q1, q0, up(q0, hh), up(q1, hh), W, 0.85); waffle.quad(up(p0, hh), up(p1, hh), up(q1, hh), up(q0, hh), W, 1.05);
+        if (i % 2 === 0) waffle.quad(q0, p0, up(p0, hh), up(q0, hh), W, 0.8); else waffle.quad(p1, q1, up(q1, hh), up(p1, hh), W, 0.8);
+        deco.quad(up(p0, hh), up(p1, hh), up(mix(p1, q1, 0.5), hh + 0.12), up(mix(p0, q0, 0.5), hh + 0.12), ICING); deco.quad(up(mix(p0, q0, 0.5), hh + 0.12), up(mix(p1, q1, 0.5), hh + 0.12), up(q1, hh), up(q0, hh), ICING, 0.92);   // krém nahoře
+      }
       if (e === EDGE.curb) deco.quad(edgeP(r, i, side, 0, 0.03), edgeP(r, j, side, 0, 0.03), edgeP(r, j, side, 0.8, 0.03), edgeP(r, i, side, 0.8, 0.03), stripe ? 0xe5484d : 0xffffff);
       // otevřený okraj: světlá krajnice, aby byla hrana silnice čitelná i bez plotu
       if (e === EDGE.none && !r.ramp) if (!inRoad(r, p0) && !inRoad(r, p1)) for (const [o0, o1, hh] of [[-0.75, 0, 0.2], [-2.15, -1.8, 0.13]]) {   // dvě plastické linky krému (jen na pohled)
@@ -110,6 +116,9 @@ export function buildTrack(track, quality, tex = {}) {
   for (const p of track.pads) strip(p.s0, p.s1, p.d, p.hw, 0xffc233, track.ribs[p.rib]);
   const roadMat = tex.road ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: tex.road }) : mat;
   const rm = road.mesh(roadMat), dm = deco.mesh(mat); rm.receiveShadow = dm.receiveShadow = true; group.add(rm, dm);
+  const side2 = (q, t) => { if (q.pos.length) group.add(q.mesh(t ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: t }) : mat)); };
+  side2(ginger, tex.cookie); side2(waffle, tex.waffle);
+  if (plain.pos.length) { const pm = plain.mesh(mat); pm.receiveShadow = true; group.add(pm); }
 
   // terén
   const n = track.res + 1, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), idx = [];

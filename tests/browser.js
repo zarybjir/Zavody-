@@ -98,11 +98,12 @@ try {
       // ---------- dva hráči na rozdělené obrazovce ----------
       const btn2 = (i, on) => p.evaluate(([i, on]) => { __pads[1].buttons[i].pressed = on; __pads[1].buttons[i].value = on ? 1 : 0; }, [i, on]);
       await press(9); await press(13); await press(13); await press(0); u = await ui();
-      step(name + ': z pauzy se dá otevřít obrazovka Hráči', u.menu === 'lobby' && u.rows[0] === 'Spustit závod' && u.rows[1].includes('zrzavé kotě') && u.rows[2] === 'Zpět', u.rows.join(', '));
+      step(name + ': z pauzy se dá otevřít obrazovka Hráči', u.menu === 'lobby' && u.rows[0] === 'Spustit závod' && u.rows[1].includes('zrzavé kotě') && u.rows[2].includes('Asistent') && u.rows[3] === 'Zpět', u.rows.join(', '));
       await press(0); await btn2(0, true); await p.waitForTimeout(150); await btn2(0, false); await p.waitForTimeout(150);
       const lob = await p.evaluate(() => [...document.querySelectorAll('#menu tr.me')].map((t) => t.textContent));
       step(name + ': dva ovladače se přihlásily tlačítkem A', lob.length === 2 && lob[0].includes('ovladač 1') && lob[1].includes('ovladač 2'), lob.join(' | '));
       await press(14);   // první hráč si vybere jiného jezdce (doleva od zrzavého kotěte je medvídek)
+      await press(13);   // a směrem dolů si zapne asistenta
       await press(0);
       await p.waitForFunction(() => __app.state === 'race' && __app.world.humans === 2, null, { timeout: 30000 }); u = await ui();
       const pv = await p.evaluate(() => [...document.querySelectorAll('.pv')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.width), e.querySelector('.race').textContent]; }));
@@ -110,6 +111,7 @@ try {
       await btn2(7, true);   // plyn drží jen druhý hráč
       await p.waitForFunction(() => __app.world.race.t > 2.5, null, { timeout: 180000, polling: 50 });
       const two = await p.evaluate(() => __app.world.karts.slice(0, 2).map((q) => Math.hypot(q.vx, q.vz)));
+      step(name + ': asistenta má jen hráč, který si ho zapnul', await p.evaluate(() => __app.world.karts.slice(0, 3).map((q) => q.assist).join()) === 'true,false,false');
       step(name + ': každý ovladač řídí své auto', two[0] < 0.5 && two[1] > 10, `rychlosti ${two.map((v) => v.toFixed(1)).join(' a ')} m/s`);
       if (process.argv[3]) { await p.evaluate(() => { __app.paused = true; }); await p.screenshot({ path: process.argv[3] }); await p.evaluate(() => { __app.paused = false; }); }
       const draw = await p.evaluate(() => __app.renderer.info.render.calls);

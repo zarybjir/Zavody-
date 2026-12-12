@@ -20,7 +20,9 @@ import { mapFrom } from './input/pad.js';
 import { Hud, fmtTime } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
 import { Sound } from './audio/sound.js';
-import trackDef from '../tracks/zkusebni.js';
+import zkusebni from '../tracks/zkusebni.js';
+
+const TRACKS = { zkusebni };   // tratě podle id; výběr v nastavení (trat) nebo parametrem ?trat=<id>
 
 const $ = (id) => document.getElementById(id), msg = $('msg'), diag = $('diag'), canvas = $('gl');
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches, ARGS = new URLSearchParams(location.search);
@@ -46,14 +48,15 @@ let world = null, view = null, seed = ARGS.has('seed') ? +ARGS.get('seed') || 1 
 // nový závod podle nastavení, nebo přehrání záznamu posledního závodu
 function start(replay = false) {
   const S = Settings.data, cls = ARGS.has('trida') ? (+ARGS.get('trida') || 1) - 1 : classIndex(S.cls);
-  if (!replay) players = FREE || AUTO || !nextPlayers ? [{ dev: 'any', drv: S.drv }] : nextPlayers.map((p) => ({ ...p }));
+  if (!replay) players = FREE || AUTO || !nextPlayers ? [{ dev: 'any', drv: S.drv, assist: S.assist }] : nextPlayers.map((p) => ({ ...p }));
   const hum = players.length, picked = players.map((p) => p.drv);
   const drivers = [...picked, ...DRIVERS.map((d, i) => i).filter((i) => !picked.includes(i))];   // hráči mají vybrané jezdce, soupeři zbylé
-  const cfg = replay ? last.cfg : { cls, drivers, items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), fish: S.fish, humans: hum, split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
-  const track = world ? world.track : undefined;   // trať se staví jen jednou
-  world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, drivers: cfg.drivers } : { track, drivers: cfg.drivers, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
+  const cfg = replay ? last.cfg : { cls, drivers, items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), fish: S.fish, humans: hum, assist: AUTO ? [] : players.map((p) => !!p.assist), split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
+  const trackDef = TRACKS[replay ? last.cfg.track : ARGS.get('trat') || S.trat] || zkusebni;
+  const track = world && world.track.id === trackDef.id ? world.track : undefined;   // stejná trať se staví jen jednou
+  world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, drivers: cfg.drivers } : { track, drivers: cfg.drivers, assist: cfg.assist, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
     record: !replay, replay: replay ? last.rec : null });
-  if (!replay) last = { cfg, rec: world.rec };
+  if (!replay) { cfg.track = trackDef.id; last = { cfg, rec: world.rec }; }
   if (FREE && ARGS.has('s')) place(world.karts[0], world.track, +ARGS.get('s') || 0, +ARGS.get('d') || 0);   // start jinde na trati (ladění)
   if (AUTO && !FREE && ARGS.has('cesta')) world.ai[0].only = ARGS.get('cesta').split(',');   // ladění: sledovaný jezdec bere jen tyto souběžné cesty
   const rects = splitRects(cfg.humans, cfg.split);
@@ -67,7 +70,7 @@ function start(replay = false) {
 }
 
 // ---------- menu ----------
-const NAMES = { off: 'vypnuto', malo: 'málo', bezne: 'běžně', hodne: 'hodně', auto: 'automaticky', low: 'nízká', medium: 'střední', high: 'vysoká', side: 'vedle sebe', stack: 'nad sebou', detska: 'dětská', stredni: 'střední', rychla: 'rychlá', zavodni: 'závodní', lehka: 'lehká', tezka: 'těžká', true: 'zapnuto', false: 'vypnuto' };
+const NAMES = { zkusebni: 'Zkušební okruh', 'cukrova-hora': 'Cukrová hora', off: 'vypnuto', malo: 'málo', bezne: 'běžně', hodne: 'hodně', auto: 'automaticky', low: 'nízká', medium: 'střední', high: 'vysoká', side: 'vedle sebe', stack: 'nad sebou', detska: 'dětská', stredni: 'střední', rychla: 'rychlá', zavodni: 'závodní', lehka: 'lehká', tezka: 'těžká', true: 'zapnuto', false: 'vypnuto' };
 // řádek menu pro jednu volbu z nastavení
 function option(key) {
   const s = SCHEMA.find((x) => x.key === key);
@@ -86,7 +89,8 @@ const CATS = [['hra', 'Závod', 'options', 'Změny platí od nového závodu.'],
   ['pad', 'Ovladač', 'pad', 'Platí pro ovladače se standardním rozložením a pro všechny hráče. Menu se vždy ovládá křížem nebo páčkou, A, B a START.'], ['dotyk', 'Dotyk', 'touch', '']];
 function openCat(cat, back) {
   const [, title, id, note] = CATS.find((c) => c[0] === cat);
-  menu.open(id, 'Nastavení – ' + title, [...SCHEMA.filter((s) => s.cat === cat).map((s) => option(s.key)), { label: 'Zpět', act: back }], '', note);
+  menu.open(id, 'Nastavení – ' + title, [...SCHEMA.filter((s) => s.cat === cat && !(s.type === 'pick' && s.opts.length < 2)).map((s) => option(s.key)),   // volba s jedinou možností se neukazuje
+    { label: 'Zpět', act: back }], '', note);
 }
 function openSettings(back) {
   const again = () => openSettings(back);
@@ -95,7 +99,7 @@ function openSettings(back) {
 // nastavení, která se projeví hned
 function applySettings() {
   const S = Settings.data;
-  Sound.setVolume(S.vol, S.volEng, S.volFx);
+  Sound.setVolume(S.vol, S.volEng, S.volFx, S.volMus);
   Input.map = mapFrom(S); Touch.layout({ size: S.tSize, alpha: S.tAlpha, left: S.tLeft });
   if (view) resize();
 }
@@ -129,22 +133,23 @@ function openResults() {
 // Bez přihlášení nebo s jediným přihlášeným hraje jeden hráč na všech zařízeních s jezdcem z řádku Jezdec.
 function lobbyTable() {
   const J = lobby.joined;
-  return '<table><tr><th>Hráč</th><th>Jezdec</th><th>Zařízení</th></tr>' + [0, 1, 2, 3].map((i) => `<tr${J[i] ? ' class="me"' : ''}><td>${i + 1}</td><td>${J[i] ? '◀ ' + face(J[i].drv) + DRIVERS[J[i].drv] + ' ▶' : '–'}</td><td>${J[i] ? Input.name(J[i].dev) : '–'}</td></tr>`).join('') + '</table>';
+  return '<table><tr><th>Hráč</th><th>Jezdec</th><th>Asistent</th><th>Zařízení</th></tr>' + [0, 1, 2, 3].map((i) => `<tr${J[i] ? ' class="me"' : ''}><td>${i + 1}</td><td>${J[i] ? '◀ ' + face(J[i].drv) + DRIVERS[J[i].drv] + ' ▶' : '–'}</td><td>${J[i] ? (J[i].assist ? 'ano' : 'ne') : '–'}</td><td>${J[i] ? Input.name(J[i].dev) : '–'}</td></tr>`).join('') + '</table>';
 }
 // nejbližší volný jezdec od from ve směru d
 function freeDriver(from, d, J) { let x = from; do x = (x + d + DRIVERS.length) % DRIVERS.length; while (J.some((p) => p.drv === x) && x !== from); return x; }
 function openLobby(back) {
   lobby = { joined: nextPlayers ? nextPlayers.map((p) => ({ ...p })) : [] };
-  const keep = () => { nextPlayers = lobby.joined.length > 1 ? lobby.joined : null; if (lobby.joined.length === 1) Settings.set('drv', lobby.joined[0].drv); };
-  menu.open('lobby', 'Hráči', [{ label: 'Spustit závod', act: () => { keep(); start(); } }, { ...option('drv'), label: 'Jezdec (jeden hráč)' }, { label: 'Zpět', act: () => { keep(); back(); } }], lobbyTable(),
-    'Přihlášení: tlačítko A na ovladači nebo Enter na klávesnici. Odhlášení: B nebo Backspace. Přihlášený hráč vybírá jezdce doleva a doprava. S jedním nebo žádným přihlášeným hraje jeden hráč na všech zařízeních.');
+  const keep = () => { nextPlayers = lobby.joined.length > 1 ? lobby.joined : null; if (lobby.joined.length === 1) { Settings.set('drv', lobby.joined[0].drv); Settings.set('assist', !!lobby.joined[0].assist); } };
+  menu.open('lobby', 'Hráči', [{ label: 'Spustit závod', act: () => { keep(); start(); } }, { ...option('drv'), label: 'Jezdec (jeden hráč)' }, { ...option('assist'), label: 'Asistent (jeden hráč)' }, { label: 'Zpět', act: () => { keep(); back(); } }], lobbyTable(),
+    'Přihlášení: tlačítko A na ovladači nebo Enter na klávesnici. Odhlášení: B nebo Backspace. Přihlášený hráč vybírá jezdce doleva a doprava a směrem nahoru nebo dolů zapíná asistenta, který ho nenechá vyjet z trati. S jedním nebo žádným přihlášeným hraje jeden hráč na všech zařízeních.');
 }
 // událost ze vstupu na obrazovce Hráči; vrací true, když ji obrazovka zpracovala
 function lobbyEvent(ev, dev) {
   const J = lobby.joined, at = J.findIndex((p) => p.dev === dev);
-  if (ev === 'ok' && at < 0 && dev !== 'touch' && J.length < 4) J.push({ dev, drv: freeDriver(J.length ? -1 : Settings.data.drv - 1, 1, J) });
+  if (ev === 'ok' && at < 0 && dev !== 'touch' && J.length < 4) J.push({ dev, assist: false, drv: freeDriver(J.length ? -1 : Settings.data.drv - 1, 1, J) });
   else if (ev === 'back' && at >= 0) J.splice(at, 1);
   else if ((ev === 'left' || ev === 'right') && at >= 0) J[at].drv = freeDriver(J[at].drv, ev === 'left' ? -1 : 1, J);
+  else if ((ev === 'up' || ev === 'down') && at >= 0) J[at].assist = !J[at].assist;
   else if (ev === 'back' || ev === 'pause') { menu.items[menu.items.length - 1].act(); return true; }
   else return false;
   menu.extra.innerHTML = lobbyTable(); return true;

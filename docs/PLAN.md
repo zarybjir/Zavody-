@@ -207,6 +207,9 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Verze 0.8.5 (po připomínce „hrozně plochá“): 54 pahorků v terénu dál od trati (data trati, nejméně 48 m od
   silnice), dortové kopce s polevou v dekoracích (od 20 m), plastické linky krému, silnější slunce a slabší okolní
   světlo, kamera míří výš (víc krajiny, míň vozovky).
+- Verze 0.9.0: asistent pro děti (neviditelné měkké zábradlí podél celé trati, `Track.buildGuards`, `k.assist`;
+  zapíná se pro každého hráče zvlášť na obrazovce Hráči), modely všech osmi jezdců, vozovka s dírami v piškotu,
+  perníková textura domů, oplatkové ploty místo holých stěn, příprava výběru trati a hudby.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

@@ -141,6 +141,7 @@ export class Track {
     this.buildTerrain(def.terrain || {});
     this.buildGrid();
     this.openJunctions();
+    this.buildGuards();
   }
 
   // nejbližší místo hlavní trati k bodu (celá trať, jen při stavbě)
@@ -229,6 +230,24 @@ export class Track {
     }
   }
 
+  // Neviditelné zábradlí pro asistenta (k.assist): gL/gR = 1 na úsecích, kde okraj silnice nevede do jiné silnice
+  // (křižovatka, odbočka) a kde silnice není mezera ani rampa. Zábradlí drží auto na trati i tam, kde stěna není.
+  buildGuards() {
+    for (const r of this.ribs) for (const side of [-1, 1]) {
+      const g = new Uint8Array(r.n), open = new Uint8Array(r.n); if (side < 0) r.gL = g; else r.gR = g;
+      if (r.ramp) continue;
+      for (let i = 0; i < r.n; i++) {
+        const x = r.px[i] + r.rx[i] * r.hw[i] * side, y = r.py[i] + r.ry[i] * r.hw[i] * side, z = r.pz[i] + r.rz[i] * r.hw[i] * side;
+        const cell = this.grid.get(key(x, z)); if (!cell) continue;
+        for (const code of cell) {
+          const o = this.ribs[code >> 16]; if (o === r) continue;
+          if (o.locate(code & 65535, x, z) && Math.abs(L.d) < L.hw + 0.5 && Math.abs(L.ys - y) < 2.5) { open[i] = 1; break; }
+        }
+      }
+      for (let i = 0; i < r.segs; i++) g[i] = open[i] || open[(i + 1) % r.n] || r.gap[i] ? 0 : 1;
+    }
+  }
+
   // ---------- dotazy ----------
   // Povrch pod bodem: nejvyšší plocha, která není výš než y + stepUp (mosty, tunely a patra).
   // q = { y, nx, ny, nz, surf, rib (−1 = terén), i, s, d, hw, ramp, glide, ms }; ms = vzdálenost po hlavní trati, pokud bod leží
@@ -267,10 +286,11 @@ export class Track {
       const r = this.ribs[cell[c] >> 16], i = cell[c] & 65535;
       if (!r.locate(i, k.x, k.z)) continue;
       const side = L.d >= 0 ? 1 : -1;
-      if ((side > 0 ? r.eR[i] : r.eL[i]) !== EDGE.wall) continue;
+      const real = (side > 0 ? r.eR[i] : r.eL[i]) === EDGE.wall, solid = (m) => (side > 0 ? r.eR[m] : r.eL[m]) === EDGE.wall || (k.assist && (side > 0 ? r.gR[m] : r.gL[m]) === 1);
+      if (!solid(i)) continue;
       if (L.ur < 0 || L.ur > 1) {   // přesah za konec úseku platí jen tam, kde stěna pokračuje na sousedním úseku
         const m = L.ur < 0 ? (i > 0 ? i - 1 : r.closed ? r.segs - 1 : -1) : (i + 1 < r.segs ? i + 1 : r.closed ? 0 : -1);
-        if (m < 0 || (side > 0 ? r.eR[m] : r.eL[m]) !== EDGE.wall) continue;
+        if (m < 0 || !solid(m)) continue;
       }
       const dy = k.y - L.ys, ad = Math.abs(L.d);
       if (dy < -1 || dy > (r.deco[i] ? 8 : T.wallH) || Math.abs(ad - L.hw) >= T.radius) continue;
@@ -278,9 +298,10 @@ export class Track {
       k.x += L.rhx * push; k.z += L.rhz * push;
       const nrm = inside ? -side : side, wx = L.rhx * nrm, wz = L.rhz * nrm, vo = -(k.vx * wx + k.vz * wz);
       if (vo > 0) {
-        const sp = Math.hypot(k.vx, k.vz) || 1, f = 1 - T.wallFric * Math.min(1, vo / sp);
-        k.vx = (k.vx + wx * vo * (1 + T.wallBounce)) * f; k.vz = (k.vz + wz * vo * (1 + T.wallBounce)) * f;
-        if (vo > hit) { hit = vo; k.wtx = L.rhz; k.wtz = -L.rhx; }
+        // zábradlí asistenta je měkké: auto po něm sklouzne bez odrazu, skoro bez ztráty rychlosti a bez hlášení nárazu
+        const sp = Math.hypot(k.vx, k.vz) || 1, f = 1 - (real ? T.wallFric : 0.02) * Math.min(1, vo / sp), bn = real ? T.wallBounce : 0;
+        k.vx = (k.vx + wx * vo * (1 + bn)) * f; k.vz = (k.vz + wz * vo * (1 + bn)) * f;
+        if (real && vo > hit) { hit = vo; k.wtx = L.rhz; k.wtz = -L.rhx; }
       }
     }
     return hit;
