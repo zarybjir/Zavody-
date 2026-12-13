@@ -5,6 +5,7 @@
 import { angDiff, clamp, lerp, mulberry32 } from '../core/util.js';
 import { TUNE, SURF } from './tune.js';
 import { turnRate } from './kart.js';
+import {orlojBranchAllowed} from './orloj.js';
 
 const A = {}, B = {};
 const DRIFT_V = 1.45;  // nejvyšší rychlost, ve které jezdec zatáčku smykem ještě jede (násobek rychlosti dětské třídy); rychlejší přibrzdí
@@ -108,7 +109,7 @@ export function aiDrive(world, i) {
     if (ds > 0 && ds < 30 + sp * 1.5 && D.decided !== key && !D.branch) {
       D.decided = key; D.on = false;
       // na přípravu nájezdu potřebuje místo: odbočku, která začíná hned za koncem té předchozí, v tom kole vynechá
-      if (ds > 12 + sp * 0.5 && (D.only ? D.only.includes(r.name) : D.rnd() < lerp(r.ai[0], r.ai[1], D.skill))) D.branch = r;
+      if (ds > 12 + sp * 0.5 && (D.only ? D.only.includes(r.name) : D.rnd() < lerp(r.ai[0], r.ai[1], D.skill) && orlojBranchAllowed(world.orloj,r,world.time,sp,ds))) D.branch = r;
     }
   }
   let br = D.branch, sb = 0, narrow = false;

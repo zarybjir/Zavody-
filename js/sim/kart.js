@@ -56,7 +56,7 @@ export function rescue(k, track, T) {
   k.dist += d; place(k, track, k.prog + d); k.resT = T.rescueT; k.fish = Math.max(0, k.fish - 3);   // návrat na trať stojí tři rybičky
 }
 
-export function stepKart(k, c, track, T, dt) {
+export function stepKart(k, c, track, T, dt, mechanism=null) {
   k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw;
   if (k.resT > 0) { k.resT -= dt; return; }
   const p0 = k.prog;
@@ -67,7 +67,7 @@ export function stepKart(k, c, track, T, dt) {
   if (k.boostT > 0) k.boostT -= dt;
   if (k.hopT > 0) k.hopT -= dt;
   k.landV *= 1 - Math.min(1, 6 * dt); k.hitV *= 1 - Math.min(1, 6 * dt);
-  if (k.ground) groundStep(k, c, track, T, dt); else airStep(k, c, track, T, dt);
+  if (k.ground) groundStep(k, c, track, T, dt,mechanism); else airStep(k, c, track, T, dt);
   const hit = track.walls(k, T);
   if (hit > 0) {
     k.hitV = Math.max(k.hitV, hit); if (hit > 6) { k.drift = 0; k.charge = 0; }
@@ -96,7 +96,7 @@ function onCourse(k, track, ms, T) {
 }
 
 // ---------- na zemi ----------
-function groundStep(k, c, track, T, dt) {
+function groundStep(k, c, track, T, dt,mechanism) {
   if (c.brake > 0.5) k.boostT = 0;   // brzda zrychlení ukončí (před zatáčkou je potřeba umět zpomalit)
   const S = SURF[k.surf], boost = k.boostT > 0;
   // strmý svah (cukrová hora): od sklonu T.steep auto ztrácí tah i přilnavost a klouže dolů; st = 1 běžný povrch, 0 strmý
@@ -109,7 +109,7 @@ function groundStep(k, c, track, T, dt) {
   let vf = k.vx * fx + k.vy * fy + k.vz * fz, vr = k.vx * rx + k.vy * ry + k.vz * rz;
 
   // motor, brzda, zpátečka
-  const vmax = T.vMax * k.spd * (1 + 0.01 * k.fish) * (boost ? Math.max(1, S.speed) * (1 + T.boostSpeed) : S.speed);
+  const vmax = T.vMax * k.spd * (1 + 0.01 * k.fish) * (boost ? Math.max(1, S.speed) * (1 + T.boostSpeed) : S.speed) * (mechanism?.speed??1);
   const gas = boost ? 1 : c.gas;
   if (c.brake > 0 && !boost) {
     if (vf > 1) vf = Math.max(0, vf - T.brake * c.brake * dt);
@@ -118,6 +118,7 @@ function groundStep(k, c, track, T, dt) {
     if (vf < vmax) vf += (boost ? T.boostAccel : 1) * T.accel * k.acc * st * gas * (1 - vf / vmax) * dt;
   } else vf *= Math.exp(-T.coast * dt);
   if (vf > vmax) vf = vmax + (vf - vmax) * Math.exp(-T.over * dt);
+  if(mechanism?.force){const dot=fx*mechanism.tx+fz*mechanism.tz;vf+=mechanism.force*dot*dt;vf=clamp(vf,-T.vRev,Math.max(vmax,Math.abs(k.vf)));}
   // svah
   const sk = lerp(1.6, T.slope, st), gf = -T.gravity * fy * sk, gr = -T.gravity * ry * sk;
   if (gas > 0 || c.brake > 0 || Math.abs(vf) > 0.5 || Math.abs(gf) > 3) { const v0 = vf; vf += gf * dt; if (gf > 0 && vf > vmax) vf = Math.max(v0, vmax); vr += gr * dt; } else { vf = 0; vr = 0; }   // z kopce svah nezrychluje nad největší rychlost auta

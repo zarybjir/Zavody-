@@ -19,6 +19,10 @@ Aktualizováno 2026-12-13, verze 0.26.0, build 56. Tento soubor je živý: po ka
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
 
+## Rozpracováno – Orloj, etapa A
+- Plán: [ORLOJ_PLAN.md](ORLOJ_PLAN.md). Původní 0.26.0 zachována v historii 0ee798984697ed85480592f8fe708c3db724ed62.
+- Přesměrování hráze, širší klopený sešup, nové čisté orloj.js. Volitelný efekt v kroku simulace pouze při def.orloj; AI předvídá fázi odboček. Odstraněny staré boosty/rampa na hrázi a boost ve štole, dvě koblihy v místě lisů. Vizuální integrace a ověření následují; tato meziverze není finální testovací vydání.
+
 ## Kontrolní bod 0.26.0 – Karamelové terasy
 
 - Uživatel požádal o rafinovanou novou mapu s terénem a aktivními prvky. Přidána devátá trať tracks/karamelove-terasy.js, registrace v main a Settings. Hlavní okruh 1480.9 m, výška 4–36 m, terén 640×640 m, mřížka 160×160, 17 kopců a depresí. Nádrž v jižní kotlině, severní plošina, šikmé sestupy a serpentina, povrchy cookie/cream/ice/caramel. Vše využívá původní Track/Props/Race; žádná změna fyziky ani osmi původních tratí.

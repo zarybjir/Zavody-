@@ -1,5 +1,4 @@
-// Karamelové terasy: nádrž, horská štola, svažitá zkratka a aktivní překážky.
-// Hráz je úzká, štola chráněná, ledový sešup vyžaduje přesnou stopu.
+// Karamelové terasy – etapa Orloj: časované stavidlo, vratný pás a dvojice lisů.
 export default {
   "id": "karamelove-terasy",
   "name": "Karamelové terasy",
@@ -271,26 +270,26 @@ export default {
         {
           "p": [
             0,
-            6.8,
-            113
+            7,
+            111
           ]
         },
         {
           "p": [
             39,
             8,
-            105
+            95
           ],
           "bridge": true,
           "drop": true,
-          "surf": "caramel",
-          "w": 8
+          "surf": "cookie",
+          "w": 10
         },
         {
           "p": [
             80,
             10,
-            102
+            92
           ]
         },
         {
@@ -302,7 +301,7 @@ export default {
           "bridge": false,
           "drop": false,
           "surf": "cookie",
-          "w": 10
+          "w": 12
         },
         {
           "p": [
@@ -390,7 +389,7 @@ export default {
             25,
             -65
           ],
-          "w": 10,
+          "w": 12,
           "surf": "cookie",
           "L": "none",
           "R": "none"
@@ -403,14 +402,17 @@ export default {
           ],
           "surf": "ice",
           "drop": true,
-          "w": 8
+          "w": 18,
+          "bank": 0.12
         },
         {
           "p": [
             -105,
             20,
             -90
-          ]
+          ],
+          "w": 22,
+          "bank": 0.18
         },
         {
           "p": [
@@ -418,9 +420,10 @@ export default {
             14,
             -103
           ],
-          "surf": "caramel",
+          "surf": "cream",
           "drop": false,
-          "w": 10
+          "w": 16,
+          "bank": 0.08
         },
         {
           "p": [
@@ -429,7 +432,8 @@ export default {
             -115
           ],
           "surf": "cookie",
-          "w": 12
+          "w": 12,
+          "bank": 0
         }
       ]
     }
@@ -603,26 +607,10 @@ export default {
     },
     {
       "t": "boost",
-      "rib": "hraz",
-      "s": 50,
-      "d": 0,
-      "w": 4,
-      "len": 8
-    },
-    {
-      "t": "boost",
       "s": 439,
       "d": 3,
       "w": 4,
       "len": 9
-    },
-    {
-      "t": "boost",
-      "rib": "stola",
-      "s": 90,
-      "d": 0,
-      "w": 4,
-      "len": 8
     },
     {
       "t": "boost",
@@ -637,14 +625,6 @@ export default {
       "d": 4,
       "w": 4,
       "len": 8
-    },
-    {
-      "t": "ramp",
-      "rib": "hraz",
-      "s": 77,
-      "w": 5,
-      "len": 7,
-      "h": 1
     },
     {
       "t": "items",
@@ -756,22 +736,6 @@ export default {
       "d": 5
     },
     {
-      "t": "donut",
-      "s": 719,
-      "d": -8,
-      "d1": 8,
-      "period": 8,
-      "phase": 0.3
-    },
-    {
-      "t": "donut",
-      "s": 739,
-      "d": 8,
-      "d1": -8,
-      "period": 8,
-      "phase": 0.05
-    },
-    {
       "t": "gumball",
       "s": 995,
       "d": 4
@@ -802,5 +766,34 @@ export default {
       "period": 10,
       "phase": 0.2
     }
-  ]
+  ],
+  "orloj": {
+    "period": 24,
+    "zones": [
+      {
+        "id": "stavidlo",
+        "rib": "hraz",
+        "from": 48,
+        "to": 128,
+        "kind": "sluice",
+        "phase": 0
+      },
+      {
+        "id": "pas",
+        "rib": "stola",
+        "from": 42,
+        "to": 150,
+        "kind": "belt",
+        "phase": 8
+      },
+      {
+        "id": "lis",
+        "rib": "main",
+        "from": 708,
+        "to": 746,
+        "kind": "press",
+        "phase": 4
+      }
+    ]
+  }
 };
