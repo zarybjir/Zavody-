@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { mint, sugarTrail } from './festival.js';
 import { landscapeModels, themedHorizon } from './landscape.js';
+import { chooseRides } from './living-data.js';
+import { buildLiving } from './living.js';
 import { meadowModels } from './meadow.js';
 import { buildLandmarks } from './landmarks.js';
 import { outlineMat } from './outline.js';
@@ -53,6 +55,7 @@ export function buildDecor(track, quality) {
   G.tuft = leaves.g;
   const meadow = track.id === 'piskotova-louka';
   const style = landscapeModels(G,MATS,track,quality);
+  const rideAnchors=chooseRides(track,low), reserved=new Set(rideAnchors);
   if (style.garden) meadowModels(G, MATS, low);
   // (tools/blender/krajina.py); díly modelu se spojí do jedné sítě, barva instance platí jen pro díly k zabarvení
   const MH = {};
@@ -116,7 +119,7 @@ export function buildDecor(track, quality) {
       const grove = noise(x,z,62,85);
       shadow(s*.64);
       put('orchard',x,y,z,yaw,s,s,style.trees[grove<.33?0:grove<.66?1:2]);
-    } else if (o.k === 'cake' && h(12)<style.ratio) {
+    } else if (o.k === 'cake' && (reserved.has(o)||h(12)<style.ratio)) {
       const variant=h(8)<.5?0:1;
       shadow(s*1.05);
       put('strata'+variant,x,y-1.5,z,yaw,s,o.hh+1.5,0xffffff);
@@ -168,11 +171,12 @@ export function buildDecor(track, quality) {
   });
   themedHorizon(root,half,style,low);
   const animateLandmarks = buildLandmarks(root, track, low);
+  const animateLiving=buildLiving(root,track,quality,rideAnchors);
   const trail = sugarTrail(root, low), floating = [];
   root.userData.animate = (world, cars, enabled) => {
     const t = clock.value = enabled ? world.time : 0;
     for (const mesh of floating) mesh.position.set(3*Math.sin(t*.32), 1.4*Math.sin(t*.78), 1.8*Math.sin(t*.47));
-    animateLandmarks(t);
+    animateLandmarks(t);animateLiving(t);
     trail(world, cars, enabled);
   };
   const simpleMats = new Map(), smat = new THREE.MeshBasicMaterial({transparent:true,opacity:.22,depthWrite:false});

@@ -123,6 +123,7 @@ function makeModel(kind, low) {
     ball(.27,.27,.25,gold,0,0,.22);
     const rotor=new THREE.Mesh(mergeParts(parts,0xffffff),group.children[0].material);
     rotor.position.set(0,2.6,1.85);
+    for(const p of parts)p.geo.dispose();
     group.add(rotor);update=t=>{rotor.rotation.z=.35*t;};
   }else if(animated?.type==='drops'){
     const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(.10,6,5),new THREE.MeshBasicMaterial({color:animated.color}),low?8:16);

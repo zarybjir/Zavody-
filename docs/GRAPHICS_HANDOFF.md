@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.21.0, build 51. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.22.0, build 52. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -18,6 +18,13 @@ Aktualizováno 2026-12-13, verze 0.21.0, build 51. Tento soubor je živý: po ka
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.22.0 – živý svět
+
+- Výchozí commit dc826b63fce7c4a424c5afb85768b4ea6cbaa7ea. living-data.js definuje osm tematických kombinací (kolotoč, vyhlídkové kolo, fontána, oblačná a krystalová atrakce), čistý výběr kotev a animace. chooseRides vybírá max 1 low / 2 medium-high z existujících dortových kopců; rezervuje vzdálenost středu > poloměr + 25 m od mapy všech jízdních pásů, odstup 75 m mezi atrakcemi a vynechává kotvy mlýnů na louce. Při absenci vhodné kotvy se atrakce nevytvoří. Decor zachová pozici a kolizní rozměry kopce, vynutí tematickou vrstvenou variantu pod atrakcí. Nejde o nové herní překážky.
+- living.js slučuje statickou konstrukci i rotor; kabinky vyhlídkového kola mají vlastní jedinou instancovanou dávku a udržují svislost. Fontána má 12/24 animovaných kapek, vlajky jsou malé deformované plochy. Drobné okolní efekty (motýli, cukrové jiskry, vata, žhavé kapky) max 10/28 na trať v jedné instancované dávce, kotvené u existujících dekorací, ne na silnici. Aktualizace jednou za snímek, stejný čas nevyvolá přepočet, ambientFx=off zmrazí animace v čase 0. Bez externích assetů, postprocessingu nebo nového render passu. Opraveno uvolnění pomocné geometrie rotoru mlýna.
+- Ověření: 176 kontrol čistých výpočtů a zdrojové integrace v JS (včetně bezpečných kotev, 96 kombinací letu, 72 poloh fontány). Přidán tests/living.js pro Node; zde zatím přímo nespouštěn. Pokus git ls-remote selhal na DNS github.com; žádný nový vizuální test ani měření FPS. Nutno ověřit počty a viditelnost atrakcí na skutečných osmi tratích, průnik podstavce do kopce, vzdálenost od zkratek včetně plachtění, střih při změně kamery, reset a ambientFx. Před sloučením prioritně provést plný test od 0.16.0.
+- Hlavní/výchozí větev, js/sim/** a tracks/** nedotčeny. Další etapa: sjednocení osvětlení, materiálů a atmosféry, reálné GPU profilování a řešení konfliktů PR pouze na pracovní větvi.
 
 ## Kontrolní bod 0.21.0 – vozidla, postavy a závodní efekty
 
