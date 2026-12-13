@@ -158,7 +158,7 @@ export function buildDecor(track, quality) {
   basket.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({length:basket.attributes.position.count}, () => brown.toArray()).flat(),3));
   parts.push({geo:basket, k:0});
   for (const side of [-1,1]) parts.push({geo:new THREE.CylinderGeometry(.022,.022,.42,4).translate(.16*side,-1.18,0), k:0});
-  G.balloon = mergeParts(parts); MATS.balloon = tintMat(!low,'fabric');
+  G.balloon=mergeParts(parts);for(const p of parts)p.geo.dispose();MATS.balloon=tintMat(!low,'fabric');
   grid(low ? 108 : 76, 60, (x, z, d, ix, iz, h) => {
     if (d > 160 || h(3) > (meadow ? .26 : .67)) return;
     const y = track.terrainH(x,z) + 24 + 20*h(4), s = 3 + 2*h(5);
@@ -194,7 +194,7 @@ export function buildDecor(track, quality) {
     const m = new THREE.InstancedMesh(G[t.kind], materialFor(t.kind), t.m.length / 16);
     m.instanceMatrix.array.set(t.m); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(t.c), 3);
     m.computeBoundingSphere(); root.add(m); count += m.count;
-    if (t.far && (t.kind === 'ball' || t.kind === 'balloon')) floating.push(m);
+    if(t.far&&(t.kind==='ball'||t.kind==='balloon')){floating.push(m);m.boundingSphere.radius+=4;}
     const bk = base(t.kind);
     if (!t.far && far[bk]) list.push({m,c:m.boundingSphere.center,radius:m.boundingSphere.radius,range:far[bk],small:['flower','bean','tuft','drop','kiss','mCookies','shadow'].includes(bk)});
     // Drahé modely na okraji záběru filtrujeme i uvnitř dlaždice.
@@ -215,6 +215,9 @@ export function buildDecor(track, quality) {
     // tmavý obrys středních a velkých kusů (jen vysoká kvalita, jen poblíž)
     if (hi && !t.far && OUTL[bk]) { const ol = new THREE.InstancedMesh(G[t.kind], outlineMat(OUTL[bk]), m.count); ol.instanceMatrix = m.instanceMatrix; ol.boundingSphere = m.boundingSphere; root.add(ol); if (batch) batch.outline = ol; list.push({m:ol,c:m.boundingSphere.center,radius:m.boundingSphere.radius,outline:true,range:(t.kind === 'cake' || t.kind === 'icing' || bk === 'mCake' ? 240 : t.kind !== bk ? 40 : bk === 'mMound' || bk === 'mCookie' ? 55 : 90)}); }   // obrys doplňkových druhů a drobných kusů jen zblízka (úspora vykreslení)
   }
+  // Neuplatněné alternativní modely (např. nepoužité GLB varianty) nejsou ve scéně.
+  const used=new Set();root.traverse(n=>{if(n.isMesh)used.add(n.geometry);});
+  for(const geo of new Set(Object.values(G)))if(!used.has(geo))geo.dispose();
   root.userData.count = count;
   // před vykreslením každého výřezu: vzdálené dlaždice drobných a středních kusů se nekreslí
   const frustum = new THREE.Frustum();

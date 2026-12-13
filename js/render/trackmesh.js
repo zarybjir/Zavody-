@@ -54,7 +54,8 @@ function distantHouse(geo) {
   for (let i=0; i<pos.count; i+=3) if (keep[root(i/3)]) indices.push(i,i+1,i+2);
   const out = new THREE.BufferGeometry();
   for (const [name,attr] of Object.entries(geo.attributes)) out.setAttribute(name,attr);
-  out.setIndex(indices);
+  // Pokud jsou všechny díly drobné, nesmí dům v dálce zmizet.
+  out.setIndex(indices.length?indices:Array.from({length:pos.count},(_,i)=>i));
   return out;
 }
 
@@ -371,8 +372,8 @@ export function buildTrack(track, quality, tex = {}) {
     const im = new THREE.MeshLambertMaterial({ vertexColors: true }), C = new THREE.Color();
     for (const t of insts.values()) {
       const mesh = new THREE.InstancedMesh(MG[t.name], im, t.m.length); t.m.forEach((M, n) => { mesh.setMatrixAt(n, M); mesh.setColorAt(n, C.set(t.c[n])); });
-      mesh.computeBoundingSphere(); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
-      if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(MG[t.name], outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); }
+      mesh.userData.shared=true;mesh.computeBoundingSphere(); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
+      if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(MG[t.name], outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.userData.shared=true;o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); }
     }
   }
   return group;

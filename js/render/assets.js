@@ -8,7 +8,10 @@ import { GLTFLoader } from '../../lib/GLTFLoader.js';
 
 const V = new URL(import.meta.url).search;   // ?v=<sestavení> jako u modulů, aby se podklady po vydání načetly znovu
 const url = (p) => new URL('../../assets/' + p, import.meta.url).href.split('?')[0] + V;
-const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]).catch(() => null);
+const withTimeout=(p,ms)=>new Promise(resolve=>{
+  const timer=setTimeout(()=>resolve(null),ms);
+  Promise.resolve(p).then(v=>{clearTimeout(timer);resolve(v);},()=>{clearTimeout(timer);resolve(null);});
+});
 
 // obrázek → opakovatelná textura detailu
 function detail(img, aniso, gray, maxSize) {
@@ -73,6 +76,9 @@ export const Assets = {
     const jobs = [];
     const cap = Math.min(renderer.capabilities.maxTextureSize, quality === 'low' ? 512 : 2048);
     this.missing = [];
+    // Po opakovaném načtení nesmí zůstat starý model nebo textura, která tentokrát chybí.
+    // Assets.load se běžně volá pouze při startu; nevyměňuj ji za běhu závodu.
+    this.tex={};this.models={};this.ui={};
     this.tex.road = sponge(aniso, Math.min(cap, 1024));
     this.tex.ice = softDetail('ice',Math.min(cap,512),aniso);
     this.tex.cream = softDetail('cream',Math.min(cap,512),aniso);
@@ -89,7 +95,7 @@ export const Assets = {
     const gl = new GLTFLoader();
     for (const name of ['auto-kosicek', 'auto-kosicek-t', 'auto-kosicek-l', 'auto-kobliha', 'auto-kobliha-t', 'auto-rolada', 'auto-rolada-t', 'auto-dortik', 'auto-dortik-t', 'auto-dortik-l', 'auto-makronka', 'auto-makronka-t', 'auto-kornout', 'auto-kornout-t', 'auto-kornout-l', 'kolo', 'kolo-m', 'metla', 'p-krabice', 'p-krabice-t', 'p-rybicka', 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit', 'kluzak', 'plamen', 'jiskra', 'stupne', 'podstavec', 'podstavec-t', 'kote', 'kote2', 'kote3', 'stene', 'kralik', 'liska', 'jezek', 'medved', 'k-kosicek', 'k-kosicek-t', 'k-zmrzlina', 'k-zmrzlina-t', 'k-lizatko', 'k-lizatko-t', 'k-zele', 'k-zele-t', 'k-susenka', 'k-susenky', 's-dort', 's-livance', 's-muffin', 's-nanuk', 's-pohar', 's-tresne', 's-jahoda', 's-kobliha', 'k-dort', 'k-dort-t', 'dum1', 'dum2', 'dum3', 'mdum1', 'mdum1-t', 'mdum2', 'mdum2-t', 'mdum3', 'mdum3-t', 'plot', 'portal', 'tunel-zebro', 'brana-sloup', 'brana-pas', 'rampa-bok'])
       jobs.push(withTimeout(gl.loadAsync(url('models/' + name + '.glb')), 30000).then((g) => { if (g && g.scene) this.models[name] = g.scene; else this.missing.push('models/' + name + '.glb'); }));
-    await Promise.all(jobs);
+    await Promise.all(jobs);this.missing.sort();
   },
 };
 

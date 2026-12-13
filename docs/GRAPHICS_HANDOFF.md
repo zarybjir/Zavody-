@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.24.0, build 54. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.25.0, build 55. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -18,6 +18,12 @@ Aktualizováno 2026-12-13, verze 0.24.0, build 54. Tento soubor je živý: po ka
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.25.0 – kontrola regresí
+
+- Výchozí commit e49e8f192681aa29fac2f62d9223c4e442c769c7. Opravy: částečně chybějící GLB předmětu nad autem nyní použije barevnou kuličku i pokud jiné předměty mají model; náhradní kola se vytvářejí jen při potřebě. DistantHouse při prázdném výběru použije všechny trojúhelníky. Sdílená geometrie staveb ze zdrojových GLB v trackmesh.js označena shared; disposeVisual respektuje sdílení i při smíšených značkách. Úklid nepoužitých alternativ dekorací a pomocných dílů balónu, větší mez pro pohyb plovoucích instancí. Assets.load ruší vypršené časovače po dokončení načtení a třídí diagnostiku chyb. Je určen pro jednorázový start, ne výměnu zdrojů za běhu.
+- Strom GitHubu (bez zkrácení) ověřil přítomnost všech 74 očekávaných GLB souborů. Nejde o ověření parsování jejich binárního obsahu. Lokální git ls-remote selhal na DNS github.com; skutečný WebGL render není dostupný. Vendored Three.js r170 lze načíst přes konektor a spustit v izolovaném V8; pokus načíst celou scénu narazil na limit počtu volání konektoru. Přidán reprodukovatelný CPU test: node --experimental-loader ./tests/three-loader.js tests/render-geometry.js [id trati], Node 22, skutečná knihovna z lib/, bez externí sítě; ověří atributy a indexy road/decor/sky při chybějících GLB ve všech třech kvalitách. Tento nový soubor zatím nebyl spuštěn v Node.
+- Před sloučením nadále nutné skutečné WebGL snímky (všechny tratě a split-screen), kontrola FPS na Legion Go S a vyřešení dříve zjištěných konfliktů PR. Simulace, hlavní/výchozí větev a tracks/** nedotčeny.
 
 ## Kontrolní bod 0.24.0 – adaptivní výkon a diagnostika
 

@@ -1,10 +1,10 @@
 {
-  "build": 54,
-  "version": "0.24.0",
+  "build": 55,
+  "version": "0.25.0",
   "date": "2026-12-13",
   "notes": [
-    "Adaptivní vzdálenost drobných dekorací, obrysů a LOD domů",
-    "Méně přepisů instancí, úklid grafických zdrojů a stabilnější dynamické rozlišení",
-    "Diagnostika celého split-screenu, p95 snímku a počty GPU zdrojů"
+    "Opravy náhradních modelů předmětů, domů a sdílených staveb",
+    "Úklid dočasné geometrie, diagnostika podkladů a timeoutů",
+    "Nový test konstrukce scén s reálným Three.js bez WebGL"
   ]
 }
