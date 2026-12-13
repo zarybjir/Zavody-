@@ -64,8 +64,9 @@ function buildKart(look, car = look.id % 2, hero = true) {
     box(0.5, 0.16, 0.3, 0x5a3a2a, 0, 0.62, 0.95);             // příď (ukazuje směr jízdy)
   }
   // jezdec: figurka ze souboru, jinak hlava z tvarů
-  const rider = look.model && model(look.model, null, 1.12, 0, seatY + 0.03, -0.1);
-  if (rider && (hero || GLOSS)) { const top = new THREE.Box3().setFromObject(rider).max.y; model('metla', null, 1, 0, top - 0.07, -0.1, true, body, false); }   // čepička s metličkou
+  const drv = new THREE.Group(); drv.userData.seatY = seatY + 0.03; body.add(drv);   // jezdec s čepičkou zvlášť: výstavní scéna ho umí postavit vedle auta
+  const rider = look.model && model(look.model, null, 1.12, 0, seatY + 0.03, -0.1, false, drv);
+  if (rider && (hero || GLOSS)) { const top = new THREE.Box3().setFromObject(rider).max.y; model('metla', null, 1, 0, top - 0.07, -0.1, true, drv, false); }   // čepička s metličkou
   if (!rider) {
     const hy = seatY + 0.6;
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), lam(look.head)); head.position.set(0, hy, -0.2); body.add(head);
@@ -102,7 +103,7 @@ function buildKart(look, car = look.id % 2, hero = true) {
   const held = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); held.position.set(0, 2.05, -0.2); held.visible = false; body.add(held);
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.05, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
   g.scale.setScalar(KART_SCALE);
-  return { g, body, wheels, sparks, stars, flame, wing, bubble, held, shadow, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, glide: 0 };
+  return { g, body, drv: rider ? drv : null, wheels, sparks, stars, flame, wing, bubble, held, shadow, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, glide: 0 };
 }
 
 // ---------- kamera za autem ----------

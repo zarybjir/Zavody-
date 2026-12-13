@@ -1,8 +1,8 @@
 {
-  "build": 35,
-  "version": "0.12.0",
+  "build": 36,
+  "version": "0.12.1",
   "date": "2026-12-13",
   "notes": [
-    "Menu v cukrovém vzhledu, náhled auta a zvířátka zepředu, stupně vítězů z dortů, nové dekorace u trati"
+    "Při výběru závodu stojí zvířátko celé vedle auta"
   ]
 }
