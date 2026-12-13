@@ -1,9 +1,9 @@
 {
-  "build": 61,
-  "version": "0.30.0",
+  "build": 62,
+  "version": "0.30.1",
   "date": "2026-12-13",
   "notes": [
-    "Nová trať Malinový motýl: okruh ve tvaru motýla s tunelem a plachtěním",
+    "Malinový motýl: brána z motýlích křídel, portál tunelu, oka na jezírkách",
     "Trať Karamelový orloj",
     "Klubíčko samo zatáčí za autem, lízátko chrání už v ruce"
   ]
