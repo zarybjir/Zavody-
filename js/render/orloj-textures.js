@@ -10,7 +10,9 @@ const PALETTE={
  waffle:[[94,48,25],[224,163,91]],
  enamel:[[25,66,61],[112,180,158]],
  tread:[[48,26,23],[144,85,51]],
- cream:[[138,88,45],[255,227,170]]
+ cream:[[138,88,45],[255,227,170]],
+ detail:[[154,145,131],[255,251,238]],
+ caramel:[[105,43,16],[221,137,53]]
 };
 export function orlojPixels(kind,size){
  const [dark,light]=PALETTE[kind],data=new Uint8Array(size*size*4),relief=new Uint8Array(size*size*4);
@@ -32,7 +34,9 @@ export function orlojPixels(kind,size){
   }else if(kind==='tread'){
    const a=fract(v*8),b=fract(u*4+(Math.floor(v*8)%2)*.5),bar=clamp((.15-Math.abs(a-.5))/.08)*clamp((.43-Math.abs(b-.5))/.08);
    h=.28+.53*bar;col=.28+.45*bar+.10*fine;
-  }else{h=.58+.16*n+.08*fine;col=.74+.15*n+.05*fine;}
+   }else if(kind==='detail'){const a=fract(u*2),b=fract(v*2),edge=Math.min(a,1-a,b,1-b),joint=clamp(edge/.024);h=.40+.23*joint+.10*fine;col=.57+.31*joint+.08*n;}
+  else if(kind==='caramel'){const wave=.5+.5*Math.sin(2*Math.PI*(u*3+v*2+.38*Math.sin(v*Math.PI*2)));h=.48+.16*wave+.15*n;col=.43+.36*wave+.17*n;}
+  else{h=.58+.16*n+.08*fine;col=.74+.15*n+.05*fine;}
   const i=4*(y*size+x);
   for(let k=0;k<3;k++){data[i+k]=Math.round(dark[k]+(light[k]-dark[k])*clamp(col));relief[i+k]=Math.round(255*clamp(h));}
   data[i+3]=relief[i+3]=255;
@@ -48,7 +52,7 @@ export function orlojMaterials(quality){
  for(const kind of Object.keys(PALETTE)){
   const p=orlojPixels(kind,size),map=texture(p.data,true),owned=[map],opts={map,side:THREE.DoubleSide};
   let m;if(low)m=new THREE.MeshLambertMaterial(opts);else{
-   const metallic=['copper','brass','enamel'].includes(kind);
+   const metallic=['copper','brass','enamel','detail','caramel'].includes(kind);
    Object.assign(opts,{shininess:metallic?54:15,specular:metallic?0xc6a37a:0x493021});
    if(quality==='high'){opts.bumpMap=texture(p.relief,false);opts.bumpScale=kind==='biscuit'||kind==='waffle'?.09:.035;owned.push(opts.bumpMap);}
    m=new THREE.MeshPhongMaterial(opts);
