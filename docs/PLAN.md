@@ -281,6 +281,10 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   Krabice a rybička jsou jedna síť místo pěti, vykreslení ubylo. Z tvarů v kódu zůstávají: kluzák, plamen zrychlení,
   jiskry driftu, bublina štítu a pohyblivé objekty na trati (perníček, želé, žvýkačka, kobliha – kreslené v `propsmesh.js`).
 - Verze 0.12.5: modely `kluzak` (oplatkové křídlo s pruhovanými vzpěrami), `plamen` (zrychlení) a `jiskra` (hvězdička při driftu) z `tools/blender/predmety.py`.
+- Verze 0.12.6: výsledky se ukážou 1,5 s po dojetí hráčů a zbytek závodu se dopočítá pod nimi (není vidět; stupně
+  vítězů až s konečným pořadím). Položka „Ukončit hru“ ve výběru závodu a v pauze, jen s místním serverem
+  (`POST /api/quit` ukončí skupinu procesů spouštěče; na skutečném Lenovu neověřeno). Sebrané rybičky mizí, jedna
+  za 10 s (`FISH_FADE`). Obrazovka Hráči ukazuje počet připojených ovladačů a výzvu k přihlášení.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

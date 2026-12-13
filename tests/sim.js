@@ -1003,6 +1003,7 @@ test('rybičky: každá přidá 1 % rychlosti, nejvýš deset, zásah a návrat 
   const f = I.fish[0]; k.x = f.x; k.y = f.y; k.z = f.z; w.step(); ok(k.fish === 1 && f.t > 0 && I.stat.fish === 1, 'rybička sebrána');
   place(k, w.track, 100, 0); stepN(w, FISH_BACK + 0.1); ok(f.t <= 0, 'rybička se obnovila');
   k.fish = FISH_MAX; k.x = f.x; k.y = f.y; k.z = f.z; w.step(); ok(k.fish === FISH_MAX && f.t <= 0, 'jedenáctou rybičku auto nesebere');
+  k.fish = 2; k.fishT = 0; k.x += 50; for (let i = 0; i < 120 * 10 + 2; i++) w.step(); ok(k.fish === 1, 'sebraná rybička po 10 s zmizí: ' + k.fish); k.fish = FISH_MAX;
   I.hit(k); ok(k.fish === FISH_MAX - 3, 'zásah sebere tři rybičky'); k.fish = 2; rescue(k, w.track, T); ok(k.fish === 0, 'návrat na trať také, nejníž na nulu');
   // nejvyšší rychlost na rovině s deseti rybičkami je o desetinu vyšší
   const top = (fish) => { const v = flatWorld(), q = v.karts[0]; q.fish = fish; run(v, 14, (a, c) => { c.gas = 1; }); return speed(q); };

@@ -83,6 +83,7 @@ function buildKart(look, car = look.id % 2, hero = true) {
     const piv = new THREE.Group(); piv.position.set(x, 0.4, z); body.add(piv);
     let w = model(hero && GLOSS ? 'kolo' : 'kolo-m', null, 1, 0, 0, 0, true, piv, hero) || model('kolo', null, 1, 0, 0, 0, true, piv, hero);   // soupeři a nízká kvalita: jednodušší kolo
     if (w) piv.scale.x = Math.sign(x); else { w = new THREE.Mesh(wg, lam(0x4a3328)); piv.add(w); }
+    if (!hero) w.traverse((n) => { n.castShadow = false; });   // kola soupeřů nevrhají stín (úspora vykreslení; stín korby stačí)
     return { piv, w, front: z > 0 };
   });
   // jiskry při driftu (hvězdičky) a plamen zrychlení: modely z tools/blender/predmety.py, bez nich koule a kužel

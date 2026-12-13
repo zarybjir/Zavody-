@@ -143,7 +143,7 @@ export function buildDecor(track, quality) {
     const bk = base(t.kind);
     if (!t.far && far[bk]) list.push({ m, c: m.boundingSphere.center, r: m.boundingSphere.radius + far[bk] });
     // tmavý obrys středních a velkých kusů (jen vysoká kvalita, jen poblíž)
-    if (hi && !t.far && OUTL[bk]) { const ol = new THREE.InstancedMesh(G[t.kind], outlineMat(OUTL[bk]), m.count); ol.instanceMatrix = m.instanceMatrix; ol.boundingSphere = m.boundingSphere; root.add(ol); list.push({ m: ol, c: m.boundingSphere.center, r: m.boundingSphere.radius + (t.kind === "cake" || t.kind === "icing" || bk === "mCake" ? 240 : 90) }); }
+    if (hi && !t.far && OUTL[bk]) { const ol = new THREE.InstancedMesh(G[t.kind], outlineMat(OUTL[bk]), m.count); ol.instanceMatrix = m.instanceMatrix; ol.boundingSphere = m.boundingSphere; root.add(ol); list.push({ m: ol, c: m.boundingSphere.center, r: m.boundingSphere.radius + (t.kind === "cake" || t.kind === "icing" || bk === "mCake" ? 240 : t.kind !== bk ? 40 : bk === "mMound" || bk === "mCookie" ? 55 : 90) }); }   // obrys doplňkových druhů a drobných kusů jen zblízka (úspora vykreslení)
   }
   root.userData.count = count;
   // před vykreslením každého výřezu: vzdálené dlaždice drobných a středních kusů se nekreslí

@@ -116,7 +116,7 @@ function applySettings() {
 function openStart() {
   app.state = 'pause';
   menu.open('start', 'Sladké závody', [{ label: 'Spustit závod', act: () => start() }, { ...option('trat'), label: 'Trať' }, { ...option('drv'), label: 'Zvířátko' }, { ...option('car'), label: 'Auto' }, option('cls'), option('assist'),
-    lobbyRow(openStart), { label: 'Nastavení', act: () => openSettings(openStart) }], '', 'Trať, zvířátko a auto se dají změnit i později: Pauza nebo Výsledky → Výběr závodu.');
+    lobbyRow(openStart), { label: 'Nastavení', act: () => openSettings(openStart) }, ...quitRow()], '', 'Trať, zvířátko a auto se dají změnit i později: Pauza nebo Výsledky → Výběr závodu.');
 }
 // co ukazuje výstavní scéna: při výběru závodu auto a zvířátko z nastavení, u výsledků první tři na stupních vítězů; jinak null.
 // Volná část obrazovky je vedle panelu menu (na výšku nad ním).
@@ -124,15 +124,19 @@ function stageInfo() {
   const mode = menu.id === 'start' ? 'pick' : menu.id === 'results' ? 'podium' : null; if (!mode) return null;
   const b = menu.box.getBoundingClientRect(), W = innerWidth, H = innerHeight, S = Settings.data;
   const free = W > H ? { x: b.right / W, y: 0, w: 1 - b.right / W, h: 1 } : { x: 0, y: 0, w: 1, h: b.top / H };
-  const list = mode === 'pick' ? [{ look: S.drv, car: S.car }] : world.race.order.slice(0, 3).map((i) => ({ look: world.karts[i].look, car: world.karts[i].car }));
+  const list = mode === 'pick' ? [{ look: S.drv, car: S.car }] : (world.race.phase === 'done' ? world.race.order.slice(0, 3) : []).map((i) => ({ look: world.karts[i].look, car: world.karts[i].car }));
   return { mode, list, free };
 }
+// ukončení hry: jen když hra běží přes místní server (zavody.sh na Lenovu); server ukončí spouštěč i prohlížeč
+let canQuit = false;
+fetch('api/version').then((r) => r.ok && r.json()).then((v) => { canQuit = !!v; if (canQuit && menu.id === 'start') openStart(); }).catch(() => {});
+const quitRow = () => (canQuit ? [{ label: 'Ukončit hru', act: () => { fetch('api/quit', { method: 'POST' }).catch(() => {}); setTimeout(() => window.close(), 400); } }] : []);
 const lobbyRow = (back) => ({ label: 'Hráči: ' + (nextPlayers ? nextPlayers.length : 1), act: () => openLobby(back) });
 // note = důvod pauzy (např. odpojený ovladač)
 function openPause(note = '') {
   app.state = 'pause';
   const items = [{ label: 'Pokračovat', act: resume }];
-  if (!FREE) items.push({ label: 'Nový závod', act: () => start() }, { label: 'Výběr závodu', act: () => openStart() }, lobbyRow(openPause), { label: 'Nastavení', act: () => openSettings(openPause) });
+  if (!FREE) items.push({ label: 'Nový závod', act: () => start() }, { label: 'Výběr závodu', act: () => openStart() }, lobbyRow(openPause), { label: 'Nastavení', act: () => openSettings(openPause) }, ...quitRow());
   menu.open('pause', app.replay ? 'Pauza (záznam)' : 'Pauza', items, '', typeof note === 'string' ? note : '');
 }
 function resume() { menu.close(); app.state = 'race'; }
@@ -157,7 +161,8 @@ function openResults() {
 // Bez přihlášení nebo s jediným přihlášeným hraje jeden hráč na všech zařízeních s jezdcem z řádku Jezdec.
 function lobbyTable() {
   const J = lobby.joined;
-  return '<table><tr><th>Hráč</th><th>Jezdec</th><th>Asistent</th><th>Zařízení</th></tr>' + [0, 1, 2, 3].map((i) => `<tr${J[i] ? ' class="me"' : ''}><td>${i + 1}</td><td>${J[i] ? '◀ ' + face(J[i].drv) + DRIVERS[J[i].drv] + ' ▶' : '–'}</td><td>${J[i] ? (J[i].assist ? 'ano' : 'ne') : '–'}</td><td>${J[i] ? Input.name(J[i].dev) : '–'}</td></tr>`).join('') + '</table>';
+  const pads = Input.pads().length, hint = `<p class="note">Připojené ovladače: ${pads}${pads < 2 ? '. Pro více hráčů je potřeba další ovladač (nebo klávesnice); každý hráč se přihlásí na svém.' : ''}</p>`;
+  return '<table><tr><th>Hráč</th><th>Jezdec</th><th>Asistent</th><th>Zařízení</th></tr>' + [0, 1, 2, 3].map((i) => `<tr${J[i] ? ' class="me"' : ''}><td>${i + 1}</td><td>${J[i] ? '◀ ' + face(J[i].drv) + DRIVERS[J[i].drv] + ' ▶' : i === J.length ? 'stiskni A nebo Enter' : '–'}</td><td>${J[i] ? (J[i].assist ? 'ano' : 'ne') : '–'}</td><td>${J[i] ? Input.name(J[i].dev) : '–'}</td></tr>`).join('') + '</table>' + hint;
 }
 // nejbližší volný jezdec od from ve směru d
 function freeDriver(from, d, J) { let x = from; do x = (x + d + DRIVERS.length) % DRIVERS.length; while (J.some((p) => p.drv === x) && x !== from); return x; }
@@ -227,6 +232,7 @@ function frame(now) {
     if (Input.connected(d.dev)) lost.delete(i);
     else if (!lost.has(i)) { lost.add(i); openPause(`Ovladač hráče ${i + 1} je odpojený. Po připojení lze pokračovat.`); }
   });
+  if (menu.id === 'lobby' && (tableT += dt) > 0.5) { tableT = 0; menu.extra.innerHTML = lobbyTable(); }   // počet připojených ovladačů se průběžně obnovuje
   const running = app.state !== 'pause' && !app.paused, k = world.karts[0], c = world.ctl[0];
   let fast = false;   // tento snímek se závod dopočítává zrychleně (bez zvuku)
   if (running) {
@@ -240,10 +246,14 @@ function frame(now) {
     const R = world.race;
     if (R && R.info.slice(0, Math.max(1, world.humans)).every((r) => r.fin)) {
       if (finT < 0) finT = R.t;
-      // všichni hráči jsou v cíli: zbytek závodu se hned dopočítá zrychlenou simulací (nejdéle 10 ms na snímek) a ukážou se výsledky
-      if (R.phase !== 'done') { fast = true; const t0 = performance.now(); while (R.phase !== 'done' && performance.now() - t0 < 10) { for (let i = 0; i < 60 && R.phase !== 'done'; i++) world.step(); if (R.t - finT > 300) R.forceFinish(); } }
-      if (app.state === 'race' && R.phase === 'done') openResults();
-      else if (menu.id === 'results' && (tableT += dt) > 0.5) { tableT = 0; menu.extra.innerHTML = resultsTable(); }
+      // všichni hráči jsou v cíli: po chvíli se ukážou výsledky a zbytek závodu se dopočítá zrychlenou simulací
+      // (nejdéle 25 ms na snímek). Dopočítávání není vidět: výsledky zakrývají trať a stupně vítězů se ukážou až s konečným pořadím.
+      if (app.state === 'race' && R.t - finT > 1.5) openResults();
+      if (app.state === 'results' && R.phase !== 'done') {
+        fast = true; const t0 = performance.now();
+        while (R.phase !== 'done' && performance.now() - t0 < 25) { for (let i = 0; i < 60 && R.phase !== 'done'; i++) world.step(); if (R.t - finT > 300) R.forceFinish(); }
+        if (menu.id === 'results') menu.extra.innerHTML = resultsTable();
+      }
     }
   }
   Sound.frame(running && !menu.isOpen && !fast);

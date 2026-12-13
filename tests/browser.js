@@ -62,7 +62,7 @@ try {
     } else {
       // pauza tlačítkem START: simulace stojí, menu se ovládá křížem
       await press(9); u = await ui(); const t0 = u.tick; await p.waitForTimeout(400);
-      step(name + ': START otevřel pauzu a simulace stojí', u.state === 'pause' && u.rows.join() === 'Pokračovat,Nový závod,Výběr závodu,Hráči: 1,Nastavení' && (await ui()).tick === t0, u.rows.join(', '));
+      step(name + ': START otevřel pauzu a simulace stojí', u.state === 'pause' && /^Pokračovat,Nový závod,Výběr závodu,Hráči: 1,Nastavení(,Ukončit hru)?$/.test(u.rows.join()) && (await ui()).tick === t0, u.rows.join(', '));
       await press(13); await press(13); await press(13); await press(13); await press(0); u = await ui();
       step(name + ': Nastavení má kategorie', u.menu === 'settings' && u.rows.join() === 'Závod,Grafika,Zvuk,Ovladač,Dotyk,Zpět', u.rows.join(', '));
       await press(13); await press(13); await press(13); await press(0); u = await ui();

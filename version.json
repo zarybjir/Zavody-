@@ -1,8 +1,11 @@
 {
-  "build": 40,
-  "version": "0.12.5",
+  "build": 41,
+  "version": "0.12.6",
   "date": "2026-12-13",
   "notes": [
-    "Kluzák z oplatky, plamen zrychlení a hvězdičky při driftu mají modely"
+    "Dopočítání závodu už není vidět",
+    "Položka Ukončit hru (Lenovo)",
+    "Sebrané rybičky časem mizí",
+    "Obrazovka Hráči ukazuje počet připojených ovladačů"
   ]
 }

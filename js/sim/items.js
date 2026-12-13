@@ -16,6 +16,7 @@ export const ITEM = [null,
   { id: 'stit', name: 'lízátkový štít', w: [4, 1.5] }];
 export const FREQ = [0, 8, 2, 0.7];   // doba obnovy krabice (s) podle nastavení četnosti: vypnuto, málo, běžně, hodně
 export const ROLL = 1, BOOST = 1.5, SHIELD = 8, SPIN = 1, SAFE = 2;   // losování, zrychlení bonbónem, štít, roztočení, nezranitelnost po něm (s)
+export const FISH_FADE = 10;   // sebrané rybičky časem mizí: jedna za tolik sekund (je důvod sbírat je pořád)
 export const FISH_MAX = 10, FISH_BACK = 8, FINISH_SAFE = 60;   // nejvíc rybiček, obnova rybičky (s), chráněný úsek před cílem (m)
 const GAP = 120;          // odstup od prvního (m), od kterého se losuje jako „daleko vzadu“
 const BOX_R = 1.7, PUD_R = 1.5, BALL_R = 1.3, PUD_LIFE = 40, BALL_LIFE = 8, MAX_ENTS = 40;
@@ -82,6 +83,7 @@ export class Items {
       const k = K[i], c = world.ctl[i];
       if (k.spinT > 0) k.spinT -= dt; if (k.safeT > 0) k.safeT -= dt; if (k.shield > 0) k.shield -= dt;
       if (k.itemT > 0 && (k.itemT -= dt) <= 0) { k.item = pickItem(this.rnd(), clamp((lead - k.dist) / GAP, 0, 1)); k.itemAge = 0; }
+      if (k.fish > 0) { k.fishT = (k.fishT || 0) + dt; if (k.fishT >= FISH_FADE) { k.fish--; k.fishT = 0; } } else k.fishT = 0;
       if (k.resT > 0) continue;
       if (k.fish < FISH_MAX) for (const f of this.fish) {
         if (f.t > 0 || Math.abs(f.y - k.y) > 2 || Math.hypot(f.x - k.x, f.z - k.z) > 1.6) continue;

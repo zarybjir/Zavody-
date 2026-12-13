@@ -4,6 +4,7 @@
 GET  /api/version  -> místní version.json + způsob aktualizace (git / zip)
 GET  /api/check    -> version.json z GitHubu (větev main)
 POST /api/update   -> stáhne a nainstaluje novou verzi (git pull, jinak ZIP)
+POST /api/quit     -> ukončí hru (spouštěč, prohlížeč i server)
 Spouští ho zavody.sh: python3 server.py 47120
 """
 import http.server
@@ -11,9 +12,11 @@ import io
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import urllib.request
 import zipfile
 
@@ -107,6 +110,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if self.path.startswith('/api/quit'):
+            # ukončení hry z menu: skončí spouštěč zavody.sh i prohlížeč (celá skupina procesů), a s nimi tento server
+            self.send_json({'ok': True})
+            threading.Timer(0.3, lambda: os.killpg(os.getpgid(0), signal.SIGTERM)).start()
+            return
         if not self.path.startswith('/api/update'):
             return self.send_json({'ok': False, 'error': 'neznámá adresa'}, 404)
         if os.environ.get('ZAVODY_NO_UPDATE'):
