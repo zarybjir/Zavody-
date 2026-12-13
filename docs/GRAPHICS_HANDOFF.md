@@ -27,6 +27,11 @@ Aktualizováno 2026-12-13, verze 0.26.0, build 56. Tento soubor je živý: po ka
 - Vlastní karamelovo-pistáciová paleta, vrstvené útesy, sady, atmosféra, atrakce. terrace-decor.js přidává barevné rozcestníky se šipkou (text pouze s DOM canvas), pilíře pod mostem; čistě vizuální, bez kolizí, pouze pokud nalezne vhodné místo. Nový vizuální kód zatím bez WebGL ověření. Staré testy počtu tematických sad upraveny na devět; samostatný test nové mapy vedle původní sady.
 - Hlavní/výchozí větev nezměněny. PR neslučovat bez vizuálního testu a vyřešení konfliktů. Další krok je herní audit nové tratě, zejména čitelnost rozcestí a vyvážení časových zisků alternativních tras.
 
+### Dodatečné ověření nové mapy
+
+- V8 s reálným Three.js r170 a skutečnou Track z commitu d125ab2e631a2da97268cb75a15667afb1c528f8: buildTerraceDecor vytvořil 3 rozcestníky (bez DOM, náhradní šipky), 5 pilířů a 15 ozdobných prstenců, celkem 14 meshů, žádný nekonečný atribut ani matice instancí. Vzhled textové CanvasTexture a směrových šipek ve hře nutno ověřit vizuálně.
+- Skutečné výpočty umístění: 4 kaskády high / 2 low, 2 vhodné kotvy atrakcí high, 28 letících efektů high; kontrola rezervy kaskád od jízdních pásů prošla. Testy track-graphics.js a render-geometry.js rozšířeny o devátou trať. Plné Node/WebGL sady v tomto kroku nespouštěny. Online odkaz a FPS na Legion Go S neověřeny.
+
 ## Kontrolní bod 0.25.0 – kontrola regresí
 
 - Výchozí commit e49e8f192681aa29fac2f62d9223c4e442c769c7. Opravy: částečně chybějící GLB předmětu nad autem nyní použije barevnou kuličku i pokud jiné předměty mají model; náhradní kola se vytvářejí jen při potřebě. DistantHouse při prázdném výběru použije všechny trojúhelníky. Sdílená geometrie staveb ze zdrojových GLB v trackmesh.js označena shared; disposeVisual respektuje sdílení i při smíšených značkách. Úklid nepoužitých alternativ dekorací a pomocných dílů balónu, větší mez pro pohyb plovoucích instancí. Assets.load ruší vypršené časovače po dokončení načtení a třídí diagnostiku chyb. Je určen pro jednorázový start, ne výměnu zdrojů za běhu.
