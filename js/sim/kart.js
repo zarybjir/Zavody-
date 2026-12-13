@@ -120,7 +120,7 @@ function groundStep(k, c, track, T, dt) {
   if (vf > vmax) vf = vmax + (vf - vmax) * Math.exp(-T.over * dt);
   // svah
   const sk = lerp(1.6, T.slope, st), gf = -T.gravity * fy * sk, gr = -T.gravity * ry * sk;
-  if (gas > 0 || c.brake > 0 || Math.abs(vf) > 0.5 || Math.abs(gf) > 3) { vf += gf * dt; vr += gr * dt; } else { vf = 0; vr = 0; }
+  if (gas > 0 || c.brake > 0 || Math.abs(vf) > 0.5 || Math.abs(gf) > 3) { const v0 = vf; vf += gf * dt; if (gf > 0 && vf > vmax) vf = Math.max(v0, vmax); vr += gr * dt; } else { vf = 0; vr = 0; }   // z kopce svah nezrychluje nad největší rychlost auta
 
   // drift a mini-turbo
   if (!k.drift) {

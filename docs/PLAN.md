@@ -272,6 +272,10 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   Změna zvířátka nebo auta ve výběru už nespouští závod znovu. Neověřeno na skutečném Lenovu ani telefonu.
 - Verze 0.12.1: při výběru závodu stojí zvířátko celé vedle auta (auto je bez jezdce); `buildKart` vrací jezdce jako `drv`.
 - Verze 0.12.2: zvířátko je při výběru zpět v autě; auta ve výběru i na stupních vítězů jsou pootočená o 30°, aby příď nezakrývala hlavu.
+- Verze 0.12.3: po dojetí všech hráčů se zbytek závodu dopočítá zrychlenou simulací (10 ms na snímek, pojistka
+  `Race.forceFinish()` po 300 s) a hned se ukážou výsledky. Svah z kopce nezrychluje nad největší rychlost auta
+  (zrychlení z turba zůstává). Drift: `driftGrip` 4 → 5 (boční skluz o 20 % menší). Vedlejší účinek: bezpečná lávka na
+  zkušebním okruhu teď dává zisk 2,1 s, skoro jako riskantní zkratky (mez testu zvednuta z 1,9 na 2,2 s).
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

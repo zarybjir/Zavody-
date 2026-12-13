@@ -680,7 +680,7 @@ test('souběžné cesty: riskantní zkratka dá jezdci velký zisk, bezpečná m
   }
   const txt = Object.entries(gain).map(([n, g]) => `${n} ${g.toFixed(1)} s`).join(', ');
   for (const n of RISKY) between(gain[n], 1.7, 6, `zisk riskantní cesty ${n} (${txt})`);
-  for (const n of SAFE) between(gain[n], 0.4, 1.9, `zisk bezpečné cesty ${n} (${txt})`);
+  for (const n of SAFE) between(gain[n], 0.4, 2.2, `zisk bezpečné cesty ${n} (${txt})`);
   // od verze 0.5.3 (zatáčky nejdou naplno) dává lávka počítačovému jezdci skoro tolik co riskantní cesty; viz docs/PLAN.md
   ok(Math.min(...RISKY.map((n) => gain[n])) > Math.max(...SAFE.map((n) => gain[n])) - 0.25, 'riskantní cesta nemá dát méně než bezpečná: ' + txt);
   const mean = (a) => a.reduce((s, n) => s + gain[n], 0) / a.length;

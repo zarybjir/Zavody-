@@ -24,7 +24,7 @@ export const TUNE_DEF = [
   // drift a mini-turbo
   ['driftMinSpeed', 12, 4, 25, 'nejmenší rychlost pro drift (m/s)'],
   ['driftCancel', 8, 2, 20, 'rychlost, pod kterou drift skončí (m/s)'],
-  ['driftGrip', 4, 1, 12, 'přilnavost v driftu (1/s)'],
+  ['driftGrip', 5, 1, 12, 'přilnavost v driftu (1/s)'],
   ['driftMin', 0.7, 0.2, 2, 'drift – povolený oblouk (rad/s)'],
   ['driftMax', 1.9, 1, 4, 'drift – utažený oblouk (rad/s)'],
   ['mt1', 0.6, 0.2, 2, 'mini-turbo 1 – nabití (s)'],

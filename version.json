@@ -1,8 +1,10 @@
 {
-  "build": 37,
-  "version": "0.12.2",
+  "build": 38,
+  "version": "0.12.3",
   "date": "2026-12-13",
   "notes": [
-    "Zvířátko při výběru zpět v autě; auta ve výběru i na stupních vítězů pootočená o 30°"
+    "Po dojetí hráčů se zbytek závodu hned dopočítá",
+    "Z kopce auto nezrychluje nad svou největší rychlost",
+    "Drift klouže o 20 % méně"
   ]
 }

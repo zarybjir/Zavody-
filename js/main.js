@@ -228,6 +228,7 @@ function frame(now) {
     else if (!lost.has(i)) { lost.add(i); openPause(`Ovladač hráče ${i + 1} je odpojený. Po připojení lze pokračovat.`); }
   });
   const running = app.state !== 'pause' && !app.paused, k = world.karts[0], c = world.ctl[0];
+  let fast = false;   // tento snímek se závod dopočítává zrychleně (bez zvuku)
   if (running) {
     view.backs.forEach((b, i) => {
       const ci = world.ctl[i], live = app.state === 'race' && !world.auto[i] && !world.replay;
@@ -239,11 +240,13 @@ function frame(now) {
     const R = world.race;
     if (R && R.info.slice(0, Math.max(1, world.humans)).every((r) => r.fin)) {
       if (finT < 0) finT = R.t;
-      if (app.state === 'race' && R.t - finT > 2.5) openResults();
+      // všichni hráči jsou v cíli: zbytek závodu se hned dopočítá zrychlenou simulací (nejdéle 10 ms na snímek) a ukážou se výsledky
+      if (R.phase !== 'done') { fast = true; const t0 = performance.now(); while (R.phase !== 'done' && performance.now() - t0 < 10) { for (let i = 0; i < 60 && R.phase !== 'done'; i++) world.step(); if (R.t - finT > 300) R.forceFinish(); } }
+      if (app.state === 'race' && R.phase === 'done') openResults();
       else if (menu.id === 'results' && (tableT += dt) > 0.5) { tableT = 0; menu.extra.innerHTML = resultsTable(); }
     }
   }
-  Sound.frame(running && !menu.isOpen);
+  Sound.frame(running && !menu.isOpen && !fast);
   view.show = stageInfo();
   view.frame(loop.alpha, running ? dt : 0);
   hud.frame(menu.isOpen);

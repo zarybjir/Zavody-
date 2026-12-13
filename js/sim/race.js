@@ -37,4 +37,13 @@ export class Race {
     this.rank();
     if (this.finished === w.karts.length) this.phase = 'done';
   }
+  // pojistka pro zrychlené dojetí: kdo ještě není v cíli, dostane umístění podle pořadí na trati a odhad času podle zbývající vzdálenosti
+  forceFinish() {
+    const w = this.world, total = this.laps * w.track.len;
+    for (const i of this.order) {
+      const r = this.info[i]; if (r.fin) continue;
+      r.fin = true; r.time = this.t + Math.max(0, total - w.karts[i].dist) / Math.max(5, w.T.vMax * 0.7); r.place = ++this.finished; w.auto[i] = true;
+    }
+    this.rank(); this.phase = 'done';
+  }
 }
