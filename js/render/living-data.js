@@ -108,7 +108,7 @@ export function fountainPose(i,n,t){
  return {x:Math.cos(a)*r,z:Math.sin(a)*r,y:1.04+2.25*q*(1-q)-.77*q,scale:.045+.025*Math.sin(Math.PI*q)};
 }
 
-export function flagOffset(u,v,t,phase){return u*(.10*Math.sin(t*3.4+u*5.2+phase)+.045*Math.sin(t*5.1+v*3+phase));}
+export function flagOffset(u,v,t,phase){if(u===0)return 0;return u*(.10*Math.sin(t*3.4+u*5.2+phase)+.045*Math.sin(t*5.1+v*3+phase));}
 
 export function chooseAir(track,low){
  if(track.def?.scenery===false||!track.scenery?.dAt)return [];
