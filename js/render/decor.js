@@ -134,7 +134,7 @@ export function buildDecor(track, quality) {
     put('balloon', x, y, z, h(7)*6.28, s, s, tint(ix,iz,6), true);
   });
   // téma s mořem mraků: chomáče vaty na hladině mezi ostrovy
-  if (TH.puffs && track.lakeY !== null && !low) grid(34, 70, (x, z, d, ix, iz, h) => {
+  if (TH.puffs && track.lakeY !== null) grid(low ? 52 : 34, 70, (x, z, d, ix, iz, h) => {
     if (track.terrainH(x, z) > track.lakeY - 1.5) return;
     const s = 9 + 9 * h(3);
     for (let i = 0; i < 3; i++) put('ball', x + (h(4 + i) - 0.5) * s * 1.6, track.lakeY - s * 0.25 + h(7 + i) * s * 0.15, z + (h(10 + i) - 0.5) * s * 1.6, 0, s * (0.7 + 0.5 * h(13 + i)), s * 0.5, TH.puffs[Math.floor(h(16 + i) * TH.puffs.length)], true);

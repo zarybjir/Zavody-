@@ -289,6 +289,7 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   (`js/render/festival.js`), pruhované horkovzdušné balóny, trsy máty ve větru, krystalky cukru při driftu a zrychlení,
   stíny dekorací zapečené do barev terénu, pohyblivá hladina čokolády, červenobílé krajnice, teplejší světlo. Detailní
   dekorace mimo záběr kamery se nekreslí (méně trojúhelníků i vykreslení). Volba „Pohyb krajiny a posypka“ v nastavení grafiky.
+- Verze 0.13.1: i při nízké kvalitě (telefon) se domy, plot, portály a brána kreslí z modelů a na hladině Vaty jsou chomáče (řidší). Dřív tam byly jen kvádry a holá bílá hladina.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

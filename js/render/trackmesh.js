@@ -57,9 +57,9 @@ export function buildTrack(track, quality, tex = {}) {
   };
   // Perníkové domy z modelů (assets/models/dum1–3.glb, tools/blender/domy.py): jeden dům na čtveřici úseků, kde dům
   // stojí na všech čtyřech; zbytek řady a nízká kvalita se kreslí z plošek níže.
-  const HG = TH.houseModels.map((n) => { const parts = quality !== 'low' ? modelParts(n) : null; return parts && mergeParts(parts); });   // díly spojené do jedné sítě; tělo měkkých domů barví instance
+  const HG = TH.houseModels.map((n) => { const parts = modelParts(n); return parts && mergeParts(parts); });   // díly spojené do jedné sítě; tělo měkkých domů barví instance
   // další stavby z modelů (tools/blender/trat.py): díl plotu, portál tunelu, startovní brána, zábradlí rampy
-  const GEO = (n) => { let g = null; if (quality !== 'low' && Assets.models[n]) Assets.models[n].traverse((o) => { if (o.isMesh && !g) g = o.geometry; }); return g; };
+  const GEO = (n) => { let g = null; if (Assets.models[n]) Assets.models[n].traverse((o) => { if (o.isMesh && !g) g = o.geometry; }); return g; };
   const MG = { plot: GEO('plot'), portal: GEO('portal'), zebro: GEO('tunel-zebro'), sloup: GEO('brana-sloup'), pas: GEO('brana-pas'), bok: GEO('rampa-bok') }, insts = new Map();
   const basis = (o, X, Y, Z) => new THREE.Matrix4().set(X[0], Y[0], Z[0], o[0], X[1], Y[1], Z[1], o[1], X[2], Y[2], Z[2], o[2], 0, 0, 0, 1);
   const addInst = (name, M, color = 0xffffff) => {
