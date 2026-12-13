@@ -11,6 +11,7 @@ import { Assets, makeSky, centerSky,setSkyPalette } from './assets.js';
 import { atmosphereOf,shadowBudget } from './atmosphere-data.js';
 import {disposeVisual} from './dispose.js';
 import { buildDecor } from './decor.js';
+import { buildCover } from './cover.js';
 import { outlineMat } from './outline.js';
 import { themeOf } from './theme.js';
 import { modelParts, mergeParts, modelGeo } from './merge.js';
@@ -170,7 +171,9 @@ export class View {
     this.world = world; this.rects = rects;
     if (world.track !== this.track) {   // jiná trať: geometrie trati a dekorace se postaví znovu
       for(const o of [this.trackMesh,this.decor])disposeVisual(o);
+      if(this.cover){this.scene.remove(this.cover.group);this.cover.group.userData.dispose?.();}
       this.track = world.track; this.trackMesh = buildTrack(world.track, this.quality, Assets.tex); this.decor = buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
+      this.cover = buildCover(world.track, this.quality); if(this.cover) this.scene.add(this.cover.group);
       const TH=themeOf(world.track), atm=atmosphereOf(world.track.id,this.quality);
       this.scene.background.set(atm.horizon);this.scene.fog.color.set(atm.horizon);
       this.scene.fog.near=atm.near;this.scene.fog.far=atm.far;
@@ -264,6 +267,7 @@ export class View {
       this.decor.userData.cull(cc.cam,this.detailLevel);
       this.trackMesh.userData.houseLOD?.(cc.cam,this.detailLevel);
       this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(V.set(64, 83, 34));   // světlo (a stíny) sleduje auto výřezu
+      this.cover?.update(ambientFx ? this.world.time : 0, cc.cam);
       centerSky(this.skyDome, cc.cam); R.render(this.scene, cc.cam);
     });
   }
