@@ -1,0 +1,63 @@
+# Předání grafického vývoje – Sladké závody
+
+Aktualizováno 2026-12-13, verze 0.15.0, build 45. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+
+## Start pro další nástroj
+
+- Repo: zarybjir/Zavody-. Pracovní větev: graphics-overhaul. [PR #1](https://github.com/zarybjir/Zavody-/pull/1). Výchozí větev v době zahájení: claude/ecstatic-cerf-fex053 (bb43cabb677e50165338a2fd912470610b95a3f0); main byla na stejném commitu. Před prací vždy ověř aktuální stav. Neslučuj PR ani neměň produkční větev bez výslovného souhlasu.
+- Hlavní zařízení: Lenovo Legion Go S, SteamOS, 1920 × 1200. Telefon pouze k testům. Cíl je výrazně lepší pohádkový kart racing vzhled, nikoli fotorealismus. Priorita: čitelná dráha, členitá krajina, osobnost každé trati, živé prostředí. Výkon měřit zejména v split-screenu.
+- Existující Three.js/WebGL hra bez npm pro běžný provoz. Zachovej fyziku, AI, kolize, data tratí a všechny zkratky. Grafické doplňky mimo vozovku nesmí měnit chování simulace.
+- Další kontext: README.md, docs/NAVRH.md, docs/PLAN.md, CLAUDE.md.
+
+## Historie a skutečný stav
+
+| Verze | Implementace | Ověření |
+| --- | --- | --- |
+| 0.13.0 | Dortový obzor, balóny, máta, cukrové částice, měkké stíny, animace jezera, culling instancí. | Dříve 93/93 logických testů; všech osm tratí vykresleno v Chromium se softwarovým WebGL; 47 kontrol vstupu a herních funkcí bez kreslení trojúhelníků. Kompletní browser suite skončila na krátkém stisku START. Jediný porovnaný záběr 964034 → 713770 trojúhelníků. Nejde o měření FPS. |
+| 0.13.1 | Textury i v low, menší canvas, delší timeouty podkladů, diagnostika chybějících textur, override ?gfx=high/medium/low. | Uživatel stále hlásil černé nebe a jednoduché části domů. |
+| 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
+| 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
+
+## Mapa kódu
+
+- js/main.js: výběr tratí, grafická kvalita, renderer, smyčka, diagnostika, nastavení a menu.
+- js/core/settings.js: schéma voleb, ukládání; ambientFx zapíná pohyb krajiny a posypku. DynRes řídí rozlišení.
+- boot.js / version.json: import mapa s verzovanými moduly; zvyšuj build při každém vydání. Lokální server podporuje automatické aktualizace; pro test použij statický server, aby se testovací větev nechtěně nepřepsala.
+- js/render/assets.js: podklady z assets/tex, assets/models, assets/ui, procedurální obloha, textury a diagnostika. GLTFLoader; náhradní tvary při nedostupnosti souborů.
+- js/render/view.js a stage.js: závodní a výstavní scéna; jedna společná scéna, více kamer; správa životnosti geometrie a materiálů.
+- js/render/trackmesh.js: geometrie vozovky, terénu, staveb a hladin; vizuál vychází z dat simulace. house-detail.js přidává detaily do existujících sloučených sítí, bez samostatného draw call pro každé okno.
+- js/render/decor.js: dekorace dle track.scenery, dlaždice, instance, culling per kamera; festival.js: obzor, máta, posypka. landmarks.js: samostatná vizuální kulisa vně terénu, volba pomocí track.id; 2 (low) nebo 3 dominanty, každá sloučená do jedné statické sítě, případně animovaný větrník/kapky/plovoucí ostrov. Umístění dle blízkosti k hlavní trati. Žádné castShadow.
+- js/render/theme.js: barevné palety podle ID trati a theme.
+- js/render/merge.js a outline.js: mergeParts, tintMat, kontury. Blender zdroje v tools/blender/; původní GLB jsou v assets/models.
+- js/sim/** a tracks/**: autoritativní simulace a data. Nepřepisuj kvůli vizuálu.
+
+## Dominanty 0.15.0
+
+| ID | Kulisa |
+| --- | --- |
+| zkusebni | Vícepatrový dort s lízátky |
+| piskotova-louka | Piškotový větrný mlýn |
+| cokoladovy-kanon | Čokoládová kaskáda |
+| pernikove-mestecko | Perníkový hrad |
+| bonbonove-mesto | Bonbónový palác |
+| cukrova-vata | Plovoucí sladkostové ostrovy |
+| cokoladova-sopka | Kaskáda horké čokolády |
+| cukrova-hora | Cukrové krystaly |
+
+## Reprodukce a testy
+
+1. Checkout graphics-overhaul v samostatném adresáři; ověř aktuální HEAD a version.json. Spusť z kořene `python3 -m http.server 47120` (statický server, bez autoupdate).
+2. Otevři http://127.0.0.1:47120/index.html?gfx=high&hned=1 ; `?trat=pernikove-mestecko&gfx=high&hned=1` pro domy. Pro automatickou jízdu přidej `&auto=1&seed=5`. Pro split-screen použij `?hraci=4&gfx=high&hned=1` s odpovídajícími ovladači, jinak hra může pozastavit závod.
+3. `node tests/run.js` a `node tests/browser.js` (druhý vyžaduje Playwright a Chromium). U browser suite zaznamenej GPU, rozlišení, zda jde o software, a všechny chyby; pokud selže, neoznačuj ji jako prošlou.
+4. Vizuálně zkontroluj menu a závod, všechny tratě v high i low, nové dominanty za různých úhlů, pohled vzad, přepnutí tratí, 2/4 hráče, vypnutí ambientFx, hladiny a zkratky. Na domcích sleduj švy, průniky oken, střechy a odsazení dekorací. Ověř webglcontextlost a chybějící podklady.
+5. Na Legion Go S změř skutečné FPS a stabilitu snímků při 1920×1200 s high i medium, dynres zap/vyp a 1/2/4 hráči. F2 nebo klepnutí na diagnostiku ukáže GPU, textury, počet vykreslení a trojúhelníků. Zaznamenej model APU a nastavení TDP. Neodvozuj FPS z počtu trojúhelníků.
+6. Rychlá online kontrola: GitHack lze použít s konkrétním SHA z graphics-overhaul, `https://rawcdn.githack.com/zarybjir/Zavody-/<SHA>/index.html?gfx=high`. Je to externí služba a funkčnost není zaručena. GitHub Pages konfiguraci se nepodařilo ověřit/upravit. Preferuj lokální test nebo izolované staging nasazení.
+
+## Známá rizika a další priority
+
+- Černá obloha byla uživatelem hlášena i po 0.13.1; nový postup z 0.14.0 zatím nepotvrzený na jeho zařízení. Ověř skutečné číslo verze, načítání a konzoli. Nepředpokládej, že bug zmizel.
+- U domků uživatel hlásil detaily pouze místy. Původní GLB mají zdobená průčelí, zbytek stěn jednoduchý; fallback dříve obsahoval ploché panely. Nová geometrie z 0.14.0 čeká na vizuální ověření.
+- Modely při timeoutu přecházejí na fallback. Zlepšit diagnostiku chybějících GLB i jejich dílů, testovat pomalé připojení. Původní mergeParts bere první mesh; při budoucích importech více meshů a UV mapování ověř transforms, textury a barvy.
+- Dominanty jsou vnější kulisy, ne nová jízdní geometrie. Mohou být zakryty existujícími horami nebo mlhou; ověř čitelnost na všech tratích a dolaď polohu. Vodopády jsou stylizované kaskády s pohyblivými kapkami, ne fyzikální kapalina.
+- Další etapa: ručně komponované okolí hlavních zatáček, větší rozmanitost prostředí v bezpečných zónách, detailní materiály a skutečné LOD pro drahé GLB. Kontroluj uvolnění geometrie při výměně tratě a výkon při více kamerách.
+- Neslučuj před kontrolou grafiky a testů. Zapiš do tohoto souboru výsledky, přesné příkazy, commity, chyby a rozhodnutí.

@@ -21,4 +21,11 @@ export const THEMES = {
   // město z měkkých bonbonů: mátová dlažba, syté bonbonové barvy, pastelové domy
   mesto: { ground: 0xbdebd3, patches: [0xffd1e3, 0xfff1b0, 0xcfd8ff], tint: [0xff5fa2, 0xffd23c, 0x5fdc7a, 0x4fc3ff, 0xa97bff, 0xff7a3c, 0xff4a5a], houses: [0xffffff, 0xffb8d6, 0xb0dcff, 0xc8f5c0, 0xffe9a0, 0xd8c0ff], houseModels: ['mdum1', 'mdum2', 'mdum3'] },
 };
-export function themeOf(track) { return { ...BASE, ...(THEMES[track && track.def && track.def.theme] || {}) }; }
+// Vlastní barevný podpis pro původní tratě, které neměly samostatné téma.
+const TRACK_PALETTES = {
+  'piskotova-louka': { ground:0x9bd478, patches:[0xcce7a4,0xf6d8a0,0x7cc59c], hills:[0xf2cc88,0xe9bd81,0xf6d9a8], fog:0xffecd6 },
+  'cokoladovy-kanon': { ground:0xc4a079, patches:[0x98704e,0xd7b68b,0xedcda0], rock:0x936542, hills:[0x996c49,0xb08258,0xd6ac7d], fog:0xf1d6b7, sun:0xffdeb4 },
+  'pernikove-mestecko': { ground:0xd9b58e, patches:[0xf3dbba,0xcfa77a,0xeac4a9], hills:[0xc58a5a,0xe0ad83,0xf2d3a9], fog:0xfce6d5 },
+  'cukrova-hora': { ground:0xd9e8f4, patches:[0xc0d9eb,0xe4d9f2,0xf7f5ff], hills:[0xb6d1ed,0xd1c4ef,0xe7f4ff], rock:0xf3f8ff, fog:0xdde9fc, sun:0xfff5e8 },
+};
+export function themeOf(track) { return { ...BASE, ...(TRACK_PALETTES[track?.id] || {}), ...(THEMES[track?.def?.theme] || {}) }; }

@@ -5,6 +5,7 @@
 // kreslí se jen dlaždice v záběru a drobné jen do určité vzdálenosti (cull).
 import * as THREE from 'three';
 import { skyline, mint, sugarTrail } from './festival.js';
+import { buildLandmarks } from './landmarks.js';
 import { outlineMat } from './outline.js';
 import { hash, noise } from '../sim/scenery.js';
 import { themeOf } from './theme.js';
@@ -142,10 +143,12 @@ export function buildDecor(track, quality) {
     for (let i = 0; i < 3; i++) put('ball', x + (h(4 + i) - 0.5) * s * 1.6, track.lakeY - s * 0.25 + h(7 + i) * s * 0.15, z + (h(10 + i) - 0.5) * s * 1.6, 0, s * (0.7 + 0.5 * h(13 + i)), s * 0.5, TH.puffs[Math.floor(h(16 + i) * TH.puffs.length)], true);
   });
   skyline(root, half, TH, low);
+  const animateLandmarks = buildLandmarks(root, track, low);
   const trail = sugarTrail(root, low), floating = [];
   root.userData.animate = (world, cars, enabled) => {
     const t = clock.value = enabled ? world.time : 0;
     for (const mesh of floating) mesh.position.set(3*Math.sin(t*.32), 1.4*Math.sin(t*.78), 1.8*Math.sin(t*.47));
+    animateLandmarks(t);
     trail(world, cars, enabled);
   };
   const mat = low ? new THREE.MeshLambertMaterial() : new THREE.MeshPhongMaterial({ specular: 0x555555, shininess: 55 }), smat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.22, depthWrite: false });
