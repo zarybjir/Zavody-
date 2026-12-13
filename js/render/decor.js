@@ -99,6 +99,12 @@ export function buildDecor(track, quality) {
     const y = track.terrainH(x, z) + 16 + 22 * h(4), s = 1.6 + 1.4 * h(5);
     put('ball', x, y, z, 0, s, s * 1.2, tint(ix, iz, 6), true); put('stick', x, y - s * 1.2 - s * 1.6, z, 0, 0.25, s * 1.6, 0xffffff, true);
   });
+  // téma s mořem mraků: chomáče vaty na hladině mezi ostrovy
+  if (TH.puffs && track.lakeY !== null && !low) grid(34, 70, (x, z, d, ix, iz, h) => {
+    if (track.terrainH(x, z) > track.lakeY - 1.5) return;
+    const s = 9 + 9 * h(3);
+    for (let i = 0; i < 3; i++) put('ball', x + (h(4 + i) - 0.5) * s * 1.6, track.lakeY - s * 0.25 + h(7 + i) * s * 0.15, z + (h(10 + i) - 0.5) * s * 1.6, 0, s * (0.7 + 0.5 * h(13 + i)), s * 0.5, TH.puffs[Math.floor(h(16 + i) * TH.puffs.length)], true);
+  });
   // hory na obzoru: velké kopečky zmrzliny s polevou, za okrajem terénu
   if (!low) for (let i = 0; i < 34; i++) {
     const a = (i + hash(i, 1, 80) * 0.7) / 34 * Math.PI * 2, q = half + 110 + 170 * hash(i, 2, 80), r = 55 + 60 * hash(i, 3, 80), hgt = r * (0.5 + 0.45 * hash(i, 4, 80)), x = Math.cos(a) * q, z = Math.sin(a) * q;

@@ -40,6 +40,6 @@ export function tintMat() {
   tm.onBeforeCompile = (sh) => {
     sh.vertexShader = 'attribute float tintK;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n  vColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, tintK);\n#endif');
   };
-  tm.customProgramCacheKey = () => 'tintK';
+  tm.customProgramCacheKey = () => 'tintK'; tm.userData.keep = true;   // sdílený materiál: při úklidu scény se neruší
   return tm;
 }

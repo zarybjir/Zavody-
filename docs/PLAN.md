@@ -253,6 +253,10 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   Díly modelu spojuje `js/render/merge.js` do jedné sítě (auta: barva zapsaná do vrcholů; dekorace: atribut `tintK`
   a barva instance). Hra začíná obrazovkou Výběr závodu (trať, zvířátko, auto, třída, asistent); `?hned=1` ji přeskočí.
   Sušenky: stojící sušenka místo části želé kopečků, hromádky sušenek místo části košíčků a mezi drobnými kusy.
+- Verze 0.11.0: tři tratě od agentů: Čokoládová sopka (1693 m, plachtění z kráteru, skok přes proud), Obláčky z cukrové
+  vaty (1688 m, šest ostrovů, dvě plachtění) a Bonbónové město (1697 m, osmička s mostem, tunel, kruhové náměstí).
+  Téma trati (`theme` v definici, `js/render/theme.js`): barvy terénu, hladiny, mlhy, světla a dekorací, chomáče vaty
+  na hladině, měkké domy `mdum1–3` (`tools/blender/mesto.py`). Známé: tunel Sopky je průkop, jezírko v kráteru nemá hladinu.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

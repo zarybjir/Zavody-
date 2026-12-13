@@ -25,8 +25,11 @@ import hora from '../tracks/cukrova-hora.js';
 import louka from '../tracks/piskotova-louka.js';
 import kanon from '../tracks/cokoladovy-kanon.js';
 import mestecko from '../tracks/pernikove-mestecko.js';
+import bonbony from '../tracks/bonbonove-mesto.js';
+import vata from '../tracks/cukrova-vata.js';
+import sopka from '../tracks/cokoladova-sopka.js';
 
-const TRACKS = { zkusebni, 'piskotova-louka': louka, 'cokoladovy-kanon': kanon, 'pernikove-mestecko': mestecko, 'cukrova-hora': hora };   // tratě podle id; výběr v nastavení (trat) nebo parametrem ?trat=<id>
+const TRACKS = { zkusebni, 'piskotova-louka': louka, 'cokoladovy-kanon': kanon, 'pernikove-mestecko': mestecko, 'bonbonove-mesto': bonbony, 'cukrova-vata': vata, 'cokoladova-sopka': sopka, 'cukrova-hora': hora };   // tratě podle id; výběr v nastavení (trat) nebo parametrem ?trat=<id>
 
 const $ = (id) => document.getElementById(id), msg = $('msg'), diag = $('diag'), canvas = $('gl');
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches, ARGS = new URLSearchParams(location.search);
@@ -75,7 +78,7 @@ function start(replay = false) {
 }
 
 // ---------- menu ----------
-const NAMES = { zkusebni: 'Zkušební okruh', 'cukrova-hora': 'Cukrová hora', 'piskotova-louka': 'Piškotová louka', 'cokoladovy-kanon': 'Čokoládový kaňon', 'pernikove-mestecko': 'Perníkové městečko', off: 'vypnuto', malo: 'málo', bezne: 'běžně', hodne: 'hodně', auto: 'automaticky', low: 'nízká', medium: 'střední', high: 'vysoká', side: 'vedle sebe', stack: 'nad sebou', detska: 'dětská', stredni: 'střední', rychla: 'rychlá', zavodni: 'závodní', lehka: 'lehká', tezka: 'těžká', true: 'zapnuto', false: 'vypnuto' };
+const NAMES = { zkusebni: 'Zkušební okruh', 'cukrova-hora': 'Cukrová hora', 'piskotova-louka': 'Piškotová louka', 'cokoladovy-kanon': 'Čokoládový kaňon', 'bonbonove-mesto': 'Bonbónové město', 'cukrova-vata': 'Obláčky z cukrové vaty', 'cokoladova-sopka': 'Čokoládová sopka', 'pernikove-mestecko': 'Perníkové městečko', off: 'vypnuto', malo: 'málo', bezne: 'běžně', hodne: 'hodně', auto: 'automaticky', low: 'nízká', medium: 'střední', high: 'vysoká', side: 'vedle sebe', stack: 'nad sebou', detska: 'dětská', stredni: 'střední', rychla: 'rychlá', zavodni: 'závodní', lehka: 'lehká', tezka: 'těžká', true: 'zapnuto', false: 'vypnuto' };
 // řádek menu pro jednu volbu z nastavení
 function option(key) {
   const s = SCHEMA.find((x) => x.key === key);

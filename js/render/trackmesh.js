@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { EDGE, DECO, HOUSE } from '../sim/track.js';
 import { Assets } from './assets.js';
 import { themeOf } from './theme.js';
+import { modelParts, mergeParts, tintMat } from './merge.js';
 import { outlineMat } from './outline.js';
 
 export const SURF_COL = [0xf6cc85, 0xbfe6fa, 0x8edb62, 0xc98a3c, 0xfff6ea];
@@ -55,7 +56,7 @@ export function buildTrack(track, quality, tex = {}) {
   };
   // Perníkové domy z modelů (assets/models/dum1–3.glb, tools/blender/domy.py): jeden dům na čtveřici úseků, kde dům
   // stojí na všech čtyřech; zbytek řady a nízká kvalita se kreslí z plošek níže.
-  const HG = ['dum1', 'dum2', 'dum3'].map((n) => { let m = null; if (quality !== 'low' && Assets.models[n]) Assets.models[n].traverse((o) => { if (o.isMesh && !m) m = o; }); return m && m.geometry; });
+  const HG = TH.houseModels.map((n) => { const parts = quality !== 'low' ? modelParts(n) : null; return parts && mergeParts(parts); });   // díly spojené do jedné sítě; tělo měkkých domů barví instance
   // další stavby z modelů (tools/blender/trat.py): díl plotu, portál tunelu, startovní brána, zábradlí rampy
   const GEO = (n) => { let g = null; if (quality !== 'low' && Assets.models[n]) Assets.models[n].traverse((o) => { if (o.isMesh && !g) g = o.geometry; }); return g; };
   const MG = { plot: GEO('plot'), portal: GEO('portal'), zebro: GEO('tunel-zebro'), sloup: GEO('brana-sloup'), pas: GEO('brana-pas'), bok: GEO('rampa-bok') }, insts = new Map();
@@ -78,7 +79,7 @@ export function buildTrack(track, quality, tex = {}) {
     }
   }
   if (houses.size) {
-    const hm = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const hm = tintMat();
     for (const t of houses.values()) {
       const im = new THREE.InstancedMesh(HG[t.v], hm, t.m.length); t.m.forEach((M, n) => { im.setMatrixAt(n, M); im.setColorAt(n, HC.set(TH.houses[(n * 7 + t.v * 3) % TH.houses.length])); }); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; group.add(im);
       if (quality === 'high') { const o = new THREE.InstancedMesh(HG[t.v], outlineMat(0.05), t.m.length); o.instanceMatrix = im.instanceMatrix; o.boundingSphere = im.boundingSphere; group.add(o); }
@@ -202,9 +203,9 @@ export function buildTrack(track, quality, tex = {}) {
     // barva: drobky; strmé svahy a vrcholy jsou z cukru, břeh jezera z karamelu
     const hx = track.h[iz * n + Math.min(track.res, ix + 1)] - track.h[iz * n + Math.max(0, ix - 1)], hz = track.h[Math.min(track.res, iz + 1) * n + ix] - track.h[Math.max(0, iz - 1) * n + ix];
     const steep = Math.hypot(hx, hz) / (2 * track.cell), sugar = Math.min(1, Math.max(0, (steep - 0.45) / 0.3, (y - 16) / 8));
-    C.set(track.tsurf === 2 && TH.ground !== null ? TH.ground : SURF_COL[track.tsurf]).multiplyScalar(((ix + iz) % 2 ? 0.95 : 1) * (0.92 + Math.min(0.12, Math.max(-0.05, y * 0.008)))).lerp(C2.set(TH.rock), sugar);
+    C.set(TH.ground !== null ? TH.ground : SURF_COL[track.tsurf]).multiplyScalar(((ix + iz) % 2 ? 0.95 : 1) * (0.92 + Math.min(0.12, Math.max(-0.05, y * 0.008)))).lerp(C2.set(TH.rock), sugar);
     // velké skvrny polevy (růžová, krémová, mátová), aby krajina nebyla jednobarevná
-    if (track.tsurf === 2) { const px = ix * track.cell, pz = iz * track.cell, q = patch(px, pz, 60, 1), w = Math.min(1, Math.max(0, (patch(px, pz, 38, 2) - 0.5) * 5)) * (1 - sugar); C.lerp(C2.set(TH.patches[q < 0.33 ? 0 : q < 0.66 ? 1 : 2]), w * 0.75); }
+    if (track.tsurf === 2 || TH.ground !== null) { const px = ix * track.cell, pz = iz * track.cell, q = patch(px, pz, 60, 1), w = Math.min(1, Math.max(0, (patch(px, pz, 38, 2) - 0.5) * 5)) * (1 - sugar); C.lerp(C2.set(TH.patches[q < 0.33 ? 0 : q < 0.66 ? 1 : 2]), w * 0.75); }
     if (track.lakeY !== null && y < track.lakeY + 0.9) C.lerp(C2.set(TH.shore), Math.min(1, (track.lakeY + 0.9 - y) / 0.6));
     col[v * 3] = C.r; col[v * 3 + 1] = C.g; col[v * 3 + 2] = C.b;
     if (ix < track.res && iz < track.res) idx.push(v, v + n, v + 1, v + 1, v + n, v + n + 1);
