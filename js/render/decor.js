@@ -169,7 +169,7 @@ export function buildDecor(track, quality) {
     const s = 9 + 9 * h(3);
     for (let i = 0; i < 3; i++) put('ball', x + (h(4 + i) - 0.5) * s * 1.6, track.lakeY - s * 0.25 + h(7 + i) * s * 0.15, z + (h(10 + i) - 0.5) * s * 1.6, 0, s * (0.7 + 0.5 * h(13 + i)), s * 0.5, TH.puffs[Math.floor(h(16 + i) * TH.puffs.length)], true);
   });
-  themedHorizon(root,half,style,low);
+  themedHorizon(root,half,style,low,track.id);
   const animateLandmarks = buildLandmarks(root, track, low);
   const animateLiving=buildLiving(root,track,quality,rideAnchors);
   const trail = sugarTrail(root, low), floating = [];

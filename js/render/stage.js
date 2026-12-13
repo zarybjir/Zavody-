@@ -2,7 +2,8 @@
 // Samostatná malá scéna (louka s dorty a lízátky); kreslí se místo závodu, když je otevřený výběr závodu nebo výsledky.
 // Kamera stojí před auty a záběr se posouvá do volné části obrazovky vedle panelu menu.
 import * as THREE from 'three';
-import { Assets, makeSky, centerSky } from './assets.js';
+import { Assets, makeSky, centerSky,setSkyPalette } from './assets.js';
+import { atmosphereOf } from './atmosphere-data.js';
 import { modelParts, mergeParts } from './merge.js';
 
 const SKY = 0xbfe9ff, SPR = [0xff4f6d, 0xffd447, 0x6fd3ff, 0x7be08a, 0xffffff, 0xb48cff];
@@ -18,7 +19,9 @@ export class Stage {
   constructor(build, LOOK, quality) {
     this.build = build; this.LOOK = LOOK; this.sig = ''; this.karts = []; this.pilot = null; this.t = 0; this.last = 0;
     const scene = this.scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfe9ff); this.skyDome = makeSky(scene); scene.fog = new THREE.Fog(SKY, 60, 260);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xffd9b0, 1.2));
+    const atm=atmosphereOf('piskotova-louka',quality);
+    scene.background.set(atm.horizon);scene.fog.color.set(atm.horizon);setSkyPalette(this.skyDome,atm);
+    scene.add(new THREE.HemisphereLight(0xffffff,atm.ground,atm.hemi));
     const sun = new THREE.DirectionalLight(0xfff0d2, 2.0); sun.position.set(0.4, 1, 0.8); scene.add(sun);
     this.cam = new THREE.PerspectiveCamera(30, 1, 0.5, 500);
     this.mat = quality === 'low' ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x555555, shininess: 55 });

@@ -1,10 +1,10 @@
 {
-  "build": 52,
-  "version": "0.22.0",
+  "build": 53,
+  "version": "0.23.0",
   "date": "2026-12-13",
   "notes": [
-    "Tematické kolotoče, vyhlídková kola, fontány a pohyblivé krystaly",
-    "Vlající vlajky, motýli, jiskry, vata a žhavé čokoládové částice",
-    "Atrakce na existujících kopcích, omezené dávky a vypnutí ambientFx"
+    "Osm atmosfér: barevná obloha, mlha, oblaka a světlo",
+    "Obloha bez zakrývání vzdálené krajiny, tónované pozadí a zastínění terénu",
+    "Rozpočet stínů pro split-screen a záložní výběr mělkých břehů"
   ]
 }

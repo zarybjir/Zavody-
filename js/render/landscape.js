@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {styleOf,hillData} from './landscape-data.js';
 import {surfaceMaterial} from './materials.js';
+import {atmosphereOf} from './atmosphere-data.js';
 function coloredData(style,segments,variant){
  const d=hillData(style.type,segments,variant),colors=[],c=new THREE.Color();
  for(let i=0;i<d.bands.length;i++){
@@ -24,8 +25,9 @@ export function landscapeModels(G,MATS,track,quality){
  return style;
 }
 // Dvě hloubkové vrstvy v jedné síti; vždy za hranicí hratelného terénu.
-export function themedHorizon(root,half,style,low){
+export function themedHorizon(root,half,style,low,trackId){
  const all={pos:[],colors:[],index:[]},seg=low?10:18;
+ const fog=new THREE.Color(atmosphereOf(trackId,low?'low':'high').horizon),c=new THREE.Color();
  for(let layer=0;layer<2;layer++){
   const count=layer===0?(low?16:24):(low?10:17);
   for(let i=0;i<count;i++){
@@ -39,7 +41,7 @@ export function themedHorizon(root,half,style,low){
     const x=data.pos[j]*sx,z=data.pos[j+2]*sz;
     all.pos.push(d*u+x*cs-z*sn,-20+data.pos[j+1]*(h+20),d*v+x*sn+z*cs);
    }
-   for(const c of data.colors)all.colors.push(c);
+   for(let j=0;j<data.colors.length;j+=3){c.fromArray(data.colors,j).lerp(fog,layer===0?.08:.27);all.colors.push(c.r,c.g,c.b);}
    for(const q of data.index)all.index.push(q+offset);
   }
  }

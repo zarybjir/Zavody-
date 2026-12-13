@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.22.0, build 52. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.23.0, build 53. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -18,6 +18,14 @@ Aktualizováno 2026-12-13, verze 0.22.0, build 52. Tento soubor je živý: po ka
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.23.0 – atmosféra, světlo a kontrola dosavadních změn
+
+- Výchozí commit 113a4885c57272bbc3a6a8542f5be791a2a1a953. atmosphere-data.js definuje osm barevných profilů oblohy, oparu, oblaků a intenzit světla; low má kratší dosah mlhy. Assets.makeSky používá existující geometrickou kopuli bez externích map; odstín horizontu souhlasí s fog, vrchol oblohy a jemný sluneční nádech jsou barvy vrcholů. Sky i oblaka mají depthWrite=false a záporné renderOrder, takže oblaka nemají zakrývat vzdálené objekty svým zápisem hloubky. Scene.background je vždy neprázdná barva. Stage přebírá louku. Vzdálená vrstva tematických hor dostává jemný opar už ve vrcholových barvách.
+- View přizpůsobuje vysoké kvalitě rozlišení stínové mapy podle počtu výřezů: 2048 / 1536 / 1024 px pro 1 / 2 / 3–4 hráče, poloměr 38 / 36 / 34 m. Při změně rozměru uvolní mapu a nechá Three.js vytvořit novou. Nejde o nové průchody ani záruku FPS. Trackmesh přidává levné zastínění prohlubní podle okolních výšek do barev vrcholů. Žádné skutečné SSAO ani postprocessing.
+- Kontrola skutečných dat tratí v JS (zdrojové moduly z GitHubu, jednoduchý převod ESM pro izolované spuštění): verze 0.22.0 měla 2 vhodné kotvy atrakcí na každé trati, 28 letících efektů kromě vaty (13), 4 kaskády na zkušební/kaňonu, 2 na perníku/sopce, 1 v bonbonovém městě, 0 na louce. Přidán záložní jemnější výběr mělkého břehu s nezměněnou rezervou >15 m od silnic a dekorací. V prototypu skutečných dat louky vznikla 1 vhodná kaskáda; finální ověření viz případný následující zápis.
+- 50 dílčích kontrol atmosféry, zastínění a integrace prošlo v JavaScriptu. Přidán tests/atmosphere.js. git ls-remote zde skutečně selhal na DNS github.com; Chromium je instalováno, ale celý repozitář a binární assety nejsou lokálně dostupné. Žádný nový WebGL snímek ani měření FPS. Ověřit zejména oblohu ve všech kamerách, stíny při přepnutí 1/2/4 hráčů, vzhled břehů, viditelnost atrakcí a barvy sněhové trati. Před sloučením nutné souhrnné vizuální testy; PR má dříve zjištěný konflikt.
+- Fyzika a data tratí nedotčeny. Hlavní/výchozí větev nezměněny. Následuje optimalizace a integrace testů, skutečný Legion Go S zůstává jediným zdrojem měření cílových FPS.
 
 ## Kontrolní bod 0.22.0 – živý svět
 

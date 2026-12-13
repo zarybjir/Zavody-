@@ -13,6 +13,7 @@ import { surfaceMaterial } from './materials.js';
 import { buildLake } from './lake.js';
 import { groundMaterial } from './ground.js';
 import { styleOf, strataFactor } from './landscape-data.js';
+import { terrainAO } from './atmosphere-data.js';
 import { SURFACE_PROFILE } from './material-profiles.js';
 
 export const SURF_COL = [0xf5c181, 0xbfe6fa, 0x68d598, 0xc98a3c, 0xfff6ea];
@@ -336,7 +337,9 @@ export function buildTrack(track, quality, tex = {}) {
       const wet = Math.max(0,Math.min(1,(track.lakeY+2.8-y)/2.8));
       C.lerp(C2.set(TH.shore).multiplyScalar(.78+.18*(1-wet)),wet*wet*.86);
     }
-    col[v * 3] = C.r; col[v * 3 + 1] = C.g; col[v * 3 + 2] = C.b;
+    // Levná aproximace okolního zastínění v prohlubních; nepřidává render pass.
+    const ao=terrainAO(y,[track.h[iz*n+Math.max(0,ix-1)],track.h[iz*n+Math.min(track.res,ix+1)],track.h[Math.max(0,iz-1)*n+ix],track.h[Math.min(track.res,iz+1)*n+ix]],track.cell);
+    col[v*3]=C.r*ao;col[v*3+1]=C.g*ao;col[v*3+2]=C.b*(.35+.65*ao);
     if (ix < track.res && iz < track.res) idx.push(v, v + n, v + 1, v + 1, v + n, v + n + 1);
   }
   // Měkké stíny zapečené do vrcholů terénu, bez dalšího průchodu na telefonu.

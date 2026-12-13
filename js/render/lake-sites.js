@@ -11,22 +11,22 @@ export function obstacleIndex(items,cell=16){
  }
  return (x,z)=>(bins.get(key(Math.floor(x/cell),Math.floor(z/cell)))||[]).some(([a,b,r2])=>(x-a)**2+(z-b)**2<r2);
 }
-export function chooseLakeSites(track,limit=3){
+export function chooseLakeSites(track,limit=3,shallow=false){
  if(track.lakeY===null||track.def?.scenery===false||!track.scenery?.dAt)return [];
- const Y=track.lakeY,half=track.size/2,step=Math.max(4,track.cell),candidates=[],height=(x,z)=>terrainSample(track.h,track.res,(x+half)/track.size,(z+half)/track.size);
+ const Y=track.lakeY,half=track.size/2,step=shallow?2.5:Math.max(4,track.cell),candidates=[],height=(x,z)=>terrainSample(track.h,track.res,(x+half)/track.size,(z+half)/track.size);
  const blocked=obstacleIndex(track.scenery.items);
  const safe=(x,z)=>Math.abs(x)<half-12&&Math.abs(z)<half-12&&track.scenery.dAt(x,z)>15;
  for(let z=-half+16;z<half-16;z+=step)for(let x=-half+16;x<half-16;x+=step){
   if(!safe(x,z))continue;
-  const depth=Y-height(x,z);if(depth<.9||depth>5.5)continue;
+  const depth=Y-height(x,z);if(depth<(shallow?.25:.9)||depth>5.5)continue;
   const d=track.scenery.dAt(x,z);if(d>145)continue;
   let best=null;
   for(let k=0;k<8;k++){
    const a=k*Math.PI/4,dx=Math.cos(a),dz=Math.sin(a);
-   for(const length of [8,14,20]){
+   for(const length of (shallow?[5,8,14,20]:[8,14,20])){
     const X=x+dx*length,Z=z+dz*length;
     if(!safe(X,Z))continue;
-    const rise=height(X,Z)-Y;if(rise<.65||rise>16)continue;
+    const rise=height(X,Z)-Y;if(rise<(shallow?.25:.65)||rise>16)continue;
     const points=[];let valid=true;
     for(let i=0;i<=10;i++){
      const t=i/10,px=x+dx*length*t,pz=z+dz*length*t,y=height(px,pz);
@@ -45,5 +45,5 @@ export function chooseLakeSites(track,limit=3){
   if(out.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<55))continue;
   out.push(p);if(out.length>=limit)break;
  }
- return out;
+ return !out.length&&!shallow?chooseLakeSites(track,limit,true):out;
 }

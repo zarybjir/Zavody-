@@ -7,7 +7,8 @@ import { buildTrack } from './trackmesh.js';
 import { PropsView } from './propsmesh.js';
 import { splitRects, fitFov } from './layout.js';
 import { ItemsView, ITEM_COL, HELD, itemGeo, itemMat } from './itemsmesh.js';
-import { Assets, makeSky, centerSky } from './assets.js';
+import { Assets, makeSky, centerSky,setSkyPalette } from './assets.js';
+import { atmosphereOf,shadowBudget } from './atmosphere-data.js';
 import { buildDecor } from './decor.js';
 import { outlineMat } from './outline.js';
 import { themeOf } from './theme.js';
@@ -158,7 +159,16 @@ export class View {
     if (world.track !== this.track) {   // jiná trať: geometrie trati a dekorace se postaví znovu
       for (const o of [this.trackMesh, this.decor]) if (o) { o.removeFromParent(); o.traverse((n) => { if (n.isMesh) { if (n.isInstancedMesh) n.dispose(); n.geometry.dispose(); if (!n.material.userData.keep) { for (const t of n.material.userData.ownedTextures || []) t.dispose(); n.material.dispose(); } } }); }
       this.track = world.track; this.trackMesh = buildTrack(world.track, this.quality, Assets.tex); this.decor = buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
-      const TH = themeOf(world.track); this.scene.fog.color.set(TH.fog === null ? SKY : TH.fog); this.sun.color.set(TH.sun); this.hemi.color.set(TH.sky);   // téma trati: mlha a světlo
+      const TH=themeOf(world.track), atm=atmosphereOf(world.track.id,this.quality);
+      this.scene.background.set(atm.horizon);this.scene.fog.color.set(atm.horizon);
+      this.scene.fog.near=atm.near;this.scene.fog.far=atm.far;
+      setSkyPalette(this.skyDome,atm);this.sun.color.set(TH.sun);this.sun.intensity=atm.sun;
+      this.hemi.color.set(TH.sky);this.hemi.groundColor.set(atm.ground);this.hemi.intensity=atm.hemi;
+    }
+    if(this.shadows){
+      const b=shadowBudget(rects.length),shadow=this.sun.shadow;
+      if(shadow.mapSize.x!==b.size){shadow.map?.dispose();shadow.map=null;shadow.mapSize.set(b.size,b.size);}
+      const c=shadow.camera;c.left=c.bottom=-b.radius;c.right=c.top=b.radius;c.updateProjectionMatrix();
     }
     while (this.cams.length < rects.length) this.cams.push(new ChaseCam());
     this.cams.length = rects.length; this.backs = rects.map(() => false);
