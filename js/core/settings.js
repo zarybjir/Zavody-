@@ -27,6 +27,7 @@ export const SCHEMA = [
   { key: 'gfx', cat: 'grafika', name: 'Kvalita grafiky', type: 'pick', opts: ['auto', 'low', 'medium', 'high'], def: 'auto' },
   { key: 'scale', cat: 'grafika', name: 'Měřítko vykreslování', type: 'range', min: 0.5, max: 1, step: 0.05, def: 1 },
   { key: 'dyn', cat: 'grafika', name: 'Dynamické rozlišení', type: 'bool', def: true },   // viz js/core/dynres.js
+  { key: 'ambientFx', cat: 'grafika', name: 'Pohyb krajiny a posypka', type: 'bool', def: true },
   { key: 'fps', cat: 'grafika', name: 'Ukazatel snímků', type: 'bool', def: false },
   // ovladač: každá akce má dvě tlačítka; platí pro ovladače se standardním rozložením a pro všechny hráče
   btn('bGas', 'Plyn', 7), btn('bGas2', 'Plyn (druhé tlačítko)', 0), btn('bBrake', 'Brzda a zpátečka', 6), btn('bBrake2', 'Brzda (druhé tlačítko)', 1),

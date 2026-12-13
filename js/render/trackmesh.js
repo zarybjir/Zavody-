@@ -10,7 +10,7 @@ import { themeOf } from './theme.js';
 import { modelParts, mergeParts, tintMat } from './merge.js';
 import { outlineMat } from './outline.js';
 
-export const SURF_COL = [0xf6cc85, 0xbfe6fa, 0x8edb62, 0xc98a3c, 0xfff6ea];
+export const SURF_COL = [0xf5c181, 0xbfe6fa, 0x68d598, 0xc98a3c, 0xfff6ea];
 const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
 const up = (p, h) => [p[0], p[1] + h, p[2]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const C = new THREE.Color(), C2 = new THREE.Color();
@@ -91,7 +91,7 @@ export function buildTrack(track, quality, tex = {}) {
     const j = (i + 1) % r.n, stripe = (i >> 1) % 2;
     const a = edgeP(r, i, -1), b = edgeP(r, i, 1), c = edgeP(r, j, 1), d = edgeP(r, j, -1);
     // rampa je růžová, rampa pro plachtění modrá s bílými pruhy
-    (r.ramp || r.surf[i] !== 0 ? plain : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? (i % 2 ? 0xffb3cb : 0xff7fa8) : SURF_COL[r.surf[i]], stripe ? 0.93 : 1);   // díry v piškotu jen na piškotu
+    (r.ramp || r.surf[i] !== 0 ? plain : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? (i % 2 ? 0xffb3cb : 0xff7fa8) : SURF_COL[r.surf[i]], stripe ? 0.98 : 1);   // díry v piškotu jen na piškotu
     if (r.ramp) {   // boky rampy až k silnici
       const y0 = r.py[0] - 0.1, side = r.glide ? 0x4fa8e0 : 0xe0608c;
       deco.quad([a[0], y0, a[2]], [d[0], y0, d[2]], d, a, side); deco.quad(b, c, [c[0], y0, c[2]], [b[0], y0, b[2]], side);
@@ -146,10 +146,10 @@ export function buildTrack(track, quality, tex = {}) {
         if (i % 2 === 0) waffle.quad(q0, p0, up(p0, hh), up(q0, hh), W, 0.8); else waffle.quad(p1, q1, up(q1, hh), up(p1, hh), W, 0.8);
         deco.quad(up(p0, hh), up(p1, hh), up(mix(p1, q1, 0.5), hh + 0.12), up(mix(p0, q0, 0.5), hh + 0.12), ICING); deco.quad(up(mix(p0, q0, 0.5), hh + 0.12), up(mix(p1, q1, 0.5), hh + 0.12), up(q1, hh), up(q0, hh), ICING, 0.92);   // krém nahoře
       }
-      if (e === EDGE.curb) { const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i), ha), edgeP(r, j, side, a + wav(j), ha), edgeP(r, j, side, b + wav(j), hb), edgeP(r, i, side, b + wav(i), hb), stripe ? 0xffd9e6 : 0xfffaf0, sh); q(0, 0.02, 0.2, 0.16, 0.9); q(0.2, 0.16, 0.6, 0.16, 1); q(0.6, 0.16, 0.8, 0.02, 0.9); }   // obrubník: plastický pruh krému, střídavě bílý a růžový
+      if (e === EDGE.curb) { const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i), ha), edgeP(r, j, side, a + wav(j), ha), edgeP(r, j, side, b + wav(j), hb), edgeP(r, i, side, b + wav(i), hb), stripe ? 0xff6095 : 0xfffaf0, sh); q(0, 0.02, 0.2, 0.16, 0.9); q(0.2, 0.16, 0.6, 0.16, 1); q(0.6, 0.16, 0.8, 0.02, 0.9); }   // obrubník: plastický pruh krému, střídavě bílý a růžový
       // otevřený okraj: světlá krajnice, aby byla hrana silnice čitelná i bez plotu
       if (e === EDGE.none && !r.ramp) if (!inRoad(r, p0) && !inRoad(r, p1)) for (const [o0, o1, hh] of [[-0.95, 0, 0.24], [-2.45, -1.95, 0.16]]) {   // dvě plastické linky krému (jen na pohled)
-        const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i + 3), ha), edgeP(r, j, side, a + wav(j + 3), ha), edgeP(r, j, side, b + wav(j + 3), hb), edgeP(r, i, side, b + wav(i + 3), hb), 0xfffaf0, sh);
+        const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i + 3), ha), edgeP(r, j, side, a + wav(j + 3), ha), edgeP(r, j, side, b + wav(j + 3), hb), edgeP(r, i, side, b + wav(i + 3), hb), stripe && o1 === 0 ? 0xff6291 : 0xfffaf0, sh);
         const m = (o1 - o0) * 0.25; q(o0, 0.02, o0 + m, hh, 0.9); q(o0 + m, hh, o1 - m, hh, 1); q(o1 - m, hh, o1, 0.02, 0.9);
       }
       // most a násep: bok desky silnice
@@ -213,6 +213,21 @@ export function buildTrack(track, quality, tex = {}) {
     col[v * 3] = C.r; col[v * 3 + 1] = C.g; col[v * 3 + 2] = C.b;
     if (ix < track.res && iz < track.res) idx.push(v, v + n, v + 1, v + 1, v + n, v + n + 1);
   }
+  // Měkké stíny zapečené do vrcholů terénu, bez dalšího průchodu na telefonu.
+  const shade = new Float32Array(n*n);
+  for (const o of track.scenery.items) {
+    const radius = Math.max(4, o.r*1.6), reach = Math.ceil(radius/track.cell);
+    const x = (o.x + track.size/2 - .24*(o.top-o.y))/track.cell;
+    const z = (o.z + track.size/2 - .13*(o.top-o.y))/track.cell;
+    for (let j = Math.max(0, Math.ceil(z-reach)); j <= Math.min(n-1,z+reach); j++)
+      for (let i = Math.max(0, Math.ceil(x-reach)); i <= Math.min(n-1,x+reach); i++) {
+        const a = Math.max(0, 1 - ((i-x)**2+(j-z)**2)*(track.cell/radius)**2);
+        shade[j*n+i] = Math.max(shade[j*n+i], a*a);
+      }
+  }
+  for (let i = 0; i < shade.length; i++) {
+    col[i*3] *= 1-.46*shade[i]; col[i*3+1] *= 1-.41*shade[i]; col[i*3+2] *= 1-.22*shade[i];
+  }
   const tg = new THREE.BufferGeometry();
   tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   tg.setIndex(idx); tg.computeVertexNormals();
@@ -222,7 +237,24 @@ export function buildTrack(track, quality, tex = {}) {
   // čokoládové jezero
   if (track.lakeY !== null) {
     const lg = new THREE.PlaneGeometry(track.size, track.size); if (tex.lake) { const u = lg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * track.size / UV_LAKE, u.getY(i) * track.size / UV_LAKE); }
-    const lake = new THREE.Mesh(lg, new THREE.MeshLambertMaterial({ color: TH.lake, emissive: TH.glow, map: (TH.lakeTex && tex.lake) || null }));
+    const lake = new THREE.Mesh(lg, TH.lakeTex && tex.lake ? new THREE.MeshPhongMaterial({ color: TH.lake, emissive: TH.glow, map: tex.lake, specular: 0xffba91, shininess: 32 }) : new THREE.MeshLambertMaterial({ color: TH.lake, emissive: TH.glow }));
+    if (TH.lakeTex && tex.lake) {
+      // Posun UV patří jen této hladině, textura je sdílená mezi tratěmi.
+      const time = { value: 0 };
+      lake.material.onBeforeCompile = shader => {
+        shader.uniforms.flowTime = time;
+        shader.vertexShader = 'uniform float flowTime;\n' + shader.vertexShader.replace('#include <uv_vertex>', `
+          #include <uv_vertex>
+          vMapUv += vec2(.021, .009) * flowTime;
+        `);
+        shader.fragmentShader = 'uniform float flowTime;\n' + shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+          #include <normal_fragment_maps>
+          vec2 ripple = sin(vMapUv*13. + vMapUv.yx*4. + flowTime);
+          normal = normalize(normal + mat3(viewMatrix) * vec3(ripple.x, 0., ripple.y)*.075);
+        `);
+      };
+      group.userData.flow = t => { time.value = t; };
+    }
     lake.rotation.x = -Math.PI / 2; lake.position.y = track.lakeY; group.add(lake);
   }
   if (insts.size) {

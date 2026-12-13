@@ -1,0 +1,107 @@
+// Jediná síť pro celý pás hor. Vnitřní okraj je až za čtvercem terénu.
+import * as THREE from 'three';
+import { hash } from '../sim/scenery.js';
+
+export function skyline(root, half, theme, low) {
+  const pos = [], colors = [], indices = [], c = new THREE.Color();
+  const segments = low ? 16 : 32, count = low ? 25 : 39;
+  for (let i = 0; i < count; i++) {
+    const a = i * 2 * Math.PI / count, u = Math.cos(a), v = Math.sin(a);
+    const r = 42 + hash(i, 2, 91) * 47, h = 26 + hash(i, 4, 91) ** 2 * 80;
+    const d = (half + r) / Math.max(Math.abs(u), Math.abs(v));
+    const base = theme.hills[i % theme.hills.length];
+    // Karamel, světlá náplň, stékající poleva a zakulacený vršek.
+    const rings = [[1,-.45,base,.38],[.94,.27,base,.78],[.93,.29,0xffddb4,1],
+      [.91,.34,0xffefcd,1],[.9,.36,base,.83],[.68,.72,base,1],
+      [.71,.73,0xffd5de,.83],[.72,.77,0xfff6eb,1],[.64,.9,0xfff6eb,1],
+      [.39,.97,0xfff6eb,1],[0,1,0xfff6eb,1]];
+    for (const [k, [width, height, color, shade]] of rings.entries()) {
+      c.set(color).multiplyScalar(shade);
+      for (let j = 0; j < segments; j++) {
+        const t = j * 2 * Math.PI / segments, p = pos.length / 3;
+        const drip = k >= 5 && k <= 7 ? .085 * Math.max(0, Math.sin(5*t+i)) ** 2 : 0;
+        const radius = r * width * (.94 + .04 * Math.sin(6*t + i));
+        pos.push(d*u + radius*Math.cos(t), h*(height-drip), d*v + radius*Math.sin(t));
+        colors.push(c.r, c.g, c.b);
+        if (k) {
+          const q = j === segments - 1 ? p - j : p + 1;
+          indices.push(p-segments, p, q, p-segments, q, q-segments);
+        }
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices); geo.computeVertexNormals();
+  root.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })));
+}
+
+// Trsy máty. Barvu listů upravuje instance, kořeny zůstávají na místě.
+export function mint(clock) {
+  const pos = [], colors = [], c = new THREE.Color();
+  const point = (x,y,z,color) => { pos.push(x,y,z); c.set(color); colors.push(c.r,c.g,c.b); };
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3, x = Math.cos(a), z = Math.sin(a), h = i % 2 ? .39 : .66;
+    for (const side of [-1,1]) {
+      point(0,-.08,0,0x195756);
+      point(.28*x + side*.16*z,h*.74,.28*z - side*.16*x,0x44c58c);
+      point(.57*x,h,.57*z,0xb8ff88);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors,3));
+  g.computeVertexNormals();
+  const mat = new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide });
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.windTime = clock;
+    shader.vertexShader = 'uniform float windTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      transformed.x += position.y * position.y * .24 * sin(windTime*2.2 + dot(instanceMatrix[3].xz, vec2(.53,.32)));
+    `);
+  };
+  return { g, mat };
+}
+
+// Zrnka cukru zpod zadních kol v souřadnicích světa. Jedna dávka i při hře čtyř hráčů.
+export function sugarTrail(root, low) {
+  const limit = low ? 32 : 112, dummy = new THREE.Object3D();
+  const mesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial(), limit);
+  mesh.frustumCulled = false; mesh.count = 0; root.add(mesh);
+  const grains = Array.from({length:limit}, () => ({born:-1, color:new THREE.Color()}));
+  let cursor = 0, last = -1;
+  return (world, cars, enabled) => {
+    if (!enabled) { mesh.visible = false; last = -1; return; }
+    const t = world.time;
+    if (last < 0 || t < last) { last = -1; for (const p of grains) p.born = -1; }
+    if (t - last >= (low ? .055 : .03)) {
+      last = t;
+      for (let i = 0; i < Math.max(1,world.humans); i++) {
+        const k = world.karts[i], car = cars[i];
+        if (!k.ground || k.resT > 0 || Math.abs(k.vf) < 6 || !(k.boostT > 0 || k.drift)) continue;
+        const x = Math.sin(car.yaw), z = Math.cos(car.yaw);
+        for (const side of [-1,1]) {
+          const p = grains[cursor], seed = world.tick + cursor;
+          cursor = (cursor+1)%limit;
+          p.born = t; p.x = car.g.position.x - x + side*.72*z; p.y = car.g.position.y+.22;
+          p.z = car.g.position.z - z - side*.72*x;
+          p.vx = side*z*1.7 - x*2; p.vz = -side*x*1.7 - z*2; p.vy = 1.5 + hash(seed,i,9)*2;
+          p.color.set(hash(seed,i,7)<.4 ? 0xfff6db : k.boostT > 0 ? 0xffac29 : 0x64edff);
+        }
+      }
+    }
+    let n = 0;
+    for (const p of grains) {
+      const age = t - p.born;
+      if (p.born < 0 || age < 0 || age >= .4) continue;
+      dummy.position.set(p.x+p.vx*age,p.y+age*(p.vy-5*age),p.z+p.vz*age);
+      dummy.rotation.set(age*9,age*14,0);
+      const s = .095*(1-age/.4);
+      dummy.scale.set(s,1.8*s,s); dummy.updateMatrix();
+      mesh.setMatrixAt(n,dummy.matrix); mesh.setColorAt(n++,p.color);
+    }
+    mesh.visible = n > 0; mesh.count = n;
+    if (n) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+  };
+}

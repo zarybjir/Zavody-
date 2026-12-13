@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
 
-Projekt je na začátku. Verze 0.12.6 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.13.0 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -15,6 +15,15 @@ a plachtění přes propast.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
 
+## Krajina ve verzi 0.13.0
+
+![Start na Zkušebním okruhu](docs/krajina-013.jpg)
+
+Za tratí se zvedají vrstvené dortové hory. Nad nimi plují pruhované balóny, u silnice se hýbe máta
+a při driftu a zrychlení odlétá od zadních kol cukrová posypka. Na střední a vysoké kvalitě se na čokoládě pohybují odlesky.
+Pohyb prostředí a posypku lze vypnout v **Nastavení → Grafika → Pohyb krajiny a posypka**.
+Na Legion Go S začni s vysokou kvalitou a zapnutým dynamickým rozlišením.
+
 ## Spuštění
 
 ```
@@ -23,7 +32,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.12.6)
+## Ovládání (verze 0.13.0)
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|

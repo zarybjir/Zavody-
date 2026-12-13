@@ -258,7 +258,7 @@ function frame(now) {
   }
   Sound.frame(running && !menu.isOpen && !fast);
   view.show = stageInfo();
-  view.frame(loop.alpha, running ? dt : 0);
+  view.frame(loop.alpha, running ? dt : 0, Settings.data.ambientFx);
   hud.frame(menu.isOpen);
   frames++; fpsT += dt;
   if (fpsT >= 0.5) {

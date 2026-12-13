@@ -14,7 +14,7 @@ import { themeOf } from './theme.js';
 import { modelParts, mergeParts, modelGeo } from './merge.js';
 import { Stage } from './stage.js';
 
-const SKY = 0xbfe9ff, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
+const SKY = 0xffe6e2, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
 // Vzhled jezdců ve stejném pořadí jako DRIVERS v js/sim/world.js: barva auta, hlavy a uší, tvar uší (0 špičaté, 1 kulaté, 2 dlouhé, 3 žádné).
 export const LOOK = [
   { kart: 0xff6fa8, head: 0xf2a65a, ear: 0xf2a65a, ears: 0, model: 'kote' },   // zrzavé kotě
@@ -142,9 +142,9 @@ export class View {
   constructor(renderer, world, quality) {
     this.renderer = renderer; this.world = world; this.quality = quality; GLOSS = quality !== 'low';
     const scene = this.scene = new THREE.Scene();
-    scene.background = Assets.tex.sky || new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, quality === 'low' ? 120 : 180, quality === 'low' ? 420 : 620);
-    const hemi = this.hemi = new THREE.HemisphereLight(0xffffff, 0xffd9b0, 1.15); scene.add(hemi);
-    const sun = this.sun = new THREE.DirectionalLight(0xfff0d2, 2.1); sun.position.set(0.5, 1, 0.3); scene.add(sun, sun.target);
+    scene.background = Assets.tex.sky || new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, quality === 'low' ? 105 : 135, quality === 'low' ? 565 : 735);
+    const hemi = this.hemi = new THREE.HemisphereLight(0xffffff, 0xffbdd0, 1.48); scene.add(hemi);
+    const sun = this.sun = new THREE.DirectionalLight(0xfff0d2, 1.96); sun.position.set(0.5, 1, 0.3); scene.add(sun, sun.target);
     // skutečné stíny jen při vysoké kvalitě: auta a objekty vrhají stín na trať v okolí kamery
     this.shadows = quality === 'high'; renderer.shadowMap.enabled = this.shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if (this.shadows) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = c.bottom = -38; c.right = c.top = 38; c.near = 10; c.far = 220; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; }
@@ -159,7 +159,7 @@ export class View {
   bind(world, rects = splitRects(1)) {
     this.world = world; this.rects = rects;
     if (world.track !== this.track) {   // jiná trať: geometrie trati a dekorace se postaví znovu
-      for (const o of [this.trackMesh, this.decor]) if (o) { o.removeFromParent(); o.traverse((n) => { if (n.isMesh) { n.geometry.dispose(); if (!n.material.userData.keep) n.material.dispose(); } }); }
+      for (const o of [this.trackMesh, this.decor]) if (o) { o.removeFromParent(); o.traverse((n) => { if (n.isMesh) { if (n.isInstancedMesh) n.dispose(); n.geometry.dispose(); if (!n.material.userData.keep) n.material.dispose(); } }); }
       this.track = world.track; this.trackMesh = buildTrack(world.track, this.quality, Assets.tex); this.decor = buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
       const TH = themeOf(world.track); this.scene.fog.color.set(TH.fog === null ? SKY : TH.fog); this.sun.color.set(TH.sun); this.hemi.color.set(TH.sky);   // téma trati: mlha a světlo
     }
@@ -176,7 +176,7 @@ export class View {
   resize(w, h) { this.w = w; this.h = h; }
 
   // alpha = podíl mezi posledními dvěma kroky simulace, dt = čas od minulého snímku
-  frame(alpha, dt) {
+  frame(alpha, dt, ambientFx = true) {
     if (this.show) { if (!this.stage) this.stage = new Stage(buildKart, LOOK, this.quality); this.stage.set(this.show.mode, this.show.list); this.stage.render(this.renderer, this.w, this.h, this.show.free); return; }
     const T = this.world.T, track = this.world.track;
     this.world.karts.forEach((k, i) => {
@@ -214,6 +214,8 @@ export class View {
       m.shadow.scale.setScalar(clamp(1 - (y - Q.y) * 0.06, 0.4, 1));
       m.yaw = yaw;
     });
+    this.decor.userData.animate(this.world, this.karts, ambientFx);
+    this.trackMesh.userData.flow?.(ambientFx ? this.world.time : 0);
     this.props.frame(alpha, dt); this.items.frame(dt);
     // každý hráč má svůj výřez a kameru; scéna je společná
     const R = this.renderer, n = this.rects.length;
@@ -224,8 +226,8 @@ export class View {
       cc.cam.aspect = w / Math.max(1, h);
       cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i]);
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
-      this.decor.userData.cull(cc.cam.position);
-      this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(V.set(45, 90, 27));   // světlo (a stíny) sleduje auto výřezu
+      this.decor.userData.cull(cc.cam);
+      this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(V.set(64, 83, 34));   // světlo (a stíny) sleduje auto výřezu
       R.render(this.scene, cc.cam);
     });
   }
