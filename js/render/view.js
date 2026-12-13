@@ -153,7 +153,7 @@ export class View {
   constructor(renderer, world, quality) {
     this.renderer = renderer; this.world = world; this.quality = quality; this.detailLevel=0; GLOSS = quality !== 'low';
     const scene = this.scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xbfe9ff); this.skyDome = makeSky(scene); scene.fog = new THREE.Fog(SKY, quality === 'low' ? 105 : 135, quality === 'low' ? 565 : 735);
+    scene.background = new THREE.Color(0xbfe9ff); this.skyDome = makeSky(scene, quality); scene.fog = new THREE.Fog(SKY, quality === 'low' ? 105 : 135, quality === 'low' ? 565 : 735);
     const hemi = this.hemi = new THREE.HemisphereLight(0xffffff, 0xe7c2b2, quality === 'low' ? 1.42 : 1.15); scene.add(hemi);
     const sun = this.sun = new THREE.DirectionalLight(0xfff0d2, quality === 'low' ? 1.96 : 2.22); sun.position.set(0.5, 1, 0.3); scene.add(sun, sun.target);
     // skutečné stíny jen při vysoké kvalitě: auta a objekty vrhají stín na trať v okolí kamery
@@ -268,6 +268,7 @@ export class View {
       this.trackMesh.userData.houseLOD?.(cc.cam,this.detailLevel);
       this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(V.set(64, 83, 34));   // světlo (a stíny) sleduje auto výřezu
       this.cover?.update(ambientFx ? this.world.time : 0, cc.cam);
+      this.skyDome.userData.update?.(ambientFx ? this.world.time : 0);
       centerSky(this.skyDome, cc.cam); R.render(this.scene, cc.cam);
     });
   }

@@ -2,6 +2,7 @@
 // Všechno je volitelné: co se nenačte (soubor chybí, pomalé spojení), to hra nahradí barvami a tvary z kódu.
 // Textury povrchů se při načtení převedou na „detail“ (průměrná barva = bílá), protože se ve hře násobí barvou
 // vrcholů – paleta tak zůstává v kódu a textura dodává jen strukturu.
+import { makeSkyDome } from './sky.js';
 import * as THREE from 'three';
 import { atmosphereOf,skyWeights } from './atmosphere-data.js';
 import { GLTFLoader } from '../../lib/GLTFLoader.js';
@@ -102,46 +103,12 @@ export const Assets = {
  // Obloha se kreslí jako první, bez zápisu do hloubky; stejná pro menu i všechny kamery.
 // Obloha a oblaka se kreslí před světem, bez zápisu do hloubky.
 // Nezakrývají tak vzdálené hory a dominanty ani ve split-screenu.
-export function makeSky(scene) {
-  const dome=new THREE.Group(), skyGeo=new THREE.SphereGeometry(1,48,32);
-  const sky=new THREE.Mesh(skyGeo,new THREE.MeshBasicMaterial({
-    side:THREE.BackSide,vertexColors:true,depthWrite:false,depthTest:false,fog:false,toneMapped:false
-  }));
-  sky.renderOrder=-100;sky.frustumCulled=false;dome.add(sky);
-  const cloudGeo=new THREE.SphereGeometry(1,12,8);
-  const material=new THREE.MeshBasicMaterial({vertexColors:true,depthWrite:false,fog:false,toneMapped:false});
-  const im=new THREE.InstancedMesh(cloudGeo,material,22*5),o=new THREE.Object3D();
-  let j=0;
-  for(let i=0;i<22;i++){
-    const a=i*Math.PI*2/22+.12*Math.sin(i*3.1),y=.15+.29*(.5+.5*Math.sin(i*2.7));
-    const r=.68+.12*Math.sin(i*4.3);
-    for(let k=0;k<5;k++){
-      const t=a+(k-2)*.034;
-      o.position.set(r*Math.cos(t),y+.025*Math.cos(k*2+i),r*Math.sin(t));
-      o.scale.set(.055+.018*Math.sin(k*2+i)**2,.022+.035*Math.sin(k+i)**2,.042);
-      o.updateMatrix();im.setMatrixAt(j++,o.matrix);
-    }
-  }
-  im.frustumCulled=false;im.renderOrder=-99;dome.add(im);
-  const c=new THREE.Color(),h=new THREE.Color(),z=new THREE.Color(),g=new THREE.Color();
-  const sun=new THREE.Vector3(64,83,34).normalize();
-  dome.userData.setPalette=p=>{
-    h.set(p.horizon);z.set(p.zenith);g.set(p.glow);
-    const pos=skyGeo.attributes.position,arr=new Float32Array(pos.count*3);
-    for(let i=0;i<pos.count;i++){
-      const w=skyWeights(pos.getY(i),pos.getX(i)*sun.x+pos.getY(i)*sun.y+pos.getZ(i)*sun.z);
-      c.copy(h).lerp(z,w.sky).lerp(g,w.glow);c.toArray(arr,i*3);
-    }
-    skyGeo.setAttribute('color',new THREE.BufferAttribute(arr,3));
-    h.set(p.cloudBottom);z.set(p.cloudTop);
-    const cp=cloudGeo.attributes.position,ca=new Float32Array(cp.count*3);
-    for(let i=0;i<cp.count;i++){
-      c.copy(h).lerp(z,THREE.MathUtils.smoothstep(cp.getY(i),-1,.55));c.toArray(ca,i*3);
-    }
-    cloudGeo.setAttribute('color',new THREE.BufferAttribute(ca,3));
-  };
-  dome.userData.setPalette(atmosphereOf('zkusebni','high'));
-  scene.add(dome);return dome;
+export function makeSky(scene, quality = 'high') {
+  const sky = makeSkyDome(quality), dome = sky.object;
+  dome.userData.setPalette = p => sky.setPalette(p);
+  dome.userData.update = t => sky.update(t);
+  sky.setPalette(atmosphereOf('zkusebni', quality));
+  scene.add(dome); return dome;
 }
 
 export function setSkyPalette(dome,p){dome?.userData.setPalette?.(p);}

@@ -19,7 +19,7 @@ export class Stage {
   // build(look, car, hero) = stavba auta (view.js), LOOK = vzhledy jezdců
   constructor(build, LOOK, quality) {
     this.build = build; this.LOOK = LOOK; this.sig = ''; this.karts = []; this.pilot = null; this.t = 0; this.last = 0;
-    const scene = this.scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfe9ff); this.skyDome = makeSky(scene); scene.fog = new THREE.Fog(SKY, 60, 260);
+    const scene = this.scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfe9ff); this.skyDome = makeSky(scene, quality); scene.fog = new THREE.Fog(SKY, 60, 260);
     const atm=atmosphereOf('piskotova-louka',quality);
     scene.background.set(atm.horizon);scene.fog.color.set(atm.horizon);setSkyPalette(this.skyDome,atm);
     scene.add(new THREE.HemisphereLight(0xffffff,atm.ground,atm.hemi));
