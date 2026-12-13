@@ -1,14 +1,14 @@
 // Pouze Karamelové terasy: čitelné rozcestníky a karamelové pilíře pod lávkou.
 // Žádné kolize, nové průchody ani externí textury.
 import * as THREE from 'three';
-const ROUTES={hraz:{label:'HRÁZ',color:0xc38a39},stola:{label:'ŠTOLA',color:0x5c9b8c},sesup:{label:'SEŠUP',color:0xa66594}};
+const ROUTES={hraz:{label:'STAVIDLO',color:0xc38a39},stola:{label:'PÁS',color:0x5c9b8c},sesup:{label:'SEŠUP',color:0xa66594}};
 function signTexture(label,right){
  if(typeof document==='undefined')return null;
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=192;
  const c=canvas.getContext('2d');if(!c)return null;
  c.fillStyle='#fff0ce';c.fillRect(0,0,512,192);
  c.strokeStyle='#754629';c.lineWidth=12;c.strokeRect(8,8,496,176);
- c.fillStyle='#583321';c.font='bold 70px sans-serif';c.textAlign='center';c.textBaseline='middle';
+ c.fillStyle='#583321';c.font='bold 56px sans-serif';c.textAlign='center';c.textBaseline='middle';
  c.fillText(label, right?205:307,96);
  const x=right?410:102,d=right?1:-1;c.beginPath();c.moveTo(x-40*d,79);c.lineTo(x,79);c.lineTo(x,47);c.lineTo(x+65*d,96);c.lineTo(x,145);c.lineTo(x,113);c.lineTo(x-40*d,113);c.closePath();c.fill();
  const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;return map;

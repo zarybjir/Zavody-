@@ -1,10 +1,10 @@
 {
-  "build": 56,
-  "version": "0.26.0",
+  "build": 57,
+  "version": "0.27.0",
   "date": "2026-12-13",
   "notes": [
-    "Karamelové terasy: devátá trať, 1481 m a převýšení 32 m",
-    "Tři alternativní cesty, pohyblivé překážky, terénní sešup a rampa",
-    "Vlastní krajina, atmosféra, rozcestníky a pilíře hráze"
+    "Karamelový orloj – první funkční etapa přestavby Karamelových teras",
+    "24s cyklus stavidla, vratného pásu a střídavých lisů s vlivem na motor",
+    "Centrální strojovna, stavové signály a širší klopený sešup"
   ]
 }

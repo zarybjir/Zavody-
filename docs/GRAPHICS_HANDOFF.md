@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.26.0, build 56. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.27.0, build 57. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -19,7 +19,13 @@ Aktualizováno 2026-12-13, verze 0.26.0, build 56. Tento soubor je živý: po ka
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
 
-## Rozpracováno – Orloj, etapa A
+## Kontrolní bod 0.27.0 – Orloj, etapa A
+- Simulační mezikrok ed3a6ac02deb705f0714ebd4c614901b05fda35d: 1039 vzorků jízdních pásů (745+102+99+93), bez neplatných povrchů nebo zasypání >.4 m. Dvě kola autoDrive za 119.725 s simulace bez návratů. Dva závody 4 AI, třída 1, skill .8, seeds 42/73, 2 kola, items 2, fish true, dokončeno 98.675/96.417 s, bez návratů; v obou navštíveny všechny 3 větve. Skutečné moduly v izolovaném V8; nikoli Node/WebGL. Hráz nově 196.9 m vs 219.4 m, štola a sešup délka beze změny. Šířka sešupu až 22 m, klopení až .18 rad. Hlavní geometrie zůstává stejná, další přestavba layoutu v etapě B.
+- MechanismState je společný zdroj fáze (24 s): stavidlo 12–15 s varování, 15–24 s vrstva karamelu, minimum násobku vmax .27; pás s posunem fáze 8 s, vpřed 0–11, zpět 14–22, jinak výstraha, síla ±7 m/s², vmax ×1.18/.45; lis střídá strany po 12 s, varuje před sestupem a zpomaluje boční pruh, střed ±3 m volný. Žádné skutečné blokování povrchu, rozdrcení ani fyzikální kapalina. AI předpovídá průjezd; bezpečná hlavní cesta vždy průjezdná. World volá mechanismus pouze když track.def.orloj; stepKart má volitelný efekt, původní parametry/tuning beze změny. 
+- orloj.js v render: centrální strojovna a dvě soukolí, zelené/žluté/červené signály, karamelový povrch, pohyb vratných šipek a lisovacích hlav. Stav se aktualizuje world.time i při vypnutém ambientFx. Bez dalších render passů. Vizuální geometrie sama není kolizní; herní účinek je rychlostní zóna. Rozcestníky aktualizovány. Přidán tests/orloj.js a upraven tests/terasy.js. Vizuální test skutečného WebGL, čitelnost signálů a měření FPS zůstávají otevřené. 
+- Další etapa B: skutečné křížení pater a dynamické nosné povrchy, vyvážení časových zisků. Přesný plán níže. Původní osm tratí neměněny; sdílená simulace upravena volitelně, souhrnné regresní testy je ještě potřeba spustit. Hlavní/výchozí větev nezměněny.
+
+### Plán a mezikrok
 - Plán: [ORLOJ_PLAN.md](ORLOJ_PLAN.md). Původní 0.26.0 zachována v historii 0ee798984697ed85480592f8fe708c3db724ed62.
 - Přesměrování hráze, širší klopený sešup, nové čisté orloj.js. Volitelný efekt v kroku simulace pouze při def.orloj; AI předvídá fázi odboček. Odstraněny staré boosty/rampa na hrázi a boost ve štole, dvě koblihy v místě lisů. Vizuální integrace a ověření následují; tato meziverze není finální testovací vydání.
 

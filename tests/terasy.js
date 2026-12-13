@@ -13,7 +13,8 @@ for(const r of t.ribs)for(let i=0;i<r.n;i++){
  const Q={};t.ground(r.px[i],r.py[i]+.5,r.pz[i],.5,Q);
  assert.ok(Number.isFinite(Q.y)&&Q.rib>=0,r.kind+' sjízdný střed');
 }
-assert.equal(w.props.list.filter(p=>p.path).length,7);
+assert.equal(w.props.list.filter(p=>p.path).length,5);
+assert.equal(w.orloj.zones.length,3);
 let prev=0,rescues=0;
 for(let i=0;i<180/STEP&&w.karts[0].dist<t.len*2;i++){
  autoDrive(w.karts[0],t,w.ctl[0],w.T,w.props);w.step();
