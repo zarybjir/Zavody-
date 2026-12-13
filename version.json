@@ -1,8 +1,8 @@
 {
-  "build": 28,
-  "version": "0.9.8",
-  "date": "2026-12-12",
+  "build": 29,
+  "version": "0.9.9",
+  "date": "2026-12-13",
   "notes": [
-    "Perníkové domy jsou nové modely z Blenderu: okna, dveře, poleva, ozdoby, tři druhy"
+    "Modely z Blenderu: oplatkový plot, portál a žebra tunelu, startovní brána, zábradlí ramp"
   ]
 }

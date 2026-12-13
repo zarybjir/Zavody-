@@ -65,7 +65,7 @@ export const Assets = {
     for (const name of ['bonbon', 'slehacka', 'klubicko', 'stit', 'krabice', 'rybicka', ...Array.from({ length: 8 }, (x, i) => 'j' + i)])
       jobs.push(withTimeout(image('ui/' + name + '.png'), 8000).then((img) => { if (img) this.ui[name] = img.src; }));
     const gl = new GLTFLoader();
-    for (const name of ['kosicek', 'kobliha', 'kote', 'kote2', 'kote3', 'stene', 'kralik', 'liska', 'jezek', 'medved', 'd-kosicek', 'd-zmrzlina', 'd-lizatko', 'd-zele', 'd-dort', 'dum1', 'dum2', 'dum3'])
+    for (const name of ['kosicek', 'kobliha', 'kote', 'kote2', 'kote3', 'stene', 'kralik', 'liska', 'jezek', 'medved', 'd-kosicek', 'd-zmrzlina', 'd-lizatko', 'd-zele', 'd-dort', 'dum1', 'dum2', 'dum3', 'plot', 'portal', 'tunel-zebro', 'brana-sloup', 'brana-pas', 'rampa-bok'])
       jobs.push(withTimeout(gl.loadAsync(url('models/' + name + '.glb')), 12000).then((g) => { if (g && g.scene) this.models[name] = g.scene; }));
     await Promise.all(jobs);
   },

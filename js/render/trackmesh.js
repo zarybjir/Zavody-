@@ -54,6 +54,14 @@ export function buildTrack(track, quality, tex = {}) {
   // Perníkové domy z modelů (assets/models/dum1–3.glb, tools/blender/domy.py): jeden dům na čtveřici úseků, kde dům
   // stojí na všech čtyřech; zbytek řady a nízká kvalita se kreslí z plošek níže.
   const HG = ['dum1', 'dum2', 'dum3'].map((n) => { let m = null; if (quality !== 'low' && Assets.models[n]) Assets.models[n].traverse((o) => { if (o.isMesh && !m) m = o; }); return m && m.geometry; });
+  // další stavby z modelů (tools/blender/trat.py): díl plotu, portál tunelu, startovní brána, zábradlí rampy
+  const GEO = (n) => { let g = null; if (quality !== 'low' && Assets.models[n]) Assets.models[n].traverse((o) => { if (o.isMesh && !g) g = o.geometry; }); return g; };
+  const MG = { plot: GEO('plot'), portal: GEO('portal'), zebro: GEO('tunel-zebro'), sloup: GEO('brana-sloup'), pas: GEO('brana-pas'), bok: GEO('rampa-bok') }, insts = new Map();
+  const basis = (o, X, Y, Z) => new THREE.Matrix4().set(X[0], Y[0], Z[0], o[0], X[1], Y[1], Z[1], o[1], X[2], Y[2], Z[2], o[2], 0, 0, 0, 1);
+  const addInst = (name, M, color = 0xffffff) => {
+    const key = name + ':' + Math.floor(M.elements[12] / 90) + ':' + Math.floor(M.elements[14] / 90);
+    let t = insts.get(key); if (!t) insts.set(key, t = { name, m: [], c: [] }); t.m.push(M); t.c.push(color);
+  };
   const houseModel = HG.every(Boolean), modeled = new Set(), houses = new Map();
   if (houseModel) for (const r of track.ribs) for (const side of [-1, 1]) {
     const hs = side < 0 ? r.hL : r.hR;
@@ -84,6 +92,10 @@ export function buildTrack(track, quality, tex = {}) {
       const y0 = r.py[0] - 0.1, side = r.glide ? 0x4fa8e0 : 0xe0608c;
       deco.quad([a[0], y0, a[2]], [d[0], y0, d[2]], d, a, side); deco.quad(b, c, [c[0], y0, c[2]], [b[0], y0, b[2]], side);
       if (i === r.segs - 1) deco.quad(d, c, [c[0], y0, c[2]], [d[0], y0, d[2]], r.glide ? 0x3b8fc8 : 0xc94f7a);
+      if (MG.bok) for (const [e0, e1] of [[a, d], [b, c]]) {   // zábradlí z pruhovaných válců
+        const Z = [e1[0] - e0[0], e1[1] - e0[1], e1[2] - e0[2]], l = Math.hypot(Z[0], Z[2]) || 1;
+        addInst('bok', basis([e0[0], e0[1] + 0.1, e0[2]], [Z[2] / l, 0, -Z[0] / l], [0, 1, 0], Z), i % 2 ? 0xffffff : r.glide ? 0x4fa8e0 : 0xff5f93);
+      }
     }
     // čelo desky na okraji mezery
     if (i > 0 && r.gap[i - 1]) deco.quad(a, b, up(b, -0.7), up(a, -0.7), 0xc9a36a, 0.75);
@@ -104,13 +116,25 @@ export function buildTrack(track, quality, tex = {}) {
         if (i % 4 === 1) q(0.2, 0.8, 0, 2.2, CHOCO); else if (i % 4 !== 3) q(0.25, 0.75, 1.4, 2.6, 0xffd86b);   // dveře a okna
       } else if (e === EDGE.wall && r.deco[i] === DECO.tunnel) {
         // tunel: stěna a polovina klenby z každé strany (střed klenby je nad osou silnice)
-        const c0 = up([r.px[i], r.py[i], r.pz[i]], 6.2), c1 = up([r.px[j], r.py[j], r.pz[j]], 6.2), col = stripe ? 0xf7a8c4 : SPONGE;
+        const c0 = up([r.px[i], r.py[i], r.pz[i]], 6.2), c1 = up([r.px[j], r.py[j], r.pz[j]], 6.2), col = MG.zebro ? (stripe ? 0xf6cf86 : 0xf2c36e) : stripe ? 0xf7a8c4 : SPONGE;   // s žebry z modelu jsou stěny jednotně piškotové
         const k0 = up(mix(p0, c0, 0.3), 5.3 - (c0[1] - p0[1]) * 0.3), k1 = up(mix(p1, c1, 0.3), 5.3 - (c1[1] - p1[1]) * 0.3);
         deco.quad(p0, p1, up(p1, 4), up(p0, 4), col); deco.quad(up(p0, 4), up(p1, 4), k1, k0, col, 0.95); deco.quad(k0, k1, c1, c0, col, 0.9);
-        if (i === 0 || r.deco[i - 1] !== DECO.tunnel || r.deco[j] !== DECO.tunnel) {   // obruba portálu
+        const ends = i === 0 || r.deco[i - 1] !== DECO.tunnel || r.deco[j] !== DECO.tunnel;
+        if (MG.zebro && side < 0 && i % 3 === 1) { const tl = Math.hypot(r.tx[i], r.tz[i]) || 1, zx = r.tx[i] / tl, zz = r.tz[i] / tl, sx = r.hw[i] / 8;   // žebra klenby po 6 m
+          addInst('zebro', basis([r.px[i], r.py[i], r.pz[i]], [zz * sx, 0, -zx * sx], [0, 1, 0], [zx, 0, zz])); }
+        if (ends && MG.portal) {
+          if (side < 0) { const out = r.deco[j] !== DECO.tunnel, n = out ? j : i, tl = Math.hypot(r.tx[n], r.tz[n]) || 1, zx = (out ? 1 : -1) * r.tx[n] / tl, zz = (out ? 1 : -1) * r.tz[n] / tl, sx = r.hw[n] / 8;
+            addInst('portal', basis([r.px[n], r.py[n], r.pz[n]], [zz * sx, 0, -zx * sx], [0, 1, 0], [zx, 0, zz])); }
+        } else if (ends) {   // obruba portálu
           const a = r.deco[j] !== DECO.tunnel ? p1 : p0, kk = r.deco[j] !== DECO.tunnel ? k1 : k0, cc = r.deco[j] !== DECO.tunnel ? c1 : c0, o = edgeP(r, r.deco[j] !== DECO.tunnel ? j : i, side, 1.2);
           deco.quad(a, o, up(o, 5), up(a, 4), ICING); deco.quad(up(a, 4), up(o, 5), up(mix(kk, o, 0.2), 1.3), kk, ICING); deco.quad(kk, up(mix(kk, o, 0.2), 1.3), up(cc, 1.2), cc, ICING);
         }
+      } else if (e === EDGE.wall && MG.plot) {
+        // oplatkový plot z modelu: jeden díl na úsek, líc k silnici
+        const ol = Math.hypot(r.rx[i], r.rz[i]) || 1, Z = [-side * r.rx[i] / ol, 0, -side * r.rz[i] / ol];
+        let o = p0, X = [(p1[0] - p0[0]) / 2, (p1[1] - p0[1]) / 2, (p1[2] - p0[2]) / 2];
+        if (X[0] * Z[2] - X[2] * Z[0] < 0) { o = p1; X = [-X[0], -X[1], -X[2]]; }   // bez zrcadlení
+        addInst('plot', basis(o, X, [0, 1, 0], Z));
       } else if (e === EDGE.wall) {
         // oplatkový plot: panel po dvou úsecích s mezerou, tloušťka 0,5 m (stěna pro simulaci je na vnitřní hraně)
         const q0 = edgeP(r, i, side, 0.5), q1 = edgeP(r, j, side, 0.5), W = 0xf0c27a, hh = 1.15;
@@ -147,7 +171,11 @@ export function buildTrack(track, quality, tex = {}) {
   // startovní čára: šachovnice přes celou šířku
   { const hw = m.hw[0], n = Math.max(4, Math.round(hw)); for (let row = 0; row < 2; row++) for (let c = 0; c < n; c++) deco.quad(pt(m, row * 0.9, -hw + c * 2 * hw / n, 0.04), pt(m, row * 0.9, -hw + (c + 1) * 2 * hw / n, 0.04), pt(m, row * 0.9 + 0.9, -hw + (c + 1) * 2 * hw / n, 0.04), pt(m, row * 0.9 + 0.9, -hw + c * 2 * hw / n, 0.04), (row + c) % 2 ? 0xffffff : 0x4a2c1c); }
   // startovní brána: dva pruhované sloupy u okrajů a šachovnicový pás nad tratí (jen na pohled, sloupy stojí za okrajem)
-  { const hw = m.hw[0] + 1.2, H = 6.2, n = Math.max(6, Math.round(hw * 0.8));
+  if (MG.sloup && MG.pas) {
+    const hw = m.hw[0] + 1.2, c = pt(m, 1.05, 0, 0), f = pt(m, 2.05, 0, 0), l = Math.hypot(f[0] - c[0], f[2] - c[2]) || 1, zx = -(f[0] - c[0]) / l, zz = -(f[2] - c[2]) / l;
+    addInst('pas', basis(c, [zz * hw / 10, 0, -zx * hw / 10], [0, 1, 0], [zx, 0, zz]));
+    for (const sd of [-1, 1]) addInst('sloup', basis(pt(m, 1.05, sd * hw, 0), [zz, 0, -zx], [0, 1, 0], [zx, 0, zz]));
+  } else { const hw = m.hw[0] + 1.2, H = 6.2, n = Math.max(6, Math.round(hw * 0.8));
     for (const sd of [-1, 1]) for (let k = 0; k < 8; k++) { const y0 = k * H / 8, y1 = y0 + H / 8, c = k % 2 ? 0xffffff : 0xe8283c, w = 0.45;
       const q = (d0, s0, d1, s1) => deco.quad(pt(m, s0, sd * hw + d0, y0), pt(m, s1, sd * hw + d1, y0), pt(m, s1, sd * hw + d1, y1), pt(m, s0, sd * hw + d0, y1), c, d0 === d1 ? 0.85 : 1);
       q(-w, 0.6, w, 0.6); q(w, 1.5, -w, 1.5); q(w, 0.6, w, 1.5); q(-w, 1.5, -w, 0.6); }
@@ -190,6 +218,14 @@ export function buildTrack(track, quality, tex = {}) {
     const lg = new THREE.PlaneGeometry(track.size, track.size); if (tex.lake) { const u = lg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * track.size / UV_LAKE, u.getY(i) * track.size / UV_LAKE); }
     const lake = new THREE.Mesh(lg, new THREE.MeshLambertMaterial({ color: CHOCO, map: tex.lake || null }));
     lake.rotation.x = -Math.PI / 2; lake.position.y = track.lakeY; group.add(lake);
+  }
+  if (insts.size) {
+    const im = new THREE.MeshLambertMaterial({ vertexColors: true }), C = new THREE.Color();
+    for (const t of insts.values()) {
+      const mesh = new THREE.InstancedMesh(MG[t.name], im, t.m.length); t.m.forEach((M, n) => { mesh.setMatrixAt(n, M); mesh.setColorAt(n, C.set(t.c[n])); });
+      mesh.computeBoundingSphere(); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
+      if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(MG[t.name], outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); }
+    }
   }
   return group;
 }

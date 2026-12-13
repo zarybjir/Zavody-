@@ -241,6 +241,9 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Verze 0.9.8: perníkové domy jsou modely z Blenderu (`tools/blender/domy.py` → `assets/models/dum1–3.glb`, barvy ve
   vrcholech, 2400–3100 trojúhelníků): jeden dům na čtveřici úseků řady, kreslí `trackmesh.js` po dlaždicích 90 m;
   zbytky řady a nízká kvalita zůstávají z plošek. Blender běží jako modul `bpy` (pip install bpy), bez okna.
+- Verze 0.9.9: další stavby z Blenderu (`tools/blender/trat.py`, společné funkce `spolecne.py`): díl oplatkového
+  plotu, portál a žebra tunelu, sloup a pás startovní brány, zábradlí ramp. `trackmesh.js` je klade jako instance
+  po dlaždicích 90 m; bez modelů a při nízké kvalitě zůstávají původní plošky.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.
