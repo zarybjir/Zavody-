@@ -164,3 +164,5 @@ sady zapíše do vrcholů, model postaví na zem a uloží bez textur. Skript um
 vykreslení používá osm.
 
 `stupne.glb` (stupně vítězů) a `podstavec*.glb` (dortový podstavec při výběru auta) vznikají skriptem `tools/blender/stupne.py`.
+
+`p-*.glb` (předměty: krabice, rybička, bonbón, šlehačka, klubíčko, lízátkový štít) vznikají skriptem `tools/blender/predmety.py`.

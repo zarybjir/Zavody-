@@ -6,7 +6,7 @@ import { mtLevel } from '../sim/kart.js';
 import { buildTrack } from './trackmesh.js';
 import { PropsView } from './propsmesh.js';
 import { splitRects, fitFov } from './layout.js';
-import { ItemsView, ITEM_COL } from './itemsmesh.js';
+import { ItemsView, ITEM_COL, HELD, itemGeo, itemMat } from './itemsmesh.js';
 import { Assets } from './assets.js';
 import { buildDecor } from './decor.js';
 import { outlineMat } from './outline.js';
@@ -101,6 +101,8 @@ function buildKart(look, car = look.id % 2, hero = true) {
   // lízátkový štít: průhledná bublina kolem auta; držený předmět: barevná kulička nad jezdcem
   const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 12), new THREE.MeshBasicMaterial({ color: ITEM_COL[4], transparent: true, opacity: 0.3, depthWrite: false })); bubble.position.y = 0.8; bubble.visible = false; g.add(bubble);
   const held = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); held.position.set(0, 2.05, -0.2); held.visible = false; body.add(held);
+  // držený předmět jako model (bez modelů zůstává barevná kulička)
+  if (itemGeo(HELD[1])) { held.material.visible = false; held.userData.kids = HELD.map((n) => { const g = n && itemGeo(n); if (!g) return null; const c = new THREE.Mesh(g, itemMat()); c.userData.shared = true; c.scale.setScalar(n === 'p-slehacka' ? 0.26 : 0.44); held.add(c); return c; }); held.position.y = 2.8; }
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.05, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
   g.scale.setScalar(KART_SCALE);
   return { g, body, drv: rider ? drv : null, wheels, sparks, stars, flame, wing, bubble, held, shadow, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, glide: 0 };
@@ -189,7 +191,7 @@ export class View {
       m.body.rotation.z = m.roll; m.body.scale.y = 1 - clamp(k.landV * 0.02, 0, 0.25);
       m.body.rotation.y = k.spinT > 0 ? (1 - k.spinT) * Math.PI * 4 : 0;   // po zásahu se auto dvakrát otočí
       m.bubble.visible = k.shield > 0 && (k.shield > 1.5 || this.world.tick % 16 < 10);   // před koncem štít bliká
-      m.held.visible = k.item > 0 || k.itemT > 0; if (m.held.visible) m.held.material.color.set(k.item ? ITEM_COL[k.item] : ITEM_COL[1 + (this.world.tick >> 3) % 4]);
+      m.held.visible = k.item > 0 || k.itemT > 0; if (m.held.visible) { const it = k.item || 1 + (this.world.tick >> 3) % 4, kids = m.held.userData.kids; if (kids) { kids.forEach((c, j) => { if (c) c.visible = j === it; }); m.held.rotation.y = this.world.tick / 40; } else m.held.material.color.set(ITEM_COL[it]); }
       m.spin += k.vf * dt / 0.3;
       for (const s of m.stars) { const ph = (s.userData.ph + this.world.tick / 60) % 1, on = Math.abs(k.vf) > 8; s.visible = on; if (on) { s.position.set(s.userData.sx + Math.sin(ph * 9 + s.userData.ph * 20) * 0.12, 0.42 + ph * 0.5 + Math.sin(ph * 13) * 0.08, -1.1 - ph * 1.6); s.scale.setScalar((1 - ph) * (k.boostT > 0 ? 1.8 : 1)); s.rotation.set(ph * 6, ph * 9, 0); } }
       for (const w of m.wheels) { w.w.rotation.x = m.spin; w.piv.rotation.y = w.front ? -k.steer * 0.4 : 0; }

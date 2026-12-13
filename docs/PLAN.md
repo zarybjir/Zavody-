@@ -276,6 +276,10 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   `Race.forceFinish()` po 300 s) a hned se ukážou výsledky. Svah z kopce nezrychluje nad největší rychlost auta
   (zrychlení z turba zůstává). Drift: `driftGrip` 4 → 5 (boční skluz o 20 % menší). Vedlejší účinek: bezpečná lávka na
   zkušebním okruhu teď dává zisk 2,1 s, skoro jako riskantní zkratky (mez testu zvednuta z 1,9 na 2,2 s).
+- Verze 0.12.4: předměty mají modely z Blenderu (`tools/blender/predmety.py`, `p-*.glb`): dárková krabice s otazníkem,
+  rybička, šlehačka (past), klubíčko (střela) a držený předmět nad jezdcem (bonbón, šlehačka, klubíčko, lízátko).
+  Krabice a rybička jsou jedna síť místo pěti, vykreslení ubylo. Z tvarů v kódu zůstávají: kluzák, plamen zrychlení,
+  jiskry driftu, bublina štítu a pohyblivé objekty na trati (perníček, želé, žvýkačka, kobliha – kreslené v `propsmesh.js`).
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.
