@@ -8,7 +8,9 @@ GINGER, GINGER_D, ICING, CHOCO, GLASS, PINK, RED, GREEN, YELLOW, MINT = (0.66, 0
 CANDY = [RED, GREEN, YELLOW, PINK, MINT]
 parts = []
 def done(col, bevel=0, smooth=True, seg=1):
-    o = bpy.context.active_object; o['col'] = col
+    o = bpy.context.active_object
+    if len(col) == 4: o['tint'] = col[3]; col = col[:3]   # díl, který hra zabarví (viz T, TL)
+    o['col'] = col
     if bevel: m = o.modifiers.new('b', 'BEVEL'); m.width = bevel; m.segments = seg; bpy.ops.object.modifier_apply(modifier='b')
     if smooth: bpy.ops.object.shade_smooth()
     parts.append(o); return o
@@ -65,14 +67,44 @@ def export(name, fn):
             v = me.vertices[loop.vertex_index]; n = (o.matrix_world.to_3x3() @ v.normal)
             k = 0.9 + 0.1 * max(0.0, n.z) - 0.12 * max(0.0, -n.z)                               # jemné zesvětlení shora, ztmavení zdola
             ca.data[li].color = (min(1, c[0] * k), min(1, c[1] * k), min(1, c[2] * k), 1)
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in parts: o.select_set(True)
-    bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.join(); o = bpy.context.active_object; o.name = o.data.name = name
-    o.data.color_attributes.active_color = o.data.color_attributes['Col']; o.data.color_attributes.render_color_index = 0
-    mat = bpy.data.materials.new(name); o.data.materials.clear(); o.data.materials.append(mat)
-    bpy.ops.object.modifier_add(type='TRIANGULATE'); bpy.ops.object.modifier_apply(modifier=o.modifiers[-1].name)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + '.glb'), export_format='GLB', use_selection=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_materials='EXPORT', export_yup=True, export_apply=True)
-    print(name, 'trojúhelníků', len(o.data.polygons), 'rozměry', [round(v, 2) for v in o.dimensions])
+    # díly označené T() jdou do zvláštního souboru <name>-t.glb: hra je zabarví (barva hráče, odstín dekorace)
+    for suffix, group in (('', [o for o in parts if not o.get('tint')]), ('-t', [o for o in parts if o.get('tint') == 't']), ('-l', [o for o in parts if o.get('tint') == 'l'])):
+        if not group: continue
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in group: o.select_set(True)
+        bpy.context.view_layer.objects.active = group[0]; bpy.ops.object.join(); o = bpy.context.active_object; o.name = o.data.name = name + suffix
+        bpy.context.scene.cursor.location = (0, 0, 0); bpy.ops.object.origin_set(type='ORIGIN_CURSOR')   # počátek modelu v počátku souřadnic
+        o.data.color_attributes.active_color = o.data.color_attributes['Col']; o.data.color_attributes.render_color_index = 0
+        mat = bpy.data.materials.new(name + suffix); o.data.materials.clear(); o.data.materials.append(mat)
+        bpy.ops.object.modifier_add(type='TRIANGULATE'); bpy.ops.object.modifier_apply(modifier=o.modifiers[-1].name)
+        bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name + suffix + '.glb'), export_format='GLB', use_selection=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_materials='EXPORT', export_yup=True, export_apply=True)
+        print(name + suffix, 'trojúhelníků', len(o.data.polygons), 'rozměry', [round(v, 2) for v in o.dimensions])
+
+def T(k=1.0): return (k, k, k, 't')   # barva dílu, který zabarví hra (k = světlost); soubor <name>-t.glb
+def TL(k=1.0): return (k, k, k, 'l')   # díl zabarvený světlejším odstínem téže barvy; soubor <name>-l.glb
+# rotační těleso z profilu [(poloměr, výška), …] kolem svislé osy; profil má začínat i končit u osy (uzavřené těleso)
+def lathe(pts, col, seg=12, x=0, y=0, z=0, sx=1, sz=1, wob=None, rib=0, flat=False):
+    n = len(pts); verts = []; faces = []
+    for j in range(seg):
+        a = 2 * math.pi * j / seg
+        for i, (r, h) in enumerate(pts):
+            rr = r * (1 + (rib if j % 2 and r > 0.01 else 0)); hh = h + (wob(a, i) if wob else 0)
+            verts.append(P(x + math.cos(a) * rr * sx, y + hh, z + math.sin(a) * rr * sz))
+    for j in range(seg):
+        k = (j + 1) % seg
+        for i in range(n - 1): faces.append((j * n + i, k * n + i, k * n + i + 1, j * n + i + 1))
+    me = bpy.data.meshes.new('l'); me.from_pydata(verts, [], faces); me.update(); o = bpy.data.objects.new('l', me); bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=0.004); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+    return done(col, smooth=not flat)
+# elipsoid a prstenec (osa prstence: 'y' svisle, 'x' napříč)
+def ell(x, y, z, rx, ry, rz, col, seg=8):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=seg, ring_count=max(4, seg // 2), location=P(x, y, z)); o = bpy.context.active_object; o.scale = (rx, rz, ry); bpy.ops.object.transform_apply(scale=True); return done(col)
+def torus(x, y, z, R, r, col, axis='y', sx=1, sy=1, sz=1, seg=12, mseg=6):
+    bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, major_segments=seg, minor_segments=mseg, location=P(x, y, z)); o = bpy.context.active_object
+    if axis == 'x': o.rotation_euler = (0, math.pi / 2, 0); bpy.ops.object.transform_apply(rotation=True)
+    if axis == 'z': o.rotation_euler = (math.pi / 2, 0, 0); bpy.ops.object.transform_apply(rotation=True)
+    o.scale = (sx, sz, sy); bpy.ops.object.transform_apply(scale=True); return done(col)
 
 # válec mezi dvěma body (souřadnice hry)
 def tube(p0, p1, r, col, seg=8):

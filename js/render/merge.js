@@ -1,0 +1,45 @@
+// ---------- Spojování dílů modelu z Blenderu (tools/blender/*.py) ----------
+// Model má díl s pevnými barvami (<název>.glb) a díly, které barví hra: <název>-t.glb (plná barva) a <název>-l.glb
+// (světlejší odstín). Spojením vznikne jedna síť, tedy jedno vykreslení místo tří.
+import * as THREE from 'three';
+import { Assets } from './assets.js';
+
+export const LIGHT = 0.45;   // podíl barvy u světlejšího odstínu
+export function modelGeo(name) { let m = null; if (Assets.models[name]) Assets.models[name].traverse((o) => { if (o.isMesh && !m) m = o; }); return m && m.geometry; }
+// díly modelu [{ geo, k }]: k = jak silně se díl barví (0 pevné barvy, 1 plná barva, LIGHT světlejší odstín); null bez základního dílu
+export function modelParts(name) {
+  const a = modelGeo(name); if (!a) return null;
+  const list = [{ geo: a, k: 0 }], t = modelGeo(name + '-t'), l = modelGeo(name + '-l');
+  if (t) list.push({ geo: t, k: 1 }); if (l) list.push({ geo: l, k: LIGHT });
+  return list;
+}
+// Spojí díly do jedné sítě. S barvou `tint` se zabarvení zapíše rovnou do barev vrcholů (auta); bez ní síť dostane
+// atribut tintK a zabarví ji až materiál tintMat() barvou instance (dekorace).
+export function mergeParts(list, tint = null) {
+  const pos = [], nor = [], col = [], tk = [], C = tint !== null ? new THREE.Color(tint) : null;
+  for (const { geo, k } of list) {
+    const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, norm = c && c.normalized !== false && !(c.array instanceof Float32Array);
+    for (let i = 0; i < p.count; i++) {
+      pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i));
+      let r = c ? c.getX(i) : 1, gg = c ? c.getY(i) : 1, b = c ? c.getZ(i) : 1;
+      if (C && k) { r *= 1 + (C.r - 1) * k; gg *= 1 + (C.g - 1) * k; b *= 1 + (C.b - 1) * k; }
+      col.push(r, gg, b); tk.push(k);
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  if (!C) out.setAttribute('tintK', new THREE.Float32BufferAttribute(tk, 1));
+  out.computeBoundingBox(); out.computeBoundingSphere();
+  return out;
+}
+// materiál pro instance: barva instance se uplatní jen na dílech s tintK > 0
+let tm = null;
+export function tintMat() {
+  if (tm) return tm;
+  tm = new THREE.MeshLambertMaterial({ vertexColors: true });
+  tm.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute float tintK;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n  vColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, tintK);\n#endif');
+  };
+  tm.customProgramCacheKey = () => 'tintK';
+  return tm;
+}

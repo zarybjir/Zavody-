@@ -148,3 +148,10 @@ zjednodušení a sjednocení). Předlohy jsou `nahled-d-<jméno>.jpg`. Barvy jso
 
 Textura 512×512 JPEG. Společný začátek zadání: jedna sběratelská vinylová hračka, hladké matné plochy, zaoblené tvary,
 pastelové barvy, bez obličeje, světle šedé pozadí. Meshy: `target_polycount` 800–3000, `should_remesh`, bez PBR.
+
+
+## Modely z Blenderu od verze 0.10.0
+
+Dekorace `k-*.glb`, auta `auto-kosicek*.glb`, `auto-kobliha*.glb` a `kolo.glb` vznikají skriptem `tools/blender/krajina.py`
+(barvy ve vrcholech, bez textur). Nahradily modely `d-*.glb`, `kosicek.glb` a `kobliha.glb` z Meshy, které byly odstraněny;
+jejich popis výše zůstává jen jako záznam.

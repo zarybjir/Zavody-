@@ -6,9 +6,10 @@
 import * as THREE from 'three';
 import { EDGE, DECO, HOUSE } from '../sim/track.js';
 import { Assets } from './assets.js';
+import { themeOf } from './theme.js';
 import { outlineMat } from './outline.js';
 
-export const SURF_COL = [0xf0bd6c, 0xbfe6fa, 0x8edb62, 0xc98a3c, 0xfff6ea];
+export const SURF_COL = [0xf6cc85, 0xbfe6fa, 0x8edb62, 0xc98a3c, 0xfff6ea];
 const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
 const up = (p, h) => [p[0], p[1] + h, p[2]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const C = new THREE.Color(), C2 = new THREE.Color();
@@ -43,6 +44,7 @@ class Quads {
 const edgeP = (r, i, side, out = 0, up = 0) => [r.px[i] + r.rx[i] * (r.hw[i] + out) * side, r.py[i] + r.ry[i] * (r.hw[i] + out) * side + up, r.pz[i] + r.rz[i] * (r.hw[i] + out) * side];
 
 export function buildTrack(track, quality, tex = {}) {
+  const TH = themeOf(track), HC = new THREE.Color();   // téma trati (barvy krajiny, hladiny a domů)
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const road = new Quads(), plain = new Quads(), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
@@ -78,7 +80,7 @@ export function buildTrack(track, quality, tex = {}) {
   if (houses.size) {
     const hm = new THREE.MeshLambertMaterial({ vertexColors: true });
     for (const t of houses.values()) {
-      const im = new THREE.InstancedMesh(HG[t.v], hm, t.m.length); t.m.forEach((M, n) => im.setMatrixAt(n, M)); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; group.add(im);
+      const im = new THREE.InstancedMesh(HG[t.v], hm, t.m.length); t.m.forEach((M, n) => { im.setMatrixAt(n, M); im.setColorAt(n, HC.set(TH.houses[(n * 7 + t.v * 3) % TH.houses.length])); }); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; group.add(im);
       if (quality === 'high') { const o = new THREE.InstancedMesh(HG[t.v], outlineMat(0.05), t.m.length); o.instanceMatrix = im.instanceMatrix; o.boundingSphere = im.boundingSphere; group.add(o); }
     }
   }
@@ -142,7 +144,7 @@ export function buildTrack(track, quality, tex = {}) {
         if (i % 2 === 0) waffle.quad(q0, p0, up(p0, hh), up(q0, hh), W, 0.8); else waffle.quad(p1, q1, up(q1, hh), up(p1, hh), W, 0.8);
         deco.quad(up(p0, hh), up(p1, hh), up(mix(p1, q1, 0.5), hh + 0.12), up(mix(p0, q0, 0.5), hh + 0.12), ICING); deco.quad(up(mix(p0, q0, 0.5), hh + 0.12), up(mix(p1, q1, 0.5), hh + 0.12), up(q1, hh), up(q0, hh), ICING, 0.92);   // krém nahoře
       }
-      if (e === EDGE.curb) deco.quad(edgeP(r, i, side, 0, 0.03), edgeP(r, j, side, 0, 0.03), edgeP(r, j, side, 0.8, 0.03), edgeP(r, i, side, 0.8, 0.03), stripe ? 0xe5484d : 0xffffff);
+      if (e === EDGE.curb) { const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a, ha), edgeP(r, j, side, a, ha), edgeP(r, j, side, b, hb), edgeP(r, i, side, b, hb), stripe ? 0xffd9e6 : 0xfffaf0, sh); q(0, 0.02, 0.2, 0.16, 0.9); q(0.2, 0.16, 0.6, 0.16, 1); q(0.6, 0.16, 0.8, 0.02, 0.9); }   // obrubník: plastický pruh krému, střídavě bílý a růžový
       // otevřený okraj: světlá krajnice, aby byla hrana silnice čitelná i bez plotu
       if (e === EDGE.none && !r.ramp) if (!inRoad(r, p0) && !inRoad(r, p1)) for (const [o0, o1, hh] of [[-0.75, 0, 0.2], [-2.15, -1.8, 0.13]]) {   // dvě plastické linky krému (jen na pohled)
         const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a, ha), edgeP(r, j, side, a, ha), edgeP(r, j, side, b, hb), edgeP(r, i, side, b, hb), 0xfffaf0, sh);
@@ -200,10 +202,10 @@ export function buildTrack(track, quality, tex = {}) {
     // barva: drobky; strmé svahy a vrcholy jsou z cukru, břeh jezera z karamelu
     const hx = track.h[iz * n + Math.min(track.res, ix + 1)] - track.h[iz * n + Math.max(0, ix - 1)], hz = track.h[Math.min(track.res, iz + 1) * n + ix] - track.h[Math.max(0, iz - 1) * n + ix];
     const steep = Math.hypot(hx, hz) / (2 * track.cell), sugar = Math.min(1, Math.max(0, (steep - 0.45) / 0.3, (y - 16) / 8));
-    C.set(SURF_COL[track.tsurf]).multiplyScalar(((ix + iz) % 2 ? 0.95 : 1) * (0.92 + Math.min(0.12, Math.max(-0.05, y * 0.008)))).lerp(C2.set(SUGAR), sugar);
+    C.set(track.tsurf === 2 && TH.ground !== null ? TH.ground : SURF_COL[track.tsurf]).multiplyScalar(((ix + iz) % 2 ? 0.95 : 1) * (0.92 + Math.min(0.12, Math.max(-0.05, y * 0.008)))).lerp(C2.set(TH.rock), sugar);
     // velké skvrny polevy (růžová, krémová, mátová), aby krajina nebyla jednobarevná
-    if (track.tsurf === 2) { const px = ix * track.cell, pz = iz * track.cell, q = patch(px, pz, 60, 1), w = Math.min(1, Math.max(0, (patch(px, pz, 38, 2) - 0.5) * 5)) * (1 - sugar); C.lerp(C2.set(q < 0.33 ? 0xf9b4d0 : q < 0.66 ? 0xffe9a8 : 0x5fcf8a), w * 0.75); }
-    if (track.lakeY !== null && y < track.lakeY + 0.9) C.lerp(C2.set(0xd9a860), Math.min(1, (track.lakeY + 0.9 - y) / 0.6));
+    if (track.tsurf === 2) { const px = ix * track.cell, pz = iz * track.cell, q = patch(px, pz, 60, 1), w = Math.min(1, Math.max(0, (patch(px, pz, 38, 2) - 0.5) * 5)) * (1 - sugar); C.lerp(C2.set(TH.patches[q < 0.33 ? 0 : q < 0.66 ? 1 : 2]), w * 0.75); }
+    if (track.lakeY !== null && y < track.lakeY + 0.9) C.lerp(C2.set(TH.shore), Math.min(1, (track.lakeY + 0.9 - y) / 0.6));
     col[v * 3] = C.r; col[v * 3 + 1] = C.g; col[v * 3 + 2] = C.b;
     if (ix < track.res && iz < track.res) idx.push(v, v + n, v + 1, v + 1, v + n, v + n + 1);
   }
@@ -216,7 +218,7 @@ export function buildTrack(track, quality, tex = {}) {
   // čokoládové jezero
   if (track.lakeY !== null) {
     const lg = new THREE.PlaneGeometry(track.size, track.size); if (tex.lake) { const u = lg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * track.size / UV_LAKE, u.getY(i) * track.size / UV_LAKE); }
-    const lake = new THREE.Mesh(lg, new THREE.MeshLambertMaterial({ color: CHOCO, map: tex.lake || null }));
+    const lake = new THREE.Mesh(lg, new THREE.MeshLambertMaterial({ color: TH.lake, emissive: TH.glow, map: (TH.lakeTex && tex.lake) || null }));
     lake.rotation.x = -Math.PI / 2; lake.position.y = track.lakeY; group.add(lake);
   }
   if (insts.size) {

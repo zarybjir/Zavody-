@@ -244,6 +244,15 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Verze 0.9.9: další stavby z Blenderu (`tools/blender/trat.py`, společné funkce `spolecne.py`): díl oplatkového
   plotu, portál a žebra tunelu, sloup a pás startovní brány, zábradlí ramp. `trackmesh.js` je klade jako instance
   po dlaždicích 90 m; bez modelů a při nízké kvalitě zůstávají původní plošky.
+- Verze 0.10.0: vzhled podle cílového obrázku od uživatele (čisté barvy, lesklé bonbony, piškot s krémovými okraji).
+  `tools/blender/krajina.py`: dekorace `k-*` (košíček, zmrzlina, lízátko, želé, sušenka, dort), auta `auto-kosicek`
+  a `auto-kobliha`, koblihové `kolo` (otáčí se). Část modelu, kterou hra barví, je ve zvláštním souboru `*-t.glb`.
+  Modely dekorací a aut z Meshy (`d-*`, `kosicek`, `kobliha`) jsou odstraněny. Obrubník je pruh krému, piškot světlejší,
+  kamera blíž k autu.
+  Šest korb aut (`auto-*`: košíček, kobliha, roláda, dortík, makronka, kornout; volba Auto), čepička s metličkou.
+  Díly modelu spojuje `js/render/merge.js` do jedné sítě (auta: barva zapsaná do vrcholů; dekorace: atribut `tintK`
+  a barva instance). Hra začíná obrazovkou Výběr závodu (trať, zvířátko, auto, třída, asistent); `?hned=1` ji přeskočí.
+  Sušenky: stojící sušenka místo části želé kopečků, hromádky sušenek místo části košíčků a mezi drobnými kusy.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

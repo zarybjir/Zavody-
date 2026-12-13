@@ -39,7 +39,10 @@ try {
       big: document.getElementById('big').textContent, race: document.getElementById('race').textContent, phase: __app.world.race && __app.world.race.phase, n: __app.world.karts.length, tick: __app.world.tick }));
 
     // ---------- závod ----------
-    await open('?seed=3');
+    await open('');
+    { const u0 = await p.evaluate(() => ({ menu: __app.menu.id, state: __app.state, rows: [...document.querySelectorAll('#menu .row')].map((r) => r.textContent) }));
+      step('hra začíná výběrem závodu', u0.menu === 'start' && u0.state === 'pause' && u0.rows[0] === 'Spustit závod' && u0.rows[1].includes('Trať') && u0.rows[2].includes('Zvířátko') && u0.rows[3].includes('Auto'), u0.rows.join(', ')); }
+    await open('?seed=3&hned=1');
     step(name + ': hra se načetla', true);
     const mods = await p.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/(js|tracks)\/.*\.js/.test(n)));
     step(name + ': moduly se načítají s číslem sestavení', mods.length > 12 && mods.every((n) => /\?v=\d+$/.test(n)), `${mods.length} modulů` + (mods.find((n) => !/\?v=\d+$/.test(n)) || ''));
@@ -59,8 +62,8 @@ try {
     } else {
       // pauza tlačítkem START: simulace stojí, menu se ovládá křížem
       await press(9); u = await ui(); const t0 = u.tick; await p.waitForTimeout(400);
-      step(name + ': START otevřel pauzu a simulace stojí', u.state === 'pause' && u.rows.join() === 'Pokračovat,Nový závod,Hráči: 1,Nastavení' && (await ui()).tick === t0, u.rows.join(', '));
-      await press(13); await press(13); await press(13); await press(0); u = await ui();
+      step(name + ': START otevřel pauzu a simulace stojí', u.state === 'pause' && u.rows.join() === 'Pokračovat,Nový závod,Výběr závodu,Hráči: 1,Nastavení' && (await ui()).tick === t0, u.rows.join(', '));
+      await press(13); await press(13); await press(13); await press(13); await press(0); u = await ui();
       step(name + ': Nastavení má kategorie', u.menu === 'settings' && u.rows.join() === 'Závod,Grafika,Zvuk,Ovladač,Dotyk,Zpět', u.rows.join(', '));
       await press(13); await press(13); await press(13); await press(0); u = await ui();
       step(name + ': nastavení ovladače ukazuje tlačítka', u.menu === 'pad' && u.rows.length === 11 && u.sel.includes('Plyn') && u.sel.includes('RT'), u.sel);
@@ -88,8 +91,8 @@ try {
       await p.evaluate(() => { const w = __app.world, k = w.karts[0], A = w.track.main.at(k.prog, 0, {}); Object.assign(k, { x: A.x, y: A.y, z: A.z, yaw: A.yaw, vx: 0, vy: 0, vz: 0 }); k.dist = w.race.laps * w.track.len - 3; });   // auto zpět na silnici (bez řízení mohlo skončit o dekoraci)
       await p.waitForFunction(() => __app.state === 'results', null, { timeout: 180000, polling: 50 }); u = await ui();
       const tab = await p.evaluate(() => ({ rows: document.querySelectorAll('#menu table tr').length, me: document.querySelector('#menu tr.me')?.textContent || '' }));
-      step(name + ': po dojetí se ukážou výsledky', u.big === '' && u.rows.join() === 'Nový závod,Přehrát záznam,Hráči: 1,Nastavení' && tab.rows === 9 && /^1\..*hráč/.test(tab.me), tab.me);
-      await btn(7, false); await press(13); await press(0);
+      step(name + ': po dojetí se ukážou výsledky', u.big === '' && u.rows.join() === 'Nový závod,Výběr závodu,Přehrát záznam,Hráči: 1,Nastavení' && tab.rows === 9 && /^1\..*hráč/.test(tab.me), tab.me);
+      await btn(7, false); await press(13); await press(13); await press(0);
       await p.waitForFunction(() => __app.replay && __app.world.race.t > 1, null, { timeout: 180000, polling: 50 }); u = await ui(); k = await kart();
       step(name + ': záznam se přehrává (auto jede bez vstupu)', u.state === 'race' && u.race.includes('záznam') && k.v > 5, `rychlost ${k.v.toFixed(1)} m/s`);
       await press(9); await p.locator('#menu .row', { hasText: 'Nový závod' }).click(); await p.waitForTimeout(300); u = await ui();
@@ -97,7 +100,7 @@ try {
 
       // ---------- dva hráči na rozdělené obrazovce ----------
       const btn2 = (i, on) => p.evaluate(([i, on]) => { __pads[1].buttons[i].pressed = on; __pads[1].buttons[i].value = on ? 1 : 0; }, [i, on]);
-      await press(9); await press(13); await press(13); await press(0); u = await ui();
+      await press(9); await press(13); await press(13); await press(13); await press(0); u = await ui();
       step(name + ': z pauzy se dá otevřít obrazovka Hráči', u.menu === 'lobby' && u.rows[0] === 'Spustit závod' && u.rows[1].includes('zrzavé kotě') && u.rows[2].includes('Asistent') && u.rows[3] === 'Zpět', u.rows.join(', '));
       await press(0); await btn2(0, true); await p.waitForTimeout(150); await btn2(0, false); await p.waitForTimeout(150);
       const lob = await p.evaluate(() => [...document.querySelectorAll('#menu tr.me')].map((t) => t.textContent));
@@ -121,7 +124,7 @@ try {
       await p.evaluate(() => { __pads.push(window.__gone); }); await btn2(7, false); await press(0); u = await ui();
       step(name + ': po připojení se dá pokračovat', u.state === 'race' && draw > 0);
       // zpět na jednoho hráče: odhlášení tlačítkem B
-      await press(9); await press(13); await press(13); await press(0); await press(1);
+      await press(9); await press(13); await press(13); await press(13); await press(0); await press(1);
       await btn2(0, true); await p.waitForTimeout(150); await btn2(0, false);   // přihlášený druhý ovladač potvrdí Spustit závod
       await p.waitForFunction(() => __app.state === 'race' && __app.world.humans === 1 && __app.world.race.phase === 'count', null, { timeout: 30000 });
       step(name + ': po odhlášení ovladače hraje zase jeden hráč', (await p.evaluate(() => document.querySelectorAll('.pv').length)) === 1);

@@ -1,8 +1,10 @@
 {
-  "build": 29,
-  "version": "0.9.9",
+  "build": 30,
+  "version": "0.10.0",
   "date": "2026-12-13",
   "notes": [
-    "Modely z Blenderu: oplatkový plot, portál a žebra tunelu, startovní brána, zábradlí ramp"
+    "Úvodní obrazovka s výběrem tratě, zvířátka a auta",
+    "Šest aut z Blenderu (košíček, kobliha, roláda, dortík, makronka, kornout) s koblihovými koly a metličkou",
+    "Vzhled podle cílového obrázku: lesklá lízátka, sušenky, dortové kopce, krémové okraje, světlejší piškot"
   ]
 }
