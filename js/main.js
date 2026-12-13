@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { Settings, SCHEMA } from './core/settings.js';
 import { FixedLoop, STEP } from './core/loop.js';
 import { DynRes } from './core/dynres.js';
+import { installLook } from './render/look.js';
 import { AdaptiveDetail,frameSummary } from './render/performance-data.js';
 import { World, DRIVERS } from './sim/world.js';
 import { TUNE, CLASSES, classIndex } from './sim/tune.js';
@@ -42,6 +43,7 @@ Settings.load();   // před 3D enginem: kvalita grafiky platí hned od prvního 
 const overrideGfx = ARGS.get('gfx');
 const quality = ['low', 'medium', 'high'].includes(overrideGfx) ? overrideGfx : Settings.data.gfx === 'auto' ? (IS_MOBILE ? 'low' : 'high') : Settings.data.gfx;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', powerPreference: 'high-performance' });
+installLook(renderer, quality);   // plastičtější světlo, mlha a tónování pro všechny materiály (před první kompilací shaderů)
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); msg.style.display = ''; msg.textContent = 'Grafický kontext byl ztracen. Hra se po jeho obnovení načte znovu.'; });
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 
