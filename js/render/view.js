@@ -227,6 +227,7 @@ export class View {
       cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i]);
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
       this.decor.userData.cull(cc.cam);
+      this.trackMesh.userData.houseLOD?.(cc.cam);
       this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(V.set(64, 83, 34));   // světlo (a stíny) sleduje auto výřezu
       centerSky(this.skyDome, cc.cam); R.render(this.scene, cc.cam);
     });

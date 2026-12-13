@@ -45,7 +45,7 @@ export const Assets = {
   tex: {},      // road, ground, lake (detail), sky (panorama)
   models: {},   // jméno → THREE.Object3D (vzor; do scény se klonuje)
   ui: {},       // jméno → adresa obrázku pro HUD a menu (ikony předmětů, portréty jezdců j0–j7), jen načtené
-  missing: [], // seznam nenačtených textur pro diagnostiku
+  missing: [], // seznam nenačtených textur a modelů pro diagnostiku
   // V nízké kvalitě se načítají stejné textury, jen v menším rozlišení.
   async load(renderer, quality) {
     const aniso = Math.min(quality === 'high' ? 8 : 2, renderer.capabilities.getMaxAnisotropy());
@@ -65,26 +65,38 @@ export const Assets = {
     await Promise.all(jobs); jobs.length = 0;
     const gl = new GLTFLoader();
     for (const name of ['auto-kosicek', 'auto-kosicek-t', 'auto-kosicek-l', 'auto-kobliha', 'auto-kobliha-t', 'auto-rolada', 'auto-rolada-t', 'auto-dortik', 'auto-dortik-t', 'auto-dortik-l', 'auto-makronka', 'auto-makronka-t', 'auto-kornout', 'auto-kornout-t', 'auto-kornout-l', 'kolo', 'kolo-m', 'metla', 'p-krabice', 'p-krabice-t', 'p-rybicka', 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit', 'kluzak', 'plamen', 'jiskra', 'stupne', 'podstavec', 'podstavec-t', 'kote', 'kote2', 'kote3', 'stene', 'kralik', 'liska', 'jezek', 'medved', 'k-kosicek', 'k-kosicek-t', 'k-zmrzlina', 'k-zmrzlina-t', 'k-lizatko', 'k-lizatko-t', 'k-zele', 'k-zele-t', 'k-susenka', 'k-susenky', 's-dort', 's-livance', 's-muffin', 's-nanuk', 's-pohar', 's-tresne', 's-jahoda', 's-kobliha', 'k-dort', 'k-dort-t', 'dum1', 'dum2', 'dum3', 'mdum1', 'mdum1-t', 'mdum2', 'mdum2-t', 'mdum3', 'mdum3-t', 'plot', 'portal', 'tunel-zebro', 'brana-sloup', 'brana-pas', 'rampa-bok'])
-      jobs.push(withTimeout(gl.loadAsync(url('models/' + name + '.glb')), 30000).then((g) => { if (g && g.scene) this.models[name] = g.scene; }));
+      jobs.push(withTimeout(gl.loadAsync(url('models/' + name + '.glb')), 30000).then((g) => { if (g && g.scene) this.models[name] = g.scene; else this.missing.push('models/' + name + '.glb'); }));
     await Promise.all(jobs);
   },
 };
 
  // Obloha se kreslí jako první, bez zápisu do hloubky; stejná pro menu i všechny kamery.
 export function makeSky(scene) {
-  // Nepoužíváme velkou texturovanou kopuli: modré pozadí scény nemůže
-  // překrýt černá textura. Oblaka jsou obyčejné světlé geometrie.
   const clouds = new THREE.Group();
-  const g = new THREE.SphereGeometry(1,12,8);
-  const m = new THREE.MeshBasicMaterial({color:0xfff7f0,fog:false,toneMapped:false});
+  // Barvy vrcholů bez externí mapy. Při průhledu pod horizont zůstane barva scény.
+  function gradient(geo, bottom, top, start, span) {
+    const p = geo.attributes.position, rgb = [], c = new THREE.Color(), end = new THREE.Color(top);
+    for (let i=0; i<p.count; i++) {
+      c.set(bottom).lerp(end, THREE.MathUtils.smoothstep(p.getY(i), start, start + span));
+      rgb.push(c.r, c.g, c.b);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
+    return geo;
+  }
+  const sky = new THREE.Mesh(gradient(new THREE.SphereGeometry(1,32,32),0xfff2dc,0x459bf5,-.05,.51),
+    new THREE.MeshBasicMaterial({side:THREE.BackSide, vertexColors:true, depthWrite:false, fog:false, toneMapped:false}));
+  sky.renderOrder = -100;
+  clouds.add(sky);
+  const g = gradient(new THREE.SphereGeometry(1,10,6),0xcec7ed,0xfffcf6,-1,1.35);
+  const m = new THREE.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false});
   const n=18*5, im=new THREE.InstancedMesh(g,m,n), o=new THREE.Object3D();
   let j=0;
   for(let i=0;i<18;i++){
-    const a=i*Math.PI*2/18, y=.21+.23*(.5+.5*Math.sin(i*2.7));
+    const a=i*Math.PI*2/18, y=.112+.142*(.5+.5*Math.sin(i*2.7));
     for(let k=0;k<5;k++){
       const t=a+(k-2)*.027;
-      o.position.set(.66*Math.cos(t),y+.015*Math.cos(k*2+i),.66*Math.sin(t));
-      o.scale.set(.047+.016*Math.sin(k*2+i)**2,.023+.012*Math.sin(k+i)**2,.038);
+      o.position.set(.66*Math.cos(t),y+.018*Math.cos(k*2+i),.66*Math.sin(t));
+      o.scale.set(.047+.016*Math.sin(k*2+i)**2,.023+.034*Math.sin(k+i)**2,.038);
       o.updateMatrix(); im.setMatrixAt(j++,o.matrix);
     }
   }

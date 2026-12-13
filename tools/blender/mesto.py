@@ -13,18 +13,18 @@ def dome(x, y, z, rx, ry, rz, col): ell(x, y, z, rx, ry, rz, col, 12); shine(x +
 def sugar(x0, x1, y, z, n):   # řada cukrových perel
     for i in range(n): ball(x0 + (i + 0.5) * (x1 - x0) / n, y, z, 0.16, ICING, seg=6)
 def mdum1():   # marshmallow dům s želé kopulí
-    H = 4.0; body(H); dome(0, H - 0.3, -2.9, 4.1, 2.6, 3.2, JELLY[0])
+    H = 4.0; body(H); around(7.6, H, 5.8, (0.95, 0.45, 0.6)); dome(0, H - 0.3, -2.9, 4.1, 2.6, 3.2, JELLY[0])
     door(0, 0.05, 1.5, 2.4, (0.95, 0.45, 0.6)); window(-2.5, 2.2, 0.05, 1.2, 1.3); window(2.5, 2.2, 0.05, 1.2, 1.3)
     sugar(-3.5, 3.5, H - 0.25, 0.1, 9); gumdrops(-3.5, -1.3, 0.35, 3); gumdrops(1.3, 3.5, 0.35, 3)
     ball(0, H + 2.5, -2.9, 0.4, JELLY[1], seg=8)
 def mdum2():   # dvoupatrová věž ze dvou marshmallow, žvýkačkové koule na střeše
-    body(3.2); soft(0, 4.6, -2.9, 6.6, 3.0, 5.0, ICING, 0.7); soft(0, 3.2, -2.9, 7.9, 0.5, 6.1, JELLY[3], 0.2)
+    body(3.2); around(7.6, 3.2, 5.8, (0.45, 0.4, 0.9)); soft(0, 4.6, -2.9, 6.6, 3.0, 5.0, ICING, 0.7); soft(0, 3.2, -2.9, 7.9, 0.5, 6.1, JELLY[3], 0.2)
     soft(0, 6.25, -2.9, 7.0, 0.5, 5.4, JELLY[0], 0.2)
     for i in range(3): dome(-2.2 + i * 2.2, 6.4, -2.9, 0.95, 1.1 + 0.25 * (i % 2), 0.95, JELLY[(i + 1) % 5])
     door(-2.2, 0.05, 1.4, 2.3, (0.45, 0.4, 0.9)); window(1.5, 1.8, 0.05, 1.8, 1.3); window(-1.6, 4.7, -0.35, 1.1, 1.1); window(1.6, 4.7, -0.35, 1.1, 1.1)
     cane(-3.7, 0.35, 3.0); cane(3.7, 0.35, 3.0, GREEN); gumdrops(-0.4, 3.4, 0.35, 4)
 def mdum3():   # cukrárna: želé oblouková střecha, markýza, výloha
-    H = 3.8; body(H)
+    H = 3.8; body(H); around(7.6, H, 5.8, (1, 0.6, 0.3))
     cyl(0, H, -2.9, 3.0, 7.7, JELLY[2], 'x', 14, 0.2); shine(1.6, H + 2.7, -1.7, 0.5)
     box(-1.3, 1.9, 0.05, 3.9, 2.2, 0.2, ICING, 0.08); box(-1.3, 1.9, 0.11, 3.5, 1.8, 0.16, GLASS, 0.03)
     for i in range(6): box(-3.0 + i * 0.68, 3.2, 0.5, 0.68, 0.14, 1.1, JELLY[0] if i % 2 == 0 else ICING, 0.04)

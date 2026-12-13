@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Projekt je na začátku. Verze 0.13.0 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.16.0 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -16,7 +16,15 @@ a plachtění přes propast.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
 
-## Krajina ve verzi 0.13.0
+## Piškotová louka ve verzi 0.16.0
+
+![Úvodní rovinka s mlýnem](docs/louka-016.jpg)
+
+Záběr ze hry 40 m za startem. Pro stejnou pozici otevři na statickém serveru
+`index.html?volno=1&trat=piskotova-louka&s=40&gfx=high`. Další srovnávací snímky včetně zkratek
+pořídí `node tests/visual.js /tmp/louka high 1920x1200` s Playwrightem a Chromiem.
+
+## Krajina ve verzi 0.13.2
 
 ![Start na Zkušebním okruhu](docs/krajina-013.jpg)
 
@@ -33,7 +41,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.13.0)
+## Ovládání (verze 0.13.2)
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|

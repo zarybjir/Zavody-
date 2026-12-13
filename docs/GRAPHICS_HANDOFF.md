@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.15.0, build 45. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.16.0, build 46. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -17,6 +17,19 @@ Aktualizováno 2026-12-13, verze 0.15.0, build 45. Tento soubor je živý: po ka
 | 0.13.1 | Textury i v low, menší canvas, delší timeouty podkladů, diagnostika chybějících textur, override ?gfx=high/medium/low. | Uživatel stále hlásil černé nebe a jednoduché části domů. |
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
+| 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.16.0
+
+![Piškotová louka 40 metrů za startem](louka-016.jpg)
+
+- `js/render/meadow.js` staví dávkované modely třešňového sadu, pistáciových kopců a květů. V decor.js nahrazují vybraná lízátka a dorty, květy používají mřížku máty. Animace máty i mlýnů respektuje ambientFx. V landmarks.js jsou oba mlýny na stávajících pevných kopcích poblíž (78,105) a (-237,-134). Při změně seedu ověř kotvy. Horní části mlýnů a koruny jsou dekorativní. Simulace, výšková mapa, kolize a data tratí jsou beze změny proti oběma rodičům.
+- `trackmesh.js` rozděluje horní plochu hlavní piškotové silnice do tří proužků s barevným přechodem. Na krajnici vidíš tmavší kůrku. Stíny pod stromy jsou ve vrcholech terénu. Paleta v theme.js. Obloha v assets.js má barevné vrcholy bez obrázku, stínovaná oblaka a modré pozadí scény.
+- Z výchozí větve jsou převzaté GLB, jejich generátory i rozdělení řad domů včetně low. Starý house-detail.js odstraněn, jinak by se okna překrývala. Při výpadku modelu včetně těla mdum-t se použije funkční varianta nebo náhradní fasáda. F2 hlásí i nedostupné GLB. Dálkové modely domů vynechávají malé souvislé díly pod 0,94 m podle úhlopříčky. View přepíná dávky před každou kamerou ve vzdálenosti 115 m (low 65 m) od povrchu obalové koule, kontury do 56 m. Zkontroluj přechody za jízdy.
+- `node tests/run.js` 93/93. `node tests/visual.js /tmp/louka high 1920x1200` 9/9 záběrů v Chromium se softwarovým WebGL (lokální cesta k binárce nastavena přes preload). Čtyři místa, potok před rampou, lesní cesta, drobky a výřezy 2/4 s vypnutou animací prostředí. Kontroluje chyby WebGL, konzoli a podklady. Snímky prohlédni ručně, skript neporovnává pixely.
+- Doplňková kontrola v Chromium/SwiftShader 960×600 přes statický server, stejný postup přes view.bind a view.frame jako v tests/visual.js. Všech osm tratí v high i low, včetně Perníkového městečka 347 m a Bonbónového města 208 m. Vždy načteno 74 modelů, žádná chybějící textura ani chyba WebGL. Na statickém serveru vrací kontrola api/version očekávané 404. Na prohlédnutých snímcích obloha barevná, fasády zdobené. Fyzický telefon a Legion neověřeny.
+- Srovnání trojúhelníků high pro jednu kameru 0.15.0 → 0.16.0 na 40/300/670/930 m ve stejném pořadí: 911998 → 807270, 687996 → 612134, 954570 → 836546, 689418 → 636958. Perníkové městečko 80 m před a po zapnutí zjednodušení vzdálených domů v rámci 0.16.0: 2768702 → 1550786. FPS na zařízení zbývá změřit.
+- `node tests/browser.js` s plným vykreslováním během práce na této verzi skončil na START (150 ms) a následném čtení bGas z null na řádku 70. Samostatný běh se zakázanými metodami drawArrays, drawElements a oběma instancovanými variantami přes Playwright addInitScript prošel 47/47 včetně ovladačů, odpojení, záznamu a dotyku. Zopakuj plný test na GPU a ověř včasné snímání událostí.
 
 ## Mapa kódu
 
@@ -25,8 +38,8 @@ Aktualizováno 2026-12-13, verze 0.15.0, build 45. Tento soubor je živý: po ka
 - boot.js / version.json: import mapa s verzovanými moduly; zvyšuj build při každém vydání. Lokální server podporuje automatické aktualizace; pro test použij statický server, aby se testovací větev nechtěně nepřepsala.
 - js/render/assets.js: podklady z assets/tex, assets/models, assets/ui, procedurální obloha, textury a diagnostika. GLTFLoader; náhradní tvary při nedostupnosti souborů.
 - js/render/view.js a stage.js: závodní a výstavní scéna; jedna společná scéna, více kamer; správa životnosti geometrie a materiálů.
-- js/render/trackmesh.js: geometrie vozovky, terénu, staveb a hladin; vizuál vychází z dat simulace. house-detail.js přidává detaily do existujících sloučených sítí, bez samostatného draw call pro každé okno.
-- js/render/decor.js: dekorace dle track.scenery, dlaždice, instance, culling per kamera; festival.js: obzor, máta, posypka. landmarks.js: samostatná vizuální kulisa vně terénu, volba pomocí track.id; 2 (low) nebo 3 dominanty, každá sloučená do jedné statické sítě, případně animovaný větrník/kapky/plovoucí ostrov. Umístění dle blízkosti k hlavní trati. Žádné castShadow.
+- js/render/trackmesh.js: geometrie vozovky, terénu, staveb a hladin; vizuál vychází z dat simulace. distantHouse a houseLOD řídí detaily domů.
+- js/render/decor.js: dekorace dle track.scenery, dlaždice, instance, culling per kamera; festival.js: obzor, máta, posypka. landmarks.js: samostatná vizuální kulisa vně terénu (výjimkou jsou oba mlýny), volba pomocí track.id; 2 (low) nebo 3 dominanty, každá sloučená do jedné statické sítě, případně animovaný větrník/kapky/plovoucí ostrov. Umístění dle blízkosti k hlavní trati. Žádné castShadow.
 - js/render/theme.js: barevné palety podle ID trati a theme.
 - js/render/merge.js a outline.js: mergeParts, tintMat, kontury. Blender zdroje v tools/blender/; původní GLB jsou v assets/models.
 - js/sim/** a tracks/**: autoritativní simulace a data. Nepřepisuj kvůli vizuálu.
@@ -56,8 +69,8 @@ Aktualizováno 2026-12-13, verze 0.15.0, build 45. Tento soubor je živý: po ka
 ## Známá rizika a další priority
 
 - Černá obloha byla uživatelem hlášena i po 0.13.1; nový postup z 0.14.0 zatím nepotvrzený na jeho zařízení. Ověř skutečné číslo verze, načítání a konzoli. Nepředpokládej, že bug zmizel.
-- U domků uživatel hlásil detaily pouze místy. Původní GLB mají zdobená průčelí, zbytek stěn jednoduchý; fallback dříve obsahoval ploché panely. Nová geometrie z 0.14.0 čeká na vizuální ověření.
-- Modely při timeoutu přecházejí na fallback. Zlepšit diagnostiku chybějících GLB i jejich dílů, testovat pomalé připojení. Původní mergeParts bere první mesh; při budoucích importech více meshů a UV mapování ověř transforms, textury a barvy.
-- Dominanty jsou vnější kulisy, ne nová jízdní geometrie. Mohou být zakryty existujícími horami nebo mlhou; ověř čitelnost na všech tratích a dolaď polohu. Vodopády jsou stylizované kaskády s pohyblivými kapkami, ne fyzikální kapalina.
+- U domků uživatel hlásil detaily pouze místy. Původní GLB mají zdobená průčelí, zbytek stěn jednoduchý; fallback dříve obsahoval ploché panely. V 0.16.0 nahrazena modely z výchozí větve.
+- Modely při timeoutu přecházejí na fallback. Diagnostika rozšířena v 0.16.0, testovat pomalé připojení. Původní mergeParts bere první mesh; při budoucích importech více meshů a UV mapování ověř transforms, textury a barvy.
+- Dominanty mimo louku jsou vnější kulisy, ne nová jízdní geometrie. Mohou být zakryty existujícími horami nebo mlhou; ověř čitelnost na všech tratích a dolaď polohu. Vodopády jsou stylizované kaskády s pohyblivými kapkami, ne fyzikální kapalina.
 - Další etapa: ručně komponované okolí hlavních zatáček, větší rozmanitost prostředí v bezpečných zónách, detailní materiály a skutečné LOD pro drahé GLB. Kontroluj uvolnění geometrie při výměně tratě a výkon při více kamerách.
 - Neslučuj před kontrolou grafiky a testů. Zapiš do tohoto souboru výsledky, přesné příkazy, commity, chyby a rozhodnutí.

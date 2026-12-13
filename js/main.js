@@ -211,7 +211,7 @@ function diagText() {
   if (!full) return head;
   const pads = Input.pads().map((p) => `  ${p.index}: ${p.id.slice(0, 48)} [${p.mapping || 'nestandardní'}] osy ${p.axes.map((a) => a.toFixed(1)).join(' ')} tl. ${p.buttons.map((b, i) => (b.pressed ? i : '')).filter((x) => x !== '').join('+') || '–'}`);
   return [head, `grafika: ${quality}, ${canvas.width}×${canvas.height} (měřítko ${Math.round(Settings.data.scale * (DYN && Settings.data.dyn ? dyn.k : 1) * 100)} %), ${renderer.info.render.calls} vykreslení, ${renderer.info.render.triangles} trojúhelníků`,
-    'textury: ' + (Assets.missing.length ? 'chybí ' + Assets.missing.join(', ') : 'OK'), 'karta: ' + gpu, 'simulace: ' + Math.round(1 / STEP) + ' kroků/s', 'dotykový displej: ' + (IS_MOBILE ? 'ano' : 'ne'),
+    'podklady: ' + (Assets.missing.length ? 'chybí ' + Assets.missing.join(', ') : 'OK'), 'karta: ' + gpu, 'simulace: ' + Math.round(1 / STEP) + ' kroků/s', 'dotykový displej: ' + (IS_MOBILE ? 'ano' : 'ne'),
     'ovladače: ' + (pads.length ? '\n' + pads.join('\n') : 'žádný (stiskni tlačítko na ovladači)'), 'poslední vstup: ' + Input.last,
     'ovládání: šipky nebo WASD, mezerník drift, E předmět, C pohled dozadu, R návrat na trať, Esc pauza (na ovladači START)'].join('\n');
 }

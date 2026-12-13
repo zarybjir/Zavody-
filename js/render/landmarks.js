@@ -1,4 +1,4 @@
-// Tematické kulisy pouze za hranicí terénu. Žádné kolize ani změny tratí.
+// Tematické kulisy za hranicí terénu nebo na pevných dortech. Žádné kolize ani změny tratí.
 // Jeden sloučený model na dominantu, bez externích souborů a bez vrhání stínů.
 import * as THREE from 'three';
 import { mergeParts } from './merge.js';
@@ -66,11 +66,23 @@ function makeModel(kind, low) {
     ball(1.7,.16,.85,flow,0,.18,2.9);
     animated={type:'drops',color:hot?0xffc179:0xe9a778};
   } else if(kind==='mill'){
-    tier(1.5,2.6,gold,0);
-    lathe([[1.55,2.6],[1.55,2.78],[.7,3.6],[0,3.9]],pink);
-    ball(.42,.42,.30,cream,0,2.6,1.5);
+    lathe([[1.25,0],[1.24,.25],[.92,2.8],[0,2.8]],gold);
+    for(const y of [.24,1.35,2.65]) {
+      const r=1.3-y*.12;
+      lathe([[r-.08,y-.1],[r,y],[r,y+.12],[r-.1,y+.14]],cream);
+    }
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5;
+      box(.39,.56,.14,cocoa,1.05*Math.sin(a),1.96,1.05*Math.cos(a),0,a);
+      box(.26,.41,.15,0x82e2ed,1.08*Math.sin(a),1.96,1.08*Math.cos(a),0,a);
+      ball(.19,.12,.19,cream,1.07*Math.sin(a),2.24,1.07*Math.cos(a));
+    }
+    box(.65,1,.2,cocoa,0,.53,1.2);
+    ball(.33,.32,.13,cocoa,0,1,1.2);
+    lathe([[0,2.7],[1.27,2.7],[1.32,2.85],[.82,3.2],[.4,3.68],[0,4]],0xf25671);
+    ball(.25,.25,.25,0xdb274d,0,4,0);
+    ball(.31,.31,.52,cocoa,0,2.6,1.3);
     animated={type:'mill'};
-    lolly(-2.2,2.6,.1,.76,mint);lolly(2.2,3.0,.2,.81,0xe99ab9);
   } else if(kind==='island'){
     lathe([[0,-1.7],[.55,-1.3],[1.7,-.6],[2.5,0],[2.65,.25],[0,.25]],0xc3b7ea);
     for(let i=0;i<9;i++){
@@ -100,12 +112,17 @@ function makeModel(kind, low) {
   group.add(new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({vertexColors:true})));
   let update=()=>{};
   if(animated?.type==='mill'){
-    const rotor=new THREE.Group(), mat=new THREE.MeshLambertMaterial({color:cream});
-    rotor.position.set(0,2.6,1.8);
+    parts.length=0;
     for(let i=0;i<4;i++){
-      const arm=new THREE.Group();arm.rotation.z=i*Math.PI/2;
-      const blade=new THREE.Mesh(new THREE.BoxGeometry(.48,1.65,.13),mat);blade.position.y=.99;arm.add(blade);rotor.add(arm);
+      const a=i*Math.PI/2+.24;
+      const slat=(w,h,y,z,c)=>box(w,h,.09,c,-y*Math.sin(a),y*Math.cos(a),z,a);
+      slat(.16,2.16,1,0,cocoa);
+      slat(.49,1.52,1.31,.1,cream);
+      for(const y of [.68,1.12,1.56,2]) slat(.51,.095,y,.16,0xed5866);
     }
+    ball(.27,.27,.25,gold,0,0,.22);
+    const rotor=new THREE.Mesh(mergeParts(parts,0xffffff),group.children[0].material);
+    rotor.position.set(0,2.6,1.85);
     group.add(rotor);update=t=>{rotor.rotation.z=.35*t;};
   }else if(animated?.type==='drops'){
     const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(.10,6,5),new THREE.MeshBasicMaterial({color:animated.color}),low?8:16);
@@ -121,6 +138,21 @@ function makeModel(kind, low) {
 
 export function buildLandmarks(root,track,low){
   const kind=LANDMARKS[track.id];if(!kind||track.def?.scenery===false)return ()=>{};
+  if(kind==='mill'){
+    // Kotevní body u hráze a na západním vrcholu. Při změně dat nevytvořit visící stavbu.
+    const mills=[];
+    for(const [x,z,yaw] of [[78,105,-1.03],[-237,-134,.62]]){
+      const o=track.scenery.items.find(p=>p.k==='cake' && Math.hypot(p.x-x,p.z-z)<2);
+      if(!o)continue;
+      const m=makeModel(kind,low);
+      m.group.position.set(o.x,o.y+o.hh-.85,o.z);
+      m.group.rotation.y=yaw;
+      m.group.scale.setScalar(o.s*.64);
+      root.add(m.group);
+      mills.push(m);
+    }
+    return t=>{for(const m of mills)m.update(t);};
+  }
   const half=track.size/2, candidates=[];
   // Každá strana: vyber bod nejbližší k hlavní silnici. Celý model stojí vně terénu.
   for(let side=0;side<4;side++){

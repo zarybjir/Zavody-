@@ -9,7 +9,6 @@ import { Assets } from './assets.js';
 import { themeOf } from './theme.js';
 import { modelParts, mergeParts, tintMat } from './merge.js';
 import { outlineMat } from './outline.js';
-import { dressedHouse } from './house-detail.js';
 
 export const SURF_COL = [0xf5c181, 0xbfe6fa, 0x68d598, 0xc98a3c, 0xfff6ea];
 const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
@@ -22,6 +21,34 @@ const ph = (a, b, c) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 6682652
 function patch(x, z, size, seed) {
   const fx = x / size, fz = z / size, ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, sx = tx * tx * (3 - 2 * tx), sz = tz * tz * (3 - 2 * tz);
   return (ph(ix, iz, seed) * (1 - sx) + ph(ix + 1, iz, seed) * sx) * (1 - sz) + (ph(ix, iz + 1, seed) * (1 - sx) + ph(ix + 1, iz + 1, seed) * sx) * sz;
+}
+
+// V dálce vynecháme celé drobné ozdoby. Souvislé díly GLB spojíme podle
+// shodných pozic, takže se nevyřezávají jednotlivé trojúhelníky ze stěn.
+function distantHouse(geo) {
+  const pos = geo.attributes.position, joins = new Map(), parent = [];
+  function root(i) {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+    return i;
+  }
+  for (let i=0; i<pos.count; i++) {
+    const tri = Math.floor(i/3);
+    if (i%3 === 0) parent.push(tri);
+    const key = pos.getX(i)+','+pos.getY(i)+','+pos.getZ(i);
+    if (joins.has(key)) parent[root(tri)] = root(joins.get(key));
+    else joins.set(key,tri);
+  }
+  const boxes = [], v = new THREE.Vector3(), indices = [];
+  for (let i=0; i<pos.count; i++) {
+    const id = root(Math.floor(i/3));
+    (boxes[id] ??= new THREE.Box3()).expandByPoint(v.fromBufferAttribute(pos,i));
+  }
+  const keep = boxes.map(box => box.getSize(v).length() > .94);
+  for (let i=0; i<pos.count; i+=3) if (keep[root(i/3)]) indices.push(i,i+1,i+2);
+  const out = new THREE.BufferGeometry();
+  for (const [name,attr] of Object.entries(geo.attributes)) out.setAttribute(name,attr);
+  out.setIndex(indices);
+  return out;
 }
 
 // sběrač čtyřúhelníků s barvou; a, b, c, d proti směru hodin při pohledu zepředu
@@ -57,10 +84,10 @@ export function buildTrack(track, quality, tex = {}) {
     return false;
   };
   // Perníkové domy z modelů (assets/models/dum1–3.glb, tools/blender/domy.py): jeden dům na čtveřici úseků, kde dům
-  // stojí na všech čtyřech; zbytek řady a nízká kvalita se kreslí z plošek níže.
-  const HG = TH.houseModels.map((n) => { const parts = quality !== 'low' ? modelParts(n) : null; return parts && dressedHouse(parts, n); });   // díly spojené do jedné sítě; tělo měkkých domů barví instance
+  // stojí na všech čtyřech; osamocené úseky se kreslí z plošek níže.
+  const HG = TH.houseModels.map((n) => { const parts = modelParts(n); return parts && (!n.startsWith('mdum') || Assets.models[n + '-t']) && mergeParts(parts); });   // díly spojené do jedné sítě; tělo měkkých domů barví instance
   // další stavby z modelů (tools/blender/trat.py): díl plotu, portál tunelu, startovní brána, zábradlí rampy
-  const GEO = (n) => { let g = null; if (quality !== 'low' && Assets.models[n]) Assets.models[n].traverse((o) => { if (o.isMesh && !g) g = o.geometry; }); return g; };
+  const GEO = (n) => { let g = null; if (Assets.models[n]) Assets.models[n].traverse((o) => { if (o.isMesh && !g) g = o.geometry; }); return g; };
   const MG = { plot: GEO('plot'), portal: GEO('portal'), zebro: GEO('tunel-zebro'), sloup: GEO('brana-sloup'), pas: GEO('brana-pas'), bok: GEO('rampa-bok') }, insts = new Map();
   const basis = (o, X, Y, Z) => new THREE.Matrix4().set(X[0], Y[0], Z[0], o[0], X[1], Y[1], Z[1], o[1], X[2], Y[2], Z[2], o[2], 0, 0, 0, 1);
   const addInst = (name, M, color = 0xffffff) => {
@@ -70,23 +97,50 @@ export function buildTrack(track, quality, tex = {}) {
   const houseModel = HG.some(Boolean), modeled = new Set(), houses = new Map();
   if (houseModel) for (const r of track.ribs) for (const side of [-1, 1]) {
     const hs = side < 0 ? r.hL : r.hR;
-    for (let k = 0; k + 3 < r.segs; k += 4) {
-      if (!(hs[k] && hs[k + 1] && hs[k + 2] && hs[k + 3])) continue;
-      const p0 = edgeP(r, k, side), p1 = edgeP(r, (k + 4) % r.n, side), len = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]), mi = (k + 2) % r.n;
-      const ol = Math.hypot(r.rx[mi], r.rz[mi]) || 1, zx = -side * r.rx[mi] / ol, zz = -side * r.rz[mi] / ol, sx = Math.min(1.15, len / 8.1);   // čelo míří k silnici
-      const M = new THREE.Matrix4().set(zz * sx, 0, zx, (p0[0] + p1[0]) / 2, 0, 1, 0, Math.min(p0[1], p1[1]), -zx * sx, 0, zz, (p0[2] + p1[2]) / 2, 0, 0, 0, 1);
-      let v = (k / 4 * 7 + (side > 0 ? 1 : 0) + r.id * 3) % 3;
-      if (!HG[v]) v = HG.findIndex(Boolean);
-      const key = v + ':' + Math.floor(p0[0] / 90) + ':' + Math.floor(p0[2] / 90);
-      let t = houses.get(key); if (!t) houses.set(key, t = { v, m: [] }); t.m.push(M);
-      for (let q = 0; q < 4; q++) modeled.add(r.id * 2e5 + side * (k + q + 1));
+    // souvislá řada úseků s domy se rozdělí na domy po zhruba čtyřech úsecích (2–5), aby nezbývaly holé kvádry; osamocený úsek zůstává z plošek
+    for (let k = 0; k < r.segs;) {
+      if (!hs[k]) { k++; continue; }
+      let L = 1; while (k + L < r.segs && hs[k + L]) L++;
+      const g = Math.max(1, Math.round(L / 4));
+      for (let j = 0; j < g && L > 1; j++) {
+        const a = k + Math.round(j * L / g), e = k + Math.round((j + 1) * L / g), cnt = e - a;
+        const p0 = edgeP(r, a, side), p1 = edgeP(r, e % r.n, side), len = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]), mi = (a + (cnt >> 1)) % r.n;
+        const ol = Math.hypot(r.rx[mi], r.rz[mi]) || 1, zx = -side * r.rx[mi] / ol, zz = -side * r.rz[mi] / ol, sx = Math.min(1.35, len / 8.1);   // čelo míří k silnici
+        const M = new THREE.Matrix4().set(zz * sx, 0, zx, (p0[0] + p1[0]) / 2, 0, 1, 0, Math.min(p0[1], p1[1]), -zx * sx, 0, zz, (p0[2] + p1[2]) / 2, 0, 0, 0, 1);
+        let v = (a * 7 + (side > 0 ? 1 : 0) + r.id * 3 + j) % 3;
+        if (!HG[v]) v = HG.findIndex(Boolean);
+        const key = v + ':' + Math.floor(p0[0] / 90) + ':' + Math.floor(p0[2] / 90);
+        let t = houses.get(key); if (!t) houses.set(key, t = { v, m: [] }); t.m.push(M);
+        for (let q = a; q < e; q++) modeled.add(r.id * 2e5 + side * (q + 1));
+      }
+      k += L;
     }
   }
   if (houses.size) {
-    const hm = tintMat(true);
+    const hm = tintMat(true), far = HG.map(g => g && distantHouse(g)), batches = [];
+    group.userData.houseLOD = camera => {
+      for (const {im, distant, outline} of batches) {
+        const d = camera.position.distanceTo(im.boundingSphere.center) - im.boundingSphere.radius;
+        im.visible = d < (quality === 'low' ? 65 : 115);
+        distant.visible = !im.visible;
+        if (outline) outline.visible = d < 56;
+      }
+    };
     for (const t of houses.values()) {
       const im = new THREE.InstancedMesh(HG[t.v], hm, t.m.length); t.m.forEach((M, n) => { im.setMatrixAt(n, M); im.setColorAt(n, HC.set(TH.houses[(n * 7 + t.v * 3) % TH.houses.length])); }); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; group.add(im);
-      if (quality === 'high') { const o = new THREE.InstancedMesh(HG[t.v], outlineMat(0.05), t.m.length); o.instanceMatrix = im.instanceMatrix; o.boundingSphere = im.boundingSphere; group.add(o); }
+      const distant = new THREE.InstancedMesh(far[t.v],hm,im.count);
+      distant.instanceMatrix = im.instanceMatrix;
+      distant.instanceColor = im.instanceColor;
+      distant.boundingSphere = im.boundingSphere;
+      group.add(distant);
+      let outline = null;
+      if (quality === 'high') {
+        outline = new THREE.InstancedMesh(HG[t.v],outlineMat(.05),im.count);
+        outline.instanceMatrix = im.instanceMatrix;
+        outline.boundingSphere = im.boundingSphere;
+        group.add(outline);
+      }
+      batches.push({im,distant,outline});
     }
   }
   for (const r of track.ribs) for (let i = 0; i < r.segs; i++) {
@@ -94,7 +148,19 @@ export function buildTrack(track, quality, tex = {}) {
     const j = (i + 1) % r.n, stripe = (i >> 1) % 2;
     const a = edgeP(r, i, -1), b = edgeP(r, i, 1), c = edgeP(r, j, 1), d = edgeP(r, j, -1);
     // rampa je růžová, rampa pro plachtění modrá s bílými pruhy
-    (r.ramp || r.surf[i] !== 0 ? plain : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? (i % 2 ? 0xffb3cb : 0xff7fa8) : SURF_COL[r.surf[i]], stripe ? 0.98 : 1);   // díry v piškotu jen na piškotu
+    if (track.id === 'piskotova-louka' && r === track.main && !r.ramp && r.surf[i] === 0) {
+      // Propečený okraj piškotu, světlejší střed. Stejná výška a průběžné UV.
+      const strip = (l,h,left,right) => {
+        road.quad(mix(a,b,l),mix(a,b,h),mix(d,c,h),mix(d,c,l),0xffffff);
+        let offset = road.col.length-18;
+        for (const shade of [left,right,right,left,right,left]) {
+          C.set(SURF_COL[0]).multiplyScalar(shade*(stripe ? .98 : 1));
+          C.toArray(road.col,offset);
+          offset+=3;
+        }
+      };
+      strip(0,.12,.58,1); strip(.12,.88,1,1); strip(.88,1,1,.58);
+    } else (r.ramp || r.surf[i] !== 0 ? plain : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? (i % 2 ? 0xffb3cb : 0xff7fa8) : SURF_COL[r.surf[i]], stripe ? 0.98 : 1);   // díry v piškotu jen na piškotu
     if (r.ramp) {   // boky rampy až k silnici
       const y0 = r.py[0] - 0.1, side = r.glide ? 0x4fa8e0 : 0xe0608c;
       deco.quad([a[0], y0, a[2]], [d[0], y0, d[2]], d, a, side); deco.quad(b, c, [c[0], y0, c[2]], [b[0], y0, b[2]], side);
@@ -258,7 +324,7 @@ export function buildTrack(track, quality, tex = {}) {
   // Měkké stíny zapečené do vrcholů terénu, bez dalšího průchodu na telefonu.
   const shade = new Float32Array(n*n);
   for (const o of track.scenery.items) {
-    const radius = Math.max(4, o.r*1.6), reach = Math.ceil(radius/track.cell);
+    const radius = track.id === 'piskotova-louka' && o.k === 'lolly' ? o.s * 1.24 : Math.max(4, o.r*1.6), reach = Math.ceil(radius/track.cell);
     const x = (o.x + track.size/2 - .24*(o.top-o.y))/track.cell;
     const z = (o.z + track.size/2 - .13*(o.top-o.y))/track.cell;
     for (let j = Math.max(0, Math.ceil(z-reach)); j <= Math.min(n-1,z+reach); j++)

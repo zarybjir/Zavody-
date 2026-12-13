@@ -50,6 +50,30 @@ def door(x, z, w=1.5, h=2.5, col=CHOCO):
     box(x, h / 2, z, w + 0.4, h + 0.2, 0.2, ICING, 0.08); cyl(x, h, z, (w + 0.4) / 2, 0.2, ICING, 'z', 12)
     box(x, h / 2, z + 0.06, w, h, 0.16, col, 0.03); cyl(x, h, z + 0.06, w / 2, 0.16, col, 'z', 12)
     ball(x + w * 0.3, h * 0.45, z + 0.17, 0.11, YELLOW, seg=6); ball(x, h + 0.05, z + 0.17, 0.2, RED, seg=6)
+# okno na zadní ('b', −Z) nebo boční stěně ('l' = −X, 'r' = +X); x, z = poloha na stěně
+def win(x, y, z, w=1.2, h=1.4, face='b'):
+    if face == 'b':
+        box(x, y, z, w + 0.34, h + 0.34, 0.2, ICING, 0.08); box(x, y, z - 0.06, w, h, 0.16, GLASS, 0.03)
+        box(x, y, z - 0.12, 0.09, h, 0.08, ICING, 0.02); box(x, y, z - 0.12, w, 0.09, 0.08, ICING, 0.02)
+        box(x, y - h / 2 - 0.22, z - 0.12, w + 0.6, 0.16, 0.36, ICING, 0.06)
+        for i in range(3): ball(x - 0.45 + i * 0.45, y - h / 2 - 0.08, z - 0.2, 0.13, CANDY[i % 5], seg=6)
+    else:
+        s = 1 if face == 'r' else -1
+        box(x, y, z, 0.2, h + 0.34, w + 0.34, ICING, 0.08); box(x + s * 0.06, y, z, 0.16, h, w, GLASS, 0.03)
+        box(x + s * 0.12, y, z, 0.08, h, 0.09, ICING, 0.02); box(x + s * 0.12, y, z, 0.08, 0.09, w, ICING, 0.02)
+        box(x + s * 0.12, y - h / 2 - 0.22, z, 0.36, 0.16, w + 0.6, ICING, 0.06)
+        for i in range(3): ball(x + s * 0.2, y - h / 2 - 0.08, z - 0.45 + i * 0.45, 0.13, CANDY[(i + 2) % 5], seg=6)
+# zadní a boční stěny domu (šířka w, výška stěn h, hloubka d): okna, zadní dvířka, lízátkové terče na bocích, bonbony u země, perly na nárožích
+def around(w, h, d, door_col=CHOCO):
+    zb = -d
+    win(-2.3, 2.2, zb); win(2.3, 2.2, zb)
+    box(0, 1.1, zb, 1.5, 2.2, 0.2, ICING, 0.08); box(0, 1.05, zb - 0.06, 1.15, 2.0, 0.16, door_col, 0.03); ball(0.35, 1.0, zb - 0.16, 0.1, YELLOW, seg=6)
+    for i in range(6): ball(-3.2 + i * 1.28, 0.02, zb - 0.3, 0.3, CANDY[(i + 2) % 5], sy=1.15, seg=6)
+    for sx in (-1, 1):
+        for i in range(5): ball(sx * w / 2, 0.8 + i * (h - 1.2) / 4, zb, 0.17, ICING, seg=6)
+        win(sx * w / 2, 2.2, -d / 2 - 1.2, 1.1, 1.3, 'r' if sx > 0 else 'l')
+        cyl(sx * (w / 2 + 0.04), 2.5, -d / 2 + 1.4, 0.6, 0.16, ICING, 'x', 12); cyl(sx * (w / 2 + 0.1), 2.5, -d / 2 + 1.4, 0.44, 0.14, CANDY[1 if sx > 0 else 3], 'x', 12)
+        for i in range(4): ball(sx * (w / 2 + 0.08), 0.02, -0.9 - i * 1.35, 0.3, CANDY[(i + (2 if sx > 0 else 0)) % 5], sy=1.15, seg=6)
 def cane(x, z, h, col=RED):
     n = 6
     for i in range(n): cyl(x, (i + 0.5) * h / n, z, 0.2, h / n + 0.01, col if i % 2 == 0 else ICING, 'y', 8, 0)

@@ -1,10 +1,10 @@
 {
-  "build": 45,
-  "version": "0.15.0",
+  "build": 46,
+  "version": "0.16.0",
   "date": "2026-12-13",
   "notes": [
-    "Osm tematických dominant za hranicí terénu",
-    "Animované čokoládové kaskády, větrníky a plovoucí ostrovy",
-    "Odlišné palety krajiny a předávací dokumentace"
+    "Piškotová louka s ovocným sadem, květy a větrnými mlýny",
+    "Vrstvené kopce a stínovaná obloha s oblaky",
+    "Detailní domky ve všech kvalitách a kontrola načítání modelů"
   ]
 }
