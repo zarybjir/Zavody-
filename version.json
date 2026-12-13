@@ -1,10 +1,10 @@
 {
-  "build": 50,
-  "version": "0.20.0",
+  "build": 51,
+  "version": "0.21.0",
   "date": "2026-12-13",
   "notes": [
-    "Osm tematických krajin, vrstvené kopce a členitý horizont",
-    "Sady a květinové trsy v přirozenějších skupinách, vrstevnice skal",
-    "Prostorový index pro výběr kaskád a méně práce při vypnutých animacích"
+    "Vizuální odpružení, náklon a animace všech jezdců",
+    "Dvojité výfukové plameny, měkké kontaktní stíny a posypka drobků",
+    "Šest náhradních modelů korby místo kvádru"
   ]
 }

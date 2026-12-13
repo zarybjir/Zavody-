@@ -56,7 +56,7 @@ export class Stage {
       const m = this.build(this.LOOK[k.look], k.car, true), [x, y] = pick ? [0, this.stand ? 0.58 : 0] : this.podium ? STEPS[i] : [STEPS[i][0], 0];
       for (const o of [m.flame, m.wing, m.bubble, m.held, ...m.sparks, ...m.stars]) o.visible = false;
       m.g.position.set(x, y, 0); m.y0 = y;
-      m.shadow.rotation.x = -Math.PI / 2; m.shadow.position.set(x, y + 0.03, 0); m.shadow.material.opacity = 0.2;
+      m.shadow.rotation.x = -Math.PI / 2; m.shadow.position.set(x, y + 0.03, 0); m.shadow.material.opacity = 0.45;
       this.scene.add(m.g, m.shadow); return m;
     });
   }
@@ -66,7 +66,9 @@ export class Stage {
     const pick = this.mode === 'pick', t = this.t;
     this.karts.forEach((m, i) => {
       m.g.rotation.y = TURN + (pick ? Math.sin(t * 0.7) * 0.12 : Math.sin(t * 0.9 + i * 2) * 0.06);   // auto je pootočené o 30°, aby byla přes příď vidět hlava zvířátka, a lehce se pohupuje
-      m.g.position.y = m.y0 + (!pick && i === 0 ? Math.abs(Math.sin(t * 3.2)) * 0.22 : 0);   // vítěz poskakuje
+      m.g.position.y = m.y0 + (!pick && i === 0 ? Math.abs(Math.sin(t * 3.2)) * 0.22 : 0);
+      m.drv.rotation.z=.045*Math.sin(t*2.1+i);m.drv.rotation.y=.08*Math.sin(t*1.4+i);
+      m.drv.position.y=m.seatPivot+.015*Math.sin(t*3+i);   // vítěz poskakuje
     });
     if (this.conf.visible) {
       const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1);

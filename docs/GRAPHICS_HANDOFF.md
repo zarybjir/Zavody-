@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.20.0, build 50. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.21.0, build 51. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -18,6 +18,13 @@ Aktualizováno 2026-12-13, verze 0.20.0, build 50. Tento soubor je živý: po ka
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.21.0 – vozidla, postavy a závodní efekty
+
+- Výchozí commit 3d011e00186897687d4d7e9c849257f82f34a33e. Z původních Blender modelů zachovány detailní korby, nárazníky, kola i výfuky. Nový kart-detail.js nabízí šest různých procedurálních náhradních korb (včetně cukrového nárazníku, světel a výfuků), sloučených a cachovaných podle barvy/typu; fallback není identický s GLB. Původní kolo při chybě modelu má nyní poloměr .395 jako GLB. Kart-motion.js obsahuje čistou funkci vizuálního pohybu, která pouze čte stav k, předchozí rychlost a dt.
+- View: tlumené naklánění, zvedání a komprese korby podle dopadu/zrychlení, posun kol a vyhlazené řízení. Jezdec (i fallback) má pivot v sedadle, naklání se a lehce pohupuje; Stage používá stejný pivot při výběru a na stupních. Nejde o kosterní animaci uší/končetin ani fyzikální odpružení. Jednoduché dvojité kuželové plameny (jeden sloučený mesh na auto) nahrazují starý jeden plamen; pozice podle tools/blender/krajina.py. Měkký kontaktní stín z malé sdílené DataTexture, zeslabuje a rozšiřuje se při skoku. Posypka ve festival.js rozlišuje drobky od driftu/boostu, stále jedna instancovaná dávka pro hráče; lokální jiskřičky jen při driftu/boostu. AmbientFx vypíná doplňkovou posypku a kolísání plamene.
+- Ověření: 43 dílčích kontrol čistých výpočtů a zdrojové integrace v JavaScriptu prošlo, včetně 36 kombinací rychlosti, dt a dopadu. Přidán tests/kart-visual.js pro Node, zde přímo nespouštěn. Bez plného repozitáře a lokálního WebGL nebyl ověřen vzhled, výkon ani kompletní testy. Na skutečném zařízení ověř všech šest korb a osm jezdců, výběr auta/podium, dopad, drift, jízdu pozpátku, plachtění, předměty, zásah, low/high a 2/4 hráče. Zvláště prověř průniky postavy a výfuku, směr otáčení zrcadlených kol, chování stínu ve svahu a čitelnost jisker. Před sloučením zkontroluj celý rozsah změn od posledního vizuálně ověřeného 0.16.0.
+- Simulace, kolize a data tratí nedotčeny. Výchozí větev ani main neměněny. Následuje živý svět a finální sjednocení, ale prioritou zůstává reprodukovatelný GPU test.
 
 ## Kontrolní bod 0.20.0 – větší tematická úprava všech tratí
 
