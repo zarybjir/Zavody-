@@ -143,8 +143,8 @@ export class View {
     this.renderer = renderer; this.world = world; this.quality = quality; GLOSS = quality !== 'low';
     const scene = this.scene = new THREE.Scene();
     scene.background = new THREE.Color(0xbfe9ff); this.skyDome = makeSky(scene); scene.fog = new THREE.Fog(SKY, quality === 'low' ? 105 : 135, quality === 'low' ? 565 : 735);
-    const hemi = this.hemi = new THREE.HemisphereLight(0xffffff, 0xffbdd0, 1.48); scene.add(hemi);
-    const sun = this.sun = new THREE.DirectionalLight(0xfff0d2, 1.96); sun.position.set(0.5, 1, 0.3); scene.add(sun, sun.target);
+    const hemi = this.hemi = new THREE.HemisphereLight(0xffffff, 0xe7c2b2, quality === 'low' ? 1.42 : 1.15); scene.add(hemi);
+    const sun = this.sun = new THREE.DirectionalLight(0xfff0d2, quality === 'low' ? 1.96 : 2.22); sun.position.set(0.5, 1, 0.3); scene.add(sun, sun.target);
     // skutečné stíny jen při vysoké kvalitě: auta a objekty vrhají stín na trať v okolí kamery
     this.shadows = quality === 'high'; renderer.shadowMap.enabled = this.shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if (this.shadows) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = c.bottom = -38; c.right = c.top = 38; c.near = 10; c.far = 220; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; }
@@ -159,7 +159,7 @@ export class View {
   bind(world, rects = splitRects(1)) {
     this.world = world; this.rects = rects;
     if (world.track !== this.track) {   // jiná trať: geometrie trati a dekorace se postaví znovu
-      for (const o of [this.trackMesh, this.decor]) if (o) { o.removeFromParent(); o.traverse((n) => { if (n.isMesh) { if (n.isInstancedMesh) n.dispose(); n.geometry.dispose(); if (!n.material.userData.keep) n.material.dispose(); } }); }
+      for (const o of [this.trackMesh, this.decor]) if (o) { o.removeFromParent(); o.traverse((n) => { if (n.isMesh) { if (n.isInstancedMesh) n.dispose(); n.geometry.dispose(); if (!n.material.userData.keep) { for (const t of n.material.userData.ownedTextures || []) t.dispose(); n.material.dispose(); } } }); }
       this.track = world.track; this.trackMesh = buildTrack(world.track, this.quality, Assets.tex); this.decor = buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
       const TH = themeOf(world.track); this.scene.fog.color.set(TH.fog === null ? SKY : TH.fog); this.sun.color.set(TH.sun); this.hemi.color.set(TH.sky);   // téma trati: mlha a světlo
     }

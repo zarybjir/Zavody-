@@ -10,13 +10,14 @@ import { themeOf } from './theme.js';
 import { modelParts, mergeParts, tintMat } from './merge.js';
 import { outlineMat } from './outline.js';
 import { surfaceMaterial } from './materials.js';
+import { buildLake } from './lake.js';
 import { SURFACE_PROFILE } from './material-profiles.js';
 
 export const SURF_COL = [0xf5c181, 0xbfe6fa, 0x68d598, 0xc98a3c, 0xfff6ea];
 const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
 const up = (p, h) => [p[0], p[1] + h, p[2]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const C = new THREE.Color(), C2 = new THREE.Color();
-const UV_ROAD = 9, UV_GROUND = 11, UV_LAKE = 16;   // velikost jedné dlaždice textury (m)
+const UV_ROAD = 9, UV_GROUND = 11;   // velikost jedné dlaždice textury (m)
 
 const ph = (a, b, c) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // pomalý šum 0…1 pro skvrny v krajině
@@ -325,7 +326,11 @@ export function buildTrack(track, quality, tex = {}) {
     C.set(TH.ground !== null ? TH.ground : SURF_COL[track.tsurf]).multiplyScalar(((ix + iz) % 2 ? 0.95 : 1) * (0.92 + Math.min(0.12, Math.max(-0.05, y * 0.008)))).lerp(C2.set(TH.rock), sugar);
     // velké skvrny polevy (růžová, krémová, mátová), aby krajina nebyla jednobarevná
     if (track.tsurf === 2 || TH.ground !== null) { const px = ix * track.cell, pz = iz * track.cell, q = patch(px, pz, 60, 1), w = Math.min(1, Math.max(0, (patch(px, pz, 38, 2) - 0.5) * 5)) * (1 - sugar); C.lerp(C2.set(TH.patches[q < 0.33 ? 0 : q < 0.66 ? 1 : 2]), w * 0.75); }
-    if (track.lakeY !== null && y < track.lakeY + 0.9) C.lerp(C2.set(TH.shore), Math.min(1, (track.lakeY + 0.9 - y) / 0.6));
+    if (track.lakeY !== null && y < track.lakeY + 2.8) {
+      // Pozvolný přechod suchého terénu k mokrému karamelu, bez změny výšky.
+      const wet = Math.max(0,Math.min(1,(track.lakeY+2.8-y)/2.8));
+      C.lerp(C2.set(TH.shore).multiplyScalar(.78+.18*(1-wet)),wet*wet*.86);
+    }
     col[v * 3] = C.r; col[v * 3 + 1] = C.g; col[v * 3 + 2] = C.b;
     if (ix < track.res && iz < track.res) idx.push(v, v + n, v + 1, v + 1, v + n, v + n + 1);
   }
@@ -350,29 +355,8 @@ export function buildTrack(track, quality, tex = {}) {
   if (tex.ground) { const uv = new Float32Array(pos.length / 3 * 2); for (let i = 0, j = 0; i < pos.length; i += 3, j += 2) { uv[j] = pos[i] / UV_GROUND; uv[j + 1] = pos[i + 2] / UV_GROUND; } tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
   const tm = new THREE.Mesh(tg, surfaceMaterial('ground',quality,{vertexColors:true,map:tex.ground||null})); tm.receiveShadow = true; group.add(tm);
 
-  // čokoládové jezero
-  if (track.lakeY !== null) {
-    const lg = new THREE.PlaneGeometry(track.size, track.size); if (tex.lake) { const u = lg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * track.size / UV_LAKE, u.getY(i) * track.size / UV_LAKE); }
-    const lake = new THREE.Mesh(lg, TH.lakeTex && tex.lake ? surfaceMaterial('chocolate',quality,{color:TH.lake,emissive:TH.glow,map:tex.lake,bump:false}) : new THREE.MeshLambertMaterial({ color: TH.lake, emissive: TH.glow }));
-    if (quality !== 'low' && TH.lakeTex && tex.lake) {
-      // Posun UV patří jen této hladině, textura je sdílená mezi tratěmi.
-      const time = { value: 0 };
-      lake.material.onBeforeCompile = shader => {
-        shader.uniforms.flowTime = time;
-        shader.vertexShader = 'uniform float flowTime;\n' + shader.vertexShader.replace('#include <uv_vertex>', `
-          #include <uv_vertex>
-          vMapUv += vec2(.021, .009) * flowTime;
-        `);
-        shader.fragmentShader = 'uniform float flowTime;\n' + shader.fragmentShader.replace('#include <normal_fragment_maps>', `
-          #include <normal_fragment_maps>
-          vec2 ripple = sin(vMapUv*13. + vMapUv.yx*4. + flowTime);
-          normal = normalize(normal + mat3(viewMatrix) * vec3(ripple.x, 0., ripple.y)*.075);
-        `);
-      };
-      group.userData.flow = t => { time.value = t; };
-    }
-    lake.rotation.x = -Math.PI / 2; lake.position.y = track.lakeY; group.add(lake);
-  }
+  // Nová hladina, hloubkové barvy a animovaný normálový detail.
+  buildLake(group,track,TH,quality);
   if (insts.size) {
     const im = new THREE.MeshLambertMaterial({ vertexColors: true }), C = new THREE.Color();
     for (const t of insts.values()) {

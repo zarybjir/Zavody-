@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.17.0, build 47. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.18.0, build 48. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -18,6 +18,14 @@ Aktualizováno 2026-12-13, verze 0.17.0, build 47. Tento soubor je živý: po ka
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.18.0 – jezera a osvětlení
+
+- Výchozí commit 2190b2a046ddc7019ef4cf8e430a4718ad36c7b4. Uživatel upozornil, že se mu nelíbí jezero. Zvolený styl: hustá tekutá čokoláda, nikoli modrá voda. Vyměněna fotografická dlaždice hladiny za hloubkový barevný detail a animovanou normal mapu. Původní tex.lake zůstává pro karamelovou vozovku.
+- lake-data.js je čistá matematika: vzorkuje stejnou triangulaci výškové mapy jako trackmesh.js, světlejší mělký karamelový lem a tmavší hlubinu, periodické vlny. lake.js vytváří 256×256 (low) nebo 512×512 barevnou DataTexture, v medium/high navíc periodickou 128×128 normal mapu s posunem UV. Hladina má pořád pouze dva trojúhelníky a stejnou fyzikální výšku; žádná změna simulace, žádný nový render pass, žádné zrcadlové renderování okolí. Ztmavení břehů je pouze barva vrcholů terénu.
+- High přijímá existující stíny na hladině. Low je statický Lambert, medium/high Phong. Moře cukrové vaty zachováno bez čokoládových vln, sopka má teplejší lem. AmbientFx předává nulu jako dříve. Vlastní mapy hladiny se uvolní při přepnutí tratě v View.bind.
+- Světlo: mírně snížené hemisférické světlo v medium/high, zesílené slunce, méně růžová barva odrazu od země. Bez postprocessingu a nového stínového průchodu. Nutno zkontrolovat případné přesvícení.
+- Ověření: 12 kontrol čistých funkcí a integrace zdrojového textu v JavaScriptu prošlo (terrain corner, terrain triangle A, terrain triangle B, terrain clamp, periodic waves, shore brighter, hot color, texture shape and opacity, UV orientation, normal texture, normal variation, one surface and no changed sim). Přidán reprodukovatelný node tests/lake.js, v tomto kroku nebyl přímo spuštěn v Node. Lokální git ls-remote selhal na DNS github.com; plné herní a WebGL testy ani skutečný Legion Go S nebyly ověřeny. Zkontroluj vizuálně jezero na louce, kaňonu a sopce v high/medium/low, břehy zblízka, split-screen, přepnutí tratě, pohled vzad a ambientFx. Nejde o skutečné odrazy okolí nebo simulaci kapaliny.
 
 ## Kontrolní bod 0.17.0
 

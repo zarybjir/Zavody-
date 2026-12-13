@@ -1,10 +1,10 @@
 {
-  "build": 47,
-  "version": "0.17.0",
+  "build": 48,
+  "version": "0.18.0",
   "date": "2026-12-13",
   "notes": [
-    "Rozdílné odlesky a reliéf piškotu, ledu, karamelu, krému a terénu",
-    "Samostatné materiálové profily modelů bez dalších průchodů",
-    "Bezešvé procedurální textury ledu a krému; statické ověření dat"
+    "Čokoládová jezera s barvou podle hloubky a měkkým karamelovým břehem",
+    "Plynulý pohyb normálové mapy, odlesky a stíny na hladině",
+    "Kontrastnější nasvícení krajiny; samostatný test dat jezera"
   ]
 }
