@@ -81,7 +81,7 @@ try {
       const it0 = await p.evaluate(() => { const w = __app.world; w.karts[0].item = 1; return { boxes: w.items.boxes.length, shown: __app.view.items.boxes.length }; });
       await p.waitForTimeout(200);
       const slot = await p.evaluate(() => ({ hidden: document.querySelector('.pv .item').hidden, text: document.querySelector('.pv .item').textContent }));
-      step(name + ': na trati jsou krabice a HUD ukazuje držený předmět', it0.boxes === 16 && it0.shown === 16 && !slot.hidden && slot.text === 'bonbón', `${it0.boxes} krabic, „${slot.text}“`);
+      step(name + ': na trati jsou krabice a HUD ukazuje držený předmět', it0.boxes === 16 && it0.shown === 16 && !slot.hidden && slot.text === 'bonbónzrychlení', `${it0.boxes} krabic, „${slot.text}“`);
       await press(4); k = await kart();
       const snd = await p.evaluate(() => ({ ...__app.sound.count, state: __app.sound.ctx ? __app.sound.ctx.state : 'není', voices: __app.sound.voices.length }));
       step(name + ': zvuk – odpočet pípl třikrát, start, předmět a zrychlení', snd.beep === 3 && snd.go === 1 && snd.got === 1 && snd.use === 1 && snd.boost >= 1, JSON.stringify(snd));

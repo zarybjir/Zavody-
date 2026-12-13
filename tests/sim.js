@@ -947,7 +947,12 @@ test('předměty: šlehačka za autem zastaví pronásledovatele, klubíčko zas
   w = mk(); [a, b] = w.karts;
   a.item = 3; w.ctl[0].item = true; w.ctl[0].back = true; w.step(); stepN(w, 2); ok(b.hits === 1 && a.hits === 0, 'při pohledu dozadu letí klubíčko vzad');
   // klubíčko bez cíle po čase zmizí
-  w = mk(); [a, b] = w.karts; a.item = 3; w.ctl[0].item = true; w.step(); stepN(w, 9); ok(w.items.ents.length === 0, 'klubíčko má omezenou životnost');
+  w = mk(); [a, b] = w.karts; a.item = 3; w.ctl[0].item = true; w.step(); stepN(w, 11); ok(w.items.ents.length === 0, 'klubíčko má omezenou životnost');
+  // klubíčko zatáčí za autem, které není přímo před ním
+  w = mk(); [a, b] = w.karts; place(a, w.track, 1440, 4.5); a.dist = 1440; b.item = 3; w.ctl[1].item = true; w.step(); stepN(w, 2.5); ok(a.hits === 1 && b.hits === 0, 'klubíčko si najde auto stranou');
+  // lízátko v ruce zachytí zásah samo; aktivní štít roztočí soupeře, kterého se auto dotkne
+  w = mk(); [a, b] = w.karts; a.item = 4; ok(!w.items.hit(a) && a.item === 0 && !(a.spinT > 0), 'lízátko v ruce zásah zachytilo a je pryč');
+  w = mk(); [a, b] = w.karts; place(b, w.track, 1418.4, 1); b.item = 4; w.ctl[1].item = true; w.step(); stepN(w, 0.2); ok(a.hits === 1 && b.hits === 0 && b.shield === 0, 'náraz štítem roztočil soupeře a štít skončil');
 });
 
 test('předměty: závod s předměty se ze záznamu přehraje stejně', () => {

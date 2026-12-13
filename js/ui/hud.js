@@ -27,7 +27,7 @@ export class Hud {
     const n = rects.length, pc = (v) => (v * 100).toFixed(2) + '%';
     this.root.innerHTML = rects.map((r, i) => `<div class="pv${n > 1 ? ' multi' : ''}" style="left:${pc(r.x)};top:${pc(r.y)};width:${pc(r.w)};height:${pc(r.h)};--u:${r.h}vh">`
       + `<div class="race"${i ? '' : ' id="race"'}><b class="rPos"></b><span class="rOf"></span><span class="rLap"></span><span class="rTime"></span><span class="rTag"></span></div>`
-      + `<div class="item" hidden><i></i><span></span></div><div class="big"${i ? '' : ' id="big"'}></div><div class="line"${i ? '' : ' id="hud"'}></div></div>`).join('');
+      + `<div class="item" hidden><i></i><span></span><small></small></div><div class="big"${i ? '' : ' id="big"'}></div><div class="line"${i ? '' : ' id="hud"'}></div></div>`).join('');
     this.panels = [...this.root.children].map((p, i) => {
       const race = p.children[0]; race.hidden = !world.race;
       if (n > 1) race.children[4].style.color = hex(LOOK[world.karts[i].look].kart);
@@ -86,7 +86,7 @@ export class Hud {
       // držený předmět (při losování se střídají barvy)
       const it = k.itemT > 0 ? -1 : k.item, roll = it < 0 ? 1 + (w.tick >> 3) % 4 : 0;
       if (it !== P.it || roll) {
-        P.it = it; P.item.hidden = !it; this.set(P.item.children[1], it > 0 ? ITEM[it].name : '…');
+        P.it = it; P.item.hidden = !it; this.set(P.item.children[1], it > 0 ? ITEM[it].name : '…'); this.set(P.item.children[2], it > 0 ? ITEM[it].hint : '');
         // ikona předmětu, když je načtená; jinak (a při losování) barevné kolečko
         const icon = it > 0 ? Assets.ui[ITEM[it].id] : it < 0 ? Assets.ui[ITEM[roll].id] : null, st = P.item.children[0].style;
         if (it) { st.background = icon ? `center / contain no-repeat url("${icon}")` : hex(ITEM_COL[it > 0 ? it : roll]); st.borderColor = icon ? 'transparent' : '#fff'; st.borderRadius = icon ? '0' : '50%'; }

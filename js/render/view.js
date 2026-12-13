@@ -119,8 +119,9 @@ function buildKart(look, car = look.id % 2, hero = true) {
 
 // ---------- kamera za autem ----------
 // Sleduje směr pohybu (ne natočení auta), takže je v driftu vidět úhel smyku.
+const PROBE = { x: 0, y: 0, z: 0, vx: 0, vz: 0, assist: false, wtx: 0, wtz: 0 }, CAM_T = { radius: 0.7, wallFric: 0, wallBounce: 0, wallH: 1 };
 class ChaseCam {
-  constructor() { this.cam = new THREE.PerspectiveCamera(62, 1, 0.3, 900); this.yaw = null; this.y = 0; this.fov = 62; }
+  constructor() { this.cam = new THREE.PerspectiveCamera(62, 1, 0.3, 900); this.yaw = null; this.y = 0; this.fov = 62; this.pull = 1; }
   update(k, pos, yaw, track, T, dt, back) {
     const sp = Math.hypot(k.vx, k.vz);
     const want = sp > 3 && k.vf > 0 ? Math.atan2(k.vx, k.vz) : yaw;
@@ -130,6 +131,15 @@ class ChaseCam {
     const dir = back ? this.yaw + Math.PI : this.yaw, sx = Math.sin(dir), sz = Math.cos(dir), boost = k.boostT > 0 ? 1 : 0;
     const dist = 6.3 + boost * 0.8 - 1.2 * clamp((sp - 26) / 22, 0, 1);   // ve vyšších třídách je kamera blíž a níž, rychlost je víc znát
     let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 3.9 - 0.5 * clamp((sp - 26) / 22, 0, 1);   // kamera je nad autem, aby přes něj byla vidět trať
+    // kamera nesmí skončit ve zdi, domě ani velké dekoraci: po spojnici od auta se hledá nejvzdálenější volné místo
+    let free = 1;
+    for (let n = 2; n <= 8; n++) {
+      const t = n / 8; PROBE.x = pos.x + (cx - pos.x) * t; PROBE.z = pos.z + (cz - pos.z) * t; PROBE.y = pos.y + (cy - pos.y) * t - 0.6; PROBE.vx = PROBE.vz = 0;
+      const x0 = PROBE.x, z0 = PROBE.z; track.walls(PROBE, CAM_T);
+      if (Math.hypot(PROBE.x - x0, PROBE.z - z0) > 0.02) { free = (n - 1) / 8; break; }
+    }
+    this.pull = free < this.pull ? damp(this.pull, free, 14, dt) : damp(this.pull, free, 3, dt);
+    if (this.pull < 0.995) { cx = pos.x + (cx - pos.x) * this.pull; cz = pos.z + (cz - pos.z) * this.pull; }
     track.ground(cx, cy + 3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem
     this.cam.position.set(cx, cy, cz);
     this.cam.lookAt(pos.x + sx * 7, lerp(this.y, pos.y, 0.5) + 1.3, pos.z + sz * 7);
@@ -218,7 +228,7 @@ export class View {
       m.drv.rotation.y=damp(m.drv.rotation.y,-k.steer*.10,8,dt);
       m.drv.position.y=m.seatPivot+(ambientFx?pose.driverBob:0);
       m.body.rotation.y = k.spinT > 0 ? (1 - k.spinT) * Math.PI * 4 : 0;   // po zásahu se auto dvakrát otočí
-      m.bubble.visible = k.shield > 0 && (k.shield > 1.5 || this.world.tick % 16 < 10);   // před koncem štít bliká
+      m.bubble.visible = k.blockT > 0 || (k.shield > 0 && (k.shield > 1.5 || this.world.tick % 16 < 10));   // před koncem štít bliká
       m.held.visible = k.item > 0 || k.itemT > 0; if (m.held.visible) { const it = k.item || 1 + (this.world.tick >> 3) % 4, kids = m.held.userData.kids; kids?.forEach((c,j)=>{if(c)c.visible=j===it;});m.held.material.visible=!kids?.[it];m.held.material.color.set(ITEM_COL[it]??0xffffff);m.held.rotation.y=this.world.tick/40; }
       m.spin = (m.spin + k.vf * dt / 0.395) % (2*Math.PI);
       for (const s of m.stars) { const ph = (s.userData.ph + this.world.tick / 60) % 1, on = ambientFx && Math.abs(k.vf)>8 && (k.boostT>0 || k.drift!==0); s.visible = on; if (on) { s.position.set(s.userData.sx + Math.sin(ph * 9 + s.userData.ph * 20) * 0.12, 0.42 + ph * 0.5 + Math.sin(ph * 13) * 0.08, -1.1 - ph * 1.6); s.scale.setScalar((1 - ph) * (k.boostT > 0 ? 1.8 : 1)); s.rotation.set(ph * 6, ph * 9, 0); } }

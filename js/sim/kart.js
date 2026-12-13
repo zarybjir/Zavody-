@@ -28,7 +28,7 @@ export function makeKart(id) {
     spd: 1, acc: 1,                      // násobek max. rychlosti a zrychlení (rychlostní třída, později i vlastnosti auta)
     item: 0, itemT: 0, itemAge: 0, useHeld: false,   // držený předmět (index do ITEM v items.js), losování (s), jak dlouho ho drží
     fish: 0,                                         // sebrané rybičky (každá přidá 1 % nejvyšší rychlosti; viz items.js)
-    shield: 0, spinT: 0, safeT: 0, hits: 0,          // štít (s), roztočení po zásahu (s), nezranitelnost (s), počet zásahů
+    shield: 0, spinT: 0, safeT: 0, hits: 0, blockT: 0,          // štít (s), roztočení po zásahu (s), nezranitelnost (s), počet zásahů
   };
 }
 export const controls = () => ({ steer: 0, gas: 0, brake: 0, drift: false, rescue: false, item: false, back: false });

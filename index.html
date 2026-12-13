@@ -27,6 +27,9 @@
   .pv .item { position: absolute; right: calc(var(--u) * 2); top: calc(var(--u) * 13); display: flex; align-items: center; gap: calc(var(--u) * 1.2); padding: calc(var(--u) * 1) calc(var(--u) * 2);
     color: #fff; background: rgba(27, 16, 32, .6); border-radius: calc(var(--u) * 2); font: bold min(calc(var(--u) * 4), 22px) 'Baloo 2', sans-serif; white-space: nowrap; }
   .pv .item[hidden] { display: none; }
+  .pv .item { flex-wrap: wrap; max-width: calc(var(--u) * 46); }
+  .pv .item small { flex-basis: 100%; font-size: calc(var(--u) * 2.1); opacity: 0.9; line-height: 1.15; }
+  .pv .item small:empty { display: none; }
   .pv .item i { width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; }
   .pv .big { position: absolute; left: 0; right: 0; top: 24%; text-align: center; color: #fff; font: bold min(calc(var(--u) * 15), 110px) 'Baloo 2', sans-serif;
     text-shadow: 0 4px 0 rgba(27, 16, 32, .8), 0 0 14px rgba(27, 16, 32, .6); }

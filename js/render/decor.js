@@ -67,12 +67,15 @@ export function buildDecor(track, quality) {
   const mh = (kind) => MH[kind];   // výška modelu
   // další druhy ze sady Kenney Food Kit (CC0; tools/blender/kenney.py): střídají se s košíčky, zmrzlinami a kopečky.
   // Každý druh je vykreslení navíc (rozpočet 250 na snímek), proto jich je jen osm
-  const CLASS = {}, VAR = { mCup: [], mCone: [], mMound: [] };
+  const CLASS = {}, FOOT = {}, VAR = { mCup: [], mCone: [], mMound: [] };
   for (const [cls, names] of [['mCup', ['s-dort', 's-livance', 's-muffin']], ['mCone', ['s-nanuk', 's-pohar', 's-tresne']], ['mMound', ['s-jahoda', 's-kobliha']]]) for (const name of names) {
     const parts = modelParts(name); if (!parts) continue;
     G[name] = mergeParts(parts); MATS[name] = tintMat(!low,decorProfile(name)); CLASS[name] = cls; VAR[cls].push(name);
+    { const p = G[name].attributes.position; let R = 0; for (let i = 0; i < p.count; i++) R = Math.max(R, Math.hypot(p.getX(i), p.getZ(i))); FOOT[name] = R; }
   }
   const vary = (cls, q) => VAR[cls][Math.floor(q * VAR[cls].length)];
+  // model nesmí přesahovat kolizní válec dekorace (auto by do něj vjelo): širší kus se zmenší
+  const fit = (name, sc, r) => Math.min(sc, (r + 0.3) / FOOT[name]);
   const base = (kind) => CLASS[kind] || kind;
   const both = (...a) => put(...a);
   const tiles = new Map(), M = new THREE.Matrix4(), Qt = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(), C = new THREE.Color();
@@ -125,13 +128,13 @@ export function buildDecor(track, quality) {
       shadow(s*1.05);
       put('strata'+variant,x,y-1.5,z,yaw,s,o.hh+1.5,0xffffff);
     } else if (o.k === 'cup' && G.mCookies && h(12) < 0.25) { shadow(s * 0.7); put('mCookies', x, y - 0.05, z, yaw, s * 0.62, s * 0.62, 0xffffff); }   // místo části košíčků hromádka sušenek
-    else if (o.k === 'cup' && VAR.mCup.length && h(12) < 0.62) { shadow(s * 0.7); put(vary('mCup', h(14)), x, y - 0.05, z, yaw, s * 0.85, s * 0.85, 0xffffff); }
+    else if (o.k === 'cup' && VAR.mCup.length && h(12) < 0.62) { shadow(s * 0.7); const nm = vary('mCup', h(14)), sc = fit(nm, s * 0.85, o.r); put(nm, x, y - 0.05, z, yaw, sc, sc, 0xffffff); }
     else if (o.k === 'cup' && G.mCup) { shadow(s * 0.8); both('mCup', x, y - 0.05, z, yaw, s, s, mix(col, 0.3)); }
-    else if (o.k === 'cone' && VAR.mCone.length && h(12) < 0.45) { shadow(s * 0.5); put(vary('mCone', h(14)), x, y - 0.1, z, yaw, s, s, 0xffffff); }
+    else if (o.k === 'cone' && VAR.mCone.length && h(12) < 0.45) { shadow(s * 0.5); const nm = vary('mCone', h(14)), sc = fit(nm, s, o.r); put(nm, x, y - 0.1, z, yaw, sc, sc, 0xffffff); }
     else if (o.k === 'cone' && G.mCone) { shadow(s * 0.8); both('mCone', x, y - 0.1, z, yaw, s, s, mix(col, 0.3)); }
     else if (o.k === 'lolly' && G.mLolly) { shadow(s * 0.3); both('mLolly', x, y - 0.2, z, yaw, s, s, col); }
     else if (o.k === 'mound' && G.mCookie && h(11) < 0.4) put('mCookie', x, y - 0.25 * s, z, yaw, s * 0.9, s * 0.9, 0xffffff);   // část kopečků je sušenka zapíchnutá v zemi
-    else if (o.k === 'mound' && VAR.mMound.length && h(11) < 0.7) put(vary('mMound', h(14)), x, y - 0.12 * s, z, yaw, s * 0.9, s * 0.9, 0xffffff);
+    else if (o.k === 'mound' && VAR.mMound.length && h(11) < 0.7) { const nm = vary('mMound', h(14)), sc = fit(nm, s * 0.9, o.r); put(nm, x, y - 0.12 * s, z, yaw, sc, sc, 0xffffff); }
     else if (o.k === 'mound' && G.mMound) both('mMound', x, y - 0.15, z, yaw, s, s * 0.9 * 1.15 / mh('mMound'), mix(col, 0.1));
     else if (o.k === 'cake' && G.mCake) { shadow(s * 1.12); both('mCake', x, y - 1.5, z, yaw, s, (o.hh * 1.5 + 1.5) / mh('mCake'), h(8) < 0.6 ? 0xfff6e6 : mix(PASTEL[Math.floor(h(9) * PASTEL.length)], 0.3)); }
     else if (o.k === 'cup') { shadow(s * 0.8); put('cupBase', x, y - 0.05, z, yaw, s, s, h(8) < 0.5 ? 0xf2cf8f : 0x8a5a3a); put('cupTop', x, y - 0.05, z, yaw, s, s, h(9) < 0.3 ? 0xfffaf2 : col); put('ball', x, y - 0.05 + 1.42 * s, z, 0, 0.13 * s, 0.13 * s, 0xe8283c); }
