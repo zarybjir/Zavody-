@@ -10,6 +10,7 @@ assert.ok(t.len>1750&&t.len<1800);
 assert.equal(t.branches.length,3);
 for(const b of t.branches)assert.ok(b.ms1-b.ms0>b.len+5,b.name+' zisk');
 for(const r of t.ribs)for(let i=0;i<r.n;i++){
+ if(r.gap[i])continue;
  const Q={};t.ground(r.px[i],r.py[i]+.5,r.pz[i],.5,Q);
  assert.ok(Number.isFinite(Q.y)&&Q.rib>=0,r.kind+' sjízdný střed');
 }

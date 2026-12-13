@@ -1,7 +1,7 @@
 // Pouze Karamelové terasy: čitelné rozcestníky a karamelové pilíře pod lávkou.
 // Žádné kolize, nové průchody ani externí textury.
 import * as THREE from 'three';
-const ROUTES={hraz:{label:'STAVIDLO',color:0xc38a39},stola:{label:'PÁS',color:0x5c9b8c},sesup:{label:'SEŠUP',color:0xa66594}};
+const ROUTES={hraz:{label:'STAVIDLO',color:0xc38a39},stola:{label:'PÁS',color:0x5c9b8c},sesup:{label:'SKOK',color:0xa66594}};
 function signTexture(label,right){
  if(typeof document==='undefined')return null;
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=192;
@@ -41,7 +41,7 @@ export function buildTerraceDecor(root,track){
  // Horní viadukt: dvojice pilířů na okrajích. Podpěra nesmí stát v nižším jízdním pásu.
  for(const r of [track.main,...track.branches]){
   for(let s=12;s<r.len-12;s+=14){
-   const i=r.index(s);if(!r.bridge[i])continue;
+   const i=r.index(s);if(!r.bridge[i]||r.gap[i])continue;
    for(const d of r===track.main?[-r.hw[i]+1.0,r.hw[i]-1.0]:[0]){
     const p=r.at(s,d,{}),bottom=track.terrainH(p.x,p.z)-.4,top=p.y-.65;
     const below={};track.ground(p.x,top-1,p.z,0,below);
@@ -60,6 +60,26 @@ export function buildTerraceDecor(root,track){
   for(const t of [.18,.52,.86]){dummy.position.set(p.x,bottom+(top-bottom)*t,p.z);dummy.scale.set(1,.38,1);dummy.updateMatrix();rings.setMatrixAt(j++,dummy.matrix);}
  });
  pillars.computeBoundingSphere();rings.computeBoundingSphere();root.add(pillars,rings);
+ // Světelná hrana odrazu a dopadová brána. Plochy nekryjí samotnou mezeru.
+ const jump=track.branches.find(b=>b.name==='sesup');
+ if(jump&&jump.gap0>=0){
+  const marks=[];
+  for(const s of [jump.gap0-11,jump.gap0-9,jump.gap1+2,jump.gap1+5,jump.gap1+8]){
+   const hw=jump.hw[jump.index(s)];
+   for(let d=-hw+1;d<hw-1;d+=2.0)marks.push({p:jump.at(s,d,{}),land:s>jump.gap1});
+  }
+  const mg=new THREE.BoxGeometry(1.7,.06,.65),mm=new THREE.MeshBasicMaterial({color:0xffffff});
+  const mi=new THREE.InstancedMesh(mg,mm,marks.length),c=new THREE.Color();
+  marks.forEach(({p,land},i)=>{dummy.position.set(p.x,p.y+.065,p.z);dummy.rotation.set(0,p.yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();mi.setMatrixAt(i,dummy.matrix);mi.setColorAt(i,c.set(land?0x75dfaa:i%2?0xffd067:0xfff0ce));});
+  mi.computeBoundingSphere();root.add(mi);
+  const p=jump.at(jump.gap1+12,0,{}),hw=jump.hw[jump.index(jump.gap1+12)];
+  const g=new THREE.Group();g.position.set(p.x,p.y,p.z);g.rotation.y=p.yaw;root.add(g);
+  const mat=new THREE.MeshLambertMaterial({color:0x9b6036}),geo=new THREE.CylinderGeometry(.42,.55,5,10);
+  for(const x of [-hw-.8,hw+.8]){
+   const post=new THREE.Mesh(geo,mat);post.position.set(x,2.5,0);g.add(post);
+   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.55,10,7),new THREE.MeshBasicMaterial({color:0x75dfaa}));lamp.position.set(x,5.25,0);g.add(lamp);
+  }
+ }
  const m=track.main,posts=[];
  for(let s=0;s<m.len;s+=5){const i=m.index(s);if(!m.bridge[i])continue;for(const side of [-1,1])posts.push(m.at(s,side*(m.hw[i]+.3),{}));}
  if(posts.length){const arches=new THREE.InstancedMesh(new THREE.BoxGeometry(.4,2.1,.55),new THREE.MeshLambertMaterial({color:0xb87742}),posts.length);

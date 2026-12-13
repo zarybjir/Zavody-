@@ -18,7 +18,7 @@ a plachtění přes propast.
 
 ## Karamelový orloj ve verzi 0.28.0
 
-Nový hlavní okruh 1776 m přechází přes hráz a příjezdovou část ve vyšší úrovni. Čtvrtý mechanismus je vratná rotační deska s fyzikálním bočním účinkem, strojovna má číselník a průjezd monumentální konstrukcí. Sešup má vlastní klopení a volitelnou rampu. Vizuální ověření a vyvážení zůstává otevřené.
+Nový hlavní okruh 1776 m přechází přes hráz a příjezdovou část ve vyšší úrovni. Čtvrtý mechanismus je vratná rotační deska s fyzikálním bočním účinkem, strojovna má číselník a průjezd monumentální konstrukcí. Sešup má vlastní klopení a 16m plachtící skok z horní lávky na nižší terasu. Tři oblasti mají skutečnou stupňovitou výškovou mapu. Vizuální ověření a vyvážení zůstává otevřené.
 
 ## Karamelový orloj ve verzi 0.27.0
 
