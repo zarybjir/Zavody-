@@ -1,10 +1,10 @@
 {
-  "build": 53,
-  "version": "0.23.0",
+  "build": 54,
+  "version": "0.24.0",
   "date": "2026-12-13",
   "notes": [
-    "Osm atmosfér: barevná obloha, mlha, oblaka a světlo",
-    "Obloha bez zakrývání vzdálené krajiny, tónované pozadí a zastínění terénu",
-    "Rozpočet stínů pro split-screen a záložní výběr mělkých břehů"
+    "Adaptivní vzdálenost drobných dekorací, obrysů a LOD domů",
+    "Méně přepisů instancí, úklid grafických zdrojů a stabilnější dynamické rozlišení",
+    "Diagnostika celého split-screenu, p95 snímku a počty GPU zdrojů"
   ]
 }

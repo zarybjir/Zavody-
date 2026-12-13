@@ -9,6 +9,7 @@ import { splitRects, fitFov } from './layout.js';
 import { ItemsView, ITEM_COL, HELD, itemGeo, itemMat } from './itemsmesh.js';
 import { Assets, makeSky, centerSky,setSkyPalette } from './assets.js';
 import { atmosphereOf,shadowBudget } from './atmosphere-data.js';
+import {disposeVisual} from './dispose.js';
 import { buildDecor } from './decor.js';
 import { outlineMat } from './outline.js';
 import { themeOf } from './theme.js';
@@ -138,7 +139,7 @@ class ChaseCam {
 
 export class View {
   constructor(renderer, world, quality) {
-    this.renderer = renderer; this.world = world; this.quality = quality; GLOSS = quality !== 'low';
+    this.renderer = renderer; this.world = world; this.quality = quality; this.detailLevel=0; GLOSS = quality !== 'low';
     const scene = this.scene = new THREE.Scene();
     scene.background = new THREE.Color(0xbfe9ff); this.skyDome = makeSky(scene); scene.fog = new THREE.Fog(SKY, quality === 'low' ? 105 : 135, quality === 'low' ? 565 : 735);
     const hemi = this.hemi = new THREE.HemisphereLight(0xffffff, 0xe7c2b2, quality === 'low' ? 1.42 : 1.15); scene.add(hemi);
@@ -157,7 +158,7 @@ export class View {
   bind(world, rects = splitRects(1)) {
     this.world = world; this.rects = rects;
     if (world.track !== this.track) {   // jiná trať: geometrie trati a dekorace se postaví znovu
-      for (const o of [this.trackMesh, this.decor]) if (o) { o.removeFromParent(); o.traverse((n) => { if (n.isMesh) { if (n.isInstancedMesh) n.dispose(); n.geometry.dispose(); if (!n.material.userData.keep) { for (const t of n.material.userData.ownedTextures || []) t.dispose(); n.material.dispose(); } } }); }
+      for(const o of [this.trackMesh,this.decor])disposeVisual(o);
       this.track = world.track; this.trackMesh = buildTrack(world.track, this.quality, Assets.tex); this.decor = buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
       const TH=themeOf(world.track), atm=atmosphereOf(world.track.id,this.quality);
       this.scene.background.set(atm.horizon);this.scene.fog.color.set(atm.horizon);
@@ -172,7 +173,7 @@ export class View {
     }
     while (this.cams.length < rects.length) this.cams.push(new ChaseCam());
     this.cams.length = rects.length; this.backs = rects.map(() => false);
-    for (const m of this.karts) { m.g.removeFromParent(); m.shadow.removeFromParent(); m.g.traverse((o) => { if (o.isMesh) { if (!o.userData.shared) o.geometry.dispose(); if (!o.material.userData.keep) o.material.dispose(); } }); m.shadow.geometry.dispose(); m.shadow.material.dispose(); }
+    for(const m of this.karts){disposeVisual(m.g);disposeVisual(m.shadow);}
     if (this.props) this.props.dispose();
     this.props = new PropsView(this.scene, world, this.quality);
     if (this.items) this.items.dispose();
@@ -184,6 +185,7 @@ export class View {
 
   // alpha = podíl mezi posledními dvěma kroky simulace, dt = čas od minulého snímku
   frame(alpha, dt, ambientFx = true) {
+    this.renderer.info.autoReset=false;this.renderer.info.reset();
     if (this.show) { if (!this.stage) this.stage = new Stage(buildKart, LOOK, this.quality); this.stage.set(this.show.mode, this.show.list); this.stage.render(this.renderer, this.w, this.h, this.show.free); return; }
     const T = this.world.T, track = this.world.track;
     this.world.karts.forEach((k, i) => {
@@ -248,8 +250,8 @@ export class View {
       cc.cam.aspect = w / Math.max(1, h);
       cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i]);
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
-      this.decor.userData.cull(cc.cam);
-      this.trackMesh.userData.houseLOD?.(cc.cam);
+      this.decor.userData.cull(cc.cam,this.detailLevel);
+      this.trackMesh.userData.houseLOD?.(cc.cam,this.detailLevel);
       this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(V.set(64, 83, 34));   // světlo (a stíny) sleduje auto výřezu
       centerSky(this.skyDome, cc.cam); R.render(this.scene, cc.cam);
     });

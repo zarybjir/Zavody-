@@ -16,6 +16,7 @@ import { themeOf } from './theme.js';
 import { modelParts, mergeParts, tintMat } from './merge.js';
 import { surfaceMaterial } from './materials.js';
 import { decorProfile } from './material-profiles.js';
+import { detailBudget,selectChanged } from './performance-data.js';
 
 const TILE = 120, TILE_LOW = 200;
 const PASTEL = [0xffc4dc, 0xcdb8ff, 0xb8e6ff, 0xfff0b8, 0xc8f0d0];
@@ -195,7 +196,7 @@ export function buildDecor(track, quality) {
     m.computeBoundingSphere(); root.add(m); count += m.count;
     if (t.far && (t.kind === 'ball' || t.kind === 'balloon')) floating.push(m);
     const bk = base(t.kind);
-    if (!t.far && far[bk]) list.push({ m, c: m.boundingSphere.center, r: m.boundingSphere.radius + far[bk] });
+    if (!t.far && far[bk]) list.push({m,c:m.boundingSphere.center,radius:m.boundingSphere.radius,range:far[bk],small:['flower','bean','tuft','drop','kiss','mCookies','shadow'].includes(bk)});
     // Drahé modely na okraji záběru filtrujeme i uvnitř dlaždice.
     let batch;
     if (!t.far && m.geometry.attributes.position.count >= 900) {
@@ -206,36 +207,36 @@ export function buildDecor(track, quality) {
         sphere.radius += .6;   // rezerva na obrys
         spheres.push(sphere);
       }
-      batch = { m, spheres, matrices: t.m, colors: t.c };
+      batch = { m, spheres, matrices: t.m, colors: t.c, selected:new Uint32Array(m.count), previous:{count:m.count,ids:Uint32Array.from(spheres,(_,i)=>i)} };
       detailed.push(batch);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     }
     // tmavý obrys středních a velkých kusů (jen vysoká kvalita, jen poblíž)
-    if (hi && !t.far && OUTL[bk]) { const ol = new THREE.InstancedMesh(G[t.kind], outlineMat(OUTL[bk]), m.count); ol.instanceMatrix = m.instanceMatrix; ol.boundingSphere = m.boundingSphere; root.add(ol); if (batch) batch.outline = ol; list.push({ m: ol, c: m.boundingSphere.center, r: m.boundingSphere.radius + (t.kind === "cake" || t.kind === "icing" || bk === "mCake" ? 240 : t.kind !== bk ? 40 : bk === "mMound" || bk === "mCookie" ? 55 : 90) }); }   // obrys doplňkových druhů a drobných kusů jen zblízka (úspora vykreslení)
+    if (hi && !t.far && OUTL[bk]) { const ol = new THREE.InstancedMesh(G[t.kind], outlineMat(OUTL[bk]), m.count); ol.instanceMatrix = m.instanceMatrix; ol.boundingSphere = m.boundingSphere; root.add(ol); if (batch) batch.outline = ol; list.push({m:ol,c:m.boundingSphere.center,radius:m.boundingSphere.radius,outline:true,range:(t.kind === 'cake' || t.kind === 'icing' || bk === 'mCake' ? 240 : t.kind !== bk ? 40 : bk === 'mMound' || bk === 'mCookie' ? 55 : 90)}); }   // obrys doplňkových druhů a drobných kusů jen zblízka (úspora vykreslení)
   }
   root.userData.count = count;
   // před vykreslením každého výřezu: vzdálené dlaždice drobných a středních kusů se nekreslí
   const frustum = new THREE.Frustum();
-  root.userData.cull = (camera) => {
+  root.userData.cull = (camera,level=0) => {
+    const budget=detailBudget(level);
     const p = camera.position;
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    for (const t of list) t.m.visible = Math.hypot(t.c.x - p.x, t.c.z - p.z) < t.r;
-    for (const {m, outline, spheres, matrices, colors} of detailed) {
+    for(const t of list)t.m.visible=Math.hypot(t.c.x-p.x,t.c.z-p.z)<t.radius+t.range*(t.outline?budget.outline:t.small?budget.small:1);
+    for (const {m,outline,spheres,matrices,colors,selected,previous} of detailed) {
       if (!m.visible || !frustum.intersectsSphere(m.boundingSphere)) {
         if (outline) outline.visible = false;
         continue;
       }
-      let n = 0;
-      for (let i = 0; i < spheres.length; i++) {
-        if (!frustum.intersectsSphere(spheres[i])) continue;
-        m.setMatrixAt(n, M.fromArray(matrices, i*16));
-        m.setColorAt(n++, C.fromArray(colors, i*3));
+      let n=0;
+      for(let i=0;i<spheres.length;i++)if(frustum.intersectsSphere(spheres[i]))selected[n++]=i;
+      if(selectChanged(previous,selected,n)){
+        for(let j=0;j<n;j++){const i=selected[j];m.setMatrixAt(j,M.fromArray(matrices,i*16));m.setColorAt(j,C.fromArray(colors,i*3));}
+        previous.ids.set(selected.subarray(0,n));previous.count=n;
+        if(n)m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;
       }
-      m.count = n;
-      if (outline) outline.count = n;
-      if (n) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+      m.count=n;if(outline)outline.count=n;
     }
   };
   return root;

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Assets, makeSky, centerSky,setSkyPalette } from './assets.js';
 import { atmosphereOf } from './atmosphere-data.js';
+import { disposeVisual } from './dispose.js';
 import { modelParts, mergeParts } from './merge.js';
 
 const SKY = 0xbfe9ff, SPR = [0xff4f6d, 0xffd447, 0x6fd3ff, 0x7be08a, 0xffffff, 0xb48cff];
@@ -48,7 +49,7 @@ export class Stage {
   set(mode, list) {
     const sig = mode + list.map((k) => k.look + '.' + k.car).join('|'); if (sig === this.sig) return;
     this.sig = sig; this.mode = mode;
-    for (const m of this.karts) { m.g.removeFromParent(); m.shadow.removeFromParent(); m.g.traverse((o) => { if (o.isMesh) { if (!o.userData.shared) o.geometry.dispose(); if (!o.material.userData.keep) o.material.dispose(); } }); m.shadow.geometry.dispose(); m.shadow.material.dispose(); }
+    for(const m of this.karts){disposeVisual(m.g);disposeVisual(m.shadow);}
     if (this.pilot) { this.pilot.removeFromParent(); this.pilot.traverse((o) => { if (o.isMesh && !o.material.userData.keep) o.material.dispose(); }); this.pilot = null; }
     if (this.stand) { this.stand.removeFromParent(); this.stand.geometry.dispose(); this.stand = null; }
     const pick = mode === 'pick';

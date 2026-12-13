@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { Settings, SCHEMA } from './core/settings.js';
 import { FixedLoop, STEP } from './core/loop.js';
 import { DynRes } from './core/dynres.js';
+import { AdaptiveDetail,frameSummary } from './render/performance-data.js';
 import { World, DRIVERS } from './sim/world.js';
 import { TUNE, CLASSES, classIndex } from './sim/tune.js';
 import { place } from './sim/kart.js';
@@ -194,15 +195,18 @@ if (!FREE && !AUTO && !ARGS.has('hned')) openStart();   // hra začíná výběr
 const devTick = ARGS.has('dev') ? (await import('./ui/dev.js')).initDev(() => world) : null;
 
 // dynamické rozlišení se nepoužívá při automatickém testu (snímky mají být ostré a opakovatelné)
-const dyn = new DynRes(), DYN = !navigator.webdriver;
+const dyn=new DynRes(),detail=new AdaptiveDetail(),DYN=!navigator.webdriver;
+let lastSize='';
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, quality === 'low' ? 1 : 2) * Settings.data.scale * (DYN && Settings.data.dyn ? dyn.k : 1));
-  renderer.setSize(innerWidth, innerHeight, false); view.resize(innerWidth, innerHeight);
+  const ratio=Math.min(devicePixelRatio||1,quality==='low'?1:2)*Settings.data.scale*(DYN&&Settings.data.dyn?dyn.k:1);
+  const key=innerWidth+'x'+innerHeight+'@'+ratio;
+  if(key!==lastSize){lastSize=key;renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);}
+  view.resize(innerWidth,innerHeight);
 }
 addEventListener('resize', resize); resize();
 
 // ---------- test zařízení (po klepnutí na údaj o snímcích nebo klávesou F2) ----------
-let version = '', fps = 0, frames = 0, fpsT = 0, full = false;
+let version='',fps=0,fpsT=0,full=false,frameTimes=[],timing={ms:0,p95:0};
 fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => { version = v.version; }).catch(() => {});
 const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'neznámá';
 diag.addEventListener('click', () => { full = !full; }); addEventListener('keydown', (e) => { if (e.code === 'F2') full = !full; });
@@ -211,6 +215,8 @@ function diagText() {
   if (!full) return head;
   const pads = Input.pads().map((p) => `  ${p.index}: ${p.id.slice(0, 48)} [${p.mapping || 'nestandardní'}] osy ${p.axes.map((a) => a.toFixed(1)).join(' ')} tl. ${p.buttons.map((b, i) => (b.pressed ? i : '')).filter((x) => x !== '').join('+') || '–'}`);
   return [head, `grafika: ${quality}, ${canvas.width}×${canvas.height} (měřítko ${Math.round(Settings.data.scale * (DYN && Settings.data.dyn ? dyn.k : 1) * 100)} %), ${renderer.info.render.calls} vykreslení, ${renderer.info.render.triangles} trojúhelníků`,
+    'výřezy: '+view.rects.length+' · adaptivní detail: '+view.detailLevel+'/2 · snímek: '+timing.ms.toFixed(1)+' ms · p95: '+timing.p95.toFixed(1)+' ms',
+    'GPU zdroje: '+renderer.info.memory.geometries+' geometrií, '+renderer.info.memory.textures+' textur (počty, nikoli MB)',
     'podklady: ' + (Assets.missing.length ? 'chybí ' + Assets.missing.join(', ') : 'OK'), 'karta: ' + gpu, 'simulace: ' + Math.round(1 / STEP) + ' kroků/s', 'dotykový displej: ' + (IS_MOBILE ? 'ano' : 'ne'),
     'ovladače: ' + (pads.length ? '\n' + pads.join('\n') : 'žádný (stiskni tlačítko na ovladači)'), 'poslední vstup: ' + Input.last,
     'ovládání: šipky nebo WASD, mezerník drift, E předmět, C pohled dozadu, R návrat na trať, Esc pauza (na ovladači START)'].join('\n');
@@ -220,7 +226,7 @@ function diagText() {
 let prev = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.25, (now - prev) / 1000); prev = now;
+  const elapsed=Math.max(0,(now-prev)/1000),dt=Math.min(.25,elapsed);prev=now;
   // menu a pauza
   for (const { ev, dev } of Input.menu()) {
     if (app.state === 'race') { if (ev === 'pause') openPause(); }
@@ -261,11 +267,18 @@ function frame(now) {
   view.show = stageInfo();
   view.frame(loop.alpha, running ? dt : 0, Settings.data.ambientFx);
   hud.frame(menu.isOpen);
-  frames++; fpsT += dt;
-  if (fpsT >= 0.5) {
-    fps = Math.round(frames / fpsT);
-    if (DYN && Settings.data.dyn && !document.hidden) { const k0 = dyn.k; if (dyn.update(fps, fpsT) !== k0) resize(); }
-    frames = 0; fpsT = 0; diag.textContent = diagText();
+  const adaptive=DYN&&Settings.data.dyn;
+  if(!adaptive&&(view.detailLevel!==0||dyn.k!==1)){view.detailLevel=detail.update(0,.5,false);dyn.k=1;dyn.good=0;dyn.hold=0;resize();}
+  if(document.hidden||elapsed>2){frameTimes=[];fpsT=0;}
+  else if(elapsed>0){frameTimes.push(elapsed*1000);fpsT+=elapsed;}
+  if(fpsT>=.5){
+    timing=frameSummary(frameTimes);fps=timing.fps;
+    // Menu a pauza nemají snižovat kvalitu následujícího závodu.
+    if(adaptive&&running&&!view.show&&!fast&&app.state==='race'){
+      const k0=dyn.k;view.detailLevel=detail.update(fps,fpsT);
+      if(dyn.update(fps,fpsT)!==k0)resize();
+    }
+    frameTimes=[];fpsT=0;diag.textContent=diagText();
   }
   if (devTick) devTick();
 }

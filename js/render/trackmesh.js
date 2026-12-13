@@ -14,6 +14,7 @@ import { buildLake } from './lake.js';
 import { groundMaterial } from './ground.js';
 import { styleOf, strataFactor } from './landscape-data.js';
 import { terrainAO } from './atmosphere-data.js';
+import { detailBudget } from './performance-data.js';
 import { SURFACE_PROFILE } from './material-profiles.js';
 
 export const SURF_COL = [0xf5c181, 0xbfe6fa, 0x68d598, 0xc98a3c, 0xfff6ea];
@@ -125,12 +126,13 @@ export function buildTrack(track, quality, tex = {}) {
   }
   if (houses.size) {
     const hm = tintMat(quality !== 'low', track.def?.theme === 'mesto' ? 'cream' : 'house'), far = HG.map(g => g && distantHouse(g)), batches = [];
-    group.userData.houseLOD = camera => {
+    group.userData.houseLOD = (camera,level=0) => {
+      const budget=detailBudget(level);
       for (const {im, distant, outline} of batches) {
         const d = camera.position.distanceTo(im.boundingSphere.center) - im.boundingSphere.radius;
-        im.visible = d < (quality === 'low' ? 65 : 115);
+        im.visible = d < (quality === 'low' ? 65 : 115)*budget.house;
         distant.visible = !im.visible;
-        if (outline) outline.visible = d < 56;
+        if (outline) outline.visible = im.visible && d < 56*budget.outline;
       }
     };
     for (const t of houses.values()) {

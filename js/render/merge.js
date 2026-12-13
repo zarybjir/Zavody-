@@ -26,6 +26,7 @@ export function mergeParts(list, tint = null) {
       if (C && k) { r *= 1 + (C.r - 1) * k; gg *= 1 + (C.g - 1) * k; b *= 1 + (C.b - 1) * k; }
       col.push(r, gg, b); tk.push(k);
     }
+    if(g!==geo)g.dispose();
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));

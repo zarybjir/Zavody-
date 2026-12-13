@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.23.0, build 53. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.24.0, build 54. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -18,6 +18,13 @@ Aktualizováno 2026-12-13, verze 0.23.0, build 53. Tento soubor je živý: po ka
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.24.0 – adaptivní výkon a diagnostika
+
+- Výchozí commit b531a022f257a9be35a1a7b6ae1a25cdb6743a59. performance-data.js: 3 úrovně doplňkového detailu, pokles po 1.5 s pod 48 FPS, návrat po 8 s nad 57 FPS. Pouze při zapnutém dynamickém rozlišení, mimo menu/pauzu a automatické testy. Vedle stávající DynRes, nikoli její náhrada. Zmenšuje dosah drobných dekorací a obrysů, posouvá práh LOD domů. Velké tematické kopce, hlavní modely, vozovka a fyzika beze změny. Vypnutí dynamiky obnoví detail i měřítko. Nejde o garantovaný FPS cíl.
+- Decor: výběr instancí do předalokovaného Uint32Array, přepis matrix/color GPU atributů jen při změně seznamu viditelných indexů, zachování samostatného výběru pro každý výřez; přepínání detailu nezasahuje do simulace. HouseLOD reaguje na rozpočet, levná síť domů zůstává viditelná. dispose.js deduplikuje geometrie/materiály/vlastní textury při úklidu jedné větve, respektuje shared/keep, použit v View a Stage. mergeParts uvolní dočasnou neindexovanou kopii. Cache assetů se ponechávají pro opětovné použití; nejde o úplný audit životnosti GPU objektů.
+- Diagnostika F2 nyní sčítá render.info za celý snímek včetně všech výřezů, uvádí průměr a p95 času snímku z reálných RAF intervalů (ne omezeného sim dt), úroveň detailu, počty geometrií a textur (nikoli velikost VRAM). Ignoruje návrat z neaktivní karty a dlouhé přerušení >2 s. Změny rozlišení zůstávají v existujícím nastavení, redundance resize omezena. P95 je čas snímku, nikoli čistá GPU latence.
+- Ověření: 14 kontrol čistých výpočtů a zdrojové integrace prošlo v JavaScriptu. Přidán tests/performance.js do tests/graphics.js. Lokální git ls-remote skutečně selhal na DNS github.com; Node a Chromium jsou instalovány, ale kompletní checkout a binární assety nejsou dostupné. Plné WebGL testy, stabilita GPU paměti při opakovaném přepínání tratí a FPS na Legion Go S nejsou ověřené. Před sloučením otestovat 1/2/4 hráče, pokles a obnovu detailu, restart, změny tratí a F2. Hlavní/výchozí větev, js/sim/** a tracks/** nedotčeny.
 
 ## Kontrolní bod 0.23.0 – atmosféra, světlo a kontrola dosavadních změn
 
