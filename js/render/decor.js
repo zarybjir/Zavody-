@@ -11,6 +11,8 @@ import { buildLiving } from './living.js';
 import {buildTerraceDecor} from './terrace-decor.js';
 import {buildOrloj} from './orloj.js';
 import { buildMotylDecor } from './motyl-decor.js';
+import { buildOrlojTower } from './orloj-vez.js';
+import { buildZamek } from './zamek.js';
 import { meadowModels } from './meadow.js';
 import { buildLandmarks } from './landmarks.js';
 import { outlineMat } from './outline.js';
@@ -181,12 +183,14 @@ export function buildDecor(track, quality) {
   const animateLiving=buildLiving(root,track,quality,rideAnchors);
   buildTerraceDecor(root,track);
   const animateOrloj=buildOrloj(root,track,quality);
-  const animateMotyl = buildMotylDecor(root, track, quality);   // dominanty trati Malinový motýl
+  const animateMotyl = buildMotylDecor(root, track, quality);
+  // velké průjezdné stavby: věž orloje a perníkový zámek
+  const animateBig = track.id === 'karamelove-terasy' ? buildOrlojTower(root, track, quality) : track.id === 'pernikove-mestecko' ? buildZamek(root, track, quality) : () => {};   // dominanty trati Malinový motýl
   const trail = sugarTrail(root, low), floating = [];
   root.userData.animate = (world, cars, enabled) => {
     const t = clock.value = enabled ? world.time : 0;
     for (const mesh of floating) mesh.position.set(3*Math.sin(t*.32), 1.4*Math.sin(t*.78), 1.8*Math.sin(t*.47));
-    animateLandmarks(t);animateLiving(t);animateMotyl(t, world.karts[0] ? world.karts[0].dist : NaN);animateOrloj(world.time); // kritické signály i při vypnutém ambientFx
+    animateLandmarks(t);animateLiving(t);animateMotyl(t, world.karts[0] ? world.karts[0].dist : NaN);animateBig(t);animateOrloj(world.time); // kritické signály i při vypnutém ambientFx
     trail(world, cars, enabled);
   };
   const simpleMats = new Map(), smat = new THREE.MeshBasicMaterial({transparent:true,opacity:.22,depthWrite:false});

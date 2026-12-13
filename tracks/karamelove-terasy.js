@@ -25,7 +25,7 @@ export default {
     {p: [0, 32, -145], w: 20, bank: -0.05},
     {p: [-15, 30, -110], L: 'curb', R: 'curb', bank: 0},
     {p: [5, 29, -55], w: 24, L: 'curb', R: 'curb', bank: 0},
-    {p: [36, 27, -4], w: 26, bank: -0.055},
+    {p: [36, 27, -4], w: 26, bank: -0.055, L: 'wall', R: 'wall'},   // hala věže orloje (js/render/orloj-vez.js)
     {p: [54, 26, 44], w: 26, bridge: true, drop: true, L: 'wall', R: 'wall', bank: 0},
     {p: [57, 24, 97], w: 26, bridge: true, drop: true},
     {p: [27, 22, 131], w: 24, bank: -0.07, bridge: true},

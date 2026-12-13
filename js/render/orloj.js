@@ -122,7 +122,7 @@ export function buildOrloj(root,track,quality){
    }
    b.box(2*hw+2.5,1.5,3.0,COPPER,0,11,0);b.box(2*hw+2.8,.35,3.4,BRASS,0,12,0);
    for(let i=-4;i<=4;i++)b.box(2.6,.6,2.1,BRASS,i*3,12.4,0);
-   arch.add(b.mesh());
+   arch.add(b.mesh());arch.visible=false;   // bránu nahradila věž orloje (orloj-vez.js); návěstí zůstává v kódu kvůli stavu
    const wheel=gear(low,5.8,20);wheel.position.set(0,15,2);arch.add(wheel);
    const wheel2=gear(low,4.0,14);wheel2.position.set(8.7,13,2);arch.add(wheel2);
    const lamp=statusLamp(arch,0,9.7,-1.7);

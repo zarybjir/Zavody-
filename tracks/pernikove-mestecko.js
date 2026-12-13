@@ -70,7 +70,7 @@ export default {
     { p: [172, 1.5, 6.8] },
     { p: [160, 1.4, 10] },
     { p: [149, 1.5, 10] },
-    { p: [138, 1.6, 10], w: 13, deco: 'tunnel' },                                         // podloubí
+    { p: [138, 1.6, 10], w: 13, deco: '' },                                               // průjezd trůnní síní perníkového zámku (js/render/zamek.js)
     { p: [124, 1.8, 10] },
     { p: [110, 2, 10], deco: 'houses' },
     { p: [94, 2.4, 10], w: 28 },                                                          // náměstí: široká dlažba, vpravo odbočuje průjezd druhou stranou kašny
