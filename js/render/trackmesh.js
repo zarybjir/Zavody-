@@ -148,12 +148,14 @@ export function buildTrack(track, quality, tex = {}) {
       }
       if (e === EDGE.curb) { const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i), ha), edgeP(r, j, side, a + wav(j), ha), edgeP(r, j, side, b + wav(j), hb), edgeP(r, i, side, b + wav(i), hb), stripe ? 0xffd9e6 : 0xfffaf0, sh); q(0, 0.02, 0.2, 0.16, 0.9); q(0.2, 0.16, 0.6, 0.16, 1); q(0.6, 0.16, 0.8, 0.02, 0.9); }   // obrubník: plastický pruh krému, střídavě bílý a růžový
       // otevřený okraj: světlá krajnice, aby byla hrana silnice čitelná i bez plotu
-      if (e === EDGE.none && !r.ramp) if (!inRoad(r, p0) && !inRoad(r, p1)) for (const [o0, o1, hh] of [[-0.75, 0, 0.2], [-2.15, -1.8, 0.13]]) {   // dvě plastické linky krému (jen na pohled)
+      if (e === EDGE.none && !r.ramp) if (!inRoad(r, p0) && !inRoad(r, p1)) for (const [o0, o1, hh] of [[-0.95, 0, 0.24], [-2.45, -1.95, 0.16]]) {   // dvě plastické linky krému (jen na pohled)
         const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i + 3), ha), edgeP(r, j, side, a + wav(j + 3), ha), edgeP(r, j, side, b + wav(j + 3), hb), edgeP(r, i, side, b + wav(i + 3), hb), 0xfffaf0, sh);
         const m = (o1 - o0) * 0.25; q(o0, 0.02, o0 + m, hh, 0.9); q(o0 + m, hh, o1 - m, hh, 1); q(o1 - m, hh, o1, 0.02, 0.9);
       }
       // most a násep: bok desky silnice
-      if (r.bridge[i] || r.drop[i]) deco.quad(p0, p1, up(p1, -0.7), up(p0, -0.7), 0xc9a36a, 0.85);
+      if (r.bridge[i]) { const mid = mix(p0, p1, 0.5); let n = 0;   // bok mostu: šachovnice z čokoládové a máslové sušenky
+        for (const [u0, u1] of [[p0, mid], [mid, p1]]) { for (let row = 0; row < 2; row++) deco.quad(up(u0, -0.55 * row), up(u1, -0.55 * row), up(u1, -0.55 * (row + 1)), up(u0, -0.55 * (row + 1)), (n + row + i) % 2 ? 0x6b3f22 : 0xf8e3b4, 0.95); n++; }
+      } else if (r.drop[i]) deco.quad(p0, p1, up(p1, -0.7), up(p0, -0.7), 0xc9a36a, 0.85);
     }
     if (r.bridge[i]) road.quad(up(a, -0.7), up(d, -0.7), up(c, -0.7), up(b, -0.7), 0xc9a36a, 0.7);   // spodek mostu
   }

@@ -11,7 +11,7 @@ import { modelParts, mergeParts, tintMat } from './merge.js';
 
 const TILE = 120, TILE_LOW = 200;
 const PASTEL = [0xffc4dc, 0xcdb8ff, 0xb8e6ff, 0xfff0b8, 0xc8f0d0];
-const FAR = { mCookies: 210, mCup: 210, mCone: 210, mLolly: 380, drop: 100, kiss: 100, shadow: 200, cupBase: 300, cupTop: 300, ball: 300, waffle: 300, stick: 420, head: 420 };   // dál se druh nekreslí (m); ostatní vždy
+const FAR = { bean: 100, tuft: 80, mCookies: 210, mCup: 210, mCone: 210, mLolly: 380, drop: 100, kiss: 100, shadow: 200, cupBase: 300, cupTop: 300, ball: 300, waffle: 300, stick: 420, head: 420 };   // dál se druh nekreslí (m); ostatní vždy
 const FAR_LOW = { mCookies: 90, mCup: 90, mCone: 90, mLolly: 160, mMound: 220, mCookie: 220, cupBase: 130, cupTop: 130, ball: 130, waffle: 130, stick: 200, head: 200 };   // nízká kvalita (telefon): kreslí se jen pevné kusy a blíž
 const OUTL = { mCookies: 0.02, mCup: 0.02, mCone: 0.02, mLolly: 0.012, mMound: 0.012, mCookie: 0.012, mCake: 0.007, cupBase: 0.02, cupTop: 0.02, ball: 0.035, waffle: 0.02, head: 0.012, mound: 0.012, cake: 0.007, icing: 0.007 };   // tloušťka obrysu v měřítku tvaru
 const WHITE = new THREE.Color(0xffffff);
@@ -33,6 +33,10 @@ function shapes(hi, low) {
   G.cake = lathe([[0, 0], [1, 0], [1, 0.86], [0.9, 1], [0, 1]], big);
   G.icing = lathe([[0, 1.05], [0.9, 1.05], [1.04, 0.97], [1.06, 0.62]], low ? 20 : 40);
   { const p = G.icing.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.7) { const a = Math.atan2(p.getZ(i), p.getX(i)); p.setY(i, 0.8 - 0.32 * Math.max(0, Math.sin(a * 5) + 0.5 * Math.sin(a * 13 + 1))); } G.icing.computeVertexNormals(); }
+  G.bean = new THREE.SphereGeometry(1, 7, 4); G.bean.scale(1.5, 0.75, 0.9); G.bean.translate(0, 0.6, 0);                 // želé fazolka
+  { const p = [], c = new THREE.ConeGeometry(0.14, 1, 4).toNonIndexed(), a = c.attributes.position;   // trs trávy: tři stébla
+    for (const [dx, dz, tilt, h] of [[0, 0, 0, 1], [0.16, 0.05, 0.5, 0.75], [-0.14, 0.1, -0.5, 0.65]]) for (let i = 0; i < a.count; i++) { const y = (a.getY(i) + 0.5) * h; p.push(a.getX(i) + dx + tilt * y * 0.35, y, a.getZ(i) + dz); }
+    G.tuft = new THREE.BufferGeometry(); G.tuft.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.tuft.computeVertexNormals(); }
   G.shadow = new THREE.CircleGeometry(1, 12); G.shadow.rotateX(-Math.PI / 2);
   return G;
 }
@@ -65,9 +69,16 @@ export function buildDecor(track, quality) {
     if (d < 2 || d > 70 || h(3) > (d < 35 ? 0.75 : 0.35)) return;
     const y = ok(x, z, 0.5); if (y === null) return;
     const sc = 0.2 + 0.24 * h(5);
-    if (h(4) < 0.6) put('drop', x, y - 0.02, z, 0, sc, sc, tint(ix, iz, 6));
+    if (h(4) < 0.3) put('drop', x, y - 0.02, z, 0, sc, sc, tint(ix, iz, 6));
+    else if (h(4) < 0.6) for (let i = 0; i < 3; i++) put('bean', x + (h(20 + i) - 0.5) * 1.6, y - 0.03, z + (h(23 + i) - 0.5) * 1.6, h(26 + i) * 6.28, sc * 0.8, sc * 0.8, tint(ix + i, iz, 6));   // hrst želé fazolek
     else if (h(4) > 0.9 && G.mCookies) put('mCookies', x, y - 0.02, z, h(7) * 6.28, sc * 1.6, sc * 1.6, 0xffffff);   // hromádka sušenek
     else put('kiss', x, y - 0.02, z, h(7) * 6.28, sc * 1.4, sc * 1.4, h(4) < 0.85 ? 0xfffaf2 : 0xffd9e6);
+  });
+  // trsy trávy na travnatém povrchu u trati
+  if (!low && track.tsurf === 2 && TH.ground === null) grid(hi ? 3.5 : 5, 3, (x, z, d, ix, iz, h) => {
+    if (d < 1.5 || d > 45 || h(3) > 0.55) return;
+    const y = ok(x, z, 0.3); if (y === null) return;
+    const s = 0.5 + 0.5 * h(5); put('tuft', x, y - 0.03, z, h(7) * 6.28, s, s, h(6) < 0.5 ? 0x4fbf4a : 0x6fd35a);
   });
   // pevné kusy ze simulace: košíčky, zmrzliny, lízátka, želé kopečky a dortové kopce (stín jen mimo nízkou kvalitu)
   const SPONGE = [0xf2c36e, 0xe9a95c, 0x8a5a3a, 0xf7a8c4], ICE = [0xfffaf2, 0xff9ecb, 0x7a4a2a, 0xfff0b8];
@@ -111,7 +122,7 @@ export function buildDecor(track, quality) {
     put('hill', x, -6, z, 0, r, hgt, TH.hills[i % TH.hills.length], true);   // piškotové kopce s krémem
     put('hill', x, -6 + hgt * 0.62, z, 0, r * 0.66, hgt * 0.4, 0xfffaf2, true);
   }
-  const mat = new THREE.MeshLambertMaterial(), smat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.22, depthWrite: false });
+  const mat = low ? new THREE.MeshLambertMaterial() : new THREE.MeshPhongMaterial({ specular: 0x555555, shininess: 55 }), smat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.22, depthWrite: false });
   const list = [];
   let count = 0;
   for (const t of tiles.values()) {
