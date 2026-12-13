@@ -19,3 +19,8 @@ Stav: implementováno první hratelné jádro, čeká na WebGL kontrolu a ručn�
 - Balancovat časové zisky v různých fázích a vyhnout se dominantní zkratce.
 - Ověřit 1/2/4 výřezy, výkon na Legion Go S, ruční průjezdy, čitelnost a skutečné WebGL snímky. Neslučovat PR bez ověření.
 
+
+### Ověření etapy A
+- Commit 8762500a110b7f1fd3bbe6088066e7312f423605: tests/orloj.js 1164/1164 asercí, tests/terasy.js 1052/1052. Skutečné moduly z GitHubu, izolovaný V8 převod ESM a náhrada základních asercí Node. Nejde o přímý běh Node.
+- 24/24 konstrukčních kontrol skutečným Three.js r170 (3 kvality × 8 časových okamžiků, včetně změn fáze a resetu). 39 sítí, 3612 trojúhelníků low / 4780 medium a high včetně instancí, atributy, indexy a matice konečné. Bez WebGL, bez měření skutečných FPS. Zkušební okruh nemá aktivní režim orloje (compileOrloj vrací null); plná regresní sada starých tratí dosud neprovedena.
+- Aktuální etapa nemá skutečně pohyblivou nosnou lávku ani nový vícepatrový layout s křížením. Hlavní silnice nebyla přetrasována. Stavidlo, pás a lisy jsou synchronizované rychlostní zóny, ne simulace kapaliny ani pevné pohyblivé kolize. Vizuální ověření umístění a čitelnosti signálů, synchronizace v split-screenu, skutečné časové zisky a další etapy B/C zůstávají otevřené. Neslučovat PR bez ověření.

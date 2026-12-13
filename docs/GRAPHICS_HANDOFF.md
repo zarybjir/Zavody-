@@ -25,6 +25,11 @@ Aktualizováno 2026-12-13, verze 0.27.0, build 57. Tento soubor je živý: po ka
 - orloj.js v render: centrální strojovna a dvě soukolí, zelené/žluté/červené signály, karamelový povrch, pohyb vratných šipek a lisovacích hlav. Stav se aktualizuje world.time i při vypnutém ambientFx. Bez dalších render passů. Vizuální geometrie sama není kolizní; herní účinek je rychlostní zóna. Rozcestníky aktualizovány. Přidán tests/orloj.js a upraven tests/terasy.js. Vizuální test skutečného WebGL, čitelnost signálů a měření FPS zůstávají otevřené. 
 - Další etapa B: skutečné křížení pater a dynamické nosné povrchy, vyvážení časových zisků. Přesný plán níže. Původní osm tratí neměněny; sdílená simulace upravena volitelně, souhrnné regresní testy je ještě potřeba spustit. Hlavní/výchozí větev nezměněny.
 
+### Ověření etapy A
+- Commit 8762500a110b7f1fd3bbe6088066e7312f423605: tests/orloj.js 1164/1164 asercí, tests/terasy.js 1052/1052. Skutečné moduly z GitHubu, izolovaný V8 převod ESM a náhrada základních asercí Node. Nejde o přímý běh Node.
+- 24/24 konstrukčních kontrol skutečným Three.js r170 (3 kvality × 8 časových okamžiků, včetně změn fáze a resetu). 39 sítí, 3612 trojúhelníků low / 4780 medium a high včetně instancí, atributy, indexy a matice konečné. Bez WebGL, bez měření skutečných FPS. Zkušební okruh nemá aktivní režim orloje (compileOrloj vrací null); plná regresní sada starých tratí dosud neprovedena.
+- Aktuální etapa nemá skutečně pohyblivou nosnou lávku ani nový vícepatrový layout s křížením. Hlavní silnice nebyla přetrasována. Stavidlo, pás a lisy jsou synchronizované rychlostní zóny, ne simulace kapaliny ani pevné pohyblivé kolize. Vizuální ověření umístění a čitelnosti signálů, synchronizace v split-screenu, skutečné časové zisky a další etapy B/C zůstávají otevřené. Neslučovat PR bez ověření.
+
 ### Plán a mezikrok
 - Plán: [ORLOJ_PLAN.md](ORLOJ_PLAN.md). Původní 0.26.0 zachována v historii 0ee798984697ed85480592f8fe708c3db724ed62.
 - Přesměrování hráze, širší klopený sešup, nové čisté orloj.js. Volitelný efekt v kroku simulace pouze při def.orloj; AI předvídá fázi odboček. Odstraněny staré boosty/rampa na hrázi a boost ve štole, dvě koblihy v místě lisů. Vizuální integrace a ověření následují; tato meziverze není finální testovací vydání.
