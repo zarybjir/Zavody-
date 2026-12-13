@@ -27,6 +27,24 @@ Aktualizováno 2026-12-13, verze 0.23.0, build 53. Tento soubor je živý: po ka
 - 50 dílčích kontrol atmosféry, zastínění a integrace prošlo v JavaScriptu. Přidán tests/atmosphere.js. git ls-remote zde skutečně selhal na DNS github.com; Chromium je instalováno, ale celý repozitář a binární assety nejsou lokálně dostupné. Žádný nový WebGL snímek ani měření FPS. Ověřit zejména oblohu ve všech kamerách, stíny při přepnutí 1/2/4 hráčů, vzhled břehů, viditelnost atrakcí a barvy sněhové trati. Před sloučením nutné souhrnné vizuální testy; PR má dříve zjištěný konflikt.
 - Fyzika a data tratí nedotčeny. Hlavní/výchozí větev nezměněny. Následuje optimalizace a integrace testů, skutečný Legion Go S zůstává jediným zdrojem měření cílových FPS.
 
+### Souhrnná kontrola po 0.23.0
+
+- Ověření proti konkrétním commitům 21e69ffdd5f2fdad7f6a9310be9f36578e644012 a f7dc5b3288cc405bc9bcbe41702be0a1a714cb71: sedm testovacích souborů (materials, lake, landscape, landscape-themes, kart-visual, living, atmosphere) prošlo v izolovaném V8 prostředí s načtenými skutečnými zdrojovými moduly přes GitHub, jednoduchým převodem ESM importů/exportů a náhradou základních funkcí node:assert/strict. První běh odhalil zápornou nulu v flagOffset; opravena na +0 a living.js znovu prošel. Celkem 20 373 ověření assertion, převážně kontrola bodů geometrie/prostorového indexu. Nejde o běh v Node ani o render. Šest ostatních sad od opravy vlajky nezměněno.
+- Finální výpočty skutečných dat všech osmi tratí (Track z repozitáře; 24 dodatečných ověření bezpečných vzdáleností):
+
+| Trať | Kaskády high / low | Atrakce high | Letící efekty high |
+| --- | --- | --- | --- |
+| zkusebni | 4 / 2 | 2 | 28 |
+| piskotova-louka | 1 / 1 | 2 | 28 |
+| cokoladovy-kanon | 4 / 2 | 2 | 28 |
+| pernikove-mestecko | 2 / 2 | 2 | 28 |
+| bonbonove-mesto | 1 / 1 | 2 | 28 |
+| cukrova-vata | 0 / 0 (bez čokoládových kaskád) | 2 | 13 |
+| cokoladova-sopka | 2 / 2 | 2 | 28 |
+| cukrova-hora | 0 / 0 (bez jezera) | 2 | 28 |
+
+- Přidán samostatný reprodukovatelný Node test tests/track-graphics.js a vstupní soubor tests/graphics.js pro všech osm grafických sad. Tyto nové soubory v Node ještě nespouštěny; ekvivalentní výpočty a aserce proběhly výše. Před sloučením spustit node tests/graphics.js, node tests/run.js, node tests/visual.js /tmp/louka high 1920x1200 a testy pro další tratě. Vizuální ověření, externí testovací URL a měření FPS zůstávají otevřené.
+
 ## Kontrolní bod 0.22.0 – živý svět
 
 - Výchozí commit dc826b63fce7c4a424c5afb85768b4ea6cbaa7ea. living-data.js definuje osm tematických kombinací (kolotoč, vyhlídkové kolo, fontána, oblačná a krystalová atrakce), čistý výběr kotev a animace. chooseRides vybírá max 1 low / 2 medium-high z existujících dortových kopců; rezervuje vzdálenost středu > poloměr + 25 m od mapy všech jízdních pásů, odstup 75 m mezi atrakcemi a vynechává kotvy mlýnů na louce. Při absenci vhodné kotvy se atrakce nevytvoří. Decor zachová pozici a kolizní rozměry kopce, vynutí tematickou vrstvenou variantu pod atrakcí. Nejde o nové herní překážky.
