@@ -9,6 +9,7 @@ import { Assets } from './assets.js';
 import { themeOf } from './theme.js';
 import { modelParts, mergeParts, tintMat } from './merge.js';
 import { outlineMat } from './outline.js';
+import { dressedHouse } from './house-detail.js';
 
 export const SURF_COL = [0xf5c181, 0xbfe6fa, 0x68d598, 0xc98a3c, 0xfff6ea];
 const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
@@ -57,7 +58,7 @@ export function buildTrack(track, quality, tex = {}) {
   };
   // Perníkové domy z modelů (assets/models/dum1–3.glb, tools/blender/domy.py): jeden dům na čtveřici úseků, kde dům
   // stojí na všech čtyřech; zbytek řady a nízká kvalita se kreslí z plošek níže.
-  const HG = TH.houseModels.map((n) => { const parts = quality !== 'low' ? modelParts(n) : null; return parts && mergeParts(parts); });   // díly spojené do jedné sítě; tělo měkkých domů barví instance
+  const HG = TH.houseModels.map((n) => { const parts = quality !== 'low' ? modelParts(n) : null; return parts && dressedHouse(parts, n); });   // díly spojené do jedné sítě; tělo měkkých domů barví instance
   // další stavby z modelů (tools/blender/trat.py): díl plotu, portál tunelu, startovní brána, zábradlí rampy
   const GEO = (n) => { let g = null; if (quality !== 'low' && Assets.models[n]) Assets.models[n].traverse((o) => { if (o.isMesh && !g) g = o.geometry; }); return g; };
   const MG = { plot: GEO('plot'), portal: GEO('portal'), zebro: GEO('tunel-zebro'), sloup: GEO('brana-sloup'), pas: GEO('brana-pas'), bok: GEO('rampa-bok') }, insts = new Map();
@@ -66,7 +67,7 @@ export function buildTrack(track, quality, tex = {}) {
     const key = name + ':' + Math.floor(M.elements[12] / 90) + ':' + Math.floor(M.elements[14] / 90);
     let t = insts.get(key); if (!t) insts.set(key, t = { name, m: [], c: [] }); t.m.push(M); t.c.push(color);
   };
-  const houseModel = HG.every(Boolean), modeled = new Set(), houses = new Map();
+  const houseModel = HG.some(Boolean), modeled = new Set(), houses = new Map();
   if (houseModel) for (const r of track.ribs) for (const side of [-1, 1]) {
     const hs = side < 0 ? r.hL : r.hR;
     for (let k = 0; k + 3 < r.segs; k += 4) {
@@ -74,7 +75,9 @@ export function buildTrack(track, quality, tex = {}) {
       const p0 = edgeP(r, k, side), p1 = edgeP(r, (k + 4) % r.n, side), len = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]), mi = (k + 2) % r.n;
       const ol = Math.hypot(r.rx[mi], r.rz[mi]) || 1, zx = -side * r.rx[mi] / ol, zz = -side * r.rz[mi] / ol, sx = Math.min(1.15, len / 8.1);   // čelo míří k silnici
       const M = new THREE.Matrix4().set(zz * sx, 0, zx, (p0[0] + p1[0]) / 2, 0, 1, 0, Math.min(p0[1], p1[1]), -zx * sx, 0, zz, (p0[2] + p1[2]) / 2, 0, 0, 0, 1);
-      const v = (k / 4 * 7 + (side > 0 ? 1 : 0) + r.id * 3) % 3, key = v + ':' + Math.floor(p0[0] / 90) + ':' + Math.floor(p0[2] / 90);
+      let v = (k / 4 * 7 + (side > 0 ? 1 : 0) + r.id * 3) % 3;
+      if (!HG[v]) v = HG.findIndex(Boolean);
+      const key = v + ':' + Math.floor(p0[0] / 90) + ':' + Math.floor(p0[2] / 90);
       let t = houses.get(key); if (!t) houses.set(key, t = { v, m: [] }); t.m.push(M);
       for (let q = 0; q < 4; q++) modeled.add(r.id * 2e5 + side * (k + q + 1));
     }
@@ -110,14 +113,53 @@ export function buildTrack(track, quality, tex = {}) {
       if (hs[i] && modeled.has(r.id * 2e5 + side * (i + 1))) { /* dům je model */ } else if (hs[i]) {
         // řada perníkových domů: čelo stojí přesně na hraně silnice (tam je i stěna pro simulaci), dům po 4 úsecích
         const k = i - (i % 4), hgt = 4.2 + ((k * 7 + (side > 0 ? 3 : 0)) % 5) * 0.5, o0 = edgeP(r, i, side, HOUSE), o1 = edgeP(r, j, side, HOUSE);
-        ginger.quad(p0, p1, up(p1, hgt), up(p0, hgt), GINGER, stripe ? 0.94 : 1);                       // čelo
-        ginger.quad(o0, o1, up(o1, hgt), up(o0, hgt), GINGER, 0.8);                                     // zadní stěna
-        if (i % 4 === 0 || !hs[i - 1]) ginger.quad(p0, o0, up(o0, hgt), up(p0, hgt), GINGER, 0.86);                   // štíty mezi domy
-        if (i % 4 === 3 || j >= r.segs || !hs[j]) ginger.quad(p1, o1, up(o1, hgt), up(p1, hgt), GINGER, 0.86);
-        const m0 = up(mix(p0, o0, 0.5), hgt + 2), m1 = up(mix(p1, o1, 0.5), hgt + 2);                 // sedlová střecha s polevou
-        deco.quad(up(p0, hgt), up(p1, hgt), m1, m0, ICING); deco.quad(up(o0, hgt), up(o1, hgt), m1, m0, ICING, 0.92);
-        const q = (t0, t1, y0, y1, color) => deco.quad(up(mix(mix(p0, p1, t0), o0, -0.012), y0), up(mix(mix(p0, p1, t1), o1, -0.012), y0), up(mix(mix(p0, p1, t1), o1, -0.012), y1), up(mix(mix(p0, p1, t0), o0, -0.012), y1), color);
-        if (i % 4 === 1) q(0.2, 0.8, 0, 2.2, CHOCO); else if (i % 4 !== 3) q(0.25, 0.75, 1.4, 2.6, 0xffd86b);   // dveře a okna
+        const style = (k / 4 + r.id + (side > 0 ? 1 : 0)) % 3;
+        const roof = [0xfff0db,0xf5a4c6,0xa36a46][style];
+        const wall = [0xb5713a,0xc17c47,0xa96638][style];
+        ginger.quad(p0,p1,up(p1,hgt),up(p0,hgt),wall);
+        ginger.quad(o0,o1,up(o1,hgt),up(o0,hgt),wall,.88);
+        const m0 = up(mix(p0,o0,.5),hgt+2), m1 = up(mix(p1,o1,.5),hgt+2);
+        // Každý úsek má vlastní okenní detail, krajní štít je také uzavřený.
+        const panel = (a,b,inner,door=false) => {
+          const mid = mix(a,b,.5), l = Math.hypot(mid[0]-inner[0],mid[2]-inner[2]) || 1;
+          const nx=(mid[0]-inner[0])/l,nz=(mid[2]-inner[2])/l;
+          const p=(u,y,o)=>{const t=up(mix(a,b,u),y);t[0]+=nx*o;t[2]+=nz*o;return t;};
+          const q=(u,v,y,z,o,color)=>deco.quad(p(u,y,o),p(v,y,o),p(v,z,o),p(u,z,o),color);
+          q(0,1,.15,.42,.045,CHOCO);q(0,1,hgt-.38,hgt-.16,.06,ICING);
+          if(door){
+            q(.12,.88,.42,2.75,.07,ICING);q(.20,.80,.42,2.59,.10,0x9b5435);
+            q(.26,.74,1.51,2.36,.13,0x8fd4da);q(.64,.74,1.02,1.13,.14,0xffd26e);
+          }else{
+            q(.11,.89,1.25,2.85,.06,ICING);q(.2,.8,1.43,2.65,.10,0x52849b);
+            q(.24,.76,1.50,2.58,.13,0x9fdae6);
+            q(.47,.53,1.5,2.58,.15,ICING);q(.24,.76,1.99,2.06,.15,ICING);
+            q(.08,.92,1.18,1.34,.12,0xffc7cf);
+          }
+          for(let n=0;n<3;n++){
+            const t=(n+.5)/3, h=hgt-.20, drip=.24+.13*Math.sin(i+n);
+            q(t-.06,t+.06,h-drip,h+.04,.07,[0xffb4c9,ICING,0xffd16a][n]);
+          }
+        };
+        panel(p0,p1,mix(o0,o1,.5),i%4===1);
+        panel(o0,o1,mix(p0,p1,.5));
+        const end=(a,b,m,inside)=>{
+          ginger.quad(a,b,up(b,hgt),up(a,hgt),wall,.9);
+          ginger.quad(up(a,hgt),up(b,hgt),m,m,wall,.92);
+          const center=mix(a,b,.5);
+          panel(a,center,inside);panel(center,b,inside);
+        };
+        if(i%4===0||!hs[i-1])end(p0,o0,m0,mix(p1,o1,.5));
+        if(i%4===3||j>=r.segs||!hs[j])end(p1,o1,m1,mix(p0,o0,.5));
+        // Krémová střecha s vystouplými oplatkovými řadami.
+        for(const [a,b] of [[p0,p1],[o0,o1]]){
+          const a0=up(a,hgt),b0=up(b,hgt);
+          deco.quad(a0,b0,m1,m0,roof);
+          for(let t=0;t<3;t++){
+            const u=t/3, v=u+.055;
+            deco.quad(up(mix(a0,m0,u),.035),up(mix(b0,m1,u),.035),
+              up(mix(b0,m1,v),.035),up(mix(a0,m0,v),.035),ICING);
+          }
+        }
       } else if (e === EDGE.wall && r.deco[i] === DECO.tunnel) {
         // tunel: stěna a polovina klenby z každé strany (střed klenby je nad osou silnice)
         const c0 = up([r.px[i], r.py[i], r.pz[i]], 6.2), c1 = up([r.px[j], r.py[j], r.pz[j]], 6.2), col = MG.zebro ? (stripe ? 0xf6cf86 : 0xf2c36e) : stripe ? 0xf7a8c4 : SPONGE;   // s žebry z modelu jsou stěny jednotně piškotové

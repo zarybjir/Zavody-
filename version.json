@@ -1,10 +1,10 @@
 {
-  "build": 43,
-  "version": "0.13.1",
+  "build": 44,
+  "version": "0.14.0",
   "date": "2026-12-13",
   "notes": [
-    "Oprava vykreslování oblohy bez převodu na cubemap",
-    "Textury povrchů i v nízké kvalitě",
-    "Delší doba načtení podkladů a diagnostika textur"
+    "Detailní perníkové domy ze všech stran a propracované náhradní modely",
+    "Tvarované košíčky, krém a mátové listy",
+    "Modré nebe s geometrickými oblaky bez obrázkové kopule"
   ]
 }

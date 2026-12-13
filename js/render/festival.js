@@ -43,10 +43,11 @@ export function mint(clock) {
   const point = (x,y,z,color) => { pos.push(x,y,z); c.set(color); colors.push(c.r,c.g,c.b); };
   for (let i = 0; i < 6; i++) {
     const a = i * Math.PI / 3, x = Math.cos(a), z = Math.sin(a), h = i % 2 ? .39 : .66;
-    for (const side of [-1,1]) {
-      point(0,-.08,0,0x195756);
-      point(.28*x + side*.16*z,h*.74,.28*z - side*.16*x,0x44c58c);
-      point(.57*x,h,.57*z,0xb8ff88);
+    const p=(d,w,y,c)=>point(d*x+w*z,y,d*z-w*x,c);
+    // Mátový list s hřbetem a zubatou hranou, nikoli jediný trojúhelník.
+    for(const side of [-1,1]){
+      const root=[0,0,-.04,0x24664d], center=[.25,0,h*.72,0x89e69a], edge1=[.16,side*.13,h*.41,0x36a86b], edge2=[.35,side*.18,h*.73,0x46c982], edge3=[.47,side*.09,h*.89,0x76d993], tip=[.60,0,h,0xc7f6a1];
+      for(const tri of [[root,edge1,center],[edge1,edge2,center],[center,edge2,edge3],[center,edge3,tip]])for(const v of tri)p(...v);
     }
   }
   const g = new THREE.BufferGeometry();

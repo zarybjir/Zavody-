@@ -58,27 +58,7 @@ export const Assets = {
         try { if (img) { this.tex[key] = detail(img, aniso, false, cap); return; } } catch (e) { console.warn(file, e); }
         this.missing.push(file);
       }));
-    jobs.push(withTimeout(image('tex/obloha.jpg'), 25000).then((img) => {
-      // Menší panorama, přímé UV mapování na kopuli místo převodu na cubemap.
-      const c = document.createElement('canvas');
-      c.width = Math.min(renderer.capabilities.maxTextureSize, quality === 'low' ? 1024 : 2048);
-      c.height = c.width / 2;
-      const g = c.getContext('2d');
-      const grad = g.createLinearGradient(0, 0, 0, c.height);
-      grad.addColorStop(0, '#78bde9'); grad.addColorStop(.38, '#bde6fc');
-      grad.addColorStop(.62, '#fff0e2'); grad.addColorStop(1, '#ffe6e2');
-      g.fillStyle = grad; g.fillRect(0, 0, c.width, c.height);
-      if (img) {
-        try {
-          const w = c.width / 3, h = Math.min(c.height * .45, w * img.height / img.width), y0 = c.height * .573 - h;
-          g.drawImage(img, 0, 0, img.width, 2, 0, 0, c.width, y0 + 2);
-          g.drawImage(img, 0, img.height - 2, img.width, 2, 0, y0 + h - 2, c.width, c.height - y0 - h + 2);
-          for (let i = 0; i < 3; i++) g.drawImage(img, i * w, y0, w + 1, h);
-        } catch (e) { this.missing.push('tex/obloha.jpg'); console.warn(e); }
-      } else this.missing.push('tex/obloha.jpg');
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-      this.tex.sky = t;
-    }).catch(e => { this.missing.push('tex/obloha.jpg'); console.warn(e); }));
+    // Obloha je procedurální, bez externí textury.
     for (const name of ['bonbon', 'slehacka', 'klubicko', 'stit', 'krabice', 'rybicka', ...Array.from({ length: 8 }, (x, i) => 'j' + i)])
       jobs.push(withTimeout(image('ui/' + name + '.png'), 8000).then((img) => { if (img) this.ui[name] = img.src; }));
     // Nejdřív povrchy a obloha, aby je desítky modelů na pomalém připojení nevytlačily.
@@ -92,11 +72,23 @@ export const Assets = {
 
  // Obloha se kreslí jako první, bez zápisu do hloubky; stejná pro menu i všechny kamery.
 export function makeSky(scene) {
-  if (!Assets.tex.sky) return null;
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16),
-    new THREE.MeshBasicMaterial({ map: Assets.tex.sky, side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
-  dome.renderOrder = -10000; dome.frustumCulled = false; scene.add(dome);
-  return dome;
+  // Nepoužíváme velkou texturovanou kopuli: modré pozadí scény nemůže
+  // překrýt černá textura. Oblaka jsou obyčejné světlé geometrie.
+  const clouds = new THREE.Group();
+  const g = new THREE.SphereGeometry(1,12,8);
+  const m = new THREE.MeshBasicMaterial({color:0xfff7f0,fog:false,toneMapped:false});
+  const n=18*5, im=new THREE.InstancedMesh(g,m,n), o=new THREE.Object3D();
+  let j=0;
+  for(let i=0;i<18;i++){
+    const a=i*Math.PI*2/18, y=.21+.23*(.5+.5*Math.sin(i*2.7));
+    for(let k=0;k<5;k++){
+      const t=a+(k-2)*.027;
+      o.position.set(.66*Math.cos(t),y+.015*Math.cos(k*2+i),.66*Math.sin(t));
+      o.scale.set(.047+.016*Math.sin(k*2+i)**2,.023+.012*Math.sin(k+i)**2,.038);
+      o.updateMatrix(); im.setMatrixAt(j++,o.matrix);
+    }
+  }
+  im.frustumCulled=false; clouds.add(im);scene.add(clouds);return clouds;
 }
 export function centerSky(dome, camera) {
   if (!dome) return;

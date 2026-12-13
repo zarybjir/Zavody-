@@ -24,10 +24,12 @@ function shapes(hi, low) {
   G.kiss = lathe([[0.6, 0], [0.62, 0.22], [0.42, 0.5], [0.12, 0.8], [0, 1]], seg);                                           // pusinka
   G.stick = new THREE.CylinderGeometry(0.09, 0.09, 1, 6); G.stick.translate(0, 0.5, 0);                                       // tyčka lízátka (výška 1)
   G.head = new THREE.SphereGeometry(0.42, seg + 2, 6); G.head.scale(1, 1, 0.75); G.head.translate(0, 1.3, 0);        // lízátko
-  G.cupBase = lathe([[0, 0], [0.42, 0], [0.6, 0.55], [0, 0.55]], seg);                                                        // košíček: papírový kalíšek
-  G.cupTop = lathe([[0.66, 0.55], [0.7, 0.7], [0.5, 0.85], [0.52, 0.95], [0.3, 1.1], [0.3, 1.18], [0, 1.35]], seg);           // košíček: krém
+  G.cupBase = lathe([[0,0],[.40,0],[.44,.05],[.58,.50],[.59,.55],[0,.55]], low ? 16 : 32);
+  { const p=G.cupBase.attributes.position; for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),f=1+.065*Math.cos(a*8);p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f);} G.cupBase.computeVertexNormals(); }                                                        // košíček: papírový kalíšek
+  G.cupTop = lathe([[.59,.55],[.67,.61],[.69,.71],[.55,.79],[.57,.86],[.53,.95],[.42,1.02],[.43,1.09],[.30,1.19],[.24,1.24],[.14,1.32],[0,1.40]], low?12:24);
+  { const p=G.cupTop.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),f=1+.085*Math.sin(6*a-p.getY(i)*10);p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f);}G.cupTop.computeVertexNormals(); }           // košíček: krém
   G.ball = new THREE.SphereGeometry(1, seg, 6);                                                                      // třešnička, kopeček zmrzliny, balón
-  G.waffle = new THREE.ConeGeometry(0.5, 1.3, seg); G.waffle.rotateX(Math.PI); G.waffle.translate(0, 0.65, 0);                // kornout špičkou dolů
+  G.waffle = lathe([[0,0],[.07,.08],[.42,1.12],[.5,1.26],[.46,1.3],[0,1.3]],low?10:20);                // kornout špičkou dolů
   G.mound = G.drop;
   // dortový kopec: korpus a poleva se stékajícími kapkami
   G.cake = lathe([[0, 0], [1, 0], [1, 0.86], [0.9, 1], [0, 1]], big);
