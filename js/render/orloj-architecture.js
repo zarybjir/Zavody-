@@ -187,15 +187,17 @@ export function buildOrlojArchitecture(root,track,quality){
     }
     const group=new THREE.Group();group.position.set(p.x,p.y+h,p.z);group.rotation.y=p.yaw;root.add(group);
     const drum=new THREE.Group();group.add(drum);
-    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,hw*1.55,low?12:24).rotateZ(Math.PI/2),mats.copper);drum.add(shaft);
+    const rb=batches(drum,mats);
+    rb.add('copper','shaft',new THREE.CylinderGeometry(rad,rad,hw*1.55,low?12:24).rotateZ(Math.PI/2),true);
     for(const x of [-hw*.8,-hw*.42,0,hw*.42,hw*.8]){
-     const flange=new THREE.Mesh(new THREE.CylinderGeometry(rad*1.14,rad*1.14,.24,low?12:24).rotateZ(Math.PI/2),mats.brass);flange.position.x=x;drum.add(flange);
+     rb.add('brass','flange',new THREE.CylinderGeometry(rad*1.14,rad*1.14,.24,low?12:24).rotateZ(Math.PI/2).translate(x,0,0),true);
     }
-    // Raised spiral bars make rotation legible even with low graphics.
+    // Raised bars make rotation legible; all bars share one mesh.
     for(let k=0;k<(low?6:10);k++){
-     const a=k*2*Math.PI/(low?6:10),rib=new THREE.Mesh(new THREE.BoxGeometry(hw*1.5,.20,.25),mats.cream);
-     rib.position.set(0,Math.cos(a)*rad,Math.sin(a)*rad);rib.rotation.x=a;drum.add(rib);
+     const a=k*2*Math.PI/(low?6:10);
+     rb.add('cream','rib',new THREE.BoxGeometry(hw*1.5,.20,.25).rotateX(a).translate(0,Math.cos(a)*rad,Math.sin(a)*rad),true);
     }
+    rb.finish();
     rotors.push({drum,speed:(j%2?-1:1)*(kind==='hall'?.66:.43),phase:j*.7});
    }
   }else if(kind==='belt'){
