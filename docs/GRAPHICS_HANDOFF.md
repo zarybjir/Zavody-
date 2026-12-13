@@ -25,6 +25,13 @@ Aktualizováno 2026-12-13, verze 0.25.0, build 55. Tento soubor je živý: po ka
 - Strom GitHubu (bez zkrácení) ověřil přítomnost všech 74 očekávaných GLB souborů. Nejde o ověření parsování jejich binárního obsahu. Lokální git ls-remote selhal na DNS github.com; skutečný WebGL render není dostupný. Vendored Three.js r170 lze načíst přes konektor a spustit v izolovaném V8; pokus načíst celou scénu narazil na limit počtu volání konektoru. Přidán reprodukovatelný CPU test: node --experimental-loader ./tests/three-loader.js tests/render-geometry.js [id trati], Node 22, skutečná knihovna z lib/, bez externí sítě; ověří atributy a indexy road/decor/sky při chybějících GLB ve všech třech kvalitách. Tento nový soubor zatím nebyl spuštěn v Node.
 - Před sloučením nadále nutné skutečné WebGL snímky (všechny tratě a split-screen), kontrola FPS na Legion Go S a vyřešení dříve zjištěných konfliktů PR. Simulace, hlavní/výchozí větev a tracks/** nedotčeny.
 
+### Dílčí testy reálného Three.js po opravách
+
+- Pro commit 742f2a0566e4694e3f2337083251468f6fd07d5b byla přes GitHub načtena přesná vendored knihovna Three.js r170 (lib/three.module.min.js, blob 282d1087068fab752a7e59b65aaa61c8b0a4be8c). Izolovaný V8 loader převáděl ESM exporty/importy; Assets/GLTFLoader a URL byly pro nevyužité načítání podkladů nahrazeny prázdným rozhraním. Bez WebGL.
+- 24/24 kombinací témat a low/medium/high: skutečné landscapeModels, themedHorizon, buildLiving, animace v čase 1.7 a 0, konečné atributy a matice, indexy v rozsahu a uvolnění scén. Syntetické kotvy, nikoli plná trať.
+- 8/8 palet oblohy, konečné barvy a vypnutý zápis hloubky; 6/6 kombinací hladiny s/bez čokoládového efektu ve třech kvalitách, animace a konečné atributy/matice, úklid. Syntetická výšková mapa.
+- Celou konstrukci buildTrack/buildDecor nad všemi skutečnými tratěmi limit konektoru nepovolil dokončit. Nový test render-geometry.js je připraven, ale nebyl přímo spuštěn. Nelze vydávat dílčí CPU kontroly za vizuální test nebo plný Node/WebGL test. Před sloučením je potřeba skutečný snímek, kontrola grafických regresí a FPS na Legion Go S.
+
 ## Kontrolní bod 0.24.0 – adaptivní výkon a diagnostika
 
 - Výchozí commit b531a022f257a9be35a1a7b6ae1a25cdb6743a59. performance-data.js: 3 úrovně doplňkového detailu, pokles po 1.5 s pod 48 FPS, návrat po 8 s nad 57 FPS. Pouze při zapnutém dynamickém rozlišení, mimo menu/pauzu a automatické testy. Vedle stávající DynRes, nikoli její náhrada. Zmenšuje dosah drobných dekorací a obrysů, posouvá práh LOD domů. Velké tematické kopce, hlavní modely, vozovka a fyzika beze změny. Vypnutí dynamiky obnoví detail i měřítko. Nejde o garantovaný FPS cíl.
