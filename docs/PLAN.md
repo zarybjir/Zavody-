@@ -295,6 +295,7 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   dosavadní zábradlí), automatický plyn (`autoGas`; doplňuje se ve `World.step`, brzda ho přeruší) a citlivé zatáčení
   (`easyTurn`; rychlost zatáčení neklesne pod `T.easyTurn` 1,7 rad/s, takže drift není potřeba). Při více hráčích zapíná
   asistent hráče všechny tři najednou.
+- Verze 0.14.1: zvuk motoru místo pily a obdélníku měkké vrnění (trojúhelník + sinus o oktávu níž, dolní propust do 900 Hz, jemné chvění), užší rozsah výšky, zhruba poloviční hlasitost; tišší šum smyku a zrychlení. Nikdo to neslyšel – jen podle kódu.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

@@ -4,7 +4,7 @@
 // zásah, dopad…); do simulace nezapisuje. Motor a smyk má každý hráč vlastní, efekty jsou společné.
 // Prohlížeč pustí zvuk až po prvním vstupu hráče (klávesa, dotyk); v kiosku na Lenovu hned.
 // count = počty přehraných efektů podle jména (pro testy).
-const ENG = 0.5, FX = 0.8, MUS = 0.5;
+const ENG = 0.4, FX = 0.8, MUS = 0.5;
 const LOOP_END = { 'hudba-zavod': 56.938889, 'hudba-menu': 38.45 };   // konec smyčky hudby (s)   // základní hlasitost motoru a efektů před nastavením
 // efekt → nahrávka, která ho nahrazuje (replace) nebo doplňuje
 const SAMPLES = { wall: ['naraz', true], land: ['dopad', true], box: ['krabice', false], hit: ['zasah', true], block: ['stit', true], fish: ['rybicka', true], finish: ['publikum', false], drop: ['slehacka', true] };
@@ -46,18 +46,21 @@ export const Sound = {
   bind(world, n) {
     this.world = world; this.n = n; this.prev = world.karts.map(() => null); this.lastT = world.race ? world.race.t : 0; this.first = true;
     if (!this.ctx) return;
-    for (const v of this.voices) { for (const o of [v.o1, v.o2, v.ns]) o.stop(); v.out.disconnect(); }
+    for (const v of this.voices) { for (const o of [v.o1, v.o2, v.ns, v.lfo]) o.stop(); v.out.disconnect(); }
     const c = this.ctx;
     this.voices = Array.from({ length: n }, () => {
       const out = c.createGain(); out.gain.value = 0; out.connect(this.gEng);
-      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600; lp.connect(out);
-      const o1 = c.createOscillator(); o1.type = 'sawtooth'; const o2 = c.createOscillator(); o2.type = 'square';
-      const g2 = c.createGain(); g2.gain.value = 0.5; o1.connect(lp); o2.connect(g2); g2.connect(lp); o1.start(); o2.start();
+      // motor: měkké vrnění hračky – trojúhelník a o oktávu nižší sinus přes dolní propust, jemně rozechvělé (lfo); bez ostrých tónů
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300; lp.Q.value = 0.3;
+      const trem = c.createGain(); trem.gain.value = 0.8; lp.connect(trem); trem.connect(out);
+      const lfo = c.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 9; const gl = c.createGain(); gl.gain.value = 0.2; lfo.connect(gl); gl.connect(trem.gain); lfo.start();
+      const o1 = c.createOscillator(); o1.type = 'triangle'; const o2 = c.createOscillator(); o2.type = 'sine';
+      const g2 = c.createGain(); g2.gain.value = 0.7; o1.connect(lp); o2.connect(g2); g2.connect(lp); o1.start(); o2.start();
       // smyk a zrychlení: šum přes pásmovou propust
       const ns = c.createBufferSource(); ns.buffer = this.noise; ns.loop = true;
       const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 1.2;
       const gn = c.createGain(); gn.gain.value = 0; ns.connect(bp); bp.connect(gn); gn.connect(this.gFx); ns.start();
-      return { out, lp, o1, o2, ns, bp, gn };
+      return { out, lp, o1, o2, ns, bp, gn, lfo };
     });
   },
 
@@ -146,13 +149,14 @@ export const Sound = {
       this.prev[i] = now;
       const v = this.voices[i]; if (!v || !live) continue;
       // motor: výška podle rychlosti, hlasitost podle plynu; smyk a zrychlení jako šum
-      const t = c.currentTime, sp = Math.abs(k.vf) / T.vMax, gas = w.ctl[i].gas, f = 48 + 95 * Math.min(2.2, sp) + (k.boostT > 0 ? 25 : 0) + (k.ground ? 0 : 12);
-      v.o1.frequency.setTargetAtTime(f, t, 0.05); v.o2.frequency.setTargetAtTime(f * 0.5, t, 0.05);
-      v.lp.frequency.setTargetAtTime(350 + 900 * Math.min(2, sp) + 500 * gas, t, 0.08);
-      v.out.gain.setTargetAtTime(running && !(k.resT > 0) ? 0.1 + 0.16 * gas + 0.05 * Math.min(1.5, sp) : 0, t, 0.06);
-      const slide = k.drift && k.ground ? 0.16 : Math.min(0.12, Math.abs(k.vr) * 0.012);
+      const t = c.currentTime, sp = Math.abs(k.vf) / T.vMax, gas = w.ctl[i].gas, f = 62 + 48 * Math.min(2.2, sp) + (k.boostT > 0 ? 14 : 0) + (k.ground ? 0 : 6);
+      v.o1.frequency.setTargetAtTime(f, t, 0.12); v.o2.frequency.setTargetAtTime(f * 0.5, t, 0.12);
+      v.lp.frequency.setTargetAtTime(240 + 260 * Math.min(2, sp) + 120 * gas, t, 0.15);
+      v.lfo.frequency.setTargetAtTime(8 + 9 * Math.min(2, sp), t, 0.2);
+      v.out.gain.setTargetAtTime(running && !(k.resT > 0) ? 0.05 + 0.07 * gas + 0.03 * Math.min(1.5, sp) : 0, t, 0.1);
+      const slide = k.drift && k.ground ? 0.09 : Math.min(0.07, Math.abs(k.vr) * 0.008);
       v.bp.frequency.setTargetAtTime(k.boostT > 0 && !k.drift ? 700 : 1800, t, 0.05);
-      v.gn.gain.setTargetAtTime(running ? Math.max(slide, k.boostT > 0 ? 0.1 : 0) : 0, t, 0.05);
+      v.gn.gain.setTargetAtTime(running ? Math.max(slide, k.boostT > 0 ? 0.06 : 0) : 0, t, 0.08);
     }
   },
 };

@@ -1,8 +1,8 @@
 {
-  "build": 45,
-  "version": "0.14.0",
+  "build": 46,
+  "version": "0.14.1",
   "date": "2026-12-13",
   "notes": [
-    "Asistence rozdělená na tři části: držení na trati, automatický plyn, citlivé zatáčení"
+    "Tišší a měkčí zvuk motoru, tišší smyk"
   ]
 }
