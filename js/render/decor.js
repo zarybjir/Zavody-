@@ -10,6 +10,7 @@ import { chooseRides } from './living-data.js';
 import { buildLiving } from './living.js';
 import {buildTerraceDecor} from './terrace-decor.js';
 import {buildOrloj} from './orloj.js';
+import {buildOrlojArchitecture} from './orloj-architecture.js';
 import { meadowModels } from './meadow.js';
 import { buildLandmarks } from './landmarks.js';
 import { outlineMat } from './outline.js';
@@ -177,6 +178,7 @@ export function buildDecor(track, quality) {
   const animateLiving=buildLiving(root,track,quality,rideAnchors);
   buildTerraceDecor(root,track);
   const animateOrloj=buildOrloj(root,track,quality);
+  buildOrlojArchitecture(root,track,quality);
   const trail = sugarTrail(root, low), floating = [];
   root.userData.animate = (world, cars, enabled) => {
     const t = clock.value = enabled ? world.time : 0;
