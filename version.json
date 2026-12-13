@@ -1,9 +1,10 @@
 {
-  "build": 31,
-  "version": "0.11.0",
+  "build": 32,
+  "version": "0.11.1",
   "date": "2026-12-13",
   "notes": [
-    "Tři nové tratě: Čokoládová sopka, Obláčky z cukrové vaty, Bonbónové město",
-    "Témata tratí: barvy krajiny, hladiny a světla, měkké domy z marshmallow"
+    "Auta už nejdou projet: srážky aut odpovídají kreslené velikosti",
+    "Kamera výš: přes auto je vidět trať",
+    "Více detailů: lesklé povrchy, kapky polevy na kolech, koncová světla, jiskřičky za výfuky, vlnité linky krému"
   ]
 }

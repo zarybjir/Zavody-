@@ -84,7 +84,7 @@ export class World {
 
   // srážky aut: kruhy v půdorysu s kontrolou výšky, stejná hmotnost; auto po návratu na trať je nehmotné
   collideKarts() {
-    const K = this.karts, T = this.T, rr = 2 * T.radius;
+    const K = this.karts, T = this.T, rr = 2 * (T.kartR || T.radius);   // auta se kreslí větší než kolizní kruh pro stěny, mezi sebou proto mají větší poloměr
     for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) {
       const a = K[i], b = K[j]; if (a.resT > 0 || b.resT > 0) continue;
       const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz;

@@ -1096,3 +1096,11 @@ for (const id of ['piskotova-louka', 'cokoladovy-kanon', 'pernikove-mestecko', '
   run(w, 40, (k, c, t) => { c.gas = 1; c.steer = Math.floor(t / 2.5) % 2 ? -1 : 1; }, (k) => { if (k.ground && k.rib < 0) off++; });
   ok(off === 0, `s asistentem nemá auto stát mimo silnici (kroků mimo ${off})`);
 });
+
+test('srážka aut: auta se neprolínají (rozestup aspoň dva poloměry kartR)', async () => {
+  const def = (await import('../tracks/zkusebni.js')).default, w = new World(def, 2, T, 1, {});
+  place(w.karts[0], w.track, 20, 0); place(w.karts[1], w.track, 26, 0);
+  let min = 99;
+  for (let i = 0; i < 600; i++) { w.ctl[0].gas = 1; w.ctl[1].gas = 0; w.step(); min = Math.min(min, Math.hypot(w.karts[1].x - w.karts[0].x, w.karts[1].z - w.karts[0].z)); }
+  ok(min > 2 * T.kartR - 0.25, 'nejmenší rozestup ' + min.toFixed(2) + ' m');
+});

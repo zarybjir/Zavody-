@@ -32,14 +32,14 @@ export function mergeParts(list, tint = null) {
   out.computeBoundingBox(); out.computeBoundingSphere();
   return out;
 }
-// materiál pro instance: barva instance se uplatní jen na dílech s tintK > 0
-let tm = null;
-export function tintMat() {
-  if (tm) return tm;
-  tm = new THREE.MeshLambertMaterial({ vertexColors: true });
-  tm.onBeforeCompile = (sh) => {
+// materiál pro instance: barva instance se uplatní jen na dílech s tintK > 0; gloss = lesklý povrch (odlesky světla)
+const tm = {};
+export function tintMat(gloss = false) {
+  const key = gloss ? 'g' : 'm'; if (tm[key]) return tm[key];
+  const m = tm[key] = gloss ? new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x555555, shininess: 55 }) : new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = (sh) => {
     sh.vertexShader = 'attribute float tintK;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n  vColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, tintK);\n#endif');
   };
-  tm.customProgramCacheKey = () => 'tintK'; tm.userData.keep = true;   // sdílený materiál: při úklidu scény se neruší
-  return tm;
+  m.customProgramCacheKey = () => 'tintK' + key; m.userData.keep = true;   // sdílený materiál: při úklidu scény se neruší
+  return m;
 }

@@ -46,6 +46,7 @@ const edgeP = (r, i, side, out = 0, up = 0) => [r.px[i] + r.rx[i] * (r.hw[i] + o
 
 export function buildTrack(track, quality, tex = {}) {
   const TH = themeOf(track), HC = new THREE.Color();   // téma trati (barvy krajiny, hladiny a domů)
+  const wav = (n) => 0.14 * Math.sin(n * 0.83) + 0.07 * Math.sin(n * 2.1);   // ručně stříkaný krém: linka se mírně vlní
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const road = new Quads(), plain = new Quads(), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
@@ -79,7 +80,7 @@ export function buildTrack(track, quality, tex = {}) {
     }
   }
   if (houses.size) {
-    const hm = tintMat();
+    const hm = tintMat(true);
     for (const t of houses.values()) {
       const im = new THREE.InstancedMesh(HG[t.v], hm, t.m.length); t.m.forEach((M, n) => { im.setMatrixAt(n, M); im.setColorAt(n, HC.set(TH.houses[(n * 7 + t.v * 3) % TH.houses.length])); }); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; group.add(im);
       if (quality === 'high') { const o = new THREE.InstancedMesh(HG[t.v], outlineMat(0.05), t.m.length); o.instanceMatrix = im.instanceMatrix; o.boundingSphere = im.boundingSphere; group.add(o); }
@@ -145,10 +146,10 @@ export function buildTrack(track, quality, tex = {}) {
         if (i % 2 === 0) waffle.quad(q0, p0, up(p0, hh), up(q0, hh), W, 0.8); else waffle.quad(p1, q1, up(q1, hh), up(p1, hh), W, 0.8);
         deco.quad(up(p0, hh), up(p1, hh), up(mix(p1, q1, 0.5), hh + 0.12), up(mix(p0, q0, 0.5), hh + 0.12), ICING); deco.quad(up(mix(p0, q0, 0.5), hh + 0.12), up(mix(p1, q1, 0.5), hh + 0.12), up(q1, hh), up(q0, hh), ICING, 0.92);   // krém nahoře
       }
-      if (e === EDGE.curb) { const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a, ha), edgeP(r, j, side, a, ha), edgeP(r, j, side, b, hb), edgeP(r, i, side, b, hb), stripe ? 0xffd9e6 : 0xfffaf0, sh); q(0, 0.02, 0.2, 0.16, 0.9); q(0.2, 0.16, 0.6, 0.16, 1); q(0.6, 0.16, 0.8, 0.02, 0.9); }   // obrubník: plastický pruh krému, střídavě bílý a růžový
+      if (e === EDGE.curb) { const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i), ha), edgeP(r, j, side, a + wav(j), ha), edgeP(r, j, side, b + wav(j), hb), edgeP(r, i, side, b + wav(i), hb), stripe ? 0xffd9e6 : 0xfffaf0, sh); q(0, 0.02, 0.2, 0.16, 0.9); q(0.2, 0.16, 0.6, 0.16, 1); q(0.6, 0.16, 0.8, 0.02, 0.9); }   // obrubník: plastický pruh krému, střídavě bílý a růžový
       // otevřený okraj: světlá krajnice, aby byla hrana silnice čitelná i bez plotu
       if (e === EDGE.none && !r.ramp) if (!inRoad(r, p0) && !inRoad(r, p1)) for (const [o0, o1, hh] of [[-0.75, 0, 0.2], [-2.15, -1.8, 0.13]]) {   // dvě plastické linky krému (jen na pohled)
-        const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a, ha), edgeP(r, j, side, a, ha), edgeP(r, j, side, b, hb), edgeP(r, i, side, b, hb), 0xfffaf0, sh);
+        const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i + 3), ha), edgeP(r, j, side, a + wav(j + 3), ha), edgeP(r, j, side, b + wav(j + 3), hb), edgeP(r, i, side, b + wav(i + 3), hb), 0xfffaf0, sh);
         const m = (o1 - o0) * 0.25; q(o0, 0.02, o0 + m, hh, 0.9); q(o0 + m, hh, o1 - m, hh, 1); q(o1 - m, hh, o1, 0.02, 0.9);
       }
       // most a násep: bok desky silnice

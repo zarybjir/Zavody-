@@ -57,6 +57,7 @@ export const TUNE_DEF = [
   ['stepUp', 0.6, 0.2, 1.5, 'nejvyšší schod (m)'],
   // srážky
   ['radius', 0.8, 0.4, 1.5, 'poloměr auta (m)'],
+  ['kartR', 1.2, 0.6, 2, 'poloměr auta pro srážky aut mezi sebou (m); odpovídá kreslené velikosti auta'],
   ['wallBounce', 0.2, 0, 1, 'odraz od stěny'],
   ['wallFric', 0.3, 0, 1, 'ztráta rychlosti o stěnu'],
   ['wallAlign', 6, 0, 20, 'srovnání auta podél stěny (1/s)'],

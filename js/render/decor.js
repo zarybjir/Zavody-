@@ -46,7 +46,7 @@ export function buildDecor(track, quality) {
   const MH = {};
   for (const [kind, name] of [['mCup', 'k-kosicek'], ['mCone', 'k-zmrzlina'], ['mLolly', 'k-lizatko'], ['mMound', 'k-zele'], ['mCake', 'k-dort'], ['mCookie', 'k-susenka'], ['mCookies', 'k-susenky']]) {
     const parts = modelParts(name); if (!parts) continue;
-    G[kind] = mergeParts(parts); MATS[kind] = tintMat(); MH[kind] = G[kind].boundingBox.max.y;
+    G[kind] = mergeParts(parts); MATS[kind] = tintMat(!low); MH[kind] = G[kind].boundingBox.max.y;
   }
   const mh = (kind) => MH[kind];   // výška modelu
   const base = (kind) => kind;

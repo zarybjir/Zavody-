@@ -257,6 +257,10 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   vaty (1688 m, šest ostrovů, dvě plachtění) a Bonbónové město (1697 m, osmička s mostem, tunel, kruhové náměstí).
   Téma trati (`theme` v definici, `js/render/theme.js`): barvy terénu, hladiny, mlhy, světla a dekorací, chomáče vaty
   na hladině, měkké domy `mdum1–3` (`tools/blender/mesto.py`). Známé: tunel Sopky je průkop, jezírko v kráteru nemá hladinu.
+- Verze 0.11.1: detaily podle připomínky uživatele: lesklý materiál (Phong) pro auta, dekorace a domy mimo nízkou
+  kvalitu, hladší kola a lízátka, koncová světla a tabulka čokolády na autech, jiskřičky za výfuky hráče, vlnité linky krému.
+  Soupeři a nízká kvalita mají jednodušší kolo `kolo-m`. Srážky aut mezi sebou používají poloměr `kartR` 1,2 m (dřív
+  0,8 m jako u stěn; auta se kreslí 1,3× větší, takže se vizuálně prolínala).
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

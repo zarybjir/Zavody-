@@ -25,12 +25,13 @@ def zmrzlina():
     shine(0, 1.62, 0, 0.5, 0.13)
 def lizatko():
     cyl(0, 0.45, 0, 0.05, 0.9, ICING, 'y', 6, 0)
-    ball(0, 1.2, 0, 0.5, T(), seg=12); shine(0, 1.2, 0, 0.5, 0.14)
+    ball(0, 1.2, 0, 0.5, T(), seg=18); shine(0, 1.2, 0, 0.5, 0.14)
+    torus(0, 0.92, 0, 0.07, 0.03, ICING, seg=8, mseg=4)   # mašle pod hlavou
 def zele():
-    lathe([(0.001, 0), (1, 0), (0.97, 0.35), (0.8, 0.8), (0.5, 1.07), (0.001, 1.15)], T(), 12)
+    lathe([(0.001, 0), (1, 0), (0.97, 0.35), (0.8, 0.8), (0.5, 1.07), (0.001, 1.15)], T(), 18)
     shine(0, 0.1, 0, 1.0, 0.2)
 def susenka():
-    cyl(0, 0.72, 0, 1, 0.3, COOKIE, 'z', 14, 0.07)
+    cyl(0, 0.72, 0, 1, 0.3, COOKIE, 'z', 20, 0.07)
     for i, (x, y) in enumerate([(-0.5, 1.1), (0.3, 1.25), (0.55, 0.7), (-0.15, 0.6), (-0.55, 0.45)]):
         for s in (1, -1): ball(x * s, y, 0.14 * s, 0.13, CHOCO, seg=6)
 def dort():
@@ -48,8 +49,13 @@ def susenky():   # hromádka tří ležících sušenek
 # ---------- auta: korba bez kol; jezdec sedí v z = −0,1, příď míří k +Z ----------
 def spr(x, y, z, a, i): box(x, y, z, 0.1, 0.022, 0.034, SPR[i % 6], 0, a)   # posypka: plochý váleček ležící na polevě
 def exhausts(z, y=0.42):
+    plate(z, y)
     for sx in (1, -1):
-        cyl(sx * 0.28, y, z, 0.085, 0.3, METAL, 'z', 8, 0.015); cyl(sx * 0.28, y, z - 0.17, 0.115, 0.07, METAL, 'z', 8, 0.02); cyl(sx * 0.28, y, z - 0.2, 0.075, 0.03, YELLOW, 'z', 8, 0)
+        cyl(sx * 0.28, y, z, 0.085, 0.3, METAL, 'z', 12, 0.015); ball(sx * 0.3, y + 0.2, z + 0.04, 0.065, RED, seg=8)   # výfuk a koncové světlo z bonbonu
+        cyl(sx * 0.28, y, z - 0.17, 0.115, 0.07, METAL, 'z', 8, 0.02); cyl(sx * 0.28, y, z - 0.2, 0.075, 0.03, YELLOW, 'z', 8, 0)
+def plate(z, y):   # čokoládová tabulka mezi výfuky
+    box(0, y, z - 0.13, 0.3, 0.16, 0.05, CHOCO, 0.02)
+    for i in range(3): box(-0.09 + i * 0.09, y, z - 0.16, 0.07, 0.11, 0.02, (0.5, 0.28, 0.14), 0.01)
 def cream(x, y, z, s=1.0):   # kopeček šlehačky s třešní a stopkou
     ell(x, y, z, 0.22 * s, 0.11 * s, 0.22 * s, ICING); ell(x, y + 0.1 * s, z, 0.16 * s, 0.09 * s, 0.16 * s, ICING, 6); ell(x, y + 0.19 * s, z, 0.09 * s, 0.07 * s, 0.09 * s, ICING, 6)
     ball(x, y + 0.33 * s, z, 0.14 * s, RED, seg=8); ball(x + 0.05 * s, y + 0.4 * s, z + 0.06 * s, 0.04 * s, WHITE, seg=6); tube((x, y + 0.44 * s, z), (x + 0.08 * s, y + 0.62 * s, z - 0.03), 0.016, STEM, 5)
@@ -67,12 +73,12 @@ def headlights(z, y, x=0.3):
     for sx in (1, -1): ball(sx * x, y, z, 0.1, YELLOW, sy=1.0, seg=6); ball(sx * x + 0.03, y + 0.04, z + 0.07, 0.03, WHITE, seg=6)
 def auto_kosicek():
     lathe([(0.001, 0.18), (0.42, 0.18), (0.6, 0.72), (0.001, 0.72)], TL(), 32, sz=1.3, rib=0.08, flat=True)       # papírový košíček se zřetelnými záhyby
-    ell(0, 0.75, 0, 0.67, 0.19, 0.87, SPONGE, 12)                                                                     # korpus
+    ell(0, 0.75, 0, 0.67, 0.19, 0.87, SPONGE, 18)                                                                     # korpus
     lathe([(0.001, 1.02), (0.3, 1.01), (0.5, 0.95), (0.62, 0.87), (0.68, 0.79), (0.58, 0.77), (0.001, 0.82)], T(), 30, sz=1.3, wob=lambda a, i: -0.12 * max(0, math.sin(a * 5) + 0.4 * math.sin(a * 9 + 1)) if i in (4, 5) else 0)   # poleva se stékajícími kapkami
     cyl(0, 1.02, -0.15, 0.33, 0.08, CHOCO, 'y', 12, 0.02)                                                             # okraj kabiny
     cream(0, 1.0, 0.6, 1.0); steering(1.2, 0.2)
-    for i in range(14):
-        a = 0.2 + i * 2 * math.pi / 14; q = 0.47 if i % 2 else 0.36; spr(math.cos(a) * q, 0.985 - (0.035 if i % 2 else 0), math.sin(a) * q * 1.3, a * 3, i)
+    for i in range(24):
+        a = 0.2 + i * 2 * math.pi / 24; q = (0.5, 0.38, 0.26)[i % 3]; spr(math.cos(a) * q, (0.945, 0.985, 1.0)[i % 3], math.sin(a) * q * 1.3, a * 3, i)
     exhausts(-0.9); bumper(0.86, 0.34, 0.42); headlights(0.84, 0.56, 0.3)
     for sx in (1, -1): ell(sx * 0.3, 1.0, -0.62, 0.13, 0.1, 0.13, ICING, 6); ball(sx * 0.3, 1.1, -0.62, 0.07, CANDY[1 + sx], seg=6)   # dva kopečky krému s bonbonem vzadu
 def auto_kobliha():
@@ -125,9 +131,13 @@ def auto_kornout():   # zmrzlinový kornout položený špičkou dozadu, vpředu
     for i in range(8): a = i * 0.8; spr(math.cos(a) * 0.3, 1.02 + 0.06 * math.sin(a * 2), 0.75 + math.sin(a) * 0.2, a * 3, i)
     exhausts(-0.86, 0.34); bumper(1.05, 0.3, 0.3)
 def kolo():   # osa kola je X, vnější strana +X (levá kola hra zrcadlí)
-    torus(0, 0, 0, 0.23, 0.165, SPONGE, 'x', seg=14, mseg=7); torus(0.07, 0, 0, 0.23, 0.168, ICING, 'x', sx=0.62, seg=14, mseg=7)
+    torus(0, 0, 0, 0.23, 0.165, SPONGE, 'x', seg=24, mseg=10); torus(0.07, 0, 0, 0.23, 0.168, ICING, 'x', sx=0.62, seg=24, mseg=10)
+    for i in range(8): a = i * math.pi / 4 + 0.2; ell(0.03, math.cos(a) * 0.37, math.sin(a) * 0.37, 0.07, 0.05, 0.05, ICING, 6)   # kapky polevy přes okraj
     cyl(0.02, 0, 0, 0.085, 0.24, METAL, 'x', 8, 0.01); ball(0.14, 0, 0, 0.05, YELLOW, seg=6)
-    for i in range(10): a = i * math.pi / 5; q = 0.2 + 0.07 * (i % 2); box(0.172 - 0.02 * (i % 2), math.cos(a) * q, math.sin(a) * q, 0.025, 0.085, 0.032, SPR[i % 6], 0)
+    for i in range(16): a = i * math.pi / 8; q = 0.17 + 0.05 * (i % 3); box(0.172 - 0.02 * (i % 2), math.cos(a) * q, math.sin(a) * q, 0.025, 0.085, 0.032, SPR[i % 6], 0)
+def kolo_m():   # jednodušší kolo pro soupeře a telefon
+    torus(0, 0, 0, 0.23, 0.165, SPONGE, 'x', seg=12, mseg=6); torus(0.07, 0, 0, 0.23, 0.168, ICING, 'x', sx=0.62, seg=12, mseg=6)
+    for i in range(8): a = i * math.pi / 4; box(0.172, math.cos(a) * 0.21, math.sin(a) * 0.21, 0.025, 0.085, 0.032, SPR[i % 6], 0)
 def metla():   # čepička s metličkou na hlavu jezdce (počátek = temeno hlavy)
     ell(0, 0.0, 0, 0.17, 0.1, 0.17, CHOCO, 8); cyl(0, 0.13, 0, 0.035, 0.14, CHOCO, 'y', 6, 0.01); cyl(0, 0.2, 0, 0.045, 0.03, METAL, 'y', 6, 0)
     for k in range(4):
@@ -135,4 +145,4 @@ def metla():   # čepička s metličkou na hlavu jezdce (počátek = temeno hlav
         half = [(cx * 0.11 * math.sin(j * math.pi / 8), 0.21 + 0.34 * (j / 8) ** 0.8, cz * 0.11 * math.sin(j * math.pi / 8)) for j in range(9)]
         for sgn in (1, -1):
             for j in range(8): p0, p1 = half[j], half[j + 1]; tube((sgn * p0[0], p0[1], sgn * p0[2]), (sgn * p1[0], p1[1], sgn * p1[2]), 0.012, METAL, 4)
-for name, fn in [('k-kosicek', kosicek), ('k-zmrzlina', zmrzlina), ('k-lizatko', lizatko), ('k-zele', zele), ('k-susenka', susenka), ('k-susenky', susenky), ('k-dort', dort), ('auto-kosicek', auto_kosicek), ('auto-kobliha', auto_kobliha), ('auto-rolada', auto_rolada), ('auto-dortik', auto_dortik), ('auto-makronka', auto_makronka), ('auto-kornout', auto_kornout), ('kolo', kolo), ('metla', metla)]: export(name, fn)
+for name, fn in [('k-kosicek', kosicek), ('k-zmrzlina', zmrzlina), ('k-lizatko', lizatko), ('k-zele', zele), ('k-susenka', susenka), ('k-susenky', susenky), ('k-dort', dort), ('auto-kosicek', auto_kosicek), ('auto-kobliha', auto_kobliha), ('auto-rolada', auto_rolada), ('auto-dortik', auto_dortik), ('auto-makronka', auto_makronka), ('auto-kornout', auto_kornout), ('kolo', kolo), ('kolo-m', kolo_m), ('metla', metla)]: export(name, fn)
