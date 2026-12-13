@@ -26,7 +26,8 @@ export function lakeEffects(group,track,theme,quality){
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));geo.computeVertexNormals();
- const flow=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({vertexColors:true,side:THREE.DoubleSide,specular:0xe4b48b,shininess:48}));
+ const flowMat=low?new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}):new THREE.MeshPhongMaterial({vertexColors:true,side:THREE.DoubleSide,specular:0xe4b48b,shininess:48});
+ const flow=new THREE.Mesh(geo,flowMat);
  group.add(flow);
  const rocks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.76,1,1,6),new THREE.MeshLambertMaterial(),sites.length*6);
  const dummy=new THREE.Object3D();
@@ -45,7 +46,9 @@ export function lakeEffects(group,track,theme,quality){
  const drops=new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,5),new THREE.MeshPhongMaterial({color:hot?0xffbd76:0xc58a5b,specular:0xffe6ce,shininess:75}),sites.length*(n+nb));
  const rings=new THREE.InstancedMesh(new THREE.RingGeometry(.86,1,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:hot?0xffce86:0xd9a36e,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide}),sites.length*3);
  drops.frustumCulled=rings.frustumCulled=false;group.add(drops,rings);
+ let lastTime=NaN;
  const update=t=>{
+  if(t===lastTime)return;lastTime=t;
   let d=0,k=0;
   for(const s of sites){
    for(let j=0;j<n;j++){

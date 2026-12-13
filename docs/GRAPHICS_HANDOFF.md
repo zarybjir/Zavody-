@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.19.0, build 49. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.20.0, build 50. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -18,6 +18,15 @@ Aktualizováno 2026-12-13, verze 0.19.0, build 49. Tento soubor je živý: po ka
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.20.0 – větší tematická úprava všech tratí
+
+- Výchozí commit d54fd026d67c4e09bede4d3549a079a00b1e1d35. Uživatel požádal o pokračování ve větších celcích. Rozsah: krajina všech osmi tratí, ne nová jízdní geometrie. landscape-data.js definuje osm palet a šest geometrických profilů: piškotový kopec, dort, čokoládový útes, želé, vata a krystal. Dvě varianty tvaru na téma, 10 segmentů low / 22 medium-high; normovaný poloměr nejvýše 1 a výška 0–1. landscape.js vytváří barevné sítě a instancuje přes stávající decor.js. Nahrazuje 55–95 % stávajících dortových dekorací (deterministicky), zachovává x/z, poloměr a fyzikální horní okraj; vrchol není kolizní plocha. Starší GLB zůstávají u zbývajících objektů.
+- Dvě vrstvy tematického horizontu v jediné síti; vně terénu, rozdílné šířky a výšky. Původní skyline ve festival.js ponechán jako nevyužitý helper. V trackmesh.js obarvené vrstevnice skutečných svahů podle sklonu, výšky a šumu; žádná změna terénní geometrie. Žádné nové render pass ani externí soubory.
+- Sady na zkušebním okruhu, louce, Perníkovém městečku a Bonbónovém městě nahrazují část lízátek v deterministických skupinách, používají existující meadowModels. Květinové skupiny a máta řidší v otevřených místech, s kontrolou vzdálenosti od pásu i pro vedlejší trsy. Ostatní témata ponechávají původní drobné sladkosti.
+- Lake-sites.js: index překážek po 16 m dlaždicích, přesný původní kruhový test uvnitř buňky; výpočet kaskád již neprohledává všechny dekorace při každém vzorku. Lake-effects.js: low kaskáda Lambert; při stejném čase (ambientFx vypnuté) nepřepisuje instance opakovaně.
+- Ověření v JS: 70 kontrol (8 témat × 2 kvality × 2 varianty × 2 kontroly geometrie, rozdílné siluety, vrstvy svahů, shoda indexu s původním testem na 7 800 bodech, integrace). Přidán tests/landscape-themes.js. Celý repozitář nelze v lokálním prostředí naklonovat (ověřeno git ls-remote: Could not resolve host github.com), vizuální ani plné logické testy této verze nebyly spuštěny. Výkon na Legion Go S neměřen. Ověřit kompozici všech osmi tratí v high/low, zejména čokoládové útesy, krystaly, viditelnost dominant proti obzoru, přepnutí tratí, výřezy 2/4, kolize původních dekorací a případný vizuální průnik. PR před prací hlásil mergeable=false; neslučovat bez ověření konfliktů.
+- Zachováno js/sim/**, tracks/**, hlavní i výchozí větev. Další větší celek: detailní auta/postavy, lepší animace kol a jezdce, efekty driftu, pak skutečné GPU profilování a odstranění vizuálních regresí.
 
 ## Kontrolní bod 0.19.0 – terén a živé břehy
 

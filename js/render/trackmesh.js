@@ -12,6 +12,7 @@ import { outlineMat } from './outline.js';
 import { surfaceMaterial } from './materials.js';
 import { buildLake } from './lake.js';
 import { groundMaterial } from './ground.js';
+import { styleOf, strataFactor } from './landscape-data.js';
 import { SURFACE_PROFILE } from './material-profiles.js';
 
 export const SURF_COL = [0xf5c181, 0xbfe6fa, 0x68d598, 0xc98a3c, 0xfff6ea];
@@ -77,7 +78,8 @@ class Quads {
 const edgeP = (r, i, side, out = 0, up = 0) => [r.px[i] + r.rx[i] * (r.hw[i] + out) * side, r.py[i] + r.ry[i] * (r.hw[i] + out) * side + up, r.pz[i] + r.rz[i] * (r.hw[i] + out) * side];
 
 export function buildTrack(track, quality, tex = {}) {
-  const TH = themeOf(track), HC = new THREE.Color(), patchColors = TH.patches.map(c=>new THREE.Color(c));   // téma trati (barvy krajiny, hladiny a domů)
+  const TH = themeOf(track), HC = new THREE.Color(), patchColors = TH.patches.map(c=>new THREE.Color(c));
+  const landscape=styleOf(track.id), strataColor=new THREE.Color(landscape.colors[2]);   // téma trati (barvy krajiny, hladiny a domů)
   const wav = (n) => 0.14 * Math.sin(n * 0.83) + 0.07 * Math.sin(n * 2.1);   // ručně stříkaný krém: linka se mírně vlní
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -327,6 +329,8 @@ export function buildTrack(track, quality, tex = {}) {
     C.set(TH.ground !== null ? TH.ground : SURF_COL[track.tsurf]).multiplyScalar((0.83 + .23*patch(ix*track.cell,iz*track.cell,24,71) + Math.min(0.12, Math.max(-0.05, y * 0.008)))).lerp(C2.set(TH.rock), sugar);
     // velké skvrny polevy (růžová, krémová, mátová), aby krajina nebyla jednobarevná
     if (track.tsurf === 2 || TH.ground !== null) { const px = ix * track.cell, pz = iz * track.cell, q = patch(px, pz, 60, 1), w = Math.min(1, Math.max(0, (patch(px, pz, 38, 2) - 0.5) * 5)) * (1 - sugar); const k=q*2, lo=Math.min(1,Math.floor(k)), b=k-lo; C2.copy(patchColors[lo]).lerp(patchColors[lo+1],b*b*(3-2*b)); C.lerp(C2,w*.78); }
+    // Šikmé stěny dostávají průběžné vrstvy podle výšky a nepravidelného šumu; žádný nový mesh.
+    C.lerp(strataColor,strataFactor(landscape.type,y,patch(ix*track.cell,iz*track.cell,37,96),steep));
     if (track.lakeY !== null && y < track.lakeY + 2.8) {
       // Pozvolný přechod suchého terénu k mokrému karamelu, bez změny výšky.
       const wet = Math.max(0,Math.min(1,(track.lakeY+2.8-y)/2.8));

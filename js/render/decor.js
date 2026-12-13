@@ -4,7 +4,8 @@
 // pomalý šum, aby vznikaly háje a paseky. Kusy jsou rozdělené do dlaždic (InstancedMesh na druh a dlaždici):
 // kreslí se jen dlaždice v záběru a drobné jen do určité vzdálenosti (cull).
 import * as THREE from 'three';
-import { skyline, mint, sugarTrail } from './festival.js';
+import { mint, sugarTrail } from './festival.js';
+import { landscapeModels, themedHorizon } from './landscape.js';
 import { meadowModels } from './meadow.js';
 import { buildLandmarks } from './landmarks.js';
 import { outlineMat } from './outline.js';
@@ -51,7 +52,8 @@ export function buildDecor(track, quality) {
   const clock = { value: 0 }, leaves = mint(clock), MATS = { tuft: leaves.mat };
   G.tuft = leaves.g;
   const meadow = track.id === 'piskotova-louka';
-  if (meadow) meadowModels(G, MATS, low);
+  const style = landscapeModels(G,MATS,track,quality);
+  if (style.garden) meadowModels(G, MATS, low);
   // (tools/blender/krajina.py); díly modelu se spojí do jedné sítě, barva instance platí jen pro díly k zabarvení
   const MH = {};
   for (const [kind, name] of [['mCup', 'k-kosicek'], ['mCone', 'k-zmrzlina'], ['mLolly', 'k-lizatko'], ['mMound', 'k-zele'], ['mCake', 'k-dort'], ['mCookie', 'k-susenka'], ['mCookies', 'k-susenky']]) {
@@ -90,29 +92,34 @@ export function buildDecor(track, quality) {
   });
   // Máta v nepravidelných skupinkách, mimo jízdní pásy a vodu.
   if (!TH.glow && !TH.puffs) grid(low ? 7 : hi ? 3.8 : 5, 3, (x, z, d, ix, iz, h) => {
-    if (d < 5 || d > 30 || h(3) > .62) return;
+    if (d < 5 || d > 38 || h(3) > .20 + .75 * noise(x,z,27,83)) return;
     const y = ok(x, z, .28); if (y === null) return;
     const size = .6 + .65 * h(5);
     put('tuft', x, y, z, h(7)*6.28, size, size, h(6)<.5 ? 0xb5ffdf : 0xffffff);
-    if (meadow && noise(x,z,24,17) > .36) {
-      const petal = noise(x,z,36,13) < .5 ? 0xff709e : 0xfff9d5;
+    if (style.garden && noise(x,z,24,17) > .40) {
+      const petal = noise(x,z,36,13) < .45 ? style.trees[0] : 0xfff9d5;
       for (let i=0; i<(low?1:3); i++) {
         const X=x+1.9*(h(11+i)-.5), Z=z+1.9*(h(14+i)-.5), Y=ok(X,Z,.32);
-        if (Y !== null) put('flower',X,Y,Z,h(17+i)*6.28,size,size*(.85+.65*h(20+i)),petal);
+        if (Y !== null && track.scenery.dAt(X,Z) > 4) put('flower',X,Y,Z,h(17+i)*6.28,size,size*(.85+.65*h(20+i)),petal);
       }
-    } else if (!low) put('tuft', x+.52, track.terrainH(x+.52,z), z, h(8)*6.28, .62, .7, 0xfff0a2);
+    } else if (!low && h(9)<.6) {
+      const X=x+.65, Z=z+.4, Y=ok(X,Z,.35);
+      if(Y!==null && track.scenery.dAt(X,Z)>4)put('tuft',X,Y,Z,h(8)*6.28,.62,.7,0xfff0a2);
+    }
   });
   // pevné kusy ze simulace: košíčky, zmrzliny, lízátka, želé kopečky a dortové kopce (stín jen mimo nízkou kvalitu)
   const SPONGE = [0xf2c36e, 0xe9a95c, 0x8a5a3a, 0xf7a8c4], ICE = [0xfffaf2, 0xff9ecb, 0x7a4a2a, 0xfff0b8];
   for (const o of items) {
     const { x, y, z, s, ix, iz } = o, h = (k) => hash(ix, iz, o.salt + k), yaw = h(7) * 6.28, col = tint(ix, iz, 6);
     const shadow = (r) => { if (!low) put('shadow', x, y + (o.k === 'cake' ? 0.08 : 0.06), z, 0, r, 1, 0x000000); };
-    if (meadow && o.k === 'lolly' && h(12) < .78) {
-      const blossom = z > 100 || x < -170;
+    if (style.garden && o.k === 'lolly' && h(12) < (meadow?.78:.30+.55*noise(x,z,52,84))) {
+      const grove = noise(x,z,62,85);
       shadow(s*.64);
-      put('orchard',x,y,z,yaw,s,s,blossom ? (h(9)<.5 ? 0xff92ae : 0xffccbc) : (h(9)<.5 ? 0x54d698 : 0xb5e85d));
-    } else if (meadow && o.k === 'cake' && h(12) < .8) {
-      put('hill',x,y-1.5,z,yaw,s,o.hh+1.5,h(8)<.5 ? 0xa2df62 : 0x62cc90);
+      put('orchard',x,y,z,yaw,s,s,style.trees[grove<.33?0:grove<.66?1:2]);
+    } else if (o.k === 'cake' && h(12)<style.ratio) {
+      const variant=h(8)<.5?0:1;
+      shadow(s*1.05);
+      put('strata'+variant,x,y-1.5,z,yaw,s,o.hh+1.5,0xffffff);
     } else if (o.k === 'cup' && G.mCookies && h(12) < 0.25) { shadow(s * 0.7); put('mCookies', x, y - 0.05, z, yaw, s * 0.62, s * 0.62, 0xffffff); }   // místo části košíčků hromádka sušenek
     else if (o.k === 'cup' && VAR.mCup.length && h(12) < 0.62) { shadow(s * 0.7); put(vary('mCup', h(14)), x, y - 0.05, z, yaw, s * 0.85, s * 0.85, 0xffffff); }
     else if (o.k === 'cup' && G.mCup) { shadow(s * 0.8); both('mCup', x, y - 0.05, z, yaw, s, s, mix(col, 0.3)); }
@@ -159,7 +166,7 @@ export function buildDecor(track, quality) {
     const s = 9 + 9 * h(3);
     for (let i = 0; i < 3; i++) put('ball', x + (h(4 + i) - 0.5) * s * 1.6, track.lakeY - s * 0.25 + h(7 + i) * s * 0.15, z + (h(10 + i) - 0.5) * s * 1.6, 0, s * (0.7 + 0.5 * h(13 + i)), s * 0.5, TH.puffs[Math.floor(h(16 + i) * TH.puffs.length)], true);
   });
-  skyline(root, half, TH, low);
+  themedHorizon(root,half,style,low);
   const animateLandmarks = buildLandmarks(root, track, low);
   const trail = sugarTrail(root, low), floating = [];
   root.userData.animate = (world, cars, enabled) => {

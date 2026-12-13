@@ -1,10 +1,10 @@
 {
-  "build": 49,
-  "version": "0.19.0",
+  "build": 50,
+  "version": "0.20.0",
   "date": "2026-12-13",
   "notes": [
-    "Nové vícefrekvenční textury piškotu, cukru a měkké polevy",
-    "Čokoládové kaskády na skutečných svazích, oplatkové vrstvy, bubliny a kruhy na hladině",
-    "Plynulé barevné přechody terénu a detailnější proudy"
+    "Osm tematických krajin, vrstvené kopce a členitý horizont",
+    "Sady a květinové trsy v přirozenějších skupinách, vrstevnice skal",
+    "Prostorový index pro výběr kaskád a méně práce při vypnutých animacích"
   ]
 }
