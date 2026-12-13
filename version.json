@@ -1,10 +1,10 @@
 {
-  "build": 42,
-  "version": "0.13.0",
+  "build": 43,
+  "version": "0.13.1",
   "date": "2026-12-13",
   "notes": [
-    "Dortové hory s polevou a pruhované horkovzdušné balóny",
-    "Mátové lístky ve větru, měkké stíny a lesklá čokoláda",
-    "Cukrové krystalky za autem při driftu a zrychlení"
+    "Oprava vykreslování oblohy bez převodu na cubemap",
+    "Textury povrchů i v nízké kvalitě",
+    "Delší doba načtení podkladů a diagnostika textur"
   ]
 }

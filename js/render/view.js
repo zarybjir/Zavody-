@@ -7,7 +7,7 @@ import { buildTrack } from './trackmesh.js';
 import { PropsView } from './propsmesh.js';
 import { splitRects, fitFov } from './layout.js';
 import { ItemsView, ITEM_COL, HELD, itemGeo, itemMat } from './itemsmesh.js';
-import { Assets } from './assets.js';
+import { Assets, makeSky, centerSky } from './assets.js';
 import { buildDecor } from './decor.js';
 import { outlineMat } from './outline.js';
 import { themeOf } from './theme.js';
@@ -142,7 +142,7 @@ export class View {
   constructor(renderer, world, quality) {
     this.renderer = renderer; this.world = world; this.quality = quality; GLOSS = quality !== 'low';
     const scene = this.scene = new THREE.Scene();
-    scene.background = Assets.tex.sky || new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, quality === 'low' ? 105 : 135, quality === 'low' ? 565 : 735);
+    scene.background = new THREE.Color(0xbfe9ff); this.skyDome = makeSky(scene); scene.fog = new THREE.Fog(SKY, quality === 'low' ? 105 : 135, quality === 'low' ? 565 : 735);
     const hemi = this.hemi = new THREE.HemisphereLight(0xffffff, 0xffbdd0, 1.48); scene.add(hemi);
     const sun = this.sun = new THREE.DirectionalLight(0xfff0d2, 1.96); sun.position.set(0.5, 1, 0.3); scene.add(sun, sun.target);
     // skutečné stíny jen při vysoké kvalitě: auta a objekty vrhají stín na trať v okolí kamery
@@ -228,7 +228,7 @@ export class View {
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
       this.decor.userData.cull(cc.cam);
       this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(V.set(64, 83, 34));   // světlo (a stíny) sleduje auto výřezu
-      R.render(this.scene, cc.cam);
+      centerSky(this.skyDome, cc.cam); R.render(this.scene, cc.cam);
     });
   }
 }

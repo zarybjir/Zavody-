@@ -2,7 +2,7 @@
 // Samostatná malá scéna (louka s dorty a lízátky); kreslí se místo závodu, když je otevřený výběr závodu nebo výsledky.
 // Kamera stojí před auty a záběr se posouvá do volné části obrazovky vedle panelu menu.
 import * as THREE from 'three';
-import { Assets } from './assets.js';
+import { Assets, makeSky, centerSky } from './assets.js';
 import { modelParts, mergeParts } from './merge.js';
 
 const SKY = 0xbfe9ff, SPR = [0xff4f6d, 0xffd447, 0x6fd3ff, 0x7be08a, 0xffffff, 0xb48cff];
@@ -17,7 +17,7 @@ export class Stage {
   // build(look, car, hero) = stavba auta (view.js), LOOK = vzhledy jezdců
   constructor(build, LOOK, quality) {
     this.build = build; this.LOOK = LOOK; this.sig = ''; this.karts = []; this.pilot = null; this.t = 0; this.last = 0;
-    const scene = this.scene = new THREE.Scene(); scene.background = Assets.tex.sky || new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, 60, 260);
+    const scene = this.scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfe9ff); this.skyDome = makeSky(scene); scene.fog = new THREE.Fog(SKY, 60, 260);
     scene.add(new THREE.HemisphereLight(0xffffff, 0xffd9b0, 1.2));
     const sun = new THREE.DirectionalLight(0xfff0d2, 2.0); sun.position.set(0.4, 1, 0.8); scene.add(sun);
     this.cam = new THREE.PerspectiveCamera(30, 1, 0.5, 500);
@@ -83,6 +83,6 @@ export class Stage {
     cam.aspect = asp; cam.position.set(cx, cy + d * (pick ? 0.2 : 0.12), d); cam.lookAt(cx, cy, 0);
     cam.setViewOffset(w, h, (0.5 - (free.x + fw / 2)) * w, (0.5 - (free.y + fh / 2)) * h, w, h);   // posun středu záběru do volné části
     cam.updateProjectionMatrix();
-    R.setScissorTest(false); R.setViewport(0, 0, w, h); R.render(this.scene, cam);
+    centerSky(this.skyDome, cam); R.setScissorTest(false); R.setViewport(0, 0, w, h); R.render(this.scene, cam);
   }
 }
