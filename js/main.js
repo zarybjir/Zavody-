@@ -55,13 +55,13 @@ let world = null, view = null, seed = ARGS.has('seed') ? +ARGS.get('seed') || 1 
 // nový závod podle nastavení, nebo přehrání záznamu posledního závodu
 function start(replay = false) {
   const S = Settings.data, cls = ARGS.has('trida') ? (+ARGS.get('trida') || 1) - 1 : classIndex(S.cls);
-  if (!replay) players = FREE || AUTO || !nextPlayers ? [{ dev: 'any', drv: S.drv, assist: S.assist }] : nextPlayers.map((p) => ({ ...p }));
+  if (!replay) players = FREE || AUTO || !nextPlayers ? [{ dev: 'any', drv: S.drv, assist: S.assist, autoGas: S.autoGas, easyTurn: S.easyTurn }] : nextPlayers.map((p) => ({ ...p, autoGas: !!p.assist, easyTurn: !!p.assist }));   // více hráčů: asistent hráče zapíná všechny tři části
   const hum = players.length, picked = players.map((p) => p.drv);
   const drivers = [...picked, ...DRIVERS.map((d, i) => i).filter((i) => !picked.includes(i))];   // hráči mají vybrané jezdce, soupeři zbylé
-  const cfg = replay ? last.cfg : { cls, drivers, cars: drivers.map((d, i) => (i < hum ? (hum === 1 ? (ARGS.has('vuz') ? +ARGS.get('vuz') || 0 : S.car) : players[i].drv) : d + 1) % 6), items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), fish: S.fish, humans: hum, assist: AUTO ? [] : players.map((p) => !!p.assist), split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
+  const cfg = replay ? last.cfg : { cls, drivers, cars: drivers.map((d, i) => (i < hum ? (hum === 1 ? (ARGS.has('vuz') ? +ARGS.get('vuz') || 0 : S.car) : players[i].drv) : d + 1) % 6), items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), fish: S.fish, humans: hum, assist: AUTO ? [] : players.map((p) => !!p.assist), autoGas: AUTO ? [] : players.map((p) => !!p.autoGas), easyTurn: AUTO ? [] : players.map((p) => !!p.easyTurn), split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
   const trackDef = TRACKS[replay ? last.cfg.track : ARGS.get('trat') || S.trat] || zkusebni;
   const track = world && world.track.id === trackDef.id ? world.track : undefined;   // stejná trať se staví jen jednou
-  world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, drivers: cfg.drivers } : { track, drivers: cfg.drivers, assist: cfg.assist, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
+  world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, drivers: cfg.drivers } : { track, drivers: cfg.drivers, assist: cfg.assist, autoGas: cfg.autoGas, easyTurn: cfg.easyTurn, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
     record: !replay, replay: replay ? last.rec : null });
   world.karts.forEach((k, i) => { k.car = cfg.cars ? cfg.cars[i] : k.look; });   // korba auta (jen vzhled)
   if (!replay) { cfg.track = trackDef.id; last = { cfg, rec: world.rec }; }
@@ -115,7 +115,7 @@ function applySettings() {
 // se zvířátkem zepředu (výstavní scéna, viz stageInfo).
 function openStart() {
   app.state = 'pause';
-  menu.open('start', 'Sladké závody', [{ label: 'Spustit závod', act: () => start() }, { ...option('trat'), label: 'Trať' }, { ...option('drv'), label: 'Zvířátko' }, { ...option('car'), label: 'Auto' }, option('cls'), option('assist'),
+  menu.open('start', 'Sladké závody', [{ label: 'Spustit závod', act: () => start() }, { ...option('trat'), label: 'Trať' }, { ...option('drv'), label: 'Zvířátko' }, { ...option('car'), label: 'Auto' }, option('cls'), assistRow(openStart),
     lobbyRow(openStart), { label: 'Nastavení', act: () => openSettings(openStart) }, ...quitRow()], '', 'Trať, zvířátko a auto se dají změnit i později: Pauza nebo Výsledky → Výběr závodu.');
 }
 // co ukazuje výstavní scéna: při výběru závodu auto a zvířátko z nastavení, u výsledků první tři na stupních vítězů; jinak null.
@@ -131,6 +131,12 @@ function stageInfo() {
 let canQuit = false;
 fetch('api/version').then((r) => r.ok && r.json()).then((v) => { canQuit = !!v; if (canQuit && menu.id === 'start') openStart(); }).catch(() => {});
 const quitRow = () => (canQuit ? [{ label: 'Ukončit hru', act: () => { fetch('api/quit', { method: 'POST' }).catch(() => {}); setTimeout(() => window.close(), 400); } }] : []);
+// asistence (jeden hráč): tři samostatné části; řádek ukazuje, kolik jich je zapnuto
+const ASSIST = ['assist', 'autoGas', 'easyTurn'];
+function openAssist(back) {
+  menu.open('assist', 'Asistence', [...ASSIST.map(option), { label: 'Zpět', act: back }], '', 'Držení na trati nenechá auto vyjet ze silnice. Automatický plyn jede sám, brzda ho přeruší. Citlivé zatáčení zatáčí naplno i ve vysoké rychlosti, takže není potřeba driftovat.');
+}
+const assistRow = (back) => { const n = ASSIST.filter((k) => Settings.data[k]).length; return { label: 'Asistence: ' + (n ? n + ' ze 3' : 'vypnuto'), act: () => openAssist(back) }; };
 const lobbyRow = (back) => ({ label: 'Hráči: ' + (nextPlayers ? nextPlayers.length : 1), act: () => openLobby(back) });
 // note = důvod pauzy (např. odpojený ovladač)
 function openPause(note = '') {
@@ -169,8 +175,8 @@ function freeDriver(from, d, J) { let x = from; do x = (x + d + DRIVERS.length) 
 function openLobby(back) {
   lobby = { joined: nextPlayers ? nextPlayers.map((p) => ({ ...p })) : [] };
   const keep = () => { nextPlayers = lobby.joined.length > 1 ? lobby.joined : null; if (lobby.joined.length === 1) { Settings.set('drv', lobby.joined[0].drv); Settings.set('assist', !!lobby.joined[0].assist); } };
-  menu.open('lobby', 'Hráči', [{ label: 'Spustit závod', act: () => { keep(); start(); } }, { ...option('drv'), label: 'Jezdec (jeden hráč)' }, { ...option('assist'), label: 'Asistent (jeden hráč)' }, { label: 'Zpět', act: () => { keep(); back(); } }], lobbyTable(),
-    'Přihlášení: tlačítko A na ovladači nebo Enter na klávesnici. Odhlášení: B nebo Backspace. Přihlášený hráč vybírá jezdce doleva a doprava a směrem nahoru nebo dolů zapíná asistenta, který ho nenechá vyjet z trati. S jedním nebo žádným přihlášeným hraje jeden hráč na všech zařízeních.');
+  menu.open('lobby', 'Hráči', [{ label: 'Spustit závod', act: () => { keep(); start(); } }, { ...option('drv'), label: 'Jezdec (jeden hráč)' }, { label: 'Asistence (jeden hráč)', act: () => { keep(); openAssist(() => openLobby(back)); } }, { label: 'Zpět', act: () => { keep(); back(); } }], lobbyTable(),
+    'Přihlášení: tlačítko A na ovladači nebo Enter na klávesnici. Odhlášení: B nebo Backspace. Přihlášený hráč vybírá jezdce doleva a doprava a směrem nahoru nebo dolů zapíná asistenta (držení na trati, automatický plyn a citlivé zatáčení najednou). S jedním nebo žádným přihlášeným hraje jeden hráč na všech zařízeních.');
 }
 // událost ze vstupu na obrazovce Hráči; vrací true, když ji obrazovka zpracovala
 function lobbyEvent(ev, dev) {

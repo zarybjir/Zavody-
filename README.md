@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
 
-Projekt je na začátku. Verze 0.13.2 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.14.0 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -15,7 +15,7 @@ a plachtění přes propast.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
 
-## Krajina ve verzi 0.13.2
+## Krajina ve verzi 0.14.0
 
 ![Start na Zkušebním okruhu](docs/krajina-013.jpg)
 
@@ -32,7 +32,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.13.2)
+## Ovládání (verze 0.14.0)
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|
@@ -148,12 +148,17 @@ a doprava; každý jezdec může jet jen jednou. Při hře jednoho hráče se je
 (volba „Obrazovka pro 2 hráče“ v nastavení závodu), tři a čtyři ve čtvrtinách. Každý hráč má vlastní pořadí, kolo,
 čas a rychlost; minimapa je společná. Zbytek pole do osmi aut doplní počítačoví soupeři podle nastavení.
 
-### Asistent pro děti
+### Asistence
 
-Asistent nenechá auto vyjet z trati: podél celé silnice má takový hráč neviditelné měkké zábradlí, po kterém auto
-sklouzne bez odrazu a skoro bez ztráty rychlosti. Odbočky a rampy zůstávají průjezdné. Zapíná se pro každého hráče
-zvlášť na obrazovce **Hráči**: přihlášený hráč směrem nahoru nebo dolů, při hře jednoho hráče řádkem
-**Asistent (jeden hráč)**. Řídit, brzdit a vyhýbat se překážkám musí hráč dál sám.
+Asistence má tři části, které se zapínají samostatně (výběr závodu → **Asistence**):
+
+- **Držení na trati** nenechá auto vyjet ze silnice: podél celé silnice je neviditelné měkké zábradlí, po kterém auto
+  sklouzne bez odrazu a skoro bez ztráty rychlosti. Odbočky a rampy zůstávají průjezdné.
+- **Automatický plyn**: auto jede samo, brzda plyn přeruší.
+- **Citlivé zatáčení**: auto zatáčí naplno i ve vysoké rychlosti, takže zatáčky jdou projet bez driftu.
+
+Při hře více hráčů si každý přihlášený hráč na obrazovce **Hráči** směrem nahoru nebo dolů zapíná asistenta, který
+zapne všechny tři části najednou.
 Výsledky se ukážou, až dojedou všichni hráči. Odpojení ovladače závod pozastaví. S jedním nebo žádným přihlášeným
 hraje jeden hráč na všech zařízeních jako dřív. Dotykové ovládání je jen pro hru jednoho hráče.
 

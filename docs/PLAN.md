@@ -291,6 +291,10 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   dekorace mimo záběr kamery se nekreslí (méně trojúhelníků i vykreslení). Volba „Pohyb krajiny a posypka“ v nastavení grafiky.
 - Verze 0.13.1: i při nízké kvalitě (telefon) se domy, plot, portály a brána kreslí z modelů a na hladině Vaty jsou chomáče (řidší). Dřív tam byly jen kvádry a holá bílá hladina.
 - Verze 0.13.2: domy (`dum1–3`, `mdum1–3`) mají okna, zadní dvířka, polevu a bonbony i na bocích a vzadu (`around()` a `win()` ve `spolecne.py`). Souvislá řada úseků s domy se dělí na domy po 2–5 úsecích, takže nezbývají holé kvádry (jen osamocený úsek).
+- Verze 0.14.0: asistence má tři samostatné části (obrazovka Asistence ve výběru závodu): držení na trati (`assist`,
+  dosavadní zábradlí), automatický plyn (`autoGas`; doplňuje se ve `World.step`, brzda ho přeruší) a citlivé zatáčení
+  (`easyTurn`; rychlost zatáčení neklesne pod `T.easyTurn` 1,7 rad/s, takže drift není potřeba). Při více hráčích zapíná
+  asistent hráče všechny tři najednou.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

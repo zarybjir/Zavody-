@@ -21,7 +21,7 @@ export class World {
     this.track = opts.track || new Track(trackDef); this.T = T; this.tick = 0; this.karts = []; this.opts = opts;
     const s0 = this.track.main.closed ? 0 : 8 + 6 * ((count - 1) >> 1);   // otevřená trať nemá nic před startem, rošt stojí za ním
     for (let i = 0; i < count; i++) {
-      const k = makeKart(i); this.karts.push(k); k.look = opts.drivers ? opts.drivers[i] : i % DRIVERS.length; k.name = DRIVERS[k.look]; k.assist = !!(opts.assist && opts.assist[i]);   // look = index jezdce (jméno, vzhled)
+      const k = makeKart(i); this.karts.push(k); k.look = opts.drivers ? opts.drivers[i] : i % DRIVERS.length; k.name = DRIVERS[k.look]; k.assist = !!(opts.assist && opts.assist[i]); k.autoGas = !!(opts.autoGas && opts.autoGas[i]); k.easyTurn = !!(opts.easyTurn && opts.easyTurn[i]);   // look = index jezdce (jméno, vzhled)
       const slot = opts.race ? count - 1 - i : i;   // v závodě stojí hráč vzadu, soupeři před ním
       const s = s0 - 8 - 6 * (slot >> 1); place(k, this.track, s, slot % 2 ? 2.5 : -2.5); k.dist = s - s0;   // startovní rošt po dvojicích
     }
@@ -59,6 +59,7 @@ export class World {
         c.steer = Math.round(Math.max(-1, Math.min(1, c.steer)) * 127) / 127; c.gas = Math.round(Math.max(0, Math.min(1, c.gas)) * 15) / 15; c.brake = Math.round(Math.max(0, Math.min(1, c.brake)) * 15) / 15;
       }
       if (this.rec) this.rec.push(this.auto[i] ? 0 : pack(c));
+      if (!this.auto[i] && k.autoGas && !(c.brake > 0)) c.gas = 1;   // asistence: automatický plyn (brzda ho přeruší); do záznamu jde vstup hráče, při přehrání se doplní stejně
       if (k.spinT > 0) { c.gas = 0; c.steer = 0; c.drift = false; }   // po zásahu se auto točí: neřídí a nepřidává
       if (!live) { k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw; continue; }   // při odpočtu auta stojí
       const r0 = k.resT;

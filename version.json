@@ -1,9 +1,8 @@
 {
-  "build": 44,
-  "version": "0.13.2",
+  "build": 45,
+  "version": "0.14.0",
   "date": "2026-12-13",
   "notes": [
-    "Domy mají okna, dvířka a ozdoby i na bocích a vzadu",
-    "Řady domů bez holých kvádrů"
+    "Asistence rozdělená na tři části: držení na trati, automatický plyn, citlivé zatáčení"
   ]
 }

@@ -21,6 +21,7 @@ export function makeKart(id) {
     drift: 0, charge: 0, boostT: 0,      // směr driftu (−1/0/1), nabití mini-turba (s), zbývající zrychlení (s)
     pressT: 9, wasDrift: false, trick: false,   // čas od stisku driftu (pro trik na rampě)
     assist: false,                       // asistent: neviditelné zábradlí drží auto na trati (viz Track.buildGuards)
+    autoGas: false, easyTurn: false,     // asistence: automatický plyn (viz world.js), citlivé zatáčení (zatáčí naplno i ve vysoké rychlosti)
     glide: false, gramp: false,          // plachtění (od odrazu z plachtící rampy do dopadu); gramp = pod autem je plachtící rampa
     hopT: 0, landV: 0, hitV: 0,          // pro vykreslení a zvuk: poskok, tvrdost dopadu, náraz do stěny
     wtx: 0, wtz: 1,                      // směr stěny, o kterou se auto naposledy opřelo (po směru pásu)
@@ -142,7 +143,7 @@ function groundStep(k, c, track, T, dt) {
   // zatáčení
   const w = k.drift
     ? k.drift * lerp(T.driftMin, T.driftMax, (k.steer * k.drift + 1) / 2)
-    : k.steer * turnRate(T, Math.abs(vf)) * clamp(Math.abs(vf) / T.turnMin, 0, 1) * (vf < 0 ? -1 : 1);
+    : k.steer * (k.easyTurn ? Math.max(turnRate(T, Math.abs(vf)), T.easyTurn) : turnRate(T, Math.abs(vf))) * clamp(Math.abs(vf) / T.turnMin, 0, 1) * (vf < 0 ? -1 : 1);
   k.yaw -= w * dt;
 
   let vx = fx * vf + rx * vr, vy = fy * vf + ry * vr, vz = fz * vf + rz * vr;

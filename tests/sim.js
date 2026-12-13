@@ -1017,6 +1017,13 @@ test('předměty: těsně před cílem posledního kola už auto zasáhnout nejd
   k.dist = end - w.track.len - 10; ok(w.items.hit(k, R), 'před koncem dřívějšího kola zásah platí');
 });
 
+test('asistence: automatický plyn jede sám a brzda ho přeruší; citlivé zatáčení zatáčí ve vysoké rychlosti víc', () => {
+  const a = new World(zkusebni, 1, T, 1, { autoGas: [true] }), ka = a.karts[0]; run(a, 3, () => {});
+  ok(speed(ka) > 8, 'auto se bez plynu rozjelo: ' + speed(ka).toFixed(1));
+  run(a, 3, (k, c) => { c.brake = 1; }); ok(ka.vf < 1, 'brzda automatický plyn přeruší: ' + ka.vf.toFixed(1));
+  const turn = (easy) => { const w = new World(zkusebni, 1, T, 3, { easyTurn: [easy] }), k = w.karts[0]; run(w, 5, (q, c) => { c.gas = 1; }); const y0 = k.yaw; run(w, 0.5, (q, c) => { c.gas = 1; c.steer = 1; }); return Math.abs(k.yaw - y0); };
+  const e = turn(true), n = turn(false); ok(e > n * 1.2, `citlivé zatáčení otočí auto víc (${e.toFixed(2)} proti ${n.toFixed(2)} rad za půl sekundy)`);
+});
 test('asistent: auto se zapnutým asistentem z trati nevyjede, bez něj ano', () => {
   // z několika míst zkušebního okruhu (římsa, most, násep, rovinka) plný plyn a volant střídavě naplno do stran
   const drive = (assist, s0, cls) => {

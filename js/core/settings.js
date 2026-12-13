@@ -19,7 +19,9 @@ export const SCHEMA = [
   { key: 'split', cat: 'hra', name: 'Obrazovka pro 2 hráče', type: 'pick', opts: ['side', 'stack'], def: 'side' },   // viz js/render/layout.js
   { key: 'drv', cat: 'hraci', name: 'Jezdec', type: 'range', min: 0, max: 7, step: 1, def: 0, names: JEZDCI, wrap: true },   // jezdec při hře jednoho hráče
   { key: 'car', cat: 'hraci', name: 'Auto', type: 'range', min: 0, max: 5, step: 1, def: 0, names: AUTA, wrap: true },   // korba auta při hře jednoho hráče
-  { key: 'assist', cat: 'hraci', name: 'Asistent', type: 'bool', def: false },   // neviditelné zábradlí: auto nevyjede z trati (při hře jednoho hráče)
+  { key: 'assist', cat: 'hraci', name: 'Držení na trati', type: 'bool', def: false },   // asistence: neviditelné zábradlí, auto nevyjede z trati (při hře jednoho hráče)
+  { key: 'autoGas', cat: 'hraci', name: 'Automatický plyn', type: 'bool', def: false },   // asistence: auto jede samo, brzda plyn přeruší
+  { key: 'easyTurn', cat: 'hraci', name: 'Citlivé zatáčení', type: 'bool', def: false },   // asistence: zatáčí naplno i ve vysoké rychlosti, drift není potřeba
   { key: 'vol', cat: 'zvuk', name: 'Hlasitost', type: 'range', min: 0, max: 1, step: 0.1, def: 0.7 },
   { key: 'volEng', cat: 'zvuk', name: 'Motor', type: 'range', min: 0, max: 1, step: 0.1, def: 0.6 },
   { key: 'volFx', cat: 'zvuk', name: 'Efekty', type: 'range', min: 0, max: 1, step: 0.1, def: 1 },
