@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.25.0, build 55. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.26.0, build 56. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -18,6 +18,14 @@ Aktualizováno 2026-12-13, verze 0.25.0, build 55. Tento soubor je živý: po ka
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.26.0 – Karamelové terasy
+
+- Uživatel požádal o rafinovanou novou mapu s terénem a aktivními prvky. Přidána devátá trať tracks/karamelove-terasy.js, registrace v main a Settings. Hlavní okruh 1480.9 m, výška 4–36 m, terén 640×640 m, mřížka 160×160, 17 kopců a depresí. Nádrž v jižní kotlině, severní plošina, šikmé sestupy a serpentina, povrchy cookie/cream/ice/caramel. Vše využívá původní Track/Props/Race; žádná změna fyziky ani osmi původních tratí.
+- Odbočky: hraz 192 vs 219 m (27 m úspora, karamel, úzký most, boost a volitelná rampa), stola 191 vs 308 m (118 m úspora, stěny a tunel, boost), sesup 178 vs 278 m (100 m úspora, ledový svah a karamelový návrat). Zisky jsou geometrické, nikoli garantovaný čas. 33 skupin objektů/spouští, 7 pohybujících se překážek po rozbalení, 151 fyzikálních dekorací včetně lesů; žvýkačky mohou po nárazu sjíždět ze svahu, koblihy a perníčci mají fázované dráhy.
+- Geometrický a jízdní test skutečných modulů ze zdrojového commitu 942f2ee8d78988f1f002fa35d046b62d23396322 v izolovaném V8 (ESM převod): 1040 vzorků pásů (745 hlavní + 98/99/93 větve + 5 rampa), všechny konečné, střed pokryt silnicí, bez vzorků zasypaných o >0.4 m. AutoDrive dvě kola hlavní trati za 120.217 s simulace bez návratů; čtyři AI, třída 1, skill .8, seed 42, items 2, fish true, 2 kola, race done v 98.808 s simulace, žádné návraty, každý navštívil všechny 3 větve alespoň částečně. Nejde o uživatelský nebo GPU test. Přidán tests/terasy.js; nový Node soubor nebyl přímo spuštěn. Před finálním vydáním ověřit jiné rychlostní třídy, AI seed, ruční průjezdy všech zkratek a split-screen.
+- Vlastní karamelovo-pistáciová paleta, vrstvené útesy, sady, atmosféra, atrakce. terrace-decor.js přidává barevné rozcestníky se šipkou (text pouze s DOM canvas), pilíře pod mostem; čistě vizuální, bez kolizí, pouze pokud nalezne vhodné místo. Nový vizuální kód zatím bez WebGL ověření. Staré testy počtu tematických sad upraveny na devět; samostatný test nové mapy vedle původní sady.
+- Hlavní/výchozí větev nezměněny. PR neslučovat bez vizuálního testu a vyřešení konfliktů. Další krok je herní audit nové tratě, zejména čitelnost rozcestí a vyvážení časových zisků alternativních tras.
 
 ## Kontrolní bod 0.25.0 – kontrola regresí
 

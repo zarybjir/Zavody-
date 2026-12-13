@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Projekt je na začátku. Verze 0.25.0 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.26.0 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -15,6 +15,10 @@ a plachtění přes propast.
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Karamelové terasy ve verzi 0.26.0
+
+Devátá trať: hlavní okruh 1481 m, převýšení 32 m, úzká lávka přes nádrž, horská štola a ledový sešup. Pohyblivé koblihy, přecházející perníčci a odstrčitelné koule využívají stávající fyziku. Test `node tests/terasy.js`, výsledky a omezení v GRAPHICS_HANDOFF.md.
 
 ## Stabilita ve verzi 0.25.0
 
@@ -206,7 +210,7 @@ hraje jeden hráč na všech zařízeních jako dřív. Dotykové ovládání je
 
 V pauze a ve výsledcích je položka **Nastavení** s pěti kategoriemi. Vše se ukládá v zařízení.
 
-- **Závod:** trať (Zkušební okruh, Piškotová louka, Čokoládový kaňon, Perníkové městečko, Bonbónové město, Obláčky z cukrové vaty, Čokoládová sopka nebo Cukrová hora), rychlostní třída, soupeři, obtížnost, počet kol, dohánění, rozdělení obrazovky pro 2 hráče.
+- **Závod:** trať (Zkušební okruh, Piškotová louka, Čokoládový kaňon, Perníkové městečko, Bonbónové město, Obláčky z cukrové vaty, Čokoládová sopka, Cukrová hora nebo Karamelové terasy), rychlostní třída, soupeři, obtížnost, počet kol, dohánění, rozdělení obrazovky pro 2 hráče.
 - **Zvuk:** celková hlasitost, hlasitost motoru, efektů a hudby. Zvuky se tvoří přímo ve hře (motor podle rychlosti a plynu,
   smyk, zrychlení, odpočet, krabice a předměty, zásah, rybička, dopad, náraz, kolo, cíl, menu), část efektů a hlasy zvířátek jsou nahrávky z Freesound (CC0, seznam v `sounds/ZDROJE.md`). Hudba hraje jiná v závodě a jiná v menu, po dojetí zazní znělka.
   V prohlížeči se zvuk pustí až po prvním stisku klávesy nebo dotyku, v kiosku na Lenovu hned.

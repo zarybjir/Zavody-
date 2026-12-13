@@ -8,6 +8,7 @@ import { mint, sugarTrail } from './festival.js';
 import { landscapeModels, themedHorizon } from './landscape.js';
 import { chooseRides } from './living-data.js';
 import { buildLiving } from './living.js';
+import {buildTerraceDecor} from './terrace-decor.js';
 import { meadowModels } from './meadow.js';
 import { buildLandmarks } from './landmarks.js';
 import { outlineMat } from './outline.js';
@@ -173,6 +174,7 @@ export function buildDecor(track, quality) {
   themedHorizon(root,half,style,low,track.id);
   const animateLandmarks = buildLandmarks(root, track, low);
   const animateLiving=buildLiving(root,track,quality,rideAnchors);
+  buildTerraceDecor(root,track);
   const trail = sugarTrail(root, low), floating = [];
   root.userData.animate = (world, cars, enabled) => {
     const t = clock.value = enabled ? world.time : 0;
