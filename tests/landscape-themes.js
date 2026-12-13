@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {STYLES,hillData,strataFactor} from '../js/render/landscape-data.js';
 import {obstacleIndex} from '../js/render/lake-sites.js';
-assert.equal(Object.keys(STYLES).length,9);
+assert.equal(Object.keys(STYLES).length,10);
 for(const [id,s] of Object.entries(STYLES)) for(const seg of [10,22])for(let v=0;v<2;v++){
  const h=hillData(s.type,seg,v),n=h.pos.length/3;
  assert.ok(h.pos.every(Number.isFinite),id);

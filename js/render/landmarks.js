@@ -6,7 +6,7 @@ import { mergeParts } from './merge.js';
 export const LANDMARKS = {
   zkusebni: 'cake', 'piskotova-louka': 'mill', 'cokoladovy-kanon': 'cascade',
   'pernikove-mestecko': 'castle', 'bonbonove-mesto': 'palace',
-  'cukrova-vata': 'island', 'cokoladova-sopka': 'volcano', 'cukrova-hora': 'crystal', 'karamelove-terasy': 'castle',
+  'cukrova-vata': 'island', 'cokoladova-sopka': 'volcano', 'cukrova-hora': 'crystal', 'karamelove-terasy': 'castle', 'malinovy-motyl': 'cake',
 };
 const cream=0xffeed9,pink=0xf49cbe,mint=0x75d3b1,gold=0xf5c777,cocoa=0x855033,dark=0x553229;
 const sweets=[pink,mint,0x82bce8,gold,0xb6a0e3];

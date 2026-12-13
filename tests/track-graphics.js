@@ -4,7 +4,7 @@ import {Track} from '../js/sim/track.js';
 import {chooseLakeSites} from '../js/render/lake-sites.js';
 import {chooseRides,chooseAir} from '../js/render/living-data.js';
 import {themeOf} from '../js/render/theme.js';
-const ids=['zkusebni','piskotova-louka','cokoladovy-kanon','pernikove-mestecko','bonbonove-mesto','cukrova-vata','cokoladova-sopka','cukrova-hora','karamelove-terasy'];
+const ids=['zkusebni','piskotova-louka','cokoladovy-kanon','pernikove-mestecko','bonbonove-mesto','cukrova-vata','cokoladova-sopka','cukrova-hora','karamelove-terasy','malinovy-motyl'];
 for(const id of ids){
  const {default:def}=await import('../tracks/'+id+'.js');
  const t=new Track(def),theme=themeOf(t);

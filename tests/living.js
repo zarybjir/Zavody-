@@ -1,7 +1,7 @@
 // node tests/living.js
 import assert from 'node:assert/strict';
 import {SHOWS,chooseRides,chooseAir,airPose,fountainPose,flagOffset} from '../js/render/living-data.js';
-assert.equal(Object.keys(SHOWS).length,9);
+assert.equal(Object.keys(SHOWS).length,10);
 const cake=(x,z,s=10)=>({k:'cake',x,z,y:1,s,hh:6,r:s});
 const anchors=[cake(0,0),cake(85,0),cake(5,5),cake(198,0),cake(-100,-100,4)];
 const track={id:'zkusebni',size:400,lakeY:null,def:{},scenery:{items:anchors,dAt:()=>48}};

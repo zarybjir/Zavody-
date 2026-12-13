@@ -1,5 +1,6 @@
 // Tematické tvary; jen data vykreslování, nezávislé na Three.js.
 export const STYLES = {
+  "malinovy-motyl": {"type":"cake","colors":[16757385,15772377,12704994,16765639,16758985],"trees":[16731535,16753600,16768632],"garden":true,"ratio":0.6},
   "karamelove-terasy": {"type":"cliff","colors":[10051641,13539674,16768416,11365948,10208386],"trees":[15248757,9159835,15844782],"garden":true,"ratio":0.92},
   "zkusebni": {
     "type": "cake",

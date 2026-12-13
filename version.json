@@ -1,10 +1,10 @@
 {
-  "build": 60,
-  "version": "0.29.1",
+  "build": 61,
+  "version": "0.30.0",
   "date": "2026-12-13",
   "notes": [
-    "Nová trať Karamelový orloj",
-    "Klubíčko samo zatáčí za autem, lízátko chrání už v ruce",
-    "Kamera se vyhýbá domům a kopcům"
+    "Nová trať Malinový motýl: okruh ve tvaru motýla s tunelem a plachtěním",
+    "Trať Karamelový orloj",
+    "Klubíčko samo zatáčí za autem, lízátko chrání už v ruce"
   ]
 }

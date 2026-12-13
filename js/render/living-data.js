@@ -1,5 +1,6 @@
 // Pure deterministic visual-only placement and motion. No simulation writes.
 export const SHOWS = {
+  "malinovy-motyl": {"ride":"fountain","air":"butterfly","colors":[16731535,16753600,16768632]},
   "karamelove-terasy": {"ride":"wheel","air":"butterfly","colors":[15247961,16768164,8636073]},
   "zkusebni": {
     "ride": "carousel",

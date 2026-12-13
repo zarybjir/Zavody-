@@ -1,5 +1,6 @@
 // Barevné profily a rozpočet stínů, nezávislé na Three.js.
 export const ATM = {
+  "malinovy-motyl": {"horizon":16771820,"zenith":11070203,"cloudTop":16777215,"cloudBottom":16764906,"glow":16770021,"ground":16758985,"hemi":1.2,"sun":2.0,"near":140,"far":740},
   "karamelove-terasy": {"horizon":16771016,"zenith":6072264,"cloudTop":16775401,"cloudBottom":14271144,"glow":16764040,"ground":14530964,"hemi":1.17,"sun":2.06,"near":130,"far":720},
   "zkusebni": {
     "horizon": 16770777,
