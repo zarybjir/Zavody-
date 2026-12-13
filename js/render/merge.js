@@ -3,6 +3,7 @@
 // (světlejší odstín). Spojením vznikne jedna síť, tedy jedno vykreslení místo tří.
 import * as THREE from 'three';
 import { Assets } from './assets.js';
+import { surfaceMaterial } from './materials.js';
 
 export const LIGHT = 0.45;   // podíl barvy u světlejšího odstínu
 export function modelGeo(name) { let m = null; if (Assets.models[name]) Assets.models[name].traverse((o) => { if (o.isMesh && !m) m = o; }); return m && m.geometry; }
@@ -34,9 +35,9 @@ export function mergeParts(list, tint = null) {
 }
 // materiál pro instance: barva instance se uplatní jen na dílech s tintK > 0; gloss = lesklý povrch (odlesky světla)
 const tm = {};
-export function tintMat(gloss = false) {
-  const key = gloss ? 'g' : 'm'; if (tm[key]) return tm[key];
-  const m = tm[key] = gloss ? new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x555555, shininess: 55 }) : new THREE.MeshLambertMaterial({ vertexColors: true });
+export function tintMat(gloss = false, profile = 'candy') {
+  const key = (gloss ? 'g' : 'm') + ':' + profile; if (tm[key]) return tm[key];
+  const m = tm[key] = surfaceMaterial(profile,gloss?'medium':'low',{vertexColors:true});
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = 'attribute float tintK;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n  vColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, tintK);\n#endif');
   };

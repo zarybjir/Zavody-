@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.16.0, build 46. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.17.0, build 47. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -18,6 +18,15 @@ Aktualizováno 2026-12-13, verze 0.16.0, build 46. Tento soubor je živý: po ka
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.17.0
+
+- Výchozí commit d729c6423b450ec1b6fd37cf0184168b33c890eb. Změny pouze renderu, dokumentace a samostatného testu; simulace a definice tratí beze změny. Výchozí větev ani PR nebyly sloučeny.
+- material-profiles.js definuje 13 profilů; materials.js vytváří standardní Lambert (low) nebo Phong (medium/high). V high používá existující barevné textury také jako slabý bump (přibližný reliéf; žádná změna geometrie), v medium bez bump. Žádné nové průchody ani externí zdroje. Nejvýše čtyři samostatné skupiny neprázdných nepiškotových úseků místo jedné; existující plošky a UV zachovány.
+- assets.js vytváří dva malé bezešvé detaily ledu a krému deterministicky při všech kvalitách. Karamel sdílí existující texturu čokolády, drobky terénní detail. Chybějící obrázky nezabrání vykreslení jednobarevného materiálu. Animace jezera zůstává v medium/high, low je statické.
+- merge.js cachuje materiály podle lesku a profilu; staré volání tintMat(bool) zůstává kompatibilní. Dekorace v decor.js a meadow.js rozlišují pečivo, krém, želé, listy, lízátka a látku balónů; domy mají tlumenější odlesk. Nejde o skutečnou průsvitnost želé ani fyzikální PBR.
+- node tests/materials.js ověřuje mapování povrchů, profily a kvalitu/fallback. Při této etapě se nepodařilo stáhnout celý repozitář do lokálního prostředí (DNS github.com); plnou sadu ani WebGL render se nepodařilo spustit. Staticky ověřeny mapování ID podle tune.js, změněné importy, rozsah změn a data profilů. Výsledky 0.16.0 se nesmí vydávat za testy 0.17.0.
+- Před sloučením zkontroluj v high/medium/low led na Cukrové hoře, karamel a čokoládovou hladinu v kaňonu/sopce, krém na zkratkách, domy, louku a přepnutí tratí. Pozor na příliš silný bump, lesk a výkon na GPU. Zopakuj tests/run.js, tests/visual.js a tests/browser.js, zaznamenej FPS na Legion Go S.
 
 ## Kontrolní bod 0.16.0
 

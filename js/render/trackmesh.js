@@ -9,6 +9,8 @@ import { Assets } from './assets.js';
 import { themeOf } from './theme.js';
 import { modelParts, mergeParts, tintMat } from './merge.js';
 import { outlineMat } from './outline.js';
+import { surfaceMaterial } from './materials.js';
+import { SURFACE_PROFILE } from './material-profiles.js';
 
 export const SURF_COL = [0xf5c181, 0xbfe6fa, 0x68d598, 0xc98a3c, 0xfff6ea];
 const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
@@ -77,7 +79,7 @@ export function buildTrack(track, quality, tex = {}) {
   const wav = (n) => 0.14 * Math.sin(n * 0.83) + 0.07 * Math.sin(n * 2.1);   // ručně stříkaný krém: linka se mírně vlní
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const road = new Quads(), plain = new Quads(), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
+  const road = new Quads(), plain = Array.from({length:5},()=>new Quads()), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
   // leží bod okraje pásu `own` uvnitř jiné silnice? (křižovatky: tam se linky krému nekreslí)
   const inRoad = (own, p) => {
     for (const o of track.ribs) { if (o === own || o.ramp) continue; for (let k = 0; k < o.n; k += 2) { const dx = o.px[k] - p[0], dz = o.pz[k] - p[2]; if (dx * dx + dz * dz < (o.hw[k] + 1) * (o.hw[k] + 1) && Math.abs(o.py[k] - p[1]) < 3) return true; } }
@@ -117,7 +119,7 @@ export function buildTrack(track, quality, tex = {}) {
     }
   }
   if (houses.size) {
-    const hm = tintMat(true), far = HG.map(g => g && distantHouse(g)), batches = [];
+    const hm = tintMat(quality !== 'low', track.def?.theme === 'mesto' ? 'cream' : 'house'), far = HG.map(g => g && distantHouse(g)), batches = [];
     group.userData.houseLOD = camera => {
       for (const {im, distant, outline} of batches) {
         const d = camera.position.distanceTo(im.boundingSphere.center) - im.boundingSphere.radius;
@@ -160,7 +162,7 @@ export function buildTrack(track, quality, tex = {}) {
         }
       };
       strip(0,.12,.58,1); strip(.12,.88,1,1); strip(.88,1,1,.58);
-    } else (r.ramp || r.surf[i] !== 0 ? plain : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? (i % 2 ? 0xffb3cb : 0xff7fa8) : SURF_COL[r.surf[i]], stripe ? 0.98 : 1);   // díry v piškotu jen na piškotu
+    } else (r.ramp ? plain[r.glide ? 1 : 4] : r.surf[i] !== 0 ? plain[r.surf[i]] : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? (i % 2 ? 0xffb3cb : 0xff7fa8) : SURF_COL[r.surf[i]], stripe ? 0.98 : 1);   // díry v piškotu jen na piškotu
     if (r.ramp) {   // boky rampy až k silnici
       const y0 = r.py[0] - 0.1, side = r.glide ? 0x4fa8e0 : 0xe0608c;
       deco.quad([a[0], y0, a[2]], [d[0], y0, d[2]], d, a, side); deco.quad(b, c, [c[0], y0, c[2]], [b[0], y0, b[2]], side);
@@ -300,11 +302,17 @@ export function buildTrack(track, quality, tex = {}) {
     deco.quad(pt(m, 0.9, -hw, H), pt(m, 0.9, hw, H), pt(m, 1.2, hw, H), pt(m, 1.2, -hw, H), 0xff9ecb); deco.quad(pt(m, 0.9, -hw, H - 1.4), pt(m, 0.9, hw, H - 1.4), pt(m, 1.2, hw, H - 1.4), pt(m, 1.2, -hw, H - 1.4), 0xff9ecb); }
   for (const p of track.pads) { const r = track.ribs[p.rib]; strip(p.s0, p.s1, p.d, p.hw, 0xffc233, r); chevrons(r, p.s0, p.s1, p.d, p.hw * 0.8, 0xff5a1f, 0.07); }
   for (const r of track.ribs) if (r.ramp) chevrons(r, 0.2, r.len - 0.2, 0, r.hw[0] * 0.6, r.glide ? 0x2f7fc0 : 0xffffff, 0.05);
-  const roadMat = tex.road ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: tex.road }) : mat;
+  const opts = {vertexColors:true,side:THREE.DoubleSide};
+  const roadMat = surfaceMaterial('cookie',quality,{...opts,map:tex.road||null});
   const rm = road.mesh(roadMat), dm = deco.mesh(mat); rm.receiveShadow = dm.receiveShadow = true; group.add(rm, dm);
-  const side2 = (q, t) => { if (q.pos.length) group.add(q.mesh(t ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: t }) : mat)); };
-  side2(ginger, tex.cookie); side2(waffle, tex.waffle);
-  if (plain.pos.length) { const pm = plain.mesh(mat); pm.receiveShadow = true; group.add(pm); }
+  const side2 = (q, texture, profile) => { if(q.pos.length) group.add(q.mesh(surfaceMaterial(profile,quality,{...opts,map:texture||null}))); };
+  side2(ginger,tex.cookie,'cookie');side2(waffle,tex.waffle,'waffle');
+  const maps=[tex.road,tex.ice,tex.ground,tex.lake,tex.cream];
+  plain.forEach((q,i)=>{
+    if(!q.pos.length)return;
+    const pm=q.mesh(surfaceMaterial(SURFACE_PROFILE[i],quality,{...opts,map:maps[i]||null}));
+    pm.receiveShadow=true;group.add(pm);
+  });
 
   // terén
   const n = track.res + 1, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), idx = [];
@@ -340,13 +348,13 @@ export function buildTrack(track, quality, tex = {}) {
   tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   tg.setIndex(idx); tg.computeVertexNormals();
   if (tex.ground) { const uv = new Float32Array(pos.length / 3 * 2); for (let i = 0, j = 0; i < pos.length; i += 3, j += 2) { uv[j] = pos[i] / UV_GROUND; uv[j + 1] = pos[i + 2] / UV_GROUND; } tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
-  const tm = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.ground || null })); tm.receiveShadow = true; group.add(tm);
+  const tm = new THREE.Mesh(tg, surfaceMaterial('ground',quality,{vertexColors:true,map:tex.ground||null})); tm.receiveShadow = true; group.add(tm);
 
   // čokoládové jezero
   if (track.lakeY !== null) {
     const lg = new THREE.PlaneGeometry(track.size, track.size); if (tex.lake) { const u = lg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * track.size / UV_LAKE, u.getY(i) * track.size / UV_LAKE); }
-    const lake = new THREE.Mesh(lg, TH.lakeTex && tex.lake ? new THREE.MeshPhongMaterial({ color: TH.lake, emissive: TH.glow, map: tex.lake, specular: 0xffba91, shininess: 32 }) : new THREE.MeshLambertMaterial({ color: TH.lake, emissive: TH.glow }));
-    if (TH.lakeTex && tex.lake) {
+    const lake = new THREE.Mesh(lg, TH.lakeTex && tex.lake ? surfaceMaterial('chocolate',quality,{color:TH.lake,emissive:TH.glow,map:tex.lake,bump:false}) : new THREE.MeshLambertMaterial({ color: TH.lake, emissive: TH.glow }));
+    if (quality !== 'low' && TH.lakeTex && tex.lake) {
       // Posun UV patří jen této hladině, textura je sdílená mezi tratěmi.
       const time = { value: 0 };
       lake.material.onBeforeCompile = shader => {

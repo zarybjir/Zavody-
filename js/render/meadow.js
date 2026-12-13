@@ -14,7 +14,7 @@ export function meadowModels(G, materials, low) {
   }
   function finish(name) {
     G[name] = mergeParts(parts);
-    materials[name] = tintMat(false);
+    materials[name] = tintMat(!low,name==='hill'?'cake':'foliage');
     for (const part of parts) part.geo.dispose();
     parts.length = 0;
   }

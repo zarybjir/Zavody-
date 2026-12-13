@@ -11,6 +11,8 @@ import { outlineMat } from './outline.js';
 import { hash, noise } from '../sim/scenery.js';
 import { themeOf } from './theme.js';
 import { modelParts, mergeParts, tintMat } from './merge.js';
+import { surfaceMaterial } from './materials.js';
+import { decorProfile } from './material-profiles.js';
 
 const TILE = 120, TILE_LOW = 200;
 const PASTEL = [0xffc4dc, 0xcdb8ff, 0xb8e6ff, 0xfff0b8, 0xc8f0d0];
@@ -54,7 +56,7 @@ export function buildDecor(track, quality) {
   const MH = {};
   for (const [kind, name] of [['mCup', 'k-kosicek'], ['mCone', 'k-zmrzlina'], ['mLolly', 'k-lizatko'], ['mMound', 'k-zele'], ['mCake', 'k-dort'], ['mCookie', 'k-susenka'], ['mCookies', 'k-susenky']]) {
     const parts = modelParts(name); if (!parts) continue;
-    G[kind] = mergeParts(parts); MATS[kind] = tintMat(!low); MH[kind] = G[kind].boundingBox.max.y;
+    G[kind] = mergeParts(parts); MATS[kind] = tintMat(!low,decorProfile(kind)); MH[kind] = G[kind].boundingBox.max.y;
   }
   const mh = (kind) => MH[kind];   // výška modelu
   // další druhy ze sady Kenney Food Kit (CC0; tools/blender/kenney.py): střídají se s košíčky, zmrzlinami a kopečky.
@@ -62,7 +64,7 @@ export function buildDecor(track, quality) {
   const CLASS = {}, VAR = { mCup: [], mCone: [], mMound: [] };
   for (const [cls, names] of [['mCup', ['s-dort', 's-livance', 's-muffin']], ['mCone', ['s-nanuk', 's-pohar', 's-tresne']], ['mMound', ['s-jahoda', 's-kobliha']]]) for (const name of names) {
     const parts = modelParts(name); if (!parts) continue;
-    G[name] = mergeParts(parts); MATS[name] = tintMat(!low); CLASS[name] = cls; VAR[cls].push(name);
+    G[name] = mergeParts(parts); MATS[name] = tintMat(!low,decorProfile(name)); CLASS[name] = cls; VAR[cls].push(name);
   }
   const vary = (cls, q) => VAR[cls][Math.floor(q * VAR[cls].length)];
   const base = (kind) => CLASS[kind] || kind;
@@ -145,7 +147,7 @@ export function buildDecor(track, quality) {
   basket.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({length:basket.attributes.position.count}, () => brown.toArray()).flat(),3));
   parts.push({geo:basket, k:0});
   for (const side of [-1,1]) parts.push({geo:new THREE.CylinderGeometry(.022,.022,.42,4).translate(.16*side,-1.18,0), k:0});
-  G.balloon = mergeParts(parts); MATS.balloon = tintMat(!low);
+  G.balloon = mergeParts(parts); MATS.balloon = tintMat(!low,'fabric');
   grid(low ? 108 : 76, 60, (x, z, d, ix, iz, h) => {
     if (d > 160 || h(3) > (meadow ? .26 : .67)) return;
     const y = track.terrainH(x,z) + 24 + 20*h(4), s = 3 + 2*h(5);
@@ -166,11 +168,18 @@ export function buildDecor(track, quality) {
     animateLandmarks(t);
     trail(world, cars, enabled);
   };
-  const mat = low ? new THREE.MeshLambertMaterial() : new THREE.MeshPhongMaterial({ specular: 0x555555, shininess: 55 }), smat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.22, depthWrite: false });
+  const simpleMats = new Map(), smat = new THREE.MeshBasicMaterial({transparent:true,opacity:.22,depthWrite:false});
+  const materialFor = kind => {
+    if(kind==='shadow')return smat;
+    if(MATS[kind])return MATS[kind];
+    const profile=decorProfile(kind);
+    if(!simpleMats.has(profile))simpleMats.set(profile,surfaceMaterial(profile,quality));
+    return simpleMats.get(profile);
+  };
   const list = [], detailed = [];
   let count = 0;
   for (const t of tiles.values()) {
-    const m = new THREE.InstancedMesh(G[t.kind], t.kind === 'shadow' ? smat : MATS[t.kind] || mat, t.m.length / 16);
+    const m = new THREE.InstancedMesh(G[t.kind], materialFor(t.kind), t.m.length / 16);
     m.instanceMatrix.array.set(t.m); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(t.c), 3);
     m.computeBoundingSphere(); root.add(m); count += m.count;
     if (t.far && (t.kind === 'ball' || t.kind === 'balloon')) floating.push(m);

@@ -39,6 +39,26 @@ function sponge(aniso, size = 1024) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   return t;
 }
+// Světlé bezešvé mikrotextury ledu a krému; bez externích souborů.
+function softDetail(kind, size, aniso) {
+  const c=document.createElement('canvas');c.width=c.height=size;
+  const g=c.getContext('2d');g.fillStyle='#f9f9f9';g.fillRect(0,0,size,size);
+  let seed=kind==='ice'?13:29;
+  const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  for(let i=0;i<96;i++){
+    const x=rnd()*size,y=rnd()*size,rx=size*(.018+rnd()*.09),ry=size*(kind==='ice'?.002+rnd()*.005:.010+rnd()*.024);
+    const angle=kind==='ice'?.27+rnd()*.28:rnd()*Math.PI;
+    for(const ox of [-size,0,size])for(const oy of [-size,0,size]){
+      g.save();g.translate(x+ox,y+oy);g.rotate(angle);g.scale(rx,ry);
+      const grad=g.createRadialGradient(0,0,0,0,0,1);
+      grad.addColorStop(0,kind==='ice'?'rgba(147,175,190,.20)':'rgba(190,166,142,.15)');
+      grad.addColorStop(1,'rgba(200,200,200,0)');
+      g.fillStyle=grad;g.fillRect(-1,-1,2,2);g.restore();
+    }
+  }
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso;return t;
+}
 const image = (p) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url(p); });
 
 export const Assets = {
@@ -53,6 +73,8 @@ export const Assets = {
     const cap = Math.min(renderer.capabilities.maxTextureSize, quality === 'low' ? 512 : 2048);
     this.missing = [];
     this.tex.road = sponge(aniso, Math.min(cap, 1024));
+    this.tex.ice = softDetail('ice',Math.min(cap,512),aniso);
+    this.tex.cream = softDetail('cream',Math.min(cap,512),aniso);
     for (const [key, file] of [['ground', 'tex/poleva.jpg'], ['lake', 'tex/cokolada.jpg'], ['waffle', 'tex/oplatka.jpg'], ['cookie', 'tex/susenka.jpg']])
       jobs.push(withTimeout(image(file), 25000).then((img) => {
         try { if (img) { this.tex[key] = detail(img, aniso, false, cap); return; } } catch (e) { console.warn(file, e); }

@@ -1,10 +1,10 @@
 {
-  "build": 46,
-  "version": "0.16.0",
+  "build": 47,
+  "version": "0.17.0",
   "date": "2026-12-13",
   "notes": [
-    "Piškotová louka s ovocným sadem, květy a větrnými mlýny",
-    "Vrstvené kopce a stínovaná obloha s oblaky",
-    "Detailní domky ve všech kvalitách a kontrola načítání modelů"
+    "Rozdílné odlesky a reliéf piškotu, ledu, karamelu, krému a terénu",
+    "Samostatné materiálové profily modelů bez dalších průchodů",
+    "Bezešvé procedurální textury ledu a krému; statické ověření dat"
   ]
 }
