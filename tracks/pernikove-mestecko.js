@@ -68,9 +68,9 @@ export default {
     { p: [184, 2.5, -14] },                                                               // roh: vpravo k náměstí
     { p: [180.8, 1.8, -2] },
     { p: [172, 1.5, 6.8] },
-    { p: [160, 1.4, 10] },
+    { p: [160, 1.4, 10], deco: '' },                                                      // odtud vede trať 52 m vnitřkem perníkového zámku (js/render/zamek.js)
     { p: [149, 1.5, 10] },
-    { p: [138, 1.6, 10], w: 13, deco: '' },                                               // průjezd trůnní síní perníkového zámku (js/render/zamek.js)
+    { p: [138, 1.6, 10], w: 13 },
     { p: [124, 1.8, 10] },
     { p: [110, 2, 10], deco: 'houses' },
     { p: [94, 2.4, 10], w: 28 },                                                          // náměstí: široká dlažba, vpravo odbočuje průjezd druhou stranou kašny
