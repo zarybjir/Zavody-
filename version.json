@@ -1,10 +1,10 @@
 {
-  "build": 65,
-  "version": "0.33.0",
+  "build": 66,
+  "version": "0.34.0",
   "date": "2026-12-13",
   "notes": [
     "Nová hladina jezer: vlny, odlesky slunce, pěna u břehu, barva podle hloubky",
     "Žhavá čokoláda na Sopce a moře z vaty mají vlastní podobu",
-    "Plastičtější obraz: měkké světlo, obrysové světlo, opar v dálce, sytější barvy"
+    "Reliéf povrchů: póry a praskliny piškotu, popraskaný led, vrstvy na svazích"
   ]
 }

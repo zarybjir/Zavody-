@@ -310,7 +310,7 @@ export function buildTrack(track, quality, tex = {}) {
     deco.quad(pt(m, 0.9, -hw, H), pt(m, 0.9, hw, H), pt(m, 1.2, hw, H), pt(m, 1.2, -hw, H), 0xff9ecb); deco.quad(pt(m, 0.9, -hw, H - 1.4), pt(m, 0.9, hw, H - 1.4), pt(m, 1.2, hw, H - 1.4), pt(m, 1.2, -hw, H - 1.4), 0xff9ecb); }
   for (const p of track.pads) { const r = track.ribs[p.rib]; strip(p.s0, p.s1, p.d, p.hw, 0xffc233, r); chevrons(r, p.s0, p.s1, p.d, p.hw * 0.8, 0xff5a1f, 0.07); }
   for (const r of track.ribs) if (r.ramp) chevrons(r, 0.2, r.len - 0.2, 0, r.hw[0] * 0.6, r.glide ? 0x2f7fc0 : 0xffffff, 0.05);
-  const opts = {vertexColors:true,side:THREE.DoubleSide};
+  const opts = {vertexColors:true,side:THREE.DoubleSide,relief:true};
   const roadMat = surfaceMaterial('cookie',quality,{...opts,map:tex.road||null});
   const rm = road.mesh(roadMat), dm = deco.mesh(mat); rm.receiveShadow = dm.receiveShadow = true; group.add(rm, dm);
   const side2 = (q, texture, profile) => { if(q.pos.length) group.add(q.mesh(surfaceMaterial(profile,quality,{...opts,map:texture||null}))); };

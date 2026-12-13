@@ -13,5 +13,5 @@ export function groundMaterial(track,quality){
   map.generateMipmaps=true;map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=quality==='low'?1:4;
   map.needsUpdate=true;cache.set(key,map);
  }
- return surfaceMaterial('ground',quality,{vertexColors:true,map});
+ return surfaceMaterial('ground',quality,{vertexColors:true,map,relief:true});
 }
