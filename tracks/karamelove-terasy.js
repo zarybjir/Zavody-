@@ -1,4 +1,4 @@
-// Karamelový orloj – víceúrovňový okruh, rotační deska, časované mechanismy.
+// Karamelový orloj – víceúrovňový okruh, stupňovité terasy a časované mechanismy.
 export default {
   "id": "karamelove-terasy",
   "name": "Karamelový orloj",
@@ -613,6 +613,32 @@ export default {
         "z": -280,
         "r": 70,
         "h": 20
+      }
+    ],
+    "terraces": [
+      {
+        "x": 100,
+        "z": -145,
+        "rx": 160,
+        "rz": 120,
+        "step": 6,
+        "strength": 1
+      },
+      {
+        "x": -112,
+        "z": -84,
+        "rx": 110,
+        "rz": 90,
+        "step": 5,
+        "strength": 0.9
+      },
+      {
+        "x": 185,
+        "z": 13,
+        "rx": 75,
+        "rz": 122,
+        "step": 5,
+        "strength": 0.88
       }
     ]
   },
