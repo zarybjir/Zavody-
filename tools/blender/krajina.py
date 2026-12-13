@@ -15,7 +15,7 @@ def shine(cx, cy, cz, R, r, both=True):   # odlesk: bílá kulička zapuštěná
     if both: ball(cx - d[0] * q, cy + d[1] * q, cz - d[2] * q, r, WHITE, seg=6)
 
 def kosicek():
-    lathe([(0.001, 0), (0.38, 0), (0.5, 0.52), (0.001, 0.52)], PAPER, 12, rib=0.07)
+    lathe([(0.001, 0), (0.38, 0), (0.5, 0.52), (0.001, 0.52)], PAPER, 12, rib=0.07, alt=(0.95, 0.78, 0.8))
     ell(0, 0.55, 0, 0.56, 0.24, 0.56, SPONGE, 10)
     lathe([(0.001, 0.6), (0.5, 0.62), (0.53, 0.76), (0.36, 0.9), (0.38, 0.99), (0.22, 1.1), (0.2, 1.17), (0.001, 1.27)], T(), 10)
     ball(0, 1.27, 0, 0.1, RED, seg=6); sprinkles(6, 0.5, 0.8, L=0.11)
@@ -72,7 +72,7 @@ def spoiler(z, y):   # oplatkové křídlo na dvou tyčkách
 def headlights(z, y, x=0.3):
     for sx in (1, -1): ball(sx * x, y, z, 0.1, YELLOW, sy=1.0, seg=6); ball(sx * x + 0.03, y + 0.04, z + 0.07, 0.03, WHITE, seg=6)
 def auto_kosicek():
-    lathe([(0.001, 0.18), (0.42, 0.18), (0.6, 0.72), (0.001, 0.72)], TL(), 32, sz=1.3, rib=0.08, flat=True)       # papírový košíček se zřetelnými záhyby
+    lathe([(0.001, 0.18), (0.42, 0.18), (0.6, 0.72), (0.001, 0.72)], TL(), 32, sz=1.3, rib=0.08, flat=True, alt=TL(0.8))       # papírový košíček se zřetelnými záhyby
     ell(0, 0.75, 0, 0.67, 0.19, 0.87, SPONGE, 18)                                                                     # korpus
     lathe([(0.001, 1.02), (0.3, 1.01), (0.5, 0.95), (0.62, 0.87), (0.68, 0.79), (0.58, 0.77), (0.001, 0.82)], T(), 30, sz=1.3, wob=lambda a, i: -0.12 * max(0, math.sin(a * 5) + 0.4 * math.sin(a * 9 + 1)) if i in (4, 5) else 0)   # poleva se stékajícími kapkami
     cyl(0, 1.02, -0.15, 0.33, 0.08, CHOCO, 'y', 12, 0.02)                                                             # okraj kabiny

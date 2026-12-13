@@ -263,6 +263,7 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   0,8 m jako u stěn; auta se kreslí 1,3× větší, takže se vizuálně prolínala).
 - Verze 0.11.2: detaily krajiny: trsy trávy a hrsti želé fazolek u trati (jen mimo nízkou kvalitu), lesklé drobné
   bonbony, silnější linky krému, šachovnicový bok mostů. Kamera od 0.11.1 výš (3,9 m), aby byla přes auto vidět trať.
+- Verze 0.11.3: pruhovaný papír košíčků (`lathe(..., alt=)`), výraznější póry piškotu, parametr `?vuz=<0–5>` pro nástroje.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

@@ -83,7 +83,11 @@ def export(name, fn):
 def T(k=1.0): return (k, k, k, 't')   # barva dílu, který zabarví hra (k = světlost); soubor <name>-t.glb
 def TL(k=1.0): return (k, k, k, 'l')   # díl zabarvený světlejším odstínem téže barvy; soubor <name>-l.glb
 # rotační těleso z profilu [(poloměr, výška), …] kolem svislé osy; profil má začínat i končit u osy (uzavřené těleso)
-def lathe(pts, col, seg=12, x=0, y=0, z=0, sx=1, sz=1, wob=None, rib=0, flat=False):
+def lathe(pts, col, seg=12, x=0, y=0, z=0, sx=1, sz=1, wob=None, rib=0, flat=False, alt=None):
+    if alt is not None:   # střídavé pruhy: liché díly po obvodu mají barvu alt
+        _lathe(pts, col, seg, x, y, z, sx, sz, wob, rib, flat, 0); return _lathe(pts, alt, seg, x, y, z, sx, sz, wob, rib, flat, 1)
+    return _lathe(pts, col, seg, x, y, z, sx, sz, wob, rib, flat, None)
+def _lathe(pts, col, seg, x, y, z, sx, sz, wob, rib, flat, part):
     n = len(pts); verts = []; faces = []
     for j in range(seg):
         a = 2 * math.pi * j / seg
@@ -92,6 +96,7 @@ def lathe(pts, col, seg=12, x=0, y=0, z=0, sx=1, sz=1, wob=None, rib=0, flat=Fal
             verts.append(P(x + math.cos(a) * rr * sx, y + hh, z + math.sin(a) * rr * sz))
     for j in range(seg):
         k = (j + 1) % seg
+        if part is not None and j % 2 != part: continue
         for i in range(n - 1): faces.append((j * n + i, k * n + i, k * n + i + 1, j * n + i + 1))
     me = bpy.data.meshes.new('l'); me.from_pydata(verts, [], faces); me.update(); o = bpy.data.objects.new('l', me); bpy.context.collection.objects.link(o)
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o

@@ -30,9 +30,9 @@ function sponge(aniso) {
   let seed = 7; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const blob = (x, y, rx, ry, a, fill) => { for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, a, 0, 6.3); g.fillStyle = fill; g.fill(); } };
   for (let i = 0; i < 260; i++) blob(rnd() * N, rnd() * N, 30 + rnd() * 60, 30 + rnd() * 60, 0, `rgba(${rnd() < 0.5 ? '255,240,210' : '242,212,165'},0.08)`);   // jemné skvrny
-  for (let i = 0; i < 22; i++) {   // díry: tmavší ovál se světlým spodním okrajem
+  for (let i = 0; i < 34; i++) {   // díry: tmavší ovál se světlým spodním okrajem
     const x = rnd() * N, y = rnd() * N, rx = 7 + rnd() * 11, ry = rx * (0.45 + rnd() * 0.3), a = rnd() * 3.1;
-    blob(x, y + 3, rx + 2, ry + 2, a, 'rgba(255,250,235,0.9)'); blob(x, y, rx, ry, a, '#e3b472'); blob(x, y - ry * 0.25, rx * 0.8, ry * 0.6, a, '#d39d5a');
+    blob(x, y + 3, rx + 2, ry + 2, a, 'rgba(255,250,235,0.9)'); blob(x, y, rx, ry, a, '#dfab64'); blob(x, y - ry * 0.25, rx * 0.8, ry * 0.6, a, '#c98f4c');
   }
   for (let i = 0; i < 500; i++) blob(rnd() * N, rnd() * N, 1.5 + rnd() * 2, 1.5 + rnd() * 2, 0, 'rgba(210,165,105,0.3)');   // drobné póry
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
