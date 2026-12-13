@@ -153,7 +153,7 @@ try {
       step(name + ': vývojový panel má posuvníky', await p.evaluate(() => document.querySelectorAll('#devL input').length) > 30);
     }
     const info = await p.evaluate(() => ({ w: __app.renderer.domElement.width, calls: __app.renderer.info.render.calls, tris: __app.renderer.info.render.triangles, hidden: document.getElementById('msg').style.display === 'none' }));
-    step(name + ': scéna se kreslí', info.calls > 0 && info.calls < 250 && info.w > 0 && info.hidden, `${info.calls} vykreslení, ${info.tris} trojúhelníků`);
+    step(name + ': scéna se kreslí', info.calls > 0 && info.calls < 270 && info.w > 0 && info.hidden, `${info.calls} vykreslení, ${info.tris} trojúhelníků`);
     await ctx.close();
   }
   step('žádné chyby v konzoli', errs.length === 0, errs.slice(0, 3).join(' | '));

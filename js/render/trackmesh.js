@@ -9,18 +9,54 @@ import { Assets } from './assets.js';
 import { themeOf } from './theme.js';
 import { modelParts, mergeParts, tintMat } from './merge.js';
 import { outlineMat } from './outline.js';
+import { surfaceMaterial } from './materials.js';
+import { buildLake } from './lake.js';
+import { groundMaterial } from './ground.js';
+import { styleOf, strataFactor } from './landscape-data.js';
+import { terrainAO } from './atmosphere-data.js';
+import { detailBudget } from './performance-data.js';
+import { SURFACE_PROFILE } from './material-profiles.js';
 
 export const SURF_COL = [0xf5c181, 0xbfe6fa, 0x68d598, 0xc98a3c, 0xfff6ea];
 const GINGER = 0xb5713a, ICING = 0xfff6ea, SPONGE = 0xf2cf8f, CHOCO = 0x6b3f22, SUGAR = 0xfdfbff;
 const up = (p, h) => [p[0], p[1] + h, p[2]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const C = new THREE.Color(), C2 = new THREE.Color();
-const UV_ROAD = 9, UV_GROUND = 11, UV_LAKE = 16;   // velikost jedné dlaždice textury (m)
+const UV_ROAD = 9, UV_GROUND = 11;   // velikost jedné dlaždice textury (m)
 
 const ph = (a, b, c) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // pomalý šum 0…1 pro skvrny v krajině
 function patch(x, z, size, seed) {
   const fx = x / size, fz = z / size, ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, sx = tx * tx * (3 - 2 * tx), sz = tz * tz * (3 - 2 * tz);
   return (ph(ix, iz, seed) * (1 - sx) + ph(ix + 1, iz, seed) * sx) * (1 - sz) + (ph(ix, iz + 1, seed) * (1 - sx) + ph(ix + 1, iz + 1, seed) * sx) * sz;
+}
+
+// V dálce vynecháme celé drobné ozdoby. Souvislé díly GLB spojíme podle
+// shodných pozic, takže se nevyřezávají jednotlivé trojúhelníky ze stěn.
+function distantHouse(geo) {
+  const pos = geo.attributes.position, joins = new Map(), parent = [];
+  function root(i) {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+    return i;
+  }
+  for (let i=0; i<pos.count; i++) {
+    const tri = Math.floor(i/3);
+    if (i%3 === 0) parent.push(tri);
+    const key = pos.getX(i)+','+pos.getY(i)+','+pos.getZ(i);
+    if (joins.has(key)) parent[root(tri)] = root(joins.get(key));
+    else joins.set(key,tri);
+  }
+  const boxes = [], v = new THREE.Vector3(), indices = [];
+  for (let i=0; i<pos.count; i++) {
+    const id = root(Math.floor(i/3));
+    (boxes[id] ??= new THREE.Box3()).expandByPoint(v.fromBufferAttribute(pos,i));
+  }
+  const keep = boxes.map(box => box.getSize(v).length() > .94);
+  for (let i=0; i<pos.count; i+=3) if (keep[root(i/3)]) indices.push(i,i+1,i+2);
+  const out = new THREE.BufferGeometry();
+  for (const [name,attr] of Object.entries(geo.attributes)) out.setAttribute(name,attr);
+  // Pokud jsou všechny díly drobné, nesmí dům v dálce zmizet.
+  out.setIndex(indices.length?indices:Array.from({length:pos.count},(_,i)=>i));
+  return out;
 }
 
 // sběrač čtyřúhelníků s barvou; a, b, c, d proti směru hodin při pohledu zepředu
@@ -45,19 +81,20 @@ class Quads {
 const edgeP = (r, i, side, out = 0, up = 0) => [r.px[i] + r.rx[i] * (r.hw[i] + out) * side, r.py[i] + r.ry[i] * (r.hw[i] + out) * side + up, r.pz[i] + r.rz[i] * (r.hw[i] + out) * side];
 
 export function buildTrack(track, quality, tex = {}) {
-  const TH = themeOf(track), HC = new THREE.Color();   // téma trati (barvy krajiny, hladiny a domů)
+  const TH = themeOf(track), HC = new THREE.Color(), patchColors = TH.patches.map(c=>new THREE.Color(c));
+  const landscape=styleOf(track.id), strataColor=new THREE.Color(landscape.colors[2]);   // téma trati (barvy krajiny, hladiny a domů)
   const wav = (n) => 0.14 * Math.sin(n * 0.83) + 0.07 * Math.sin(n * 2.1);   // ručně stříkaný krém: linka se mírně vlní
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const road = new Quads(), plain = new Quads(), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
+  const road = new Quads(), plain = Array.from({length:5},()=>new Quads()), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
   // leží bod okraje pásu `own` uvnitř jiné silnice? (křižovatky: tam se linky krému nekreslí)
   const inRoad = (own, p) => {
     for (const o of track.ribs) { if (o === own || o.ramp) continue; for (let k = 0; k < o.n; k += 2) { const dx = o.px[k] - p[0], dz = o.pz[k] - p[2]; if (dx * dx + dz * dz < (o.hw[k] + 1) * (o.hw[k] + 1) && Math.abs(o.py[k] - p[1]) < 3) return true; } }
     return false;
   };
   // Perníkové domy z modelů (assets/models/dum1–3.glb, tools/blender/domy.py): jeden dům na čtveřici úseků, kde dům
-  // stojí na všech čtyřech; zbytek řady a nízká kvalita se kreslí z plošek níže.
-  const HG = TH.houseModels.map((n) => { const parts = modelParts(n); return parts && mergeParts(parts); });   // díly spojené do jedné sítě; tělo měkkých domů barví instance
+  // stojí na všech čtyřech; osamocené úseky se kreslí z plošek níže.
+  const HG = TH.houseModels.map((n) => { const parts = modelParts(n); return parts && (!n.startsWith('mdum') || Assets.models[n + '-t']) && mergeParts(parts); });   // díly spojené do jedné sítě; tělo měkkých domů barví instance
   // další stavby z modelů (tools/blender/trat.py): díl plotu, portál tunelu, startovní brána, zábradlí rampy
   const GEO = (n) => { let g = null; if (Assets.models[n]) Assets.models[n].traverse((o) => { if (o.isMesh && !g) g = o.geometry; }); return g; };
   const MG = { plot: GEO('plot'), portal: GEO('portal'), zebro: GEO('tunel-zebro'), sloup: GEO('brana-sloup'), pas: GEO('brana-pas'), bok: GEO('rampa-bok') }, insts = new Map();
@@ -66,7 +103,7 @@ export function buildTrack(track, quality, tex = {}) {
     const key = name + ':' + Math.floor(M.elements[12] / 90) + ':' + Math.floor(M.elements[14] / 90);
     let t = insts.get(key); if (!t) insts.set(key, t = { name, m: [], c: [] }); t.m.push(M); t.c.push(color);
   };
-  const houseModel = HG.every(Boolean), modeled = new Set(), houses = new Map();
+  const houseModel = HG.some(Boolean), modeled = new Set(), houses = new Map();
   if (houseModel) for (const r of track.ribs) for (const side of [-1, 1]) {
     const hs = side < 0 ? r.hL : r.hR;
     // souvislá řada úseků s domy se rozdělí na domy po zhruba čtyřech úsecích (2–5), aby nezbývaly holé kvádry; osamocený úsek zůstává z plošek
@@ -79,7 +116,9 @@ export function buildTrack(track, quality, tex = {}) {
         const p0 = edgeP(r, a, side), p1 = edgeP(r, e % r.n, side), len = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]), mi = (a + (cnt >> 1)) % r.n;
         const ol = Math.hypot(r.rx[mi], r.rz[mi]) || 1, zx = -side * r.rx[mi] / ol, zz = -side * r.rz[mi] / ol, sx = Math.min(1.35, len / 8.1);   // čelo míří k silnici
         const M = new THREE.Matrix4().set(zz * sx, 0, zx, (p0[0] + p1[0]) / 2, 0, 1, 0, Math.min(p0[1], p1[1]), -zx * sx, 0, zz, (p0[2] + p1[2]) / 2, 0, 0, 0, 1);
-        const v = (a * 7 + (side > 0 ? 1 : 0) + r.id * 3 + j) % 3, key = v + ':' + Math.floor(p0[0] / 90) + ':' + Math.floor(p0[2] / 90);
+        let v = (a * 7 + (side > 0 ? 1 : 0) + r.id * 3 + j) % 3;
+        if (!HG[v]) v = HG.findIndex(Boolean);
+        const key = v + ':' + Math.floor(p0[0] / 90) + ':' + Math.floor(p0[2] / 90);
         let t = houses.get(key); if (!t) houses.set(key, t = { v, m: [] }); t.m.push(M);
         for (let q = a; q < e; q++) modeled.add(r.id * 2e5 + side * (q + 1));
       }
@@ -87,10 +126,31 @@ export function buildTrack(track, quality, tex = {}) {
     }
   }
   if (houses.size) {
-    const hm = tintMat(true);
+    const hm = tintMat(quality !== 'low', track.def?.theme === 'mesto' ? 'cream' : 'house'), far = HG.map(g => g && distantHouse(g)), batches = [];
+    group.userData.houseLOD = (camera,level=0) => {
+      const budget=detailBudget(level);
+      for (const {im, distant, outline} of batches) {
+        const d = camera.position.distanceTo(im.boundingSphere.center) - im.boundingSphere.radius;
+        im.visible = d < (quality === 'low' ? 65 : 115)*budget.house;
+        distant.visible = !im.visible;
+        if (outline) outline.visible = im.visible && d < 56*budget.outline;
+      }
+    };
     for (const t of houses.values()) {
       const im = new THREE.InstancedMesh(HG[t.v], hm, t.m.length); t.m.forEach((M, n) => { im.setMatrixAt(n, M); im.setColorAt(n, HC.set(TH.houses[(n * 7 + t.v * 3) % TH.houses.length])); }); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; group.add(im);
-      if (quality === 'high') { const o = new THREE.InstancedMesh(HG[t.v], outlineMat(0.05), t.m.length); o.instanceMatrix = im.instanceMatrix; o.boundingSphere = im.boundingSphere; group.add(o); }
+      const distant = new THREE.InstancedMesh(far[t.v],hm,im.count);
+      distant.instanceMatrix = im.instanceMatrix;
+      distant.instanceColor = im.instanceColor;
+      distant.boundingSphere = im.boundingSphere;
+      group.add(distant);
+      let outline = null;
+      if (quality === 'high') {
+        outline = new THREE.InstancedMesh(HG[t.v],outlineMat(.05),im.count);
+        outline.instanceMatrix = im.instanceMatrix;
+        outline.boundingSphere = im.boundingSphere;
+        group.add(outline);
+      }
+      batches.push({im,distant,outline});
     }
   }
   for (const r of track.ribs) for (let i = 0; i < r.segs; i++) {
@@ -98,7 +158,19 @@ export function buildTrack(track, quality, tex = {}) {
     const j = (i + 1) % r.n, stripe = (i >> 1) % 2;
     const a = edgeP(r, i, -1), b = edgeP(r, i, 1), c = edgeP(r, j, 1), d = edgeP(r, j, -1);
     // rampa je růžová, rampa pro plachtění modrá s bílými pruhy
-    (r.ramp || r.surf[i] !== 0 ? plain : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? (i % 2 ? 0xffb3cb : 0xff7fa8) : SURF_COL[r.surf[i]], stripe ? 0.98 : 1);   // díry v piškotu jen na piškotu
+    if (track.id === 'piskotova-louka' && r === track.main && !r.ramp && r.surf[i] === 0) {
+      // Propečený okraj piškotu, světlejší střed. Stejná výška a průběžné UV.
+      const strip = (l,h,left,right) => {
+        road.quad(mix(a,b,l),mix(a,b,h),mix(d,c,h),mix(d,c,l),0xffffff);
+        let offset = road.col.length-18;
+        for (const shade of [left,right,right,left,right,left]) {
+          C.set(SURF_COL[0]).multiplyScalar(shade*(stripe ? .98 : 1));
+          C.toArray(road.col,offset);
+          offset+=3;
+        }
+      };
+      strip(0,.12,.58,1); strip(.12,.88,1,1); strip(.88,1,1,.58);
+    } else (r.ramp ? plain[r.glide ? 1 : 4] : r.surf[i] !== 0 ? plain[r.surf[i]] : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? (i % 2 ? 0xffb3cb : 0xff7fa8) : SURF_COL[r.surf[i]], stripe ? 0.98 : 1);   // díry v piškotu jen na piškotu
     if (r.ramp) {   // boky rampy až k silnici
       const y0 = r.py[0] - 0.1, side = r.glide ? 0x4fa8e0 : 0xe0608c;
       deco.quad([a[0], y0, a[2]], [d[0], y0, d[2]], d, a, side); deco.quad(b, c, [c[0], y0, c[2]], [b[0], y0, b[2]], side);
@@ -117,14 +189,53 @@ export function buildTrack(track, quality, tex = {}) {
       if (hs[i] && modeled.has(r.id * 2e5 + side * (i + 1))) { /* dům je model */ } else if (hs[i]) {
         // řada perníkových domů: čelo stojí přesně na hraně silnice (tam je i stěna pro simulaci), dům po 4 úsecích
         const k = i - (i % 4), hgt = 4.2 + ((k * 7 + (side > 0 ? 3 : 0)) % 5) * 0.5, o0 = edgeP(r, i, side, HOUSE), o1 = edgeP(r, j, side, HOUSE);
-        ginger.quad(p0, p1, up(p1, hgt), up(p0, hgt), GINGER, stripe ? 0.94 : 1);                       // čelo
-        ginger.quad(o0, o1, up(o1, hgt), up(o0, hgt), GINGER, 0.8);                                     // zadní stěna
-        if (i % 4 === 0 || !hs[i - 1]) ginger.quad(p0, o0, up(o0, hgt), up(p0, hgt), GINGER, 0.86);                   // štíty mezi domy
-        if (i % 4 === 3 || j >= r.segs || !hs[j]) ginger.quad(p1, o1, up(o1, hgt), up(p1, hgt), GINGER, 0.86);
-        const m0 = up(mix(p0, o0, 0.5), hgt + 2), m1 = up(mix(p1, o1, 0.5), hgt + 2);                 // sedlová střecha s polevou
-        deco.quad(up(p0, hgt), up(p1, hgt), m1, m0, ICING); deco.quad(up(o0, hgt), up(o1, hgt), m1, m0, ICING, 0.92);
-        const q = (t0, t1, y0, y1, color) => deco.quad(up(mix(mix(p0, p1, t0), o0, -0.012), y0), up(mix(mix(p0, p1, t1), o1, -0.012), y0), up(mix(mix(p0, p1, t1), o1, -0.012), y1), up(mix(mix(p0, p1, t0), o0, -0.012), y1), color);
-        if (i % 4 === 1) q(0.2, 0.8, 0, 2.2, CHOCO); else if (i % 4 !== 3) q(0.25, 0.75, 1.4, 2.6, 0xffd86b);   // dveře a okna
+        const style = (k / 4 + r.id + (side > 0 ? 1 : 0)) % 3;
+        const roof = [0xfff0db,0xf5a4c6,0xa36a46][style];
+        const wall = [0xb5713a,0xc17c47,0xa96638][style];
+        ginger.quad(p0,p1,up(p1,hgt),up(p0,hgt),wall);
+        ginger.quad(o0,o1,up(o1,hgt),up(o0,hgt),wall,.88);
+        const m0 = up(mix(p0,o0,.5),hgt+2), m1 = up(mix(p1,o1,.5),hgt+2);
+        // Každý úsek má vlastní okenní detail, krajní štít je také uzavřený.
+        const panel = (a,b,inner,door=false) => {
+          const mid = mix(a,b,.5), l = Math.hypot(mid[0]-inner[0],mid[2]-inner[2]) || 1;
+          const nx=(mid[0]-inner[0])/l,nz=(mid[2]-inner[2])/l;
+          const p=(u,y,o)=>{const t=up(mix(a,b,u),y);t[0]+=nx*o;t[2]+=nz*o;return t;};
+          const q=(u,v,y,z,o,color)=>deco.quad(p(u,y,o),p(v,y,o),p(v,z,o),p(u,z,o),color);
+          q(0,1,.15,.42,.045,CHOCO);q(0,1,hgt-.38,hgt-.16,.06,ICING);
+          if(door){
+            q(.12,.88,.42,2.75,.07,ICING);q(.20,.80,.42,2.59,.10,0x9b5435);
+            q(.26,.74,1.51,2.36,.13,0x8fd4da);q(.64,.74,1.02,1.13,.14,0xffd26e);
+          }else{
+            q(.11,.89,1.25,2.85,.06,ICING);q(.2,.8,1.43,2.65,.10,0x52849b);
+            q(.24,.76,1.50,2.58,.13,0x9fdae6);
+            q(.47,.53,1.5,2.58,.15,ICING);q(.24,.76,1.99,2.06,.15,ICING);
+            q(.08,.92,1.18,1.34,.12,0xffc7cf);
+          }
+          for(let n=0;n<3;n++){
+            const t=(n+.5)/3, h=hgt-.20, drip=.24+.13*Math.sin(i+n);
+            q(t-.06,t+.06,h-drip,h+.04,.07,[0xffb4c9,ICING,0xffd16a][n]);
+          }
+        };
+        panel(p0,p1,mix(o0,o1,.5),i%4===1);
+        panel(o0,o1,mix(p0,p1,.5));
+        const end=(a,b,m,inside)=>{
+          ginger.quad(a,b,up(b,hgt),up(a,hgt),wall,.9);
+          ginger.quad(up(a,hgt),up(b,hgt),m,m,wall,.92);
+          const center=mix(a,b,.5);
+          panel(a,center,inside);panel(center,b,inside);
+        };
+        if(i%4===0||!hs[i-1])end(p0,o0,m0,mix(p1,o1,.5));
+        if(i%4===3||j>=r.segs||!hs[j])end(p1,o1,m1,mix(p0,o0,.5));
+        // Krémová střecha s vystouplými oplatkovými řadami.
+        for(const [a,b] of [[p0,p1],[o0,o1]]){
+          const a0=up(a,hgt),b0=up(b,hgt);
+          deco.quad(a0,b0,m1,m0,roof);
+          for(let t=0;t<3;t++){
+            const u=t/3, v=u+.055;
+            deco.quad(up(mix(a0,m0,u),.035),up(mix(b0,m1,u),.035),
+              up(mix(b0,m1,v),.035),up(mix(a0,m0,v),.035),ICING);
+          }
+        }
       } else if (e === EDGE.wall && r.deco[i] === DECO.tunnel) {
         // tunel: stěna a polovina klenby z každé strany (střed klenby je nad osou silnice)
         const c0 = up([r.px[i], r.py[i], r.pz[i]], 6.2), c1 = up([r.px[j], r.py[j], r.pz[j]], 6.2), col = MG.zebro ? (stripe ? 0xf6cf86 : 0xf2c36e) : stripe ? 0xf7a8c4 : SPONGE;   // s žebry z modelu jsou stěny jednotně piškotové
@@ -199,11 +310,17 @@ export function buildTrack(track, quality, tex = {}) {
     deco.quad(pt(m, 0.9, -hw, H), pt(m, 0.9, hw, H), pt(m, 1.2, hw, H), pt(m, 1.2, -hw, H), 0xff9ecb); deco.quad(pt(m, 0.9, -hw, H - 1.4), pt(m, 0.9, hw, H - 1.4), pt(m, 1.2, hw, H - 1.4), pt(m, 1.2, -hw, H - 1.4), 0xff9ecb); }
   for (const p of track.pads) { const r = track.ribs[p.rib]; strip(p.s0, p.s1, p.d, p.hw, 0xffc233, r); chevrons(r, p.s0, p.s1, p.d, p.hw * 0.8, 0xff5a1f, 0.07); }
   for (const r of track.ribs) if (r.ramp) chevrons(r, 0.2, r.len - 0.2, 0, r.hw[0] * 0.6, r.glide ? 0x2f7fc0 : 0xffffff, 0.05);
-  const roadMat = tex.road ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: tex.road }) : mat;
+  const opts = {vertexColors:true,side:THREE.DoubleSide};
+  const roadMat = surfaceMaterial('cookie',quality,{...opts,map:tex.road||null});
   const rm = road.mesh(roadMat), dm = deco.mesh(mat); rm.receiveShadow = dm.receiveShadow = true; group.add(rm, dm);
-  const side2 = (q, t) => { if (q.pos.length) group.add(q.mesh(t ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: t }) : mat)); };
-  side2(ginger, tex.cookie); side2(waffle, tex.waffle);
-  if (plain.pos.length) { const pm = plain.mesh(mat); pm.receiveShadow = true; group.add(pm); }
+  const side2 = (q, texture, profile) => { if(q.pos.length) group.add(q.mesh(surfaceMaterial(profile,quality,{...opts,map:texture||null}))); };
+  side2(ginger,tex.cookie,'cookie');side2(waffle,tex.waffle,'waffle');
+  const maps=[tex.road,tex.ice,tex.ground,tex.lake,tex.cream];
+  plain.forEach((q,i)=>{
+    if(!q.pos.length)return;
+    const pm=q.mesh(surfaceMaterial(SURFACE_PROFILE[i],quality,{...opts,map:maps[i]||null}));
+    pm.receiveShadow=true;group.add(pm);
+  });
 
   // terén
   const n = track.res + 1, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), idx = [];
@@ -213,17 +330,25 @@ export function buildTrack(track, quality, tex = {}) {
     // barva: drobky; strmé svahy a vrcholy jsou z cukru, břeh jezera z karamelu
     const hx = track.h[iz * n + Math.min(track.res, ix + 1)] - track.h[iz * n + Math.max(0, ix - 1)], hz = track.h[Math.min(track.res, iz + 1) * n + ix] - track.h[Math.max(0, iz - 1) * n + ix];
     const steep = Math.hypot(hx, hz) / (2 * track.cell), sugar = Math.min(1, Math.max(0, (steep - 0.45) / 0.3, (y - 16) / 8));
-    C.set(TH.ground !== null ? TH.ground : SURF_COL[track.tsurf]).multiplyScalar(((ix + iz) % 2 ? 0.95 : 1) * (0.92 + Math.min(0.12, Math.max(-0.05, y * 0.008)))).lerp(C2.set(TH.rock), sugar);
+    C.set(TH.ground !== null ? TH.ground : SURF_COL[track.tsurf]).multiplyScalar((0.83 + .23*patch(ix*track.cell,iz*track.cell,24,71) + Math.min(0.12, Math.max(-0.05, y * 0.008)))).lerp(C2.set(TH.rock), sugar);
     // velké skvrny polevy (růžová, krémová, mátová), aby krajina nebyla jednobarevná
-    if (track.tsurf === 2 || TH.ground !== null) { const px = ix * track.cell, pz = iz * track.cell, q = patch(px, pz, 60, 1), w = Math.min(1, Math.max(0, (patch(px, pz, 38, 2) - 0.5) * 5)) * (1 - sugar); C.lerp(C2.set(TH.patches[q < 0.33 ? 0 : q < 0.66 ? 1 : 2]), w * 0.75); }
-    if (track.lakeY !== null && y < track.lakeY + 0.9) C.lerp(C2.set(TH.shore), Math.min(1, (track.lakeY + 0.9 - y) / 0.6));
-    col[v * 3] = C.r; col[v * 3 + 1] = C.g; col[v * 3 + 2] = C.b;
+    if (track.tsurf === 2 || TH.ground !== null) { const px = ix * track.cell, pz = iz * track.cell, q = patch(px, pz, 60, 1), w = Math.min(1, Math.max(0, (patch(px, pz, 38, 2) - 0.5) * 5)) * (1 - sugar); const k=q*2, lo=Math.min(1,Math.floor(k)), b=k-lo; C2.copy(patchColors[lo]).lerp(patchColors[lo+1],b*b*(3-2*b)); C.lerp(C2,w*.78); }
+    // Šikmé stěny dostávají průběžné vrstvy podle výšky a nepravidelného šumu; žádný nový mesh.
+    C.lerp(strataColor,strataFactor(landscape.type,y,patch(ix*track.cell,iz*track.cell,37,96),steep));
+    if (track.lakeY !== null && y < track.lakeY + 2.8) {
+      // Pozvolný přechod suchého terénu k mokrému karamelu, bez změny výšky.
+      const wet = Math.max(0,Math.min(1,(track.lakeY+2.8-y)/2.8));
+      C.lerp(C2.set(TH.shore).multiplyScalar(.78+.18*(1-wet)),wet*wet*.86);
+    }
+    // Levná aproximace okolního zastínění v prohlubních; nepřidává render pass.
+    const ao=terrainAO(y,[track.h[iz*n+Math.max(0,ix-1)],track.h[iz*n+Math.min(track.res,ix+1)],track.h[Math.max(0,iz-1)*n+ix],track.h[Math.min(track.res,iz+1)*n+ix]],track.cell);
+    col[v*3]=C.r*ao;col[v*3+1]=C.g*ao;col[v*3+2]=C.b*(.35+.65*ao);
     if (ix < track.res && iz < track.res) idx.push(v, v + n, v + 1, v + 1, v + n, v + n + 1);
   }
   // Měkké stíny zapečené do vrcholů terénu, bez dalšího průchodu na telefonu.
   const shade = new Float32Array(n*n);
   for (const o of track.scenery.items) {
-    const radius = Math.max(4, o.r*1.6), reach = Math.ceil(radius/track.cell);
+    const radius = track.id === 'piskotova-louka' && o.k === 'lolly' ? o.s * 1.24 : Math.max(4, o.r*1.6), reach = Math.ceil(radius/track.cell);
     const x = (o.x + track.size/2 - .24*(o.top-o.y))/track.cell;
     const z = (o.z + track.size/2 - .13*(o.top-o.y))/track.cell;
     for (let j = Math.max(0, Math.ceil(z-reach)); j <= Math.min(n-1,z+reach); j++)
@@ -238,38 +363,17 @@ export function buildTrack(track, quality, tex = {}) {
   const tg = new THREE.BufferGeometry();
   tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   tg.setIndex(idx); tg.computeVertexNormals();
-  if (tex.ground) { const uv = new Float32Array(pos.length / 3 * 2); for (let i = 0, j = 0; i < pos.length; i += 3, j += 2) { uv[j] = pos[i] / UV_GROUND; uv[j + 1] = pos[i + 2] / UV_GROUND; } tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
-  const tm = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true, map: tex.ground || null })); tm.receiveShadow = true; group.add(tm);
+  { const uv = new Float32Array(pos.length / 3 * 2); for (let i = 0, j = 0; i < pos.length; i += 3, j += 2) { uv[j] = pos[i] / UV_GROUND; uv[j + 1] = pos[i + 2] / UV_GROUND; } tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+  const tm = new THREE.Mesh(tg, groundMaterial(track,quality)); tm.receiveShadow = true; group.add(tm);
 
-  // čokoládové jezero
-  if (track.lakeY !== null) {
-    const lg = new THREE.PlaneGeometry(track.size, track.size); if (tex.lake) { const u = lg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * track.size / UV_LAKE, u.getY(i) * track.size / UV_LAKE); }
-    const lake = new THREE.Mesh(lg, TH.lakeTex && tex.lake ? new THREE.MeshPhongMaterial({ color: TH.lake, emissive: TH.glow, map: tex.lake, specular: 0xffba91, shininess: 32 }) : new THREE.MeshLambertMaterial({ color: TH.lake, emissive: TH.glow }));
-    if (TH.lakeTex && tex.lake) {
-      // Posun UV patří jen této hladině, textura je sdílená mezi tratěmi.
-      const time = { value: 0 };
-      lake.material.onBeforeCompile = shader => {
-        shader.uniforms.flowTime = time;
-        shader.vertexShader = 'uniform float flowTime;\n' + shader.vertexShader.replace('#include <uv_vertex>', `
-          #include <uv_vertex>
-          vMapUv += vec2(.021, .009) * flowTime;
-        `);
-        shader.fragmentShader = 'uniform float flowTime;\n' + shader.fragmentShader.replace('#include <normal_fragment_maps>', `
-          #include <normal_fragment_maps>
-          vec2 ripple = sin(vMapUv*13. + vMapUv.yx*4. + flowTime);
-          normal = normalize(normal + mat3(viewMatrix) * vec3(ripple.x, 0., ripple.y)*.075);
-        `);
-      };
-      group.userData.flow = t => { time.value = t; };
-    }
-    lake.rotation.x = -Math.PI / 2; lake.position.y = track.lakeY; group.add(lake);
-  }
+  // Nová hladina, hloubkové barvy a animovaný normálový detail.
+  buildLake(group,track,TH,quality);
   if (insts.size) {
     const im = new THREE.MeshLambertMaterial({ vertexColors: true }), C = new THREE.Color();
     for (const t of insts.values()) {
       const mesh = new THREE.InstancedMesh(MG[t.name], im, t.m.length); t.m.forEach((M, n) => { mesh.setMatrixAt(n, M); mesh.setColorAt(n, C.set(t.c[n])); });
-      mesh.computeBoundingSphere(); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
-      if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(MG[t.name], outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); }
+      mesh.userData.shared=true;mesh.computeBoundingSphere(); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
+      if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(MG[t.name], outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.userData.shared=true;o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); }
     }
   }
   return group;

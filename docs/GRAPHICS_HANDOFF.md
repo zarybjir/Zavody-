@@ -1,0 +1,168 @@
+# Předání grafického vývoje – Sladké závody
+
+Aktualizováno 2026-12-13, verze 0.25.0, build 55. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+
+## Start pro další nástroj
+
+- Repo: zarybjir/Zavody-. Pracovní větev: graphics-overhaul. [PR #1](https://github.com/zarybjir/Zavody-/pull/1). Výchozí větev v době zahájení: claude/ecstatic-cerf-fex053 (bb43cabb677e50165338a2fd912470610b95a3f0); main byla na stejném commitu. Před prací vždy ověř aktuální stav. Neslučuj PR ani neměň produkční větev bez výslovného souhlasu.
+- Hlavní zařízení: Lenovo Legion Go S, SteamOS, 1920 × 1200. Telefon pouze k testům. Cíl je výrazně lepší pohádkový kart racing vzhled, nikoli fotorealismus. Priorita: čitelná dráha, členitá krajina, osobnost každé trati, živé prostředí. Výkon měřit zejména v split-screenu.
+- Existující Three.js/WebGL hra bez npm pro běžný provoz. Zachovej fyziku, AI, kolize, data tratí a všechny zkratky. Grafické doplňky mimo vozovku nesmí měnit chování simulace.
+- Další kontext: README.md, docs/NAVRH.md, docs/PLAN.md, CLAUDE.md.
+
+## Historie a skutečný stav
+
+| Verze | Implementace | Ověření |
+| --- | --- | --- |
+| 0.13.0 | Dortový obzor, balóny, máta, cukrové částice, měkké stíny, animace jezera, culling instancí. | Dříve 93/93 logických testů; všech osm tratí vykresleno v Chromium se softwarovým WebGL; 47 kontrol vstupu a herních funkcí bez kreslení trojúhelníků. Kompletní browser suite skončila na krátkém stisku START. Jediný porovnaný záběr 964034 → 713770 trojúhelníků. Nejde o měření FPS. |
+| 0.13.1 | Textury i v low, menší canvas, delší timeouty podkladů, diagnostika chybějících textur, override ?gfx=high/medium/low. | Uživatel stále hlásil černé nebe a jednoduché části domů. |
+| 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
+| 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
+| 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.25.0 – kontrola regresí
+
+- Výchozí commit e49e8f192681aa29fac2f62d9223c4e442c769c7. Opravy: částečně chybějící GLB předmětu nad autem nyní použije barevnou kuličku i pokud jiné předměty mají model; náhradní kola se vytvářejí jen při potřebě. DistantHouse při prázdném výběru použije všechny trojúhelníky. Sdílená geometrie staveb ze zdrojových GLB v trackmesh.js označena shared; disposeVisual respektuje sdílení i při smíšených značkách. Úklid nepoužitých alternativ dekorací a pomocných dílů balónu, větší mez pro pohyb plovoucích instancí. Assets.load ruší vypršené časovače po dokončení načtení a třídí diagnostiku chyb. Je určen pro jednorázový start, ne výměnu zdrojů za běhu.
+- Strom GitHubu (bez zkrácení) ověřil přítomnost všech 74 očekávaných GLB souborů. Nejde o ověření parsování jejich binárního obsahu. Lokální git ls-remote selhal na DNS github.com; skutečný WebGL render není dostupný. Vendored Three.js r170 lze načíst přes konektor a spustit v izolovaném V8; pokus načíst celou scénu narazil na limit počtu volání konektoru. Přidán reprodukovatelný CPU test: node --experimental-loader ./tests/three-loader.js tests/render-geometry.js [id trati], Node 22, skutečná knihovna z lib/, bez externí sítě; ověří atributy a indexy road/decor/sky při chybějících GLB ve všech třech kvalitách. Tento nový soubor zatím nebyl spuštěn v Node.
+- Před sloučením nadále nutné skutečné WebGL snímky (všechny tratě a split-screen), kontrola FPS na Legion Go S a vyřešení dříve zjištěných konfliktů PR. Simulace, hlavní/výchozí větev a tracks/** nedotčeny.
+
+### Dílčí testy reálného Three.js po opravách
+
+- Pro commit 742f2a0566e4694e3f2337083251468f6fd07d5b byla přes GitHub načtena přesná vendored knihovna Three.js r170 (lib/three.module.min.js, blob 282d1087068fab752a7e59b65aaa61c8b0a4be8c). Izolovaný V8 loader převáděl ESM exporty/importy; Assets/GLTFLoader a URL byly pro nevyužité načítání podkladů nahrazeny prázdným rozhraním. Bez WebGL.
+- 24/24 kombinací témat a low/medium/high: skutečné landscapeModels, themedHorizon, buildLiving, animace v čase 1.7 a 0, konečné atributy a matice, indexy v rozsahu a uvolnění scén. Syntetické kotvy, nikoli plná trať.
+- 8/8 palet oblohy, konečné barvy a vypnutý zápis hloubky; 6/6 kombinací hladiny s/bez čokoládového efektu ve třech kvalitách, animace a konečné atributy/matice, úklid. Syntetická výšková mapa.
+- Celou konstrukci buildTrack/buildDecor nad všemi skutečnými tratěmi limit konektoru nepovolil dokončit. Nový test render-geometry.js je připraven, ale nebyl přímo spuštěn. Nelze vydávat dílčí CPU kontroly za vizuální test nebo plný Node/WebGL test. Před sloučením je potřeba skutečný snímek, kontrola grafických regresí a FPS na Legion Go S.
+
+## Kontrolní bod 0.24.0 – adaptivní výkon a diagnostika
+
+- Výchozí commit b531a022f257a9be35a1a7b6ae1a25cdb6743a59. performance-data.js: 3 úrovně doplňkového detailu, pokles po 1.5 s pod 48 FPS, návrat po 8 s nad 57 FPS. Pouze při zapnutém dynamickém rozlišení, mimo menu/pauzu a automatické testy. Vedle stávající DynRes, nikoli její náhrada. Zmenšuje dosah drobných dekorací a obrysů, posouvá práh LOD domů. Velké tematické kopce, hlavní modely, vozovka a fyzika beze změny. Vypnutí dynamiky obnoví detail i měřítko. Nejde o garantovaný FPS cíl.
+- Decor: výběr instancí do předalokovaného Uint32Array, přepis matrix/color GPU atributů jen při změně seznamu viditelných indexů, zachování samostatného výběru pro každý výřez; přepínání detailu nezasahuje do simulace. HouseLOD reaguje na rozpočet, levná síť domů zůstává viditelná. dispose.js deduplikuje geometrie/materiály/vlastní textury při úklidu jedné větve, respektuje shared/keep, použit v View a Stage. mergeParts uvolní dočasnou neindexovanou kopii. Cache assetů se ponechávají pro opětovné použití; nejde o úplný audit životnosti GPU objektů.
+- Diagnostika F2 nyní sčítá render.info za celý snímek včetně všech výřezů, uvádí průměr a p95 času snímku z reálných RAF intervalů (ne omezeného sim dt), úroveň detailu, počty geometrií a textur (nikoli velikost VRAM). Ignoruje návrat z neaktivní karty a dlouhé přerušení >2 s. Změny rozlišení zůstávají v existujícím nastavení, redundance resize omezena. P95 je čas snímku, nikoli čistá GPU latence.
+- Ověření: 14 kontrol čistých výpočtů a zdrojové integrace prošlo v JavaScriptu. Přidán tests/performance.js do tests/graphics.js. Lokální git ls-remote skutečně selhal na DNS github.com; Node a Chromium jsou instalovány, ale kompletní checkout a binární assety nejsou dostupné. Plné WebGL testy, stabilita GPU paměti při opakovaném přepínání tratí a FPS na Legion Go S nejsou ověřené. Před sloučením otestovat 1/2/4 hráče, pokles a obnovu detailu, restart, změny tratí a F2. Hlavní/výchozí větev, js/sim/** a tracks/** nedotčeny.
+
+## Kontrolní bod 0.23.0 – atmosféra, světlo a kontrola dosavadních změn
+
+- Výchozí commit 113a4885c57272bbc3a6a8542f5be791a2a1a953. atmosphere-data.js definuje osm barevných profilů oblohy, oparu, oblaků a intenzit světla; low má kratší dosah mlhy. Assets.makeSky používá existující geometrickou kopuli bez externích map; odstín horizontu souhlasí s fog, vrchol oblohy a jemný sluneční nádech jsou barvy vrcholů. Sky i oblaka mají depthWrite=false a záporné renderOrder, takže oblaka nemají zakrývat vzdálené objekty svým zápisem hloubky. Scene.background je vždy neprázdná barva. Stage přebírá louku. Vzdálená vrstva tematických hor dostává jemný opar už ve vrcholových barvách.
+- View přizpůsobuje vysoké kvalitě rozlišení stínové mapy podle počtu výřezů: 2048 / 1536 / 1024 px pro 1 / 2 / 3–4 hráče, poloměr 38 / 36 / 34 m. Při změně rozměru uvolní mapu a nechá Three.js vytvořit novou. Nejde o nové průchody ani záruku FPS. Trackmesh přidává levné zastínění prohlubní podle okolních výšek do barev vrcholů. Žádné skutečné SSAO ani postprocessing.
+- Kontrola skutečných dat tratí v JS (zdrojové moduly z GitHubu, jednoduchý převod ESM pro izolované spuštění): verze 0.22.0 měla 2 vhodné kotvy atrakcí na každé trati, 28 letících efektů kromě vaty (13), 4 kaskády na zkušební/kaňonu, 2 na perníku/sopce, 1 v bonbonovém městě, 0 na louce. Přidán záložní jemnější výběr mělkého břehu s nezměněnou rezervou >15 m od silnic a dekorací. V prototypu skutečných dat louky vznikla 1 vhodná kaskáda; finální ověření viz případný následující zápis.
+- 50 dílčích kontrol atmosféry, zastínění a integrace prošlo v JavaScriptu. Přidán tests/atmosphere.js. git ls-remote zde skutečně selhal na DNS github.com; Chromium je instalováno, ale celý repozitář a binární assety nejsou lokálně dostupné. Žádný nový WebGL snímek ani měření FPS. Ověřit zejména oblohu ve všech kamerách, stíny při přepnutí 1/2/4 hráčů, vzhled břehů, viditelnost atrakcí a barvy sněhové trati. Před sloučením nutné souhrnné vizuální testy; PR má dříve zjištěný konflikt.
+- Fyzika a data tratí nedotčeny. Hlavní/výchozí větev nezměněny. Následuje optimalizace a integrace testů, skutečný Legion Go S zůstává jediným zdrojem měření cílových FPS.
+
+### Souhrnná kontrola po 0.23.0
+
+- Ověření proti konkrétním commitům 21e69ffdd5f2fdad7f6a9310be9f36578e644012 a f7dc5b3288cc405bc9bcbe41702be0a1a714cb71: sedm testovacích souborů (materials, lake, landscape, landscape-themes, kart-visual, living, atmosphere) prošlo v izolovaném V8 prostředí s načtenými skutečnými zdrojovými moduly přes GitHub, jednoduchým převodem ESM importů/exportů a náhradou základních funkcí node:assert/strict. První běh odhalil zápornou nulu v flagOffset; opravena na +0 a living.js znovu prošel. Celkem 20 373 ověření assertion, převážně kontrola bodů geometrie/prostorového indexu. Nejde o běh v Node ani o render. Šest ostatních sad od opravy vlajky nezměněno.
+- Finální výpočty skutečných dat všech osmi tratí (Track z repozitáře; 24 dodatečných ověření bezpečných vzdáleností):
+
+| Trať | Kaskády high / low | Atrakce high | Letící efekty high |
+| --- | --- | --- | --- |
+| zkusebni | 4 / 2 | 2 | 28 |
+| piskotova-louka | 1 / 1 | 2 | 28 |
+| cokoladovy-kanon | 4 / 2 | 2 | 28 |
+| pernikove-mestecko | 2 / 2 | 2 | 28 |
+| bonbonove-mesto | 1 / 1 | 2 | 28 |
+| cukrova-vata | 0 / 0 (bez čokoládových kaskád) | 2 | 13 |
+| cokoladova-sopka | 2 / 2 | 2 | 28 |
+| cukrova-hora | 0 / 0 (bez jezera) | 2 | 28 |
+
+- Přidán samostatný reprodukovatelný Node test tests/track-graphics.js a vstupní soubor tests/graphics.js pro všech osm grafických sad. Tyto nové soubory v Node ještě nespouštěny; ekvivalentní výpočty a aserce proběhly výše. Před sloučením spustit node tests/graphics.js, node tests/run.js, node tests/visual.js /tmp/louka high 1920x1200 a testy pro další tratě. Vizuální ověření, externí testovací URL a měření FPS zůstávají otevřené.
+
+## Kontrolní bod 0.22.0 – živý svět
+
+- Výchozí commit dc826b63fce7c4a424c5afb85768b4ea6cbaa7ea. living-data.js definuje osm tematických kombinací (kolotoč, vyhlídkové kolo, fontána, oblačná a krystalová atrakce), čistý výběr kotev a animace. chooseRides vybírá max 1 low / 2 medium-high z existujících dortových kopců; rezervuje vzdálenost středu > poloměr + 25 m od mapy všech jízdních pásů, odstup 75 m mezi atrakcemi a vynechává kotvy mlýnů na louce. Při absenci vhodné kotvy se atrakce nevytvoří. Decor zachová pozici a kolizní rozměry kopce, vynutí tematickou vrstvenou variantu pod atrakcí. Nejde o nové herní překážky.
+- living.js slučuje statickou konstrukci i rotor; kabinky vyhlídkového kola mají vlastní jedinou instancovanou dávku a udržují svislost. Fontána má 12/24 animovaných kapek, vlajky jsou malé deformované plochy. Drobné okolní efekty (motýli, cukrové jiskry, vata, žhavé kapky) max 10/28 na trať v jedné instancované dávce, kotvené u existujících dekorací, ne na silnici. Aktualizace jednou za snímek, stejný čas nevyvolá přepočet, ambientFx=off zmrazí animace v čase 0. Bez externích assetů, postprocessingu nebo nového render passu. Opraveno uvolnění pomocné geometrie rotoru mlýna.
+- Ověření: 176 kontrol čistých výpočtů a zdrojové integrace v JS (včetně bezpečných kotev, 96 kombinací letu, 72 poloh fontány). Přidán tests/living.js pro Node; zde zatím přímo nespouštěn. Pokus git ls-remote selhal na DNS github.com; žádný nový vizuální test ani měření FPS. Nutno ověřit počty a viditelnost atrakcí na skutečných osmi tratích, průnik podstavce do kopce, vzdálenost od zkratek včetně plachtění, střih při změně kamery, reset a ambientFx. Před sloučením prioritně provést plný test od 0.16.0.
+- Hlavní/výchozí větev, js/sim/** a tracks/** nedotčeny. Další etapa: sjednocení osvětlení, materiálů a atmosféry, reálné GPU profilování a řešení konfliktů PR pouze na pracovní větvi.
+
+## Kontrolní bod 0.21.0 – vozidla, postavy a závodní efekty
+
+- Výchozí commit 3d011e00186897687d4d7e9c849257f82f34a33e. Z původních Blender modelů zachovány detailní korby, nárazníky, kola i výfuky. Nový kart-detail.js nabízí šest různých procedurálních náhradních korb (včetně cukrového nárazníku, světel a výfuků), sloučených a cachovaných podle barvy/typu; fallback není identický s GLB. Původní kolo při chybě modelu má nyní poloměr .395 jako GLB. Kart-motion.js obsahuje čistou funkci vizuálního pohybu, která pouze čte stav k, předchozí rychlost a dt.
+- View: tlumené naklánění, zvedání a komprese korby podle dopadu/zrychlení, posun kol a vyhlazené řízení. Jezdec (i fallback) má pivot v sedadle, naklání se a lehce pohupuje; Stage používá stejný pivot při výběru a na stupních. Nejde o kosterní animaci uší/končetin ani fyzikální odpružení. Jednoduché dvojité kuželové plameny (jeden sloučený mesh na auto) nahrazují starý jeden plamen; pozice podle tools/blender/krajina.py. Měkký kontaktní stín z malé sdílené DataTexture, zeslabuje a rozšiřuje se při skoku. Posypka ve festival.js rozlišuje drobky od driftu/boostu, stále jedna instancovaná dávka pro hráče; lokální jiskřičky jen při driftu/boostu. AmbientFx vypíná doplňkovou posypku a kolísání plamene.
+- Ověření: 43 dílčích kontrol čistých výpočtů a zdrojové integrace v JavaScriptu prošlo, včetně 36 kombinací rychlosti, dt a dopadu. Izolovaný node tests/kart-visual.js prošel v Node v22.16.0 (OK: vizuální animace a kontaktní stín). Oba zdrojové soubory byly lokálně rekonstruovány a jejich Git blob SHA se přesně shodují s commitem: kart-motion.js 8f1f3430d6055e507d5e77827dde1be646d991c0, kart-visual.js 5442cad92c064232bad39bf58ce706ec5a93ca4b. git ls-remote v tomto kroku skutečně selhal na DNS github.com. Bez plného repozitáře a lokálního WebGL nebyl ověřen vzhled, výkon ani kompletní testy. Na skutečném zařízení ověř všech šest korb a osm jezdců, výběr auta/podium, dopad, drift, jízdu pozpátku, plachtění, předměty, zásah, low/high a 2/4 hráče. Zvláště prověř průniky postavy a výfuku, směr otáčení zrcadlených kol, chování stínu ve svahu a čitelnost jisker. Před sloučením zkontroluj celý rozsah změn od posledního vizuálně ověřeného 0.16.0.
+- Simulace, kolize a data tratí nedotčeny. Výchozí větev ani main neměněny. Následuje živý svět a finální sjednocení, ale prioritou zůstává reprodukovatelný GPU test.
+
+## Kontrolní bod 0.20.0 – větší tematická úprava všech tratí
+
+- Výchozí commit d54fd026d67c4e09bede4d3549a079a00b1e1d35. Uživatel požádal o pokračování ve větších celcích. Rozsah: krajina všech osmi tratí, ne nová jízdní geometrie. landscape-data.js definuje osm palet a šest geometrických profilů: piškotový kopec, dort, čokoládový útes, želé, vata a krystal. Dvě varianty tvaru na téma, 10 segmentů low / 22 medium-high; normovaný poloměr nejvýše 1 a výška 0–1. landscape.js vytváří barevné sítě a instancuje přes stávající decor.js. Nahrazuje 55–95 % stávajících dortových dekorací (deterministicky), zachovává x/z, poloměr a fyzikální horní okraj; vrchol není kolizní plocha. Starší GLB zůstávají u zbývajících objektů.
+- Dvě vrstvy tematického horizontu v jediné síti; vně terénu, rozdílné šířky a výšky. Původní skyline ve festival.js ponechán jako nevyužitý helper. V trackmesh.js obarvené vrstevnice skutečných svahů podle sklonu, výšky a šumu; žádná změna terénní geometrie. Žádné nové render pass ani externí soubory.
+- Sady na zkušebním okruhu, louce, Perníkovém městečku a Bonbónovém městě nahrazují část lízátek v deterministických skupinách, používají existující meadowModels. Květinové skupiny a máta řidší v otevřených místech, s kontrolou vzdálenosti od pásu i pro vedlejší trsy. Ostatní témata ponechávají původní drobné sladkosti.
+- Lake-sites.js: index překážek po 16 m dlaždicích, přesný původní kruhový test uvnitř buňky; výpočet kaskád již neprohledává všechny dekorace při každém vzorku. Lake-effects.js: low kaskáda Lambert; při stejném čase (ambientFx vypnuté) nepřepisuje instance opakovaně.
+- Ověření v JS: 70 kontrol (8 témat × 2 kvality × 2 varianty × 2 kontroly geometrie, rozdílné siluety, vrstvy svahů, shoda indexu s původním testem na 7 800 bodech, integrace). Přidán tests/landscape-themes.js. Celý repozitář nelze v lokálním prostředí naklonovat (ověřeno git ls-remote: Could not resolve host github.com), vizuální ani plné logické testy této verze nebyly spuštěny. Výkon na Legion Go S neměřen. Ověřit kompozici všech osmi tratí v high/low, zejména čokoládové útesy, krystaly, viditelnost dominant proti obzoru, přepnutí tratí, výřezy 2/4, kolize původních dekorací a případný vizuální průnik. PR před prací hlásil mergeable=false; neslučovat bez ověření konfliktů.
+- Zachováno js/sim/**, tracks/**, hlavní i výchozí větev. Další větší celek: detailní auta/postavy, lepší animace kol a jezdce, efekty driftu, pak skutečné GPU profilování a odstranění vizuálních regresí.
+
+## Kontrolní bod 0.19.0 – terén a živé břehy
+
+- Výchozí commit 442cf3992c90fd10e81e4acff29afe38b4cebd37. Uživatel požádal o kvalitnější texturu krajiny a vodopády, bubliny, proudy, oplatkové břehy. Ground-data.js vytváří periodický vícefrekvenční neutrální detail ve třech variantách (crumb, crystal, cream), ground.js cache 256 nebo 512 px, anisotropie, mipmapy; standardní Lambert/Phong a existující high bump. Původní tex.ground se používá nadále na drobkové vozovce, ne na terénu. Plynulejší barevné skvrny a makrovariace ve vrcholech, beze změny pos a idx. Nejde o nový heightmap terénu.
+- Lake-sites.js vybírá max 4 (low 2) vhodné přirozené svahy: 0.9–5.5 m pod hladinou v ústí, 0.65–16 m nad hladinou u zdroje, rezerva >15 m od mapy všech silnic/ramp/zkratek, vyloučení průniků střednice s dekoracemi, min. 55 m mezi ústími. Pokud žádné místo nevyhoví, efekt nevznikne. Lake-effects.js kreslí sloučenou kaskádu podél svahu a vrstvené oplatky v ústí, dvě instance dávek pro kapky/bubliny a zvětšující se kruhy. Vše vizuální; žádná změna fyziky. Pohyb řídí world.time/ambientFx, bez zrcadlového průchodu. Nejde o fyzikální proud, samostatné skutečné víry ani simulaci bublin. Vylepšen periodický normálový vzor jezera.
+- Ověření: 10 kontrol čisté matematiky a integrace zdrojového textu v JavaScriptu prošlo (periodic ground all modes, texture shape/alpha, texture contrast, different material variants, sites exist, wet endpoints, road excluded, no lake excluded, distance spacing, flow integration); syntetický břeh vytvořil 2 míst. Přidán tests/landscape.js, v Node přímo nespouštěn. Nelze stáhnout celý repo do lokálního prostředí kvůli DNS github.com; žádný nový vizuální test ani měření FPS. Nutno ověřit počet a viditelnost kaskád na skutečných tratích, zejména Piškotová louka, kaňon, sopka. Zkontrolovat průniky pásu do terénu a zakrytí ústí. Kaskáda může být jen mírná peřej podle sklonu. Ověřit břehy, přepínání tratí, split-screen a vypnutí ambientFx. Před sloučením zopakovat plné testy. Main ani výchozí větev nezměněny.
+
+## Kontrolní bod 0.18.0 – jezera a osvětlení
+
+- Výchozí commit 2190b2a046ddc7019ef4cf8e430a4718ad36c7b4. Uživatel upozornil, že se mu nelíbí jezero. Zvolený styl: hustá tekutá čokoláda, nikoli modrá voda. Vyměněna fotografická dlaždice hladiny za hloubkový barevný detail a animovanou normal mapu. Původní tex.lake zůstává pro karamelovou vozovku.
+- lake-data.js je čistá matematika: vzorkuje stejnou triangulaci výškové mapy jako trackmesh.js, světlejší mělký karamelový lem a tmavší hlubinu, periodické vlny. lake.js vytváří 256×256 (low) nebo 512×512 barevnou DataTexture, v medium/high navíc periodickou 128×128 normal mapu s posunem UV. Hladina má pořád pouze dva trojúhelníky a stejnou fyzikální výšku; žádná změna simulace, žádný nový render pass, žádné zrcadlové renderování okolí. Ztmavení břehů je pouze barva vrcholů terénu.
+- High přijímá existující stíny na hladině. Low je statický Lambert, medium/high Phong. Moře cukrové vaty zachováno bez čokoládových vln, sopka má teplejší lem. AmbientFx předává nulu jako dříve. Vlastní mapy hladiny se uvolní při přepnutí tratě v View.bind.
+- Světlo: mírně snížené hemisférické světlo v medium/high, zesílené slunce, méně růžová barva odrazu od země. Bez postprocessingu a nového stínového průchodu. Nutno zkontrolovat případné přesvícení.
+- Ověření: 12 kontrol čistých funkcí a integrace zdrojového textu v JavaScriptu prošlo (terrain corner, terrain triangle A, terrain triangle B, terrain clamp, periodic waves, shore brighter, hot color, texture shape and opacity, UV orientation, normal texture, normal variation, one surface and no changed sim). Přidán reprodukovatelný node tests/lake.js, v tomto kroku nebyl přímo spuštěn v Node. Lokální git ls-remote selhal na DNS github.com; plné herní a WebGL testy ani skutečný Legion Go S nebyly ověřeny. Zkontroluj vizuálně jezero na louce, kaňonu a sopce v high/medium/low, břehy zblízka, split-screen, přepnutí tratě, pohled vzad a ambientFx. Nejde o skutečné odrazy okolí nebo simulaci kapaliny.
+
+## Kontrolní bod 0.17.0
+
+- Výchozí commit d729c6423b450ec1b6fd37cf0184168b33c890eb. Změny pouze renderu, dokumentace a samostatného testu; simulace a definice tratí beze změny. Výchozí větev ani PR nebyly sloučeny.
+- material-profiles.js definuje 13 profilů; materials.js vytváří standardní Lambert (low) nebo Phong (medium/high). V high používá existující barevné textury také jako slabý bump (přibližný reliéf; žádná změna geometrie), v medium bez bump. Žádné nové průchody ani externí zdroje. Nejvýše čtyři samostatné skupiny neprázdných nepiškotových úseků místo jedné; existující plošky a UV zachovány.
+- assets.js vytváří dva malé bezešvé detaily ledu a krému deterministicky při všech kvalitách. Karamel sdílí existující texturu čokolády, drobky terénní detail. Chybějící obrázky nezabrání vykreslení jednobarevného materiálu. Animace jezera zůstává v medium/high, low je statické.
+- merge.js cachuje materiály podle lesku a profilu; staré volání tintMat(bool) zůstává kompatibilní. Dekorace v decor.js a meadow.js rozlišují pečivo, krém, želé, listy, lízátka a látku balónů; domy mají tlumenější odlesk. Nejde o skutečnou průsvitnost želé ani fyzikální PBR.
+- Izolovaný Node test materiálů prošel: soubory material-profiles.js a tests/materials.js byly lokálně rekonstruovány z GitHubu, ověřeny shodným Git blob SHA (f103c10d37b603a8cab3f2e8c4ee4e2559838307 a ad99c2d7ed620fd1adeb9f4d1f3b244a88365f1c); závislost tune.js byla nahrazena pouze přesným exportem SURF_IDS z repozitáře. Výsledek: OK: materiálové profily, povrchy, fallbacky a režimy kvality. Nejde o integrační test celého repozitáře. Při této etapě se nepodařilo stáhnout celý repozitář do lokálního prostředí (DNS github.com); plnou sadu ani WebGL render se nepodařilo spustit. Staticky ověřeny mapování ID podle tune.js, změněné importy, rozsah změn a data profilů. Výsledky 0.16.0 se nesmí vydávat za testy 0.17.0.
+- Před sloučením zkontroluj v high/medium/low led na Cukrové hoře, karamel a čokoládovou hladinu v kaňonu/sopce, krém na zkratkách, domy, louku a přepnutí tratí. Pozor na příliš silný bump, lesk a výkon na GPU. Zopakuj tests/run.js, tests/visual.js a tests/browser.js, zaznamenej FPS na Legion Go S.
+
+## Kontrolní bod 0.16.0
+
+![Piškotová louka 40 metrů za startem](louka-016.jpg)
+
+- `js/render/meadow.js` staví dávkované modely třešňového sadu, pistáciových kopců a květů. V decor.js nahrazují vybraná lízátka a dorty, květy používají mřížku máty. Animace máty i mlýnů respektuje ambientFx. V landmarks.js jsou oba mlýny na stávajících pevných kopcích poblíž (78,105) a (-237,-134). Při změně seedu ověř kotvy. Horní části mlýnů a koruny jsou dekorativní. Simulace, výšková mapa, kolize a data tratí jsou beze změny proti oběma rodičům.
+- `trackmesh.js` rozděluje horní plochu hlavní piškotové silnice do tří proužků s barevným přechodem. Na krajnici vidíš tmavší kůrku. Stíny pod stromy jsou ve vrcholech terénu. Paleta v theme.js. Obloha v assets.js má barevné vrcholy bez obrázku, stínovaná oblaka a modré pozadí scény.
+- Z výchozí větve jsou převzaté GLB, jejich generátory i rozdělení řad domů včetně low. Starý house-detail.js odstraněn, jinak by se okna překrývala. Při výpadku modelu včetně těla mdum-t se použije funkční varianta nebo náhradní fasáda. F2 hlásí i nedostupné GLB. Dálkové modely domů vynechávají malé souvislé díly pod 0,94 m podle úhlopříčky. View přepíná dávky před každou kamerou ve vzdálenosti 115 m (low 65 m) od povrchu obalové koule, kontury do 56 m. Zkontroluj přechody za jízdy.
+- `node tests/run.js` 93/93. `node tests/visual.js /tmp/louka high 1920x1200` 9/9 záběrů v Chromium se softwarovým WebGL (lokální cesta k binárce nastavena přes preload). Čtyři místa, potok před rampou, lesní cesta, drobky a výřezy 2/4 s vypnutou animací prostředí. Kontroluje chyby WebGL, konzoli a podklady. Snímky prohlédni ručně, skript neporovnává pixely.
+- Doplňková kontrola v Chromium/SwiftShader 960×600 přes statický server, stejný postup přes view.bind a view.frame jako v tests/visual.js. Všech osm tratí v high i low, včetně Perníkového městečka 347 m a Bonbónového města 208 m. Vždy načteno 74 modelů, žádná chybějící textura ani chyba WebGL. Na statickém serveru vrací kontrola api/version očekávané 404. Na prohlédnutých snímcích obloha barevná, fasády zdobené. Fyzický telefon a Legion neověřeny.
+- Srovnání trojúhelníků high pro jednu kameru 0.15.0 → 0.16.0 na 40/300/670/930 m ve stejném pořadí: 911998 → 807270, 687996 → 612134, 954570 → 836546, 689418 → 636958. Perníkové městečko 80 m před a po zapnutí zjednodušení vzdálených domů v rámci 0.16.0: 2768702 → 1550786. FPS na zařízení zbývá změřit.
+- `node tests/browser.js` s plným vykreslováním během práce na této verzi skončil na START (150 ms) a následném čtení bGas z null na řádku 70. Samostatný běh se zakázanými metodami drawArrays, drawElements a oběma instancovanými variantami přes Playwright addInitScript prošel 47/47 včetně ovladačů, odpojení, záznamu a dotyku. Zopakuj plný test na GPU a ověř včasné snímání událostí.
+
+## Mapa kódu
+
+- js/main.js: výběr tratí, grafická kvalita, renderer, smyčka, diagnostika, nastavení a menu.
+- js/core/settings.js: schéma voleb, ukládání; ambientFx zapíná pohyb krajiny a posypku. DynRes řídí rozlišení.
+- boot.js / version.json: import mapa s verzovanými moduly; zvyšuj build při každém vydání. Lokální server podporuje automatické aktualizace; pro test použij statický server, aby se testovací větev nechtěně nepřepsala.
+- js/render/assets.js: podklady z assets/tex, assets/models, assets/ui, procedurální obloha, textury a diagnostika. GLTFLoader; náhradní tvary při nedostupnosti souborů.
+- js/render/view.js a stage.js: závodní a výstavní scéna; jedna společná scéna, více kamer; správa životnosti geometrie a materiálů.
+- js/render/trackmesh.js: geometrie vozovky, terénu, staveb a hladin; vizuál vychází z dat simulace. distantHouse a houseLOD řídí detaily domů.
+- js/render/decor.js: dekorace dle track.scenery, dlaždice, instance, culling per kamera; festival.js: obzor, máta, posypka. landmarks.js: samostatná vizuální kulisa vně terénu (výjimkou jsou oba mlýny), volba pomocí track.id; 2 (low) nebo 3 dominanty, každá sloučená do jedné statické sítě, případně animovaný větrník/kapky/plovoucí ostrov. Umístění dle blízkosti k hlavní trati. Žádné castShadow.
+- js/render/theme.js: barevné palety podle ID trati a theme.
+- js/render/merge.js a outline.js: mergeParts, tintMat, kontury. Blender zdroje v tools/blender/; původní GLB jsou v assets/models.
+- js/sim/** a tracks/**: autoritativní simulace a data. Nepřepisuj kvůli vizuálu.
+
+## Dominanty 0.15.0
+
+| ID | Kulisa |
+| --- | --- |
+| zkusebni | Vícepatrový dort s lízátky |
+| piskotova-louka | Piškotový větrný mlýn |
+| cokoladovy-kanon | Čokoládová kaskáda |
+| pernikove-mestecko | Perníkový hrad |
+| bonbonove-mesto | Bonbónový palác |
+| cukrova-vata | Plovoucí sladkostové ostrovy |
+| cokoladova-sopka | Kaskáda horké čokolády |
+| cukrova-hora | Cukrové krystaly |
+
+## Reprodukce a testy
+
+1. Checkout graphics-overhaul v samostatném adresáři; ověř aktuální HEAD a version.json. Spusť z kořene `python3 -m http.server 47120` (statický server, bez autoupdate).
+2. Otevři http://127.0.0.1:47120/index.html?gfx=high&hned=1 ; `?trat=pernikove-mestecko&gfx=high&hned=1` pro domy. Pro automatickou jízdu přidej `&auto=1&seed=5`. Pro split-screen použij `?hraci=4&gfx=high&hned=1` s odpovídajícími ovladači, jinak hra může pozastavit závod.
+3. `node tests/run.js` a `node tests/browser.js` (druhý vyžaduje Playwright a Chromium). U browser suite zaznamenej GPU, rozlišení, zda jde o software, a všechny chyby; pokud selže, neoznačuj ji jako prošlou.
+4. Vizuálně zkontroluj menu a závod, všechny tratě v high i low, nové dominanty za různých úhlů, pohled vzad, přepnutí tratí, 2/4 hráče, vypnutí ambientFx, hladiny a zkratky. Na domcích sleduj švy, průniky oken, střechy a odsazení dekorací. Ověř webglcontextlost a chybějící podklady.
+5. Na Legion Go S změř skutečné FPS a stabilitu snímků při 1920×1200 s high i medium, dynres zap/vyp a 1/2/4 hráči. F2 nebo klepnutí na diagnostiku ukáže GPU, textury, počet vykreslení a trojúhelníků. Zaznamenej model APU a nastavení TDP. Neodvozuj FPS z počtu trojúhelníků.
+6. Rychlá online kontrola: GitHack lze použít s konkrétním SHA z graphics-overhaul, `https://rawcdn.githack.com/zarybjir/Zavody-/<SHA>/index.html?gfx=high`. Je to externí služba a funkčnost není zaručena. GitHub Pages konfiguraci se nepodařilo ověřit/upravit. Preferuj lokální test nebo izolované staging nasazení.
+
+## Známá rizika a další priority
+
+- Černá obloha byla uživatelem hlášena i po 0.13.1; nový postup z 0.14.0 zatím nepotvrzený na jeho zařízení. Ověř skutečné číslo verze, načítání a konzoli. Nepředpokládej, že bug zmizel.
+- U domků uživatel hlásil detaily pouze místy. Původní GLB mají zdobená průčelí, zbytek stěn jednoduchý; fallback dříve obsahoval ploché panely. V 0.16.0 nahrazena modely z výchozí větve.
+- Modely při timeoutu přecházejí na fallback. Diagnostika rozšířena v 0.16.0, testovat pomalé připojení. Původní mergeParts bere první mesh; při budoucích importech více meshů a UV mapování ověř transforms, textury a barvy.
+- Dominanty mimo louku jsou vnější kulisy, ne nová jízdní geometrie. Mohou být zakryty existujícími horami nebo mlhou; ověř čitelnost na všech tratích a dolaď polohu. Vodopády jsou stylizované kaskády s pohyblivými kapkami, ne fyzikální kapalina.
+- Další etapa: ručně komponované okolí hlavních zatáček, větší rozmanitost prostředí v bezpečných zónách, detailní materiály a skutečné LOD pro drahé GLB. Kontroluj uvolnění geometrie při výměně tratě a výkon při více kamerách.
+- Neslučuj před kontrolou grafiky a testů. Zapiš do tohoto souboru výsledky, přesné příkazy, commity, chyby a rozhodnutí.

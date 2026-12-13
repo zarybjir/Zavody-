@@ -43,10 +43,11 @@ export function mint(clock) {
   const point = (x,y,z,color) => { pos.push(x,y,z); c.set(color); colors.push(c.r,c.g,c.b); };
   for (let i = 0; i < 6; i++) {
     const a = i * Math.PI / 3, x = Math.cos(a), z = Math.sin(a), h = i % 2 ? .39 : .66;
-    for (const side of [-1,1]) {
-      point(0,-.08,0,0x195756);
-      point(.28*x + side*.16*z,h*.74,.28*z - side*.16*x,0x44c58c);
-      point(.57*x,h,.57*z,0xb8ff88);
+    const p=(d,w,y,c)=>point(d*x+w*z,y,d*z-w*x,c);
+    // Mátový list s hřbetem a zubatou hranou, nikoli jediný trojúhelník.
+    for(const side of [-1,1]){
+      const root=[0,0,-.04,0x24664d], center=[.25,0,h*.72,0x89e69a], edge1=[.16,side*.13,h*.41,0x36a86b], edge2=[.35,side*.18,h*.73,0x46c982], edge3=[.47,side*.09,h*.89,0x76d993], tip=[.60,0,h,0xc7f6a1];
+      for(const tri of [[root,edge1,center],[edge1,edge2,center],[center,edge2,edge3],[center,edge3,tip]])for(const v of tri)p(...v);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -66,7 +67,7 @@ export function mint(clock) {
 
 // Zrnka cukru zpod zadních kol v souřadnicích světa. Jedna dávka i při hře čtyř hráčů.
 export function sugarTrail(root, low) {
-  const limit = low ? 32 : 112, dummy = new THREE.Object3D();
+  const limit = low ? 40 : 144, dummy = new THREE.Object3D();
   const mesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial(), limit);
   mesh.frustumCulled = false; mesh.count = 0; root.add(mesh);
   const grains = Array.from({length:limit}, () => ({born:-1, color:new THREE.Color()}));
@@ -79,25 +80,26 @@ export function sugarTrail(root, low) {
       last = t;
       for (let i = 0; i < Math.max(1,world.humans); i++) {
         const k = world.karts[i], car = cars[i];
-        if (!k.ground || k.resT > 0 || Math.abs(k.vf) < 6 || !(k.boostT > 0 || k.drift)) continue;
+        if (!k.ground || k.resT > 0 || Math.abs(k.vf) < 6 || !(k.boostT > 0 || k.drift || k.surf===2)) continue;
         const x = Math.sin(car.yaw), z = Math.cos(car.yaw);
         for (const side of [-1,1]) {
           const p = grains[cursor], seed = world.tick + cursor;
           cursor = (cursor+1)%limit;
           p.born = t; p.x = car.g.position.x - x + side*.72*z; p.y = car.g.position.y+.22;
           p.z = car.g.position.z - z - side*.72*x;
-          p.vx = side*z*1.7 - x*2; p.vz = -side*x*1.7 - z*2; p.vy = 1.5 + hash(seed,i,9)*2;
-          p.color.set(hash(seed,i,7)<.4 ? 0xfff6db : k.boostT > 0 ? 0xffac29 : 0x64edff);
+          p.vx = side*z*1.7 - x*(k.boostT>0?5:2); p.vz = -side*x*1.7 - z*(k.boostT>0?5:2); p.vy = 1.5 + hash(seed,i,9)*2;
+          p.life=k.surf===2&&!k.drift&&k.boostT<=0?.56:.4;p.dust=k.surf===2&&!k.drift&&k.boostT<=0;
+          p.color.set(p.dust?0xe8c08a:hash(seed,i,7)<.4?0xfff6db:k.boostT>0?0xffac29:0x64edff);
         }
       }
     }
     let n = 0;
     for (const p of grains) {
       const age = t - p.born;
-      if (p.born < 0 || age < 0 || age >= .4) continue;
+      if (p.born < 0 || age < 0 || age >= p.life) continue;
       dummy.position.set(p.x+p.vx*age,p.y+age*(p.vy-5*age),p.z+p.vz*age);
       dummy.rotation.set(age*9,age*14,0);
-      const s = .095*(1-age/.4);
+      const s = (p.dust?.15:.095)*(1-age/p.life);
       dummy.scale.set(s,1.8*s,s); dummy.updateMatrix();
       mesh.setMatrixAt(n,dummy.matrix); mesh.setColorAt(n++,p.color);
     }

@@ -2,9 +2,9 @@
 
 Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortíků na tratích ze sladkostí.
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
-bez instalace čehokoli dalšího. Cílová zařízení: Lenovo Legion Go S (SteamOS) a telefon.
+bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Projekt je na začátku. Verze 0.14.1 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.26.0 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -12,10 +12,55 @@ a plachtění přes propast.
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
 - [Plán vývoje](docs/PLAN.md) – milníky, poučení z Hokeje, agenti, nástroje
 - [Pokyny pro Claude](CLAUDE.md)
+- [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
 
-## Krajina ve verzi 0.14.1
+## Stabilita ve verzi 0.25.0
+
+Opravy náhradních podkladů a životnosti grafických zdrojů. Nový test CPU konstrukce scén: `node --experimental-loader ./tests/three-loader.js tests/render-geometry.js`. Stav ověření v GRAPHICS_HANDOFF.md.
+
+## Výkon ve verzi 0.24.0
+
+Dynamické rozlišení doplňuje adaptivní dosah drobných dekorací a obrysů. F2 ukazuje součet vykreslení všech výřezů, čas snímku a počty grafických zdrojů. Stav ověření v GRAPHICS_HANDOFF.md.
+
+## Atmosféra ve verzi 0.23.0
+
+Všech osm tratí má vlastní barevnou atmosféru, plynulý přechod oblohy do mlhy, jemné zastínění prohlubní a rozpočet stínů podle počtu hráčů. Stav ověření v GRAPHICS_HANDOFF.md.
+
+## Živý svět ve verzi 0.22.0
+
+Tematické animované atrakce na existujících kopcích, vlajky, motýli, fontány a drobné částice. Stav ověření a technické detaily v GRAPHICS_HANDOFF.md.
+
+## Vozidla ve verzi 0.21.0
+
+Vizuální odpružení a pohyb jezdců, dvojité výfukové plameny, měkký stín a detailní náhradní korby. Stav testů v GRAPHICS_HANDOFF.md.
+
+## Tematické světy ve verzi 0.20.0
+
+Všech osm tratí má tematické vrstvené kopce a dvouvrstvý horizont, sady a květy jsou seskupené do nepravidelných porostů. Kaskády používají prostorový index dekorací. Vše pouze ve vykreslování, stav ověření v GRAPHICS_HANDOFF.md.
+
+## Krajina ve verzi 0.19.0
+
+Nové vícefrekvenční textury terénu, plynulé barevné skvrny a kaskády s kapkami, bublinami a kruhy v bezpečných místech u jezera. Podrobnosti a omezení testování v GRAPHICS_HANDOFF.md.
+
+## Jezera a světlo ve verzi 0.18.0
+
+Čokoládová hladina má barvu podle hloubky, karamelový lem a v medium/high animované odlesky z normálové mapy. Při vysoké kvalitě přijímá existující stíny. Vše bez změny jízdní geometrie. Moře cukrové vaty zůstává světlé. Stav testů: viz předávací dokumentace.
+
+## Materiály ve verzi 0.17.0
+
+Piškot, led, karamel a krém mají odlišnou strukturu a odlesky; materiály sladkostí se liší podle druhu. Vysoká kvalita přidává jemný reliéf textur, střední jej vypíná, nízká používá jednoduché matné materiály. Stav ověření a známá rizika jsou v předávací dokumentaci.
+
+## Piškotová louka ve verzi 0.16.0
+
+![Úvodní rovinka s mlýnem](docs/louka-016.jpg)
+
+Záběr ze hry 40 m za startem. Pro stejnou pozici otevři na statickém serveru
+`index.html?volno=1&trat=piskotova-louka&s=40&gfx=high`. Další srovnávací snímky včetně zkratek
+pořídí `node tests/visual.js /tmp/louka high 1920x1200` s Playwrightem a Chromiem.
+
+## Krajina ve verzi 0.13.2
 
 ![Start na Zkušebním okruhu](docs/krajina-013.jpg)
 

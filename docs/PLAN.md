@@ -296,6 +296,7 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   (`easyTurn`; rychlost zatáčení neklesne pod `T.easyTurn` 1,7 rad/s, takže drift není potřeba). Při více hráčích zapíná
   asistent hráče všechny tři najednou.
 - Verze 0.14.1: zvuk motoru místo pily a obdélníku měkké vrnění (trojúhelník + sinus o oktávu níž, dolní propust do 900 Hz, jemné chvění), užší rozsah výšky, zhruba poloviční hlasitost; tišší šum smyku a zrychlení. Nikdo to neslyšel – jen podle kódu.
+- Verze 0.26.0: sloučena větev `graphics-overhaul` (její verze 0.13.1–0.25.0: tematická krajina a atmosféra osmi tratí, jezera, materiálové profily, pohyb aut a jezdců, živé atrakce, adaptivní detail, nové testy grafických dat) s 0.14.0 a 0.14.1 (asistence ve třech částech, zvuk). Číslování verzí navazuje na vyšší z obou řad. Rozpočet vykreslení v testu prohlížeče zvednut z 250 na 270 (naměřeno 258 kvůli novým druhům dekorací; na Legionu neměřeno). Podrobnosti grafiky: docs/GRAPHICS_HANDOFF.md.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

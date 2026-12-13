@@ -2,7 +2,9 @@
 // Samostatná malá scéna (louka s dorty a lízátky); kreslí se místo závodu, když je otevřený výběr závodu nebo výsledky.
 // Kamera stojí před auty a záběr se posouvá do volné části obrazovky vedle panelu menu.
 import * as THREE from 'three';
-import { Assets } from './assets.js';
+import { Assets, makeSky, centerSky,setSkyPalette } from './assets.js';
+import { atmosphereOf } from './atmosphere-data.js';
+import { disposeVisual } from './dispose.js';
 import { modelParts, mergeParts } from './merge.js';
 
 const SKY = 0xbfe9ff, SPR = [0xff4f6d, 0xffd447, 0x6fd3ff, 0x7be08a, 0xffffff, 0xb48cff];
@@ -17,8 +19,10 @@ export class Stage {
   // build(look, car, hero) = stavba auta (view.js), LOOK = vzhledy jezdců
   constructor(build, LOOK, quality) {
     this.build = build; this.LOOK = LOOK; this.sig = ''; this.karts = []; this.pilot = null; this.t = 0; this.last = 0;
-    const scene = this.scene = new THREE.Scene(); scene.background = Assets.tex.sky || new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, 60, 260);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xffd9b0, 1.2));
+    const scene = this.scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfe9ff); this.skyDome = makeSky(scene); scene.fog = new THREE.Fog(SKY, 60, 260);
+    const atm=atmosphereOf('piskotova-louka',quality);
+    scene.background.set(atm.horizon);scene.fog.color.set(atm.horizon);setSkyPalette(this.skyDome,atm);
+    scene.add(new THREE.HemisphereLight(0xffffff,atm.ground,atm.hemi));
     const sun = new THREE.DirectionalLight(0xfff0d2, 2.0); sun.position.set(0.4, 1, 0.8); scene.add(sun);
     this.cam = new THREE.PerspectiveCamera(30, 1, 0.5, 500);
     this.mat = quality === 'low' ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x555555, shininess: 55 });
@@ -45,7 +49,7 @@ export class Stage {
   set(mode, list) {
     const sig = mode + list.map((k) => k.look + '.' + k.car).join('|'); if (sig === this.sig) return;
     this.sig = sig; this.mode = mode;
-    for (const m of this.karts) { m.g.removeFromParent(); m.shadow.removeFromParent(); m.g.traverse((o) => { if (o.isMesh) { if (!o.userData.shared) o.geometry.dispose(); if (!o.material.userData.keep) o.material.dispose(); } }); m.shadow.geometry.dispose(); m.shadow.material.dispose(); }
+    for(const m of this.karts){disposeVisual(m.g);disposeVisual(m.shadow);}
     if (this.pilot) { this.pilot.removeFromParent(); this.pilot.traverse((o) => { if (o.isMesh && !o.material.userData.keep) o.material.dispose(); }); this.pilot = null; }
     if (this.stand) { this.stand.removeFromParent(); this.stand.geometry.dispose(); this.stand = null; }
     const pick = mode === 'pick';
@@ -56,7 +60,7 @@ export class Stage {
       const m = this.build(this.LOOK[k.look], k.car, true), [x, y] = pick ? [0, this.stand ? 0.58 : 0] : this.podium ? STEPS[i] : [STEPS[i][0], 0];
       for (const o of [m.flame, m.wing, m.bubble, m.held, ...m.sparks, ...m.stars]) o.visible = false;
       m.g.position.set(x, y, 0); m.y0 = y;
-      m.shadow.rotation.x = -Math.PI / 2; m.shadow.position.set(x, y + 0.03, 0); m.shadow.material.opacity = 0.2;
+      m.shadow.rotation.x = -Math.PI / 2; m.shadow.position.set(x, y + 0.03, 0); m.shadow.material.opacity = 0.45;
       this.scene.add(m.g, m.shadow); return m;
     });
   }
@@ -66,7 +70,9 @@ export class Stage {
     const pick = this.mode === 'pick', t = this.t;
     this.karts.forEach((m, i) => {
       m.g.rotation.y = TURN + (pick ? Math.sin(t * 0.7) * 0.12 : Math.sin(t * 0.9 + i * 2) * 0.06);   // auto je pootočené o 30°, aby byla přes příď vidět hlava zvířátka, a lehce se pohupuje
-      m.g.position.y = m.y0 + (!pick && i === 0 ? Math.abs(Math.sin(t * 3.2)) * 0.22 : 0);   // vítěz poskakuje
+      m.g.position.y = m.y0 + (!pick && i === 0 ? Math.abs(Math.sin(t * 3.2)) * 0.22 : 0);
+      m.drv.rotation.z=.045*Math.sin(t*2.1+i);m.drv.rotation.y=.08*Math.sin(t*1.4+i);
+      m.drv.position.y=m.seatPivot+.015*Math.sin(t*3+i);   // vítěz poskakuje
     });
     if (this.conf.visible) {
       const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1);
@@ -83,6 +89,6 @@ export class Stage {
     cam.aspect = asp; cam.position.set(cx, cy + d * (pick ? 0.2 : 0.12), d); cam.lookAt(cx, cy, 0);
     cam.setViewOffset(w, h, (0.5 - (free.x + fw / 2)) * w, (0.5 - (free.y + fh / 2)) * h, w, h);   // posun středu záběru do volné části
     cam.updateProjectionMatrix();
-    R.setScissorTest(false); R.setViewport(0, 0, w, h); R.render(this.scene, cam);
+    centerSky(this.skyDome, cam); R.setScissorTest(false); R.setViewport(0, 0, w, h); R.render(this.scene, cam);
   }
 }
