@@ -290,6 +290,7 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   stíny dekorací zapečené do barev terénu, pohyblivá hladina čokolády, červenobílé krajnice, teplejší světlo. Detailní
   dekorace mimo záběr kamery se nekreslí (méně trojúhelníků i vykreslení). Volba „Pohyb krajiny a posypka“ v nastavení grafiky.
 - Verze 0.13.1: i při nízké kvalitě (telefon) se domy, plot, portály a brána kreslí z modelů a na hladině Vaty jsou chomáče (řidší). Dřív tam byly jen kvádry a holá bílá hladina.
+- Verze 0.13.2: domy (`dum1–3`, `mdum1–3`) mají okna, zadní dvířka, polevu a bonbony i na bocích a vzadu (`around()` a `win()` ve `spolecne.py`). Souvislá řada úseků s domy se dělí na domy po 2–5 úsecích, takže nezbývají holé kvádry (jen osamocený úsek).
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

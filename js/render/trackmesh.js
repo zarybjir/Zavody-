@@ -69,14 +69,21 @@ export function buildTrack(track, quality, tex = {}) {
   const houseModel = HG.every(Boolean), modeled = new Set(), houses = new Map();
   if (houseModel) for (const r of track.ribs) for (const side of [-1, 1]) {
     const hs = side < 0 ? r.hL : r.hR;
-    for (let k = 0; k + 3 < r.segs; k += 4) {
-      if (!(hs[k] && hs[k + 1] && hs[k + 2] && hs[k + 3])) continue;
-      const p0 = edgeP(r, k, side), p1 = edgeP(r, (k + 4) % r.n, side), len = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]), mi = (k + 2) % r.n;
-      const ol = Math.hypot(r.rx[mi], r.rz[mi]) || 1, zx = -side * r.rx[mi] / ol, zz = -side * r.rz[mi] / ol, sx = Math.min(1.15, len / 8.1);   // čelo míří k silnici
-      const M = new THREE.Matrix4().set(zz * sx, 0, zx, (p0[0] + p1[0]) / 2, 0, 1, 0, Math.min(p0[1], p1[1]), -zx * sx, 0, zz, (p0[2] + p1[2]) / 2, 0, 0, 0, 1);
-      const v = (k / 4 * 7 + (side > 0 ? 1 : 0) + r.id * 3) % 3, key = v + ':' + Math.floor(p0[0] / 90) + ':' + Math.floor(p0[2] / 90);
-      let t = houses.get(key); if (!t) houses.set(key, t = { v, m: [] }); t.m.push(M);
-      for (let q = 0; q < 4; q++) modeled.add(r.id * 2e5 + side * (k + q + 1));
+    // souvislá řada úseků s domy se rozdělí na domy po zhruba čtyřech úsecích (2–5), aby nezbývaly holé kvádry; osamocený úsek zůstává z plošek
+    for (let k = 0; k < r.segs;) {
+      if (!hs[k]) { k++; continue; }
+      let L = 1; while (k + L < r.segs && hs[k + L]) L++;
+      const g = Math.max(1, Math.round(L / 4));
+      for (let j = 0; j < g && L > 1; j++) {
+        const a = k + Math.round(j * L / g), e = k + Math.round((j + 1) * L / g), cnt = e - a;
+        const p0 = edgeP(r, a, side), p1 = edgeP(r, e % r.n, side), len = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]), mi = (a + (cnt >> 1)) % r.n;
+        const ol = Math.hypot(r.rx[mi], r.rz[mi]) || 1, zx = -side * r.rx[mi] / ol, zz = -side * r.rz[mi] / ol, sx = Math.min(1.35, len / 8.1);   // čelo míří k silnici
+        const M = new THREE.Matrix4().set(zz * sx, 0, zx, (p0[0] + p1[0]) / 2, 0, 1, 0, Math.min(p0[1], p1[1]), -zx * sx, 0, zz, (p0[2] + p1[2]) / 2, 0, 0, 0, 1);
+        const v = (a * 7 + (side > 0 ? 1 : 0) + r.id * 3 + j) % 3, key = v + ':' + Math.floor(p0[0] / 90) + ':' + Math.floor(p0[2] / 90);
+        let t = houses.get(key); if (!t) houses.set(key, t = { v, m: [] }); t.m.push(M);
+        for (let q = a; q < e; q++) modeled.add(r.id * 2e5 + side * (q + 1));
+      }
+      k += L;
     }
   }
   if (houses.size) {
