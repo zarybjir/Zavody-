@@ -6,7 +6,7 @@ import {TUNE} from '../js/sim/tune.js';
 import {autoDrive} from '../js/sim/ai.js';
 import {STEP} from '../js/core/loop.js';
 const w=new World(def,1,TUNE,0,{}),t=w.track;
-assert.ok(t.len>1450&&t.len<1520);
+assert.ok(t.len>1750&&t.len<1800);
 assert.equal(t.branches.length,3);
 for(const b of t.branches)assert.ok(b.ms1-b.ms0>b.len+5,b.name+' zisk');
 for(const r of t.ribs)for(let i=0;i<r.n;i++){
@@ -14,9 +14,9 @@ for(const r of t.ribs)for(let i=0;i<r.n;i++){
  assert.ok(Number.isFinite(Q.y)&&Q.rib>=0,r.kind+' sjízdný střed');
 }
 assert.equal(w.props.list.filter(p=>p.path).length,5);
-assert.equal(w.orloj.zones.length,3);
+assert.equal(w.orloj.zones.length,4);
 let prev=0,rescues=0;
-for(let i=0;i<180/STEP&&w.karts[0].dist<t.len*2;i++){
+for(let i=0;i<220/STEP&&w.karts[0].dist<t.len*2;i++){
  autoDrive(w.karts[0],t,w.ctl[0],w.T,w.props);w.step();
  const r=w.karts[0].resT;if(r>prev+.1)rescues++;prev=r;
 }

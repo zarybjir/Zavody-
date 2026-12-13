@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.27.0, build 57. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.28.0, build 58. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -18,6 +18,13 @@ Aktualizováno 2026-12-13, verze 0.27.0, build 57. Tento soubor je živý: po ka
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.28.0 – vícepatrový Orloj
+
+- Layout z 702a9b210d261ac88fa39c73b64b7b136e982b08: hlavní 1776.41 m, 893 vzorků, průjezd přes nádrž ve výšce 20–26 m nad dolní hrází a příjezdovým pásem. Hráz 196.9 m, zisk 22.5 m; štola 190.6 m, zisk 118.5 m; přeložený sešup 226.3 m, zisk 48.2 m (nikoli 347 m z odmítnutého návrhu). Hlavní silnice vstupuje do nové konstrukce orloje. Rampou na sešupu lze volitelně skočit na pokračování stejné odbočky, ne přes mezery na jiné patro. Původní tratě a jejich tuning neměněny.
+- Rotační deska (main 1024–1044 m): poloměr 10 m, vratný pohyb, náběh i brzdění, .48 rad/s, tangenciální síla v kroku groundStep jen uvnitř desky. Vizuální úhel je integrál rychlosti; geometrie sleduje existující sklon vozovky. Nejde o pohyblivou nosnou lávku ani o přenos auta na jinou větev. Stavidlo, pás, lisy zachovány. Centrální věž s číselníkem a soukolími přemístěna podle odstupu od tratí. Pilíře viaduktu vynechávají jiné pásy pod sebou. UI trať přejmenována na Karamelový orloj, ID zůstává. 
+- Před přidáním rotační síly a rampy: nové pásy 893+102+99+116 vzorků, bez neplatných středů či zasypání. 4 AI, seeds 42/73, 2 kola, střední třída, dokončeno 120.142/120.792 s simulace bez návratů, všechny 3 odbočky navštívené. Finální verze vyžaduje opakování testů a kontrolu křížení a modelů; další zápis níže. 
+- Záměrně nedokončena skutečně pohyblivá nosná plošina, přeskok mezi rozdílnými pásy a ruční vizuální audit. Hlavní/výchozí větev nezměněna.
 
 ## Kontrolní bod 0.27.0 – Orloj, etapa A
 - Simulační mezikrok ed3a6ac02deb705f0714ebd4c614901b05fda35d: 1039 vzorků jízdních pásů (745+102+99+93), bez neplatných povrchů nebo zasypání >.4 m. Dvě kola autoDrive za 119.725 s simulace bez návratů. Dva závody 4 AI, třída 1, skill .8, seeds 42/73, 2 kola, items 2, fish true, dokončeno 98.675/96.417 s, bez návratů; v obou navštíveny všechny 3 větve. Skutečné moduly v izolovaném V8; nikoli Node/WebGL. Hráz nově 196.9 m vs 219.4 m, štola a sešup délka beze změny. Šířka sešupu až 22 m, klopení až .18 rad. Hlavní geometrie zůstává stejná, další přestavba layoutu v etapě B.

@@ -37,12 +37,18 @@ export function buildTerraceDecor(root,track){
   else {const m=new THREE.Mesh(new THREE.ConeGeometry(.42,.85,3),new THREE.MeshBasicMaterial({color:0xfff0ce}));m.rotation.z=right?-Math.PI/2:Math.PI/2;m.position.set(0,3.45,.25);g.add(m);}
  }
  // Pilíře sahají zespodu desky až do dna nádrže. Jen pod existující mostní plochou.
- const r=track.branches.find(b=>b.name==='hraz');if(!r)return;
  const placements=[];
- for(let s=12;s<r.len-12;s+=15){
-  const i=r.index(s);if(!r.bridge[i])continue;
-  const p=r.at(s,0,{}),bottom=track.terrainH(p.x,p.z)-.4,top=p.y-.65;
-  if(top-bottom>1)placements.push({p,bottom,top});
+ // Horní viadukt: dvojice pilířů na okrajích. Podpěra nesmí stát v nižším jízdním pásu.
+ for(const r of [track.main,...track.branches]){
+  for(let s=12;s<r.len-12;s+=14){
+   const i=r.index(s);if(!r.bridge[i])continue;
+   for(const d of r===track.main?[-r.hw[i]+1.0,r.hw[i]-1.0]:[0]){
+    const p=r.at(s,d,{}),bottom=track.terrainH(p.x,p.z)-.4,top=p.y-.65;
+    const below={};track.ground(p.x,top-1,p.z,0,below);
+    if(below.rib>=0&&below.rib!==r.id&&below.y>bottom-.5)continue;
+    if(top-bottom>1)placements.push({p,bottom,top});
+   }
+  }
  }
  if(!placements.length)return;
  const dummy=new THREE.Object3D();
@@ -54,4 +60,10 @@ export function buildTerraceDecor(root,track){
   for(const t of [.18,.52,.86]){dummy.position.set(p.x,bottom+(top-bottom)*t,p.z);dummy.scale.set(1,.38,1);dummy.updateMatrix();rings.setMatrixAt(j++,dummy.matrix);}
  });
  pillars.computeBoundingSphere();rings.computeBoundingSphere();root.add(pillars,rings);
+ const m=track.main,posts=[];
+ for(let s=0;s<m.len;s+=5){const i=m.index(s);if(!m.bridge[i])continue;for(const side of [-1,1])posts.push(m.at(s,side*(m.hw[i]+.3),{}));}
+ if(posts.length){const arches=new THREE.InstancedMesh(new THREE.BoxGeometry(.4,2.1,.55),new THREE.MeshLambertMaterial({color:0xb87742}),posts.length);
+ posts.forEach((p,i)=>{dummy.position.set(p.x,p.y+1.05,p.z);dummy.rotation.set(0,p.yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();arches.setMatrixAt(i,dummy.matrix);});
+ arches.computeBoundingSphere();root.add(arches);}
+
 }

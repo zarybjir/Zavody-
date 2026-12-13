@@ -1,6 +1,6 @@
 // Závodní mechanismy: stav z téhož kódu jako fyzika, i při vypnutých ambientních efektech.
 import * as THREE from 'three';
-import {compileOrloj,mechanismState} from '../sim/orloj.js';
+import {compileOrloj,mechanismState,rotorAngle} from '../sim/orloj.js';
 import {mergeParts} from './merge.js';
 const COPPER=0xb36a37,BRASS=0xf2bc62,DARK=0x663d2e,CREAM=0xffe6ad,GREEN=0x75dfaa,RED=0xef5640,AMBER=0xffc64d;
 function builder(low){
@@ -42,20 +42,31 @@ function gear(low,r,teeth){
  return b.mesh();
 }
 function centralMachine(root,track,z,low){
- const p=z.ribbon.at((z.from+z.to)/2,-25,{}),toward=z.ribbon.at((z.from+z.to)/2,0,{});
+ const toward=z.ribbon.at((z.from+z.to)/2,0,{});
+ // V nové víceúrovňové síti nesmí strojovna stát v horním průjezdu.
+ const options=[[102,37],[112,32],[105,10],[120,43],[85,0],[125,12]].map(([x,z])=>({x,z,d:track.scenery.dAt(x,z)}));
+ const p=options.sort((a,b)=>b.d-a.d)[0];
  const g=new THREE.Group();g.position.set(p.x,Math.max(track.lakeY??-10,track.terrainH(p.x,p.z))-1,p.z);g.rotation.y=Math.atan2(toward.x-p.x,toward.z-p.z);root.add(g);
  const b=builder(low);
  // Strojovna jako vysoká silueta nad nádrží, viditelná ze spodní i horní trasy.
  b.cyl(10,12,3,DARK,0,1.5,0);b.cyl(8.6,9.3,5,COPPER,0,5.5,0);
  b.cyl(7.5,8.5,11,CREAM,0,13.4,0);b.cyl(9,8.5,1.5,BRASS,0,19.5,0);
- b.cyl(4,7.6,6,COPPER,0,23,0);b.cyl(.7,4,4,DARK,0,28,0);
+ b.cyl(4,7.6,6,COPPER,0,23,0);b.cyl(.7,4,4,DARK,0,28,0);b.cyl(5.5,5.5,1.3,BRASS,0,25.8,0);
+ for(let j=0;j<12;j++){const a=j*Math.PI/6;b.box(.58,8,.65,DARK,8.35*Math.cos(a),13,8.35*Math.sin(a),0);}
+ b.torus(5.3,.32,BRASS,0,22,6.1);
  for(const x of [-7,7]){b.cyl(1.3,1.6,20,DARK,x,10,-3);b.cyl(1.8,1.8,1.2,BRASS,x,19,-3);b.cyl(1.2,1.5,4,COPPER,x,22,-3);}
  for(let j=0;j<4;j++)b.box(1.8,.42,1.3,DARK,0,9+j*2.7,8);
  b.add(new THREE.CylinderGeometry(.8,.8,17,12).rotateZ(Math.PI/2),COPPER,0,7,9);
  g.add(b.mesh());
  const large=gear(low,8.1,18),small=gear(low,4.0,12);large.position.set(-2.2,19,8.8);small.position.set(8.8,12,7.8);g.add(large,small);
  const clock=statusLamp(g,0,29.8,0);clock.scale.setScalar(2.5);
- return {update:t=>{large.rotation.z=t*Math.PI/12;small.rotation.z=-t*Math.PI/6;const state=mechanismState(z,t);clock.material.color.set(state.warning?AMBER:state.amount>.05?RED:GREEN);},group:g};
+ const face=builder(low);face.add(new THREE.CylinderGeometry(4.5,4.5,.4,low?24:48).rotateX(Math.PI/2),CREAM,0,0,0);
+ face.torus(4.55,.18,DARK,0,0,.24);
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;face.box(.18,i%3===0?.85:.48,.16,DARK,Math.sin(a)*3.95,Math.cos(a)*3.95,.28,-a);}
+ const dial=face.mesh();dial.position.set(0,24,7.8);g.add(dial);
+ const needle=builder(low);needle.box(.27,3.8,.22,RED,0,1.6,0);needle.cyl(.36,.36,.25,BRASS,0,0,0);
+ const hand=needle.mesh();hand.position.set(0,24,8.25);g.add(hand);
+ return {update:t=>{large.rotation.z=t*Math.PI/12;small.rotation.z=-t*Math.PI/6;hand.rotation.z=-t*Math.PI/12;const state=mechanismState(z,t);clock.material.color.set(state.warning?AMBER:state.amount>.05?RED:GREEN);},group:g};
 }
 export function buildOrloj(root,track,quality){
  const machine=compileOrloj(track);if(!machine)return ()=>{};
@@ -88,6 +99,38 @@ export function buildOrloj(root,track,quality){
     for(let j=0;j<n;j++){const s=z.from+((j*length/n+offset)%length);
      for(const d of [-2.7,0,2.7]){const p=r.at(s,d,{});dummy.position.set(p.x,p.y+.13,p.z);dummy.rotation.set(0,p.yaw+(state.dir<0?Math.PI:0),0);dummy.scale.set(1,.12,1);dummy.updateMatrix();arrows.setMatrixAt(i++,dummy.matrix);}}
     arrows.instanceMatrix.needsUpdate=true;
+   });
+  }else if(z.kind==='rotor'){
+   const mid=(z.from+z.to)/2,radius=(z.to-z.from)/2,segments=low?32:64,positions=[],colors=[],indices=[],polar=[];
+   // Rotační deska sleduje skutečný povrch pásu (klopení a výška). Otáčí se kresba
+   // i směrová síla, nikoli výška vozovky. Okraj zůstává bezpečně průjezdný.
+   const c=new THREE.Color();
+   for(let i=0;i<segments;i++){
+    const a=2*Math.PI*i/segments,b=2*Math.PI*(i+1)/segments;
+    for(const [rad,ang] of [[0,a],[radius,a],[radius,b]]){
+     polar.push([rad,ang]);positions.push(0,0,0);c.set(i%4<2?0xa86638:0xe9b86c);colors.push(c.r,c.g,c.b);
+    }
+   }
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+   const disk=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3}));disk.frustumCulled=false;root.add(disk);
+   const p=r.at(mid,0,{}),arch=frameAt(root,r,mid,low),b=builder(low),hw=r.hw[r.index(mid)]+1.6;
+   // Dvě masivní věže po stranách a rozměrný orloj přes závodní koridor.
+   for(const x of [-hw,hw]){
+    b.box(2.5,12,4.2,DARK,x,6,0);b.box(3.2,1.2,5.0,BRASS,x,11.5,0);
+    b.cyl(1.35,1.65,4,COPPER,x,14,0);b.cyl(.15,1.7,3,BRASS,x,17,0);
+    for(const y of [2,5,8])b.box(2.7,.35,4.4,BRASS,x,y,0);
+   }
+   b.box(2*hw+2.5,1.5,3.0,COPPER,0,11,0);b.box(2*hw+2.8,.35,3.4,BRASS,0,12,0);
+   for(let i=-4;i<=4;i++)b.box(2.6,.6,2.1,BRASS,i*3,12.4,0);
+   arch.add(b.mesh());
+   const wheel=gear(low,5.8,20);wheel.position.set(0,15,2);arch.add(wheel);
+   const wheel2=gear(low,4.0,14);wheel2.position.set(8.7,13,2);arch.add(wheel2);
+   const lamp=statusLamp(arch,0,9.7,-1.7);
+   updates.push(t=>{const state=mechanismState(z,t,machine.period),angle=rotorAngle(z,t,machine.period);signal(state);
+    lamp.material.color.set(state.warning?AMBER:state.dir>0?GREEN:RED);wheel.rotation.z=angle;wheel2.rotation.z=-angle*1.45;
+    const attr=geo.attributes.position;
+    for(let i=0;i<polar.length;i++){const [rad,a]=polar[i],q=r.at(mid+rad*Math.cos(a-angle),rad*Math.sin(a-angle),{});attr.setXYZ(i,q.x,q.y+.12,q.z);}
+    attr.needsUpdate=true;geo.computeVertexNormals();
    });
   }else{
    const sides=[];

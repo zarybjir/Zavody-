@@ -1,7 +1,7 @@
-// Orloj: víceúrovňový okruh, dva mostní průjezdy a tři alternativní cesty.
+// Karamelový orloj – víceúrovňový okruh, rotační deska, časované mechanismy.
 export default {
   "id": "karamelove-terasy",
-  "name": "Karamelové terasy",
+  "name": "Karamelový orloj",
   "laps": 3,
   "main": {
     "closed": true,
@@ -818,6 +818,15 @@ export default {
       "d": 4,
       "w": 4,
       "len": 7
+    },
+    {
+      "t": "ramp",
+      "rib": "sesup",
+      "s": 92,
+      "d": 4,
+      "w": 5,
+      "len": 8,
+      "h": 0.8
     }
   ],
   "orloj": {

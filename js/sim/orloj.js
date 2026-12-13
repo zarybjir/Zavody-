@@ -9,6 +9,12 @@ export function compileOrloj(track){
   return {...z,ribbon:r};
  })};
 }
+// Úhel je integrál rychlosti .48 rad/s, včetně náběhu a brzdění.
+export function rotorAngle(z,t,period=24){
+ const p=mod(t+z.phase,period);
+ const F=x=>x<=0?0:x<1?.5*x*x:x<=9?x-.5:x<10?9-.5*(10-x)**2:9;
+ return .48*(F(p)-F(p-12));
+}
 // Společné pro simulaci, AI a vykreslení. Varování před změnou trvá 3 s.
 export function mechanismState(z,t,period=24){
  const p=mod(t+z.phase,period);

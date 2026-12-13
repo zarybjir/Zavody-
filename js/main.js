@@ -81,7 +81,7 @@ function start(replay = false) {
 }
 
 // ---------- menu ----------
-const NAMES = { zkusebni: 'Zkušební okruh', 'cukrova-hora': 'Cukrová hora', 'karamelove-terasy': 'Karamelové terasy', 'piskotova-louka': 'Piškotová louka', 'cokoladovy-kanon': 'Čokoládový kaňon', 'bonbonove-mesto': 'Bonbónové město', 'cukrova-vata': 'Obláčky z cukrové vaty', 'cokoladova-sopka': 'Čokoládová sopka', 'pernikove-mestecko': 'Perníkové městečko', off: 'vypnuto', malo: 'málo', bezne: 'běžně', hodne: 'hodně', auto: 'automaticky', low: 'nízká', medium: 'střední', high: 'vysoká', side: 'vedle sebe', stack: 'nad sebou', detska: 'dětská', stredni: 'střední', rychla: 'rychlá', zavodni: 'závodní', lehka: 'lehká', tezka: 'těžká', true: 'zapnuto', false: 'vypnuto' };
+const NAMES = { zkusebni: 'Zkušební okruh', 'cukrova-hora': 'Cukrová hora', 'karamelove-terasy': 'Karamelový orloj', 'piskotova-louka': 'Piškotová louka', 'cokoladovy-kanon': 'Čokoládový kaňon', 'bonbonove-mesto': 'Bonbónové město', 'cukrova-vata': 'Obláčky z cukrové vaty', 'cokoladova-sopka': 'Čokoládová sopka', 'pernikove-mestecko': 'Perníkové městečko', off: 'vypnuto', malo: 'málo', bezne: 'běžně', hodne: 'hodně', auto: 'automaticky', low: 'nízká', medium: 'střední', high: 'vysoká', side: 'vedle sebe', stack: 'nad sebou', detska: 'dětská', stredni: 'střední', rychla: 'rychlá', zavodni: 'závodní', lehka: 'lehká', tezka: 'těžká', true: 'zapnuto', false: 'vypnuto' };
 // řádek menu pro jednu volbu z nastavení
 function option(key) {
   const s = SCHEMA.find((x) => x.key === key);
