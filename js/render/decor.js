@@ -13,6 +13,12 @@ import {buildOrloj} from './orloj.js';
 import { buildMotylDecor } from './motyl-decor.js';
 import { buildOrlojTower } from './orloj-vez.js';
 import { buildZamek } from './zamek.js';
+import { buildHall as buildPalac } from './palac-hora.js';
+import { buildHall as buildChram } from './chram-sopka.js';
+import { buildHall as buildPavilon } from './pavilon-louka.js';
+import { buildHall as buildTovarna } from './tovarna-kanon.js';
+// Velké stavby, kterými trať projíždí (každá trať nejvýš jedna)
+const BIG = { 'karamelove-terasy': buildOrlojTower, 'pernikove-mestecko': buildZamek, 'cukrova-hora': buildPalac, 'cokoladova-sopka': buildChram, 'piskotova-louka': buildPavilon, 'cokoladovy-kanon': buildTovarna };
 import { meadowModels } from './meadow.js';
 import { buildLandmarks } from './landmarks.js';
 import { outlineMat } from './outline.js';
@@ -185,7 +191,7 @@ export function buildDecor(track, quality) {
   const animateOrloj=buildOrloj(root,track,quality);
   const animateMotyl = buildMotylDecor(root, track, quality);
   // velké průjezdné stavby: věž orloje a perníkový zámek
-  const animateBig = track.id === 'karamelove-terasy' ? buildOrlojTower(root, track, quality) : track.id === 'pernikove-mestecko' ? buildZamek(root, track, quality) : () => {};   // dominanty trati Malinový motýl
+  const animateBig = BIG[track.id] ? BIG[track.id](root, track, quality) : () => {};
   const trail = sugarTrail(root, low), floating = [];
   root.userData.animate = (world, cars, enabled) => {
     const t = clock.value = enabled ? world.time : 0;

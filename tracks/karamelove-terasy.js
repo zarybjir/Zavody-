@@ -5,7 +5,7 @@
 // z horní lávky na spodní terasu. Na hlavní trati lisy (zpomalí jednu polovinu vozovky) a točna.
 // Mechanismy běží podle času simulace (js/sim/orloj.js), perioda 24 s; návěstí u nájezdu ukazuje stav.
 export default {
-  id: 'karamelove-terasy', name: 'Karamelový orloj', laps: 3,
+  id: 'karamelove-terasy', clear: [[984, 1046, 30]], name: 'Karamelový orloj', laps: 3,
   main: { closed: true, points: [
     {p: [-165, 5, 120], w: 26, surf: 'cookie', L: 'wall', R: 'wall', bank: 0, deco: 'houses'},
     {p: [-100, 5, 120], w: 24, L: 'curb', R: 'curb', deco: ''},

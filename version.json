@@ -1,10 +1,10 @@
 {
-  "build": 69,
-  "version": "0.37.0",
+  "build": 70,
+  "version": "0.38.0",
   "date": "2026-12-13",
   "notes": [
     "Nová hladina jezer: vlny, odlesky slunce, pěna u břehu, barva podle hloubky",
     "Žhavá čokoláda na Sopce a moře z vaty mají vlastní podobu",
-    "Obloha s objemovými oblaky, nová věž orloje a nové dominanty Malinového motýla"
+    "Čtyři nové průjezdné stavby: křišťálový palác, chrám u sopky, čajový pavilon, čokoládová továrna"
   ]
 }

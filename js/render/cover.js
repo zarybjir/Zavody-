@@ -5,8 +5,6 @@ import { buildGroundCover } from './groundcover.js';
 
 const KIND = { 'cukrova-hora': 'snow', 'cokoladovy-kanon': 'chocolate', 'cokoladova-sopka': 'chocolate', 'bonbonove-mesto': 'town', 'pernikove-mestecko': 'town', 'cukrova-vata': 'cloud' };
 const SUN = new THREE.Vector3(64, 83, 34).normalize();
-// Půdorysy velkých staveb, kterými trať projíždí: [s0, s1, poloměr kolem osy]
-const HALLS = { 'pernikove-mestecko': [686, 746, 34], 'karamelove-terasy': [984, 1046, 26] };
 const OFF = [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]];
 
 export function buildCover(track, quality) {
@@ -18,10 +16,10 @@ export function buildCover(track, quality) {
       const k = cx * 8192 + cz; let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(o);
     }
   });
-  const hall = [], H = HALLS[track.id], P = {};
-  if (H) for (let q = H[0]; q <= H[1]; q += 6) { track.main.at(q, 0, P); hall.push(P.x, P.z); }
+  const hall = [], P = {};   // půdorysy velkých staveb (clear v definici trati)
+  for (const [a, b, R] of track.def.clear || []) for (let q = a; q <= b; q += 6) { track.main.at(q, 0, P); hall.push(P.x, P.z, R); }
   const test = (x, z) => {
-    for (let i = 0; i < hall.length; i += 2) if (Math.hypot(hall[i] - x, hall[i + 1] - z) < H[2]) return true;
+    for (let i = 0; i < hall.length; i += 3) if (Math.hypot(hall[i] - x, hall[i + 1] - z) < hall[i + 2]) return true;
     if (track.lakeY !== null && track.terrainH(x, z) < track.lakeY + 0.5) return true;
     for (const [dx, dz] of OFF) { track.ground(x + dx, 1e4, z + dz, 0, Q); if (Q.rib !== -1) return true; }
     const a = grid.get(Math.floor(x / C) * 8192 + Math.floor(z / C));

@@ -17,7 +17,7 @@
 // Čísla bodů spočítal pomocný skript (spirála, tvar letu); ručně se ladí šířky, okraje a objekty.
 // Body: p = [x, y, z]; vynechaná vlastnost se dědí z předchozího bodu (viz js/sim/track.js).
 export default {
-  id: 'cukrova-hora', name: 'Cukrová hora', laps: 3,
+  id: 'cukrova-hora', clear: [[1636, 1704, 52]], name: 'Cukrová hora', laps: 3,
   main: { closed: true, points: [
     { p: [-65, 2, 138], w: 24, surf: 'cookie', L: 'curb', R: 'curb', bank: 0 },             // start na úpatí, začátek spirály
     { p: [-136.6, 5.3, 114], w: 22, L: 'wall', R: 'none', bank: 0.05 },                     // vnější stěna (vlevo), vpravo svah hory
@@ -52,7 +52,9 @@ export default {
     { p: [250.5, 2.8, 77.2], w: 20, L: 'none', R: 'none' },                                 // zatáčka cukrovým lesem
     { p: [207.7, 2.5, 132.9] },
     { p: [140.6, 2.3, 154] },
+    { p: [96.6, 2.16, 155.0], w: 18.67, L: 'wall', R: 'wall' },   // průjezd stavbou: stěny drží auta na vozovce
     { p: [74.8, 2.1, 153], w: 18 },                                                         // šikana
+    { p: [33.4, 2.02, 145.1], w: 20.47, L: 'none', R: 'none' },   // konec průjezdu stavbou
     { p: [9, 2, 141], w: 22 },
   ] },
   // ai = [a, b]: pravděpodobnost, že cestu zvolí nejslabší a nejlepší počítačový jezdec

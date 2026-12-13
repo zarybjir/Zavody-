@@ -20,7 +20,7 @@
 // a objekty.
 // Body: p = [x, y, z]; vynechaná vlastnost se dědí z předchozího bodu (viz js/sim/track.js).
 export default {
-  id: 'cokoladovy-kanon', name: 'Čokoládový kaňon', laps: 3,
+  id: 'cokoladovy-kanon', clear: [[804, 860, 48]], name: 'Čokoládový kaňon', laps: 3,
   main: { closed: true, points: [
     { p: [-150, 4, 84], w: 20, surf: 'cookie', L: 'curb', R: 'curb', bank: 0 },            // start: rovinka po jižním břehu
     { p: [-80, 4, 85] },
@@ -43,8 +43,8 @@ export default {
     { p: [200, 19.5, -54] },                                                               // severní římsa
     { p: [140, 21, -50], w: 18 },
     { p: [75, 22, -46], w: 20, drop: false },                                              // vpravo odbočuje údolí
-    { p: [30, 23, -24], w: 15, drop: true },                                               // římsa kolem ostrohu
-    { p: [-14, 24, 8] },
+    { p: [30, 23, -24], w: 15, drop: true, L: 'wall', R: 'wall' },                                               // římsa kolem ostrohu
+    { p: [-14, 24, 8], L: 'none', R: 'none' },
     { p: [-44, 24.5, 12] },
     { p: [-72, 25, 4], L: 'wall' },                                                        // zábradlí na vnější straně pravé zatáčky za ostrohem
     { p: [-93, 25.5, -18] },

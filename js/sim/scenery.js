@@ -60,5 +60,9 @@ export function buildScenery(track) {
     const r = 6 + 8 * h(5), hh = r * (0.55 + 0.4 * h(6));
     items.push({ k: 'cake', x, y, z, s: r, hh, ix, iz, salt: 50, r, top: y + hh });
   });
-  return { dAt, grid, ok, items };
+  // clear: [[s0, s1, poloměr], …] v definici trati = úseky hlavní trati, kolem kterých dekorace nestojí (půdorys velké stavby)
+  const zones = [], P = {};
+  for (const [a, b, R] of (track.def && track.def.clear) || []) for (let q = a; q <= b; q += 6) { track.main.at(q, 0, P); zones.push(P.x, P.z, R); }
+  const free = (o) => { for (let i = 0; i < zones.length; i += 3) if (Math.hypot(zones[i] - o.x, zones[i + 1] - o.z) < zones[i + 2] + o.r) return false; return true; };
+  return { dAt, grid, ok, items: zones.length ? items.filter(free) : items };
 }

@@ -28,13 +28,13 @@
 // Čísla bodů spočítal pomocný skript (spirála, oblouky, osa letu, koryto proudu); ručně se ladí šířky, okraje a objekty.
 // Body: p = [x, y, z]; vynechaná vlastnost se dědí z předchozího bodu (viz js/sim/track.js).
 export default {
-  id: 'cokoladova-sopka', name: 'Čokoládová sopka', theme: 'sopka', laps: 3,
+  id: 'cokoladova-sopka', clear: [[156, 226, 52]], name: 'Čokoládová sopka', theme: 'sopka', laps: 3,
   main: { closed: true, points: [
     { p: [-112, 3, 261.6], w: 22, surf: 'cookie', L: 'curb', R: 'curb', bank: 0 },                // start na jižním úpatí
     { p: [-55, 3, 236] },
     { p: [0, 3, 218], w: 20, L: 'none', R: 'none' },
-    { p: [36.8, 3, 208.8] },                                                                      // začátek spirály: stoupání po úbočí vlevo kolem sopky
-    { p: [100.7, 5.6, 174.4] },
+    { p: [36.8, 3, 208.8], L: 'wall', R: 'wall' },                                                                      // začátek spirály: stoupání po úbočí vlevo kolem sopky
+    { p: [100.7, 5.6, 174.4], L: 'none', R: 'none' },
     { p: [146.1, 8.1, 122.6] },                                                                   // vlevo odbočuje úbočí
     { p: [169.3, 10.7, 61.6] },
     { p: [169.5, 13.2, 0] },

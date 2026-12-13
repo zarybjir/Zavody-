@@ -20,7 +20,7 @@
 // okraje a objekty.
 // Body: p = [x, y, z]; vynechaná vlastnost se dědí z předchozího bodu (viz js/sim/track.js).
 export default {
-  id: 'pernikove-mestecko', name: 'Perníkové městečko', laps: 3,
+  id: 'pernikove-mestecko', clear: [[686, 746, 36]], name: 'Perníkové městečko', laps: 3,
   main: { closed: true, points: [
     { p: [-100, 1.1, 130], w: 22, surf: 'cookie', L: 'curb', R: 'curb', bank: 0, deco: '' },   // start: Dolní třída, míří na východ; po 200 m vlevo odbočuje ulička do dvorku
     { p: [-83.9, 1.2, 130] },

@@ -15,15 +15,15 @@
 // trati (o několik cm níž), aby jejich povrch nepřekrýval silnici.
 // Body: p = [x, y, z]; vynechaná vlastnost se dědí z předchozího bodu (viz js/sim/track.js).
 export default {
-  id: 'piskotova-louka', name: 'Piškotová louka', laps: 3,
+  id: 'piskotova-louka', clear: [[381, 437, 40]], name: 'Piškotová louka', laps: 3,
   main: { closed: true, points: [
     { p: [-60, 0, 138], w: 24, surf: 'cookie', L: 'curb', R: 'curb', bank: 0 },   // start: dlouhá rovinka
     { p: [20, 0, 138] },                                                // vlevo odbočuje hráz přes potok
     { p: [95, 0, 137], w: 22 },
     { p: [170, 0.5, 125], bank: -0.04 },                                // vlásenka okolo jezírka: stálý levý oblouk, mírně stoupá
     { p: [228, 1.5, 85] },
-    { p: [245, 2.5, 25] },
-    { p: [212, 3.5, -30] },
+    { p: [245, 2.5, 25], L: 'wall', R: 'wall' },   // průjezd čajovým pavilonem (js/render/pavilon-louka.js): stěny drží auta na vozovce
+    { p: [212, 3.5, -30], L: 'curb', R: 'curb' },
     { p: [165, 4, -50], bank: 0, w: 24 },                               // návrat hráze
     { p: [105, 4.5, -52], w: 22 },                                      // vlevo rovně pokračuje lesní cesta
     { p: [55, 5.5, -98], w: 20 },                                       // esíčka: vpravo a hned dlouhý levý oblouk okolo cukrového lesa
