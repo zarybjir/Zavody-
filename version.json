@@ -1,8 +1,8 @@
 {
-  "build": 39,
-  "version": "0.12.4",
+  "build": 40,
+  "version": "0.12.5",
   "date": "2026-12-13",
   "notes": [
-    "Předměty mají modely: dárková krabice, rybička, bonbón, šlehačka, klubíčko, lízátkový štít"
+    "Kluzák z oplatky, plamen zrychlení a hvězdičky při driftu mají modely"
   ]
 }

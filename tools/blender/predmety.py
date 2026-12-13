@@ -1,4 +1,4 @@
-# ---------- Modely z Blenderu: předměty (krabice, rybička, bonbón, šlehačka, klubíčko, lízátkový štít) ----------
+# ---------- Modely z Blenderu: předměty (krabice, rybička, bonbón, šlehačka, klubíčko, lízátkový štít), kluzák, plamen, jiskra ----------
 # Spuštění: python3 tools/blender/predmety.py. Počátek je ve středu předmětu (šlehačka stojí na zemi).
 import math, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -60,4 +60,26 @@ def stit():   # lízátko se spirálou (štít): plochý kotouč čelem k ±Z, t
             prev = p
     cyl(0, -0.75, 0, 0.04, 0.6, WHITE, 'y', 6, 0); torus(0, -0.5, 0, 0.06, 0.03, PINK, seg=8, mseg=4)
     ball(0.2, 0.26, 0.1, 0.06, WHITE, seg=6)
-for name, fn in [('p-krabice', krabice), ('p-rybicka', rybicka), ('p-bonbon', bonbon), ('p-slehacka', slehacka), ('p-klubicko', klubicko), ('p-stit', stit)]: export(name, fn)
+WAFFLE, WAFFLE_D, CREAM = (0.94, 0.76, 0.46), (0.82, 0.6, 0.32), (1, 0.95, 0.96)
+def kluzak():   # kluzák z oplatky: křídlo v rovině y = 0 (rozpětí v ose X), dvě lízátkové vzpěry dolů k autu
+    for sx in (-1, 1):
+        for j in range(4):   # čtyři díly, ke konci užší a lehce zvednuté
+            w, d, x, y = 0.56, 1.3 - j * 0.2, sx * (0.28 + j * 0.55), j * 0.075
+            box(x, y, -j * 0.06, w, 0.07, d, WAFFLE, 0.025).rotation_euler = (0, 0, 0)
+            for i in range(3): box(x + (i - 1) * 0.18, y + 0.04, -j * 0.06, 0.035, 0.03, d - 0.08, WAFFLE_D, 0)   # mřížka oplatky
+            for i in range(4): box(x, y + 0.04, -j * 0.06 + (i - 1.5) * (d - 0.2) / 3, w - 0.04, 0.03, 0.035, WAFFLE_D, 0)
+            tube((x - sx * 0.28, y, -j * 0.06 + d / 2), (x + sx * 0.28, y + 0.07, -j * 0.06 + d / 2 - 0.1), 0.06, CREAM, 6)   # krém na náběžné hraně
+            tube((x - sx * 0.28, y, -j * 0.06 - d / 2), (x + sx * 0.28, y + 0.07, -j * 0.06 - d / 2 + 0.1), 0.045, PINK, 6)
+        ball(sx * 2.3, 0.3, -0.2, 0.13, RED, seg=8)   # třešnička na konci křídla
+        for i in range(6): cyl(sx * 0.45, -0.07 - i * 0.125, 0.1, 0.045, 0.125, RED if i % 2 else WHITE, 'y', 8, 0)   # pruhovaná vzpěra
+    ell(0, 0.06, 0, 0.3, 0.12, 0.5, CREAM, 10); ball(0, 0.2, 0.1, 0.1, RED, seg=8)
+def plamen():   # plamen zrychlení: tři vrstvy, špička míří k −Z, počátek u výfuku
+    for r, L, col in [(0.3, 0.95, (1, 0.45, 0.1)), (0.2, 1.25, (1, 0.8, 0.15)), (0.11, 1.5, (1, 1, 0.8))]:
+        o = lathe([(0.001, -0.12), (r * 0.8, -0.02), (r, 0.18), (r * 0.72, L * 0.5), (r * 0.3, L * 0.82), (0.001, L)], col, 10, wob=lambda a, i: 0.1 * math.sin(a * 3) if i in (3, 4) else 0)
+        turn(o, math.pi / 2, 0, 0)
+def jiskra():   # pěticípá hvězdička (jiskra při driftu), bílá: barvu dává hra
+    n = 5; pts = [(math.sin(i * math.pi / n) * (0.2 if i % 2 == 0 else 0.09), math.cos(i * math.pi / n) * (0.2 if i % 2 == 0 else 0.09)) for i in range(2 * n)]
+    verts = [(x, y, 0) for x, y in pts] + [(0, 0, 0.07), (0, 0, -0.07)]; faces = []
+    for i in range(2 * n): j = (i + 1) % (2 * n); faces += [(i, j, 2 * n), (j, i, 2 * n + 1)]
+    mesh(verts, faces, WHITE, 0)
+for name, fn in [('p-krabice', krabice), ('p-rybicka', rybicka), ('p-bonbon', bonbon), ('p-slehacka', slehacka), ('p-klubicko', klubicko), ('p-stit', stit), ('kluzak', kluzak), ('plamen', plamen), ('jiskra', jiskra)]: export(name, fn)

@@ -280,6 +280,7 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   rybička, šlehačka (past), klubíčko (střela) a držený předmět nad jezdcem (bonbón, šlehačka, klubíčko, lízátko).
   Krabice a rybička jsou jedna síť místo pěti, vykreslení ubylo. Z tvarů v kódu zůstávají: kluzák, plamen zrychlení,
   jiskry driftu, bublina štítu a pohyblivé objekty na trati (perníček, želé, žvýkačka, kobliha – kreslené v `propsmesh.js`).
+- Verze 0.12.5: modely `kluzak` (oplatkové křídlo s pruhovanými vzpěrami), `plamen` (zrychlení) a `jiskra` (hvězdička při driftu) z `tools/blender/predmety.py`.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

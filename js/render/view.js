@@ -11,7 +11,7 @@ import { Assets } from './assets.js';
 import { buildDecor } from './decor.js';
 import { outlineMat } from './outline.js';
 import { themeOf } from './theme.js';
-import { modelParts, mergeParts } from './merge.js';
+import { modelParts, mergeParts, modelGeo } from './merge.js';
 import { Stage } from './stage.js';
 
 const SKY = 0xbfe9ff, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
@@ -85,19 +85,27 @@ function buildKart(look, car = look.id % 2, hero = true) {
     if (w) piv.scale.x = Math.sign(x); else { w = new THREE.Mesh(wg, lam(0x4a3328)); piv.add(w); }
     return { piv, w, front: z > 0 };
   });
-  const sparks = [0.62, -0.62].map((x) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.position.set(x, 0.14, -0.95); body.add(m); return m; });
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.3, 10), new THREE.MeshBasicMaterial({ color: 0xff9a2e })); flame.rotation.x = -Math.PI / 2; flame.position.set(0, 0.5, -1.5); body.add(flame);
+  // jiskry při driftu (hvězdičky) a plamen zrychlení: modely z tools/blender/predmety.py, bez nich koule a kužel
+  const gStar = modelGeo('jiskra'), gFlame = modelGeo('plamen'), gWing = modelGeo('kluzak');
+  const sparks = [0.62, -0.62].map((x) => { const m = new THREE.Mesh(gStar || new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.userData.shared = !!gStar; m.position.set(x, 0.18, -0.95); body.add(m); return m; });
+  const flame = gFlame ? new THREE.Mesh(gFlame, new THREE.MeshBasicMaterial({ vertexColors: true })) : new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.3, 10), new THREE.MeshBasicMaterial({ color: 0xff9a2e }));
+  if (gFlame) { flame.userData.shared = true; const bb = gFlame.boundingBox || (gFlame.computeBoundingBox(), gFlame.boundingBox); if (bb.max.z > -bb.min.z) flame.rotation.y = Math.PI; flame.position.set(0, 0.5, -0.95); }   // špička dozadu
+  else { flame.rotation.x = -Math.PI / 2; flame.position.set(0, 0.5, -1.5); }
+  body.add(flame);
   // jiskřičky za výfuky (jen auto hráče): hvězdičky, které za jízdy odlétají dozadu
   const stars = hero ? Array.from({ length: 6 }, (x, i) => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.09), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffffff : 0xffb8e6 })); m.userData.ph = i / 6; m.userData.sx = i % 2 ? 0.28 : -0.28; body.add(m); return m; }) : [];
   // kluzák z oplatky: rozloží se při plachtění (viz kart.js)
   const wing = new THREE.Group(); wing.position.set(0, 1.95, -0.1); wing.visible = false; body.add(wing);
-  for (const sx of [-1, 1]) {
-    const half = new THREE.Group(); half.rotation.z = sx * 0.14; wing.add(half);
-    for (let j = 0; j < 4; j++) {   // křídlo ze čtyř dílů, ke konci užší; střídá se oplatka a krém
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 1.25 - j * 0.2), lam(j % 2 ? 0xfff1f6 : 0xf0c27a)); p.position.set(sx * (0.28 + j * 0.55), 0, -j * 0.06); half.add(p);
+  if (gWing) { const m = new THREE.Mesh(gWing, vcMat()); m.userData.shared = true; wing.add(m); }
+  else {
+    for (const sx of [-1, 1]) {
+      const half = new THREE.Group(); half.rotation.z = sx * 0.14; wing.add(half);
+      for (let j = 0; j < 4; j++) {   // křídlo ze čtyř dílů, ke konci užší; střídá se oplatka a krém
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.07, 1.25 - j * 0.2), lam(j % 2 ? 0xfff1f6 : 0xf0c27a)); p.position.set(sx * (0.28 + j * 0.55), 0, -j * 0.06); half.add(p);
+      }
     }
+    for (const sx of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.75, 0.06), lam(0xe0608c)); st.position.set(sx * 0.45, -0.38, 0.1); wing.add(st); }
   }
-  for (const sx of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.75, 0.06), lam(0xe0608c)); st.position.set(sx * 0.45, -0.38, 0.1); wing.add(st); }
   // lízátkový štít: průhledná bublina kolem auta; držený předmět: barevná kulička nad jezdcem
   const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 12), new THREE.MeshBasicMaterial({ color: ITEM_COL[4], transparent: true, opacity: 0.3, depthWrite: false })); bubble.position.y = 0.8; bubble.visible = false; g.add(bubble);
   const held = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); held.position.set(0, 2.05, -0.2); held.visible = false; body.add(held);
@@ -196,8 +204,8 @@ export class View {
       for (const s of m.stars) { const ph = (s.userData.ph + this.world.tick / 60) % 1, on = Math.abs(k.vf) > 8; s.visible = on; if (on) { s.position.set(s.userData.sx + Math.sin(ph * 9 + s.userData.ph * 20) * 0.12, 0.42 + ph * 0.5 + Math.sin(ph * 13) * 0.08, -1.1 - ph * 1.6); s.scale.setScalar((1 - ph) * (k.boostT > 0 ? 1.8 : 1)); s.rotation.set(ph * 6, ph * 9, 0); } }
       for (const w of m.wheels) { w.w.rotation.x = m.spin; w.piv.rotation.y = w.front ? -k.steer * 0.4 : 0; }
       const lv = mtLevel(k, T);
-      for (const s of m.sparks) { s.visible = k.drift !== 0; s.material.color.set(MT_COL[lv]); s.scale.setScalar(0.7 + lv * 0.35 + 0.15 * Math.sin(this.world.tick * 0.9)); }
-      m.flame.visible = k.boostT > 0; m.flame.scale.set(1, 0.8 + 0.3 * Math.sin(this.world.tick * 1.3), 1);
+      for (const s of m.sparks) { s.visible = k.drift !== 0; s.rotation.z = this.world.tick * 0.15; s.material.color.set(MT_COL[lv]); s.scale.setScalar(0.7 + lv * 0.35 + 0.15 * Math.sin(this.world.tick * 0.9)); }
+      m.flame.visible = k.boostT > 0; { const f = 0.8 + 0.3 * Math.sin(this.world.tick * 1.3); if (m.flame.userData.shared) m.flame.scale.set(1, 1, f); else m.flame.scale.set(1, f, 1); }
       // stín na povrchu pod autem – při skoku ukazuje, kam auto dopadne
       track.ground(x, y + 0.3, z, 0, Q);
       m.shadow.position.set(x + Q.nx * 0.05, Q.y + Q.ny * 0.05, z + Q.nz * 0.05);
