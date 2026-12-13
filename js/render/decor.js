@@ -178,12 +178,12 @@ export function buildDecor(track, quality) {
   const animateLiving=buildLiving(root,track,quality,rideAnchors);
   buildTerraceDecor(root,track);
   const animateOrloj=buildOrloj(root,track,quality);
-  buildOrlojArchitecture(root,track,quality);
+  const animateArchitecture=buildOrlojArchitecture(root,track,quality);
   const trail = sugarTrail(root, low), floating = [];
   root.userData.animate = (world, cars, enabled) => {
     const t = clock.value = enabled ? world.time : 0;
     for (const mesh of floating) mesh.position.set(3*Math.sin(t*.32), 1.4*Math.sin(t*.78), 1.8*Math.sin(t*.47));
-    animateLandmarks(t);animateLiving(t);animateOrloj(world.time); // kritické signály i při vypnutém ambientFx
+    animateLandmarks(t);animateLiving(t);animateOrloj(world.time);animateArchitecture(t); // kritické signály i při vypnutém ambientFx
     trail(world, cars, enabled);
   };
   const simpleMats = new Map(), smat = new THREE.MeshBasicMaterial({transparent:true,opacity:.22,depthWrite:false});

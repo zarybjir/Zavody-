@@ -71,8 +71,8 @@ function roof(b,r,s0,s1,hw0,hw1,wall,height,tile,kind,low){
  }
 }
 export function buildOrlojArchitecture(root,track,quality){
- if(track.id!=='karamelove-terasy'||!track.def.orloj)return;
- const low=quality==='low',mats=orlojMaterials(quality),b=batches(root,mats);
+ if(track.id!=='karamelove-terasy'||!track.def.orloj)return ()=>{};
+ const low=quality==='low',mats=orlojMaterials(quality,['biscuit','copper','brass','waffle','enamel','tread','cream']),b=batches(root,mats),rotors=[];
  for(const sec of SECTORS){
   const r=sec.rib==='main'?track.main:track.branches.find(x=>x.name===sec.rib);
   if(!r)continue;
@@ -150,9 +150,65 @@ export function buildOrlojArchitecture(root,track,quality){
    }
   }
   arch(b,r,to,crossSection(r,to,1.4),wall,top,sec.id+':end',low);
+  // Zdobené čelní portály, odstupňované pilastry, římsa a medailon se sektorovým názvem.
+  for(const s of [from,to]){
+   const w=crossSection(r,s,1.5),tile=sec.id+':portal:'+s;
+   for(const side of [-1,1]){
+    const d=side*(w+.55);
+    b.beam('biscuit',tile,point(r,s,d,0),point(r,s,d,wall+1.15),1.25,1.45);
+    for(const h of [.3,1.0,wall-.9,wall+.65])b.beam('cream',tile,point(r,s,d,h-.15),point(r,s,d,h+.15),1.65,1.75);
+   }
+   const n=low?10:18;for(let i=0;i<n;i++){
+    const u=i*Math.PI/n,v=(i+1)*Math.PI/n;
+    b.beam(i%2?'cream':'brass',tile,point(r,s,Math.cos(u)*w,wall+(top-wall)*Math.sin(u)),point(r,s,Math.cos(v)*w,wall+(top-wall)*Math.sin(v)),.66,.92);
+   }
+   if(s===from){
+    const p=r.at(s,0,{}),g=new THREE.Group();g.position.set(p.x,p.y+top-1.6,p.z);g.rotation.y=p.yaw;root.add(g);
+    const plate=new THREE.Mesh(new THREE.BoxGeometry(Math.min(11,w*1.6),1.45,.42),mats.brass);g.add(plate);
+    if(typeof document!=='undefined'){
+     const canvas=document.createElement('canvas');canvas.width=768;canvas.height=128;
+     const c=canvas.getContext('2d');if(c){c.fillStyle='#653a24';c.fillRect(0,0,768,128);c.strokeStyle='#efcf8b';c.lineWidth=7;c.strokeRect(6,6,756,116);c.font='bold 70px serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff0c8';const labels={lisovna:'LISOVNA',strojovna:'KARAMELOVÝ ORLOJ',galerie:'HORNÍ GALERIE',stavidlo:'STAVIDLO',stola:'ŠTOLA'};c.fillText(labels[sec.id],384,64,724);
+      const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;const mat=new THREE.MeshBasicMaterial({map});mat.userData.ownedTextures=[map];
+      const face=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(10.6,w*1.6-.4),1.16),mat);face.rotation.y=Math.PI;face.position.z=-.22;g.add(face);
+     }
+    }
+   }
+  }
+  // Rozdílná silueta výrobních prostor: v hale průběžné hřídele a bubny,
+  // v lisovně menší převody, ve štole stropní tlakové potrubí.
+  if(kind==='hall'||kind==='press'){
+   const n=kind==='hall'?3:2;
+   for(let j=0;j<n;j++){
+    const s=from+(to-from)*(j+1)/(n+1),hw=width(r,s),p=r.at(s,0,{}),tile=sec.id+':drive:'+j;
+    const h=kind==='hall'?10.8:8.2,rad=kind==='hall'?1.5:1.0;
+    b.pipe('copper',tile,point(r,s,-hw-.8,h),point(r,s,hw+.8,h),.40,low?8:12);
+    for(const side of [-1,1]){
+     const d=side*(hw+.8);b.beam('biscuit',tile,point(r,s,d,h-.8),point(r,s,d,h+.8),1.30,1.55);
+    }
+    const group=new THREE.Group();group.position.set(p.x,p.y+h,p.z);group.rotation.y=p.yaw;root.add(group);
+    const drum=new THREE.Group();group.add(drum);
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,hw*1.55,low?12:24).rotateZ(Math.PI/2),mats.copper);drum.add(shaft);
+    for(const x of [-hw*.8,-hw*.42,0,hw*.42,hw*.8]){
+     const flange=new THREE.Mesh(new THREE.CylinderGeometry(rad*1.14,rad*1.14,.24,low?12:24).rotateZ(Math.PI/2),mats.brass);flange.position.x=x;drum.add(flange);
+    }
+    // Raised spiral bars make rotation legible even with low graphics.
+    for(let k=0;k<(low?6:10);k++){
+     const a=k*2*Math.PI/(low?6:10),rib=new THREE.Mesh(new THREE.BoxGeometry(hw*1.5,.20,.25),mats.cream);
+     rib.position.set(0,Math.cos(a)*rad,Math.sin(a)*rad);rib.rotation.x=a;drum.add(rib);
+    }
+    rotors.push({drum,speed:(j%2?-1:1)*(kind==='hall'?.66:.43),phase:j*.7});
+   }
+  }else if(kind==='belt'){
+   const n=Math.ceil((to-from)/12);
+   for(let j=0;j<n;j++){const s=from+j*(to-from)/n,tile=sec.id+':pipe:'+j,hw=width(r,s);
+    b.pipe('copper',tile,point(r,s,-hw-.4,7.15),point(r,s,hw+.4,7.15),.40,low?8:12);
+    for(const side of [-1,1])b.pipe('brass',tile,point(r,s,side*(hw-.35),6.2),point(r,s,side*(hw-.35),7.4),.48,low?8:12);
+   }
+  }
  }
  b.finish();
  // Materiál se může nepoužít (např. při omezeném počtu sektorů); vlastní textury uvolníme.
  const used=new Set();root.traverse(o=>{if(o.isMesh)used.add(o.material);});
  for(const m of Object.values(mats))if(!used.has(m)){for(const t of m.userData.ownedTextures||[])t.dispose();m.dispose();}
+ return t=>{for(const r of rotors)r.drum.rotation.x=t*r.speed+r.phase;};
 }

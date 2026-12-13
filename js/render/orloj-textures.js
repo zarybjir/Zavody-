@@ -43,13 +43,13 @@ export function orlojPixels(kind,size){
  }
  return {data,relief};
 }
-export function orlojMaterials(quality){
+export function orlojMaterials(quality,kinds=Object.keys(PALETTE)){
  const low=quality==='low',size=low?128:256,materials={};
  function texture(pixels,color){
   const t=new THREE.DataTexture(pixels,size,size,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=low?1:4;
   if(color)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;
  }
- for(const kind of Object.keys(PALETTE)){
+ for(const kind of kinds){
   const p=orlojPixels(kind,size),map=texture(p.data,true),owned=[map],opts={map,side:THREE.DoubleSide};
   let m;if(low)m=new THREE.MeshLambertMaterial(opts);else{
    const metallic=['copper','brass','enamel','detail','caramel'].includes(kind);

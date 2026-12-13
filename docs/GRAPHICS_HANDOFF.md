@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.28.0, build 58. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.29.0, build 59. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -18,6 +18,13 @@ Aktualizováno 2026-12-13, verze 0.28.0, build 58. Tento soubor je živý: po ka
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.29.0 – průjezdná architektura, nikoli koncept
+
+- Reakce na uživatele: předchozí mapu vnímal jako několik netexturovaných lávek, nikoli komplexní továrnu. Přidána souvislá architektura podél skutečných jízdních pásů: lisovna 680–772, strojovna 990–1060, galerie 1110–1236 (main), stavidlo 50–130 (hraz), štola 35–158 (stola); celkem 491 m pásů. Otevřený rozchod u skoku mezi strojovnou a galerií. Opláštění viaduktu, perníkové pilastry, mosazné klenby, skleněné/smaltované panely, vnější zásobníky, podélné trubky s přírubami, teplé emisní svítilny, střídání krytých a otevřených polí galerie, sektorové portály, stropní válce a tlakové potrubí. Nepřidává kolize ani nemění layout; konstrukce sleduje výšku a šířku Ribbon. Animace pomocných válců jsou ambientní, závodní mechanismy stále používají world.time.
+- orloj-textures.js: 9 procedurálních barevných dlaždic (biscuit, copper, brass, waffle, enamel, tread, cream, detail, caramel), 128 px low / 256 px medium/high, repeat, mipmaps, sRGB, high bump z nezávislé výškové mapy. UV podle délky pásu a výšky nebo projekce dominantní normály, nikoli jen vrcholové barvy. Mechanismy včetně desky, pásu a karamelu mají UV a map; animovaný posun karamelu. Geometrie architektury seskupená po materiálu a 24m dlaždicích. Okenní materiál je stylizovaný neprůhledný odlesk, ne skutečné transparentní sklo. Žádné skutečné lokální světelné zdroje, pouze emisní materiály. 
+- Oprava prvního návrhu: 133 vzorků zasahovalo do odbočky na skok; zkrácena hala a posunuta galerie, otevřený rozchod. Po opravě před posledními portály/válci 128560 centroidů v 3 kvalitách bez zásahu do jízdního profilu (výška .15–3.2 m, boční rezerva .5 m), 191 sítí, 41580/55332 trojúhelníků low/high pro orloj+architekturu. Dílčí CPU test skutečným Three.js, žádný WebGL. Finální ověření viz dodatek.
+- Rozšířen tests/visual.js o parametr trackId a 13 pohledů na orloj (včetně split-screenu). Lokální git ls-remote i pokus stáhnout archiv selhaly (DNS/URL). Skript zatím přímo nespouštěn. Nelze potvrdit vizuální výsledek, čitelnost interiéru z kamery, stíny nebo FPS bez skutečného snímku. Není dovoleno nahrazovat screenshoty koncepčními obrázky. Main a simulace v tomto kroku nedotčeny.
 
 ## Kontrolní bod 0.28.0 – vícepatrový Orloj
 

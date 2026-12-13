@@ -1,10 +1,10 @@
 {
-  "build": 58,
-  "version": "0.28.0",
+  "build": 59,
+  "version": "0.29.0",
   "date": "2026-12-13",
   "notes": [
-    "Karamelový orloj: nový vícepatrový okruh 1776 m s viaduktem přes nádrž",
-    "Rotační deska s tangenciální silou, čtvrtý aktivní mechanismus",
-    "Skutečný plachtící skok mezi terasami, stupňovité svahy a monumentální průjezd orlojem"
+    "Pět průjezdných architektonických sektorů Karamelového orloje",
+    "UV textury perníku, mědi, mosazi, oplatky, smaltu, pásu, karamelu a detailu",
+    "Klenuté střechy, potrubí, příhradové mosty, portály a poháněné válce"
   ]
 }

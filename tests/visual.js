@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const [dir, quality='high', size='960x600'] = process.argv.slice(2);
+const [dir, quality='high', size='960x600', trackId='piskotova-louka'] = process.argv.slice(2);
 assert(dir && ['low','medium','high'].includes(quality), 'Zadej složku pro snímky a kvalitu');
 mkdirSync(dir, {recursive:true});
 const [width,height] = size.split('x').map(Number);
@@ -29,11 +29,11 @@ try {
   const errors = [];
   page.on('pageerror', e=>errors.push(e.message));
   page.on('console', m=>{ if(m.type()==='error') errors.push(m.text()); });
-  await page.goto(url+'/?volno=1&seed=5&trat=piskotova-louka&gfx='+quality);
+  await page.goto(url+'/?volno=1&seed=5&trat='+encodeURIComponent(trackId)+'&gfx='+quality);
   await page.waitForFunction(()=>window.__app?.ready,null,{timeout:90000});
   await page.evaluate(()=>{window.requestAnimationFrame=()=>0;});
-  for (const [route,s,players=1] of [['main',40],['main',300],['main',670],['main',930],
-    ['potok',104],['lesni',43],['drobky',36],['main',250,2],['main',45,4]]) {
+  const shots=trackId==='karamelove-terasy'?[['main',670],['main',710],['main',985],['main',1016],['main',1040],['main',1140],['main',1190],['hraz',78],['stola',85],['sesup',50],['sesup',100],['main',1034,2],['main',1120,4]]:[['main',40],['main',300],['main',670],['main',930],['potok',104],['lesni',43],['drobky',36],['main',250,2],['main',45,4]];
+  for (const [route,s,players=1] of shots) {
     const result = await page.evaluate(async ([route,s,n])=>{
       const {world,view,renderer} = window.__app;
       const {place} = await import('/js/sim/kart.js');
@@ -57,7 +57,7 @@ try {
         jpeg:renderer.domElement.toDataURL('image/jpeg',.92).split(',')[1],
         triangles:renderer.info.render.triangles};
     },[route,s,players]);
-    assert.equal(result.id,'piskotova-louka');
+    assert.equal(result.id,trackId);
     assert.equal(result.quality,quality);
     assert.deepEqual(result.missing,[]);
     assert.equal(result.error,0);

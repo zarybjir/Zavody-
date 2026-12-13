@@ -71,7 +71,7 @@ function centralMachine(root,track,z,low){
 }
 export function buildOrloj(root,track,quality){
  const machine=compileOrloj(track);if(!machine)return ()=>{};
- const low=quality==='low',updates=[],first=root.children.length,mats=orlojMaterials(quality);
+ const low=quality==='low',updates=[],first=root.children.length,mats=orlojMaterials(quality,['detail','caramel','tread']);
  mats.detail.vertexColors=true;mats.detail.color.set(0xffffff);
  mats.caramel.transparent=true;mats.caramel.opacity=.8;mats.caramel.depthWrite=false;mats.caramel.polygonOffset=true;mats.caramel.polygonOffsetFactor=-2;
  mats.tread.polygonOffset=true;mats.tread.polygonOffsetFactor=-2;
