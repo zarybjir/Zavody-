@@ -1,0 +1,41 @@
+# Karamelový orloj – plán přestavby Karamelových teras
+
+Zachovat ID karamelove-terasy, původní verze 0.26.0 je dohledatelná v commitu 0ee798984697ed85480592f8fe708c3db724ed62. Žádná změna jiných tratí. Cílem je závod uvnitř obrovského cukrářského stroje, kde načasování a výška mění optimální stopu.
+
+## Etapa A – funkční jádro (0.27)
+Stav: implementováno první hratelné jádro, čeká na WebGL kontrolu a ruční vyvážení; simulace dvou závodů prošla.
+- Přesměrovat hráz blíž do kotliny; rozšířit a klopit ledový sešup jako volbu stopy.
+- 24s cyklus stavidla (průjezd volný / varování / karamel zpomaluje), vratného pásu v štole a střídavých lisů na horní terase. Vždy průjezdné: žádné uzamčení hráče, bezpečný střed u lisů. AI odhaduje stav při příjezdu; bez náhodného pohybu.
+- Centrální stroj, ozubená kola, potrubí, měnící se stavové signály; kritická animace se nesmí vypnout ambientFx. Fyzika a vizuál používají stejný mechanismState.
+- Test všech fází, průjezdy AI, časové rozdíly, původní tratě beze změny.
+
+## Etapa B – skutečná vícepatrová síť
+- Navrhnout dolní odtok křižující horní most ve dvou výškách; přeměřit legální postup kola a bezpečné návraty (SKIP).
+- Doplnit řízený skok na nižší patro s návaznou dopadovou plochou a alternativní objížďkou. Prověřit všechny rychlostní třídy a AI.
+- Pohyblivá nosná lávka/rotační křižovatka potřebují dynamický povrch, přenos rychlosti platformy, bezpečné odpojení, synchronizaci kolizí a vizuálu. Nezaměňovat dekorativní rotor za fungující vozovku.
+
+## Etapa C – architektura a závodní čitelnost
+- Strojovna jako silueta, terasa lisů, odtok, horní štola, směrové šipky a časové signály viditelné před odbočením.
+- Balancovat časové zisky v různých fázích a vyhnout se dominantní zkratce.
+- Ověřit 1/2/4 výřezy, výkon na Legion Go S, ruční průjezdy, čitelnost a skutečné WebGL snímky. Neslučovat PR bez ověření.
+
+
+### Ověření etapy A
+- Commit 8762500a110b7f1fd3bbe6088066e7312f423605: tests/orloj.js 1164/1164 asercí, tests/terasy.js 1052/1052. Skutečné moduly z GitHubu, izolovaný V8 převod ESM a náhrada základních asercí Node. Nejde o přímý běh Node.
+- 24/24 konstrukčních kontrol skutečným Three.js r170 (3 kvality × 8 časových okamžiků, včetně změn fáze a resetu). 39 sítí, 3612 trojúhelníků low / 4780 medium a high včetně instancí, atributy, indexy a matice konečné. Bez WebGL, bez měření skutečných FPS. Zkušební okruh nemá aktivní režim orloje (compileOrloj vrací null); plná regresní sada starých tratí dosud neprovedena.
+- Aktuální etapa nemá skutečně pohyblivou nosnou lávku ani nový vícepatrový layout s křížením. Hlavní silnice nebyla přetrasována. Stavidlo, pás a lisy jsou synchronizované rychlostní zóny, ne simulace kapaliny ani pevné pohyblivé kolize. Vizuální ověření umístění a čitelnosti signálů, synchronizace v split-screenu, skutečné časové zisky a další etapy B/C zůstávají otevřené. Neslučovat PR bez ověření.
+
+## 0.28 – vícepatrová přestavba
+Hlavní okruh protažen přes nádrž, dva výškové průjezdy, rotační deska s tangenciální silou a nový průjezd věží, sešup přeložený a opatřený volitelnou rampou. Čeká na skutečný vizuální audit a finální vyvážení. Pohyblivá nosná lávka a skok mezi odlišnými pásy zatím neimplementovány.
+
+### Dokončení vícepatrového layoutu
+- Commit 16b4072ced67e62765e8bc2b3bf924109e1ef851: tři volitelné stupňovité oblasti terénu po 5–6 m před standardním přizpůsobením silnici. V ostatních datech není def.terrain.terraces, takže se nic nemění. Čtyři závody 4 AI, 2 kola, třídy 0/1/2/3, seeds 42/73/19/42, dokončeny 144.950/120.792/103.183/91.333 s simulace bez návratů, všechny tři větve navštívené. Hráz a horní viadukt skutečně kříží (příklad x58.47/z90.12, y24.31 vs 8.89). 
+- Commit ea3e1ac39b136ecf540aff82a44db322370f5f7a: sešup nově obsahuje 16.05 m skutečnou mezeru mezi horní lávkou a nižší terasou (s68.03–84.08), rampu s plachtěním, širokou dopadovou plochu; geometrická úspora 47.85 m. Vynucené AI průjezdy 2 kol, všechny čtyři rychlostní třídy: 2 plachtění v každé, nejméně 2 dopady na odbočku, žádný návrat. Časy 142.75/119.758/101.867/95.042 s simulace. Přidány odrazové/dopadové značky a test orloj-jump.js; starý test terasy vynechává neexistující povrch mezery.
+- Ověření před změnou mezery: tests/orloj.js 1550/1550 a tests/terasy.js 1228/1228 v izolovaném V8, skutečné zdroje, náhrada node:assert/strict. 30/30 konstrukčních kontrol skutečným Three.js (3 kvality × 10 časů), 59 sítí, 13136/15840 trojúhelníků low/high pro orloj+terasy. Lokální git ls-remote znovu selhal na DNS github.com; žádný WebGL snímek. Nové značky, skutečný vzhled, FPS a ruční vyvážení se nesmí vydávat za ověřené.
+- Rotační deska působí tangenciální silou, ale není nosnou plošinou měnící výšku nebo připojující různé větve. Tato složitější mechanika není součástí 0.28.0. Hlavní bezpečná trasa zůstává vždy dostupná.
+
+### Finální ověření 0.28.0 (commit 55d93770d2f17b0c83533947c8b5d0d7a3bfc6d9)
+- tests/orloj.js 1550/1550, tests/terasy.js 1222/1222, tests/orloj-jump.js 17/17; celkem 2789 asercí, skutečné zdrojové moduly v izolovaném V8 s převodem ESM a náhradou základních funkcí node:assert/strict. Nejde o přímý běh Node.
+- 4 AI, 2 kola, items 2, fish true, skill .8: třídy 0/1/2/3 (seed 42/73/19/42) dokončeny v 144.958 / 120.608 / 102.808 / 91.075 s simulace, žádný návrat, všechny tři větve navštívené alespoň částečně. Počet zahájených plachtění 2/4/4/0; nejrychlejší třída skok v tomto běhu neprovedla, samostatný vynucený test všech tříd ověřuje dva skoky v každé.
+- Reálné Three.js r170, skutečný Track, buildOrloj + buildTerraceDecor, 30/30 konstrukčních kontrol (3 kvality × 10 časů), 64 sítí, 13848 trojúhelníků low / 16552 medium-high včetně instancí, atributy/indexy/matice platné. Bez DOM textur a WebGL. 4 kaskády high / 2 low a 2 kotvy atrakcí high. Lokální git ls-remote znovu selhal na DNS; prohlížečový vizuální audit, FPS, ruční průjezdy, skutečná časová výhodnost cest a úplná regresní sada ostatních tratí zatím neověřeny.
+- Zůstává stabilní hlavní bezpečná cesta a tři alternativy. Pohyblivá nosná lávka/rotační křižovatka přepojující pásy není implementována: deska je rotující povrch s tangenciální silou, ne změna topologie silnice. Skok je skutečná mezera s nižší dopadovou plochou. Nepovažovat za vizuálně schválenou finální mapu. Před sloučením PR zkontrolovat ve hře zejména průjezd věžemi, značení, průhledy na viadukt, kolize a split-screen.

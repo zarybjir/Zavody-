@@ -169,6 +169,15 @@ export class Track {
       const gx = Math.floor(fx), gz = Math.floor(fz), ux = smooth(fx - gx), uz = smooth(fz - gz);
       let y = (t.base || 0) + amp * lerp(lerp(g[gz * gn + gx], g[gz * gn + gx + 1], ux), lerp(g[(gz + 1) * gn + gx], g[(gz + 1) * gn + gx + 1], ux), uz);
       for (const k of t.hills || []) { const dx = x - k.x, dz = z - k.z; y += k.h * Math.exp(-(dx * dx + dz * dz) / (k.r * k.r)); }
+      // Volitelné stupňovité terasy: zachovat širokou plošinu a měkkou hranu.
+      // Silnice se přizpůsobí až níže, proto neměníme jízdní pásy.
+      for(const terrace of t.terraces||[]){
+        const d=Math.hypot((x-terrace.x)/(terrace.rx||terrace.r),(z-terrace.z)/(terrace.rz||terrace.r));
+        const blend=(1-smooth((d-.55)/.45))*(terrace.strength??1);
+        const step=terrace.step,level=Math.floor(y/step),u=y/step-level;
+        const stepped=(level+smooth((u-.66)/.26))*step;
+        y=lerp(y,stepped,blend);
+      }
       h[iz * n + ix] = y;
     }
     // přizpůsobení silnici: terén pod pásem a v jeho okolí se plynule dotáhne těsně pod silnici (mosty se vynechávají)

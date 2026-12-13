@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.25.0, build 55. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.28.0, build 58. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -18,6 +18,53 @@ Aktualizováno 2026-12-13, verze 0.25.0, build 55. Tento soubor je živý: po ka
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.28.0 – vícepatrový Orloj
+
+- Layout z 702a9b210d261ac88fa39c73b64b7b136e982b08: hlavní 1776.41 m, 893 vzorků, průjezd přes nádrž ve výšce 20–26 m nad dolní hrází a příjezdovým pásem. Hráz 196.9 m, zisk 22.5 m; štola 190.6 m, zisk 118.5 m; přeložený sešup 226.3 m, zisk 48.2 m (nikoli 347 m z odmítnutého návrhu). Hlavní silnice vstupuje do nové konstrukce orloje. Rampou na sešupu lze volitelně skočit na pokračování stejné odbočky, ne přes mezery na jiné patro. Původní tratě a jejich tuning neměněny.
+- Rotační deska (main 1024–1044 m): poloměr 10 m, vratný pohyb, náběh i brzdění, .48 rad/s, tangenciální síla v kroku groundStep jen uvnitř desky. Vizuální úhel je integrál rychlosti; geometrie sleduje existující sklon vozovky. Nejde o pohyblivou nosnou lávku ani o přenos auta na jinou větev. Stavidlo, pás, lisy zachovány. Centrální věž s číselníkem a soukolími přemístěna podle odstupu od tratí. Pilíře viaduktu vynechávají jiné pásy pod sebou. UI trať přejmenována na Karamelový orloj, ID zůstává. 
+- Před přidáním rotační síly a rampy: nové pásy 893+102+99+116 vzorků, bez neplatných středů či zasypání. 4 AI, seeds 42/73, 2 kola, střední třída, dokončeno 120.142/120.792 s simulace bez návratů, všechny 3 odbočky navštívené. Finální verze vyžaduje opakování testů a kontrolu křížení a modelů; další zápis níže. 
+- Záměrně nedokončena skutečně pohyblivá nosná plošina, přeskok mezi rozdílnými pásy a ruční vizuální audit. Hlavní/výchozí větev nezměněna.
+
+### Dokončení vícepatrového layoutu
+- Commit 16b4072ced67e62765e8bc2b3bf924109e1ef851: tři volitelné stupňovité oblasti terénu po 5–6 m před standardním přizpůsobením silnici. V ostatních datech není def.terrain.terraces, takže se nic nemění. Čtyři závody 4 AI, 2 kola, třídy 0/1/2/3, seeds 42/73/19/42, dokončeny 144.950/120.792/103.183/91.333 s simulace bez návratů, všechny tři větve navštívené. Hráz a horní viadukt skutečně kříží (příklad x58.47/z90.12, y24.31 vs 8.89). 
+- Commit ea3e1ac39b136ecf540aff82a44db322370f5f7a: sešup nově obsahuje 16.05 m skutečnou mezeru mezi horní lávkou a nižší terasou (s68.03–84.08), rampu s plachtěním, širokou dopadovou plochu; geometrická úspora 47.85 m. Vynucené AI průjezdy 2 kol, všechny čtyři rychlostní třídy: 2 plachtění v každé, nejméně 2 dopady na odbočku, žádný návrat. Časy 142.75/119.758/101.867/95.042 s simulace. Přidány odrazové/dopadové značky a test orloj-jump.js; starý test terasy vynechává neexistující povrch mezery.
+- Ověření před změnou mezery: tests/orloj.js 1550/1550 a tests/terasy.js 1228/1228 v izolovaném V8, skutečné zdroje, náhrada node:assert/strict. 30/30 konstrukčních kontrol skutečným Three.js (3 kvality × 10 časů), 59 sítí, 13136/15840 trojúhelníků low/high pro orloj+terasy. Lokální git ls-remote znovu selhal na DNS github.com; žádný WebGL snímek. Nové značky, skutečný vzhled, FPS a ruční vyvážení se nesmí vydávat za ověřené.
+- Rotační deska působí tangenciální silou, ale není nosnou plošinou měnící výšku nebo připojující různé větve. Tato složitější mechanika není součástí 0.28.0. Hlavní bezpečná trasa zůstává vždy dostupná.
+
+### Finální ověření 0.28.0 (commit 55d93770d2f17b0c83533947c8b5d0d7a3bfc6d9)
+- tests/orloj.js 1550/1550, tests/terasy.js 1222/1222, tests/orloj-jump.js 17/17; celkem 2789 asercí, skutečné zdrojové moduly v izolovaném V8 s převodem ESM a náhradou základních funkcí node:assert/strict. Nejde o přímý běh Node.
+- 4 AI, 2 kola, items 2, fish true, skill .8: třídy 0/1/2/3 (seed 42/73/19/42) dokončeny v 144.958 / 120.608 / 102.808 / 91.075 s simulace, žádný návrat, všechny tři větve navštívené alespoň částečně. Počet zahájených plachtění 2/4/4/0; nejrychlejší třída skok v tomto běhu neprovedla, samostatný vynucený test všech tříd ověřuje dva skoky v každé.
+- Reálné Three.js r170, skutečný Track, buildOrloj + buildTerraceDecor, 30/30 konstrukčních kontrol (3 kvality × 10 časů), 64 sítí, 13848 trojúhelníků low / 16552 medium-high včetně instancí, atributy/indexy/matice platné. Bez DOM textur a WebGL. 4 kaskády high / 2 low a 2 kotvy atrakcí high. Lokální git ls-remote znovu selhal na DNS; prohlížečový vizuální audit, FPS, ruční průjezdy, skutečná časová výhodnost cest a úplná regresní sada ostatních tratí zatím neověřeny.
+- Zůstává stabilní hlavní bezpečná cesta a tři alternativy. Pohyblivá nosná lávka/rotační křižovatka přepojující pásy není implementována: deska je rotující povrch s tangenciální silou, ne změna topologie silnice. Skok je skutečná mezera s nižší dopadovou plochou. Nepovažovat za vizuálně schválenou finální mapu. Před sloučením PR zkontrolovat ve hře zejména průjezd věžemi, značení, průhledy na viadukt, kolize a split-screen.
+
+## Kontrolní bod 0.27.0 – Orloj, etapa A
+- Simulační mezikrok ed3a6ac02deb705f0714ebd4c614901b05fda35d: 1039 vzorků jízdních pásů (745+102+99+93), bez neplatných povrchů nebo zasypání >.4 m. Dvě kola autoDrive za 119.725 s simulace bez návratů. Dva závody 4 AI, třída 1, skill .8, seeds 42/73, 2 kola, items 2, fish true, dokončeno 98.675/96.417 s, bez návratů; v obou navštíveny všechny 3 větve. Skutečné moduly v izolovaném V8; nikoli Node/WebGL. Hráz nově 196.9 m vs 219.4 m, štola a sešup délka beze změny. Šířka sešupu až 22 m, klopení až .18 rad. Hlavní geometrie zůstává stejná, další přestavba layoutu v etapě B.
+- MechanismState je společný zdroj fáze (24 s): stavidlo 12–15 s varování, 15–24 s vrstva karamelu, minimum násobku vmax .27; pás s posunem fáze 8 s, vpřed 0–11, zpět 14–22, jinak výstraha, síla ±7 m/s², vmax ×1.18/.45; lis střídá strany po 12 s, varuje před sestupem a zpomaluje boční pruh, střed ±3 m volný. Žádné skutečné blokování povrchu, rozdrcení ani fyzikální kapalina. AI předpovídá průjezd; bezpečná hlavní cesta vždy průjezdná. World volá mechanismus pouze když track.def.orloj; stepKart má volitelný efekt, původní parametry/tuning beze změny. 
+- orloj.js v render: centrální strojovna a dvě soukolí, zelené/žluté/červené signály, karamelový povrch, pohyb vratných šipek a lisovacích hlav. Stav se aktualizuje world.time i při vypnutém ambientFx. Bez dalších render passů. Vizuální geometrie sama není kolizní; herní účinek je rychlostní zóna. Rozcestníky aktualizovány. Přidán tests/orloj.js a upraven tests/terasy.js. Vizuální test skutečného WebGL, čitelnost signálů a měření FPS zůstávají otevřené. 
+- Další etapa B: skutečné křížení pater a dynamické nosné povrchy, vyvážení časových zisků. Přesný plán níže. Původní osm tratí neměněny; sdílená simulace upravena volitelně, souhrnné regresní testy je ještě potřeba spustit. Hlavní/výchozí větev nezměněny.
+
+### Ověření etapy A
+- Commit 8762500a110b7f1fd3bbe6088066e7312f423605: tests/orloj.js 1164/1164 asercí, tests/terasy.js 1052/1052. Skutečné moduly z GitHubu, izolovaný V8 převod ESM a náhrada základních asercí Node. Nejde o přímý běh Node.
+- 24/24 konstrukčních kontrol skutečným Three.js r170 (3 kvality × 8 časových okamžiků, včetně změn fáze a resetu). 39 sítí, 3612 trojúhelníků low / 4780 medium a high včetně instancí, atributy, indexy a matice konečné. Bez WebGL, bez měření skutečných FPS. Zkušební okruh nemá aktivní režim orloje (compileOrloj vrací null); plná regresní sada starých tratí dosud neprovedena.
+- Aktuální etapa nemá skutečně pohyblivou nosnou lávku ani nový vícepatrový layout s křížením. Hlavní silnice nebyla přetrasována. Stavidlo, pás a lisy jsou synchronizované rychlostní zóny, ne simulace kapaliny ani pevné pohyblivé kolize. Vizuální ověření umístění a čitelnosti signálů, synchronizace v split-screenu, skutečné časové zisky a další etapy B/C zůstávají otevřené. Neslučovat PR bez ověření.
+
+### Plán a mezikrok
+- Plán: [ORLOJ_PLAN.md](ORLOJ_PLAN.md). Původní 0.26.0 zachována v historii 0ee798984697ed85480592f8fe708c3db724ed62.
+- Přesměrování hráze, širší klopený sešup, nové čisté orloj.js. Volitelný efekt v kroku simulace pouze při def.orloj; AI předvídá fázi odboček. Odstraněny staré boosty/rampa na hrázi a boost ve štole, dvě koblihy v místě lisů. Vizuální integrace a ověření následují; tato meziverze není finální testovací vydání.
+
+## Kontrolní bod 0.26.0 – Karamelové terasy
+
+- Uživatel požádal o rafinovanou novou mapu s terénem a aktivními prvky. Přidána devátá trať tracks/karamelove-terasy.js, registrace v main a Settings. Hlavní okruh 1480.9 m, výška 4–36 m, terén 640×640 m, mřížka 160×160, 17 kopců a depresí. Nádrž v jižní kotlině, severní plošina, šikmé sestupy a serpentina, povrchy cookie/cream/ice/caramel. Vše využívá původní Track/Props/Race; žádná změna fyziky ani osmi původních tratí.
+- Odbočky: hraz 192 vs 219 m (27 m úspora, karamel, úzký most, boost a volitelná rampa), stola 191 vs 308 m (118 m úspora, stěny a tunel, boost), sesup 178 vs 278 m (100 m úspora, ledový svah a karamelový návrat). Zisky jsou geometrické, nikoli garantovaný čas. 33 skupin objektů/spouští, 7 pohybujících se překážek po rozbalení, 151 fyzikálních dekorací včetně lesů; žvýkačky mohou po nárazu sjíždět ze svahu, koblihy a perníčci mají fázované dráhy.
+- Geometrický a jízdní test skutečných modulů ze zdrojového commitu 942f2ee8d78988f1f002fa35d046b62d23396322 v izolovaném V8 (ESM převod): 1040 vzorků pásů (745 hlavní + 98/99/93 větve + 5 rampa), všechny konečné, střed pokryt silnicí, bez vzorků zasypaných o >0.4 m. AutoDrive dvě kola hlavní trati za 120.217 s simulace bez návratů; čtyři AI, třída 1, skill .8, seed 42, items 2, fish true, 2 kola, race done v 98.808 s simulace, žádné návraty, každý navštívil všechny 3 větve alespoň částečně. Nejde o uživatelský nebo GPU test. Přidán tests/terasy.js; nový Node soubor nebyl přímo spuštěn. Před finálním vydáním ověřit jiné rychlostní třídy, AI seed, ruční průjezdy všech zkratek a split-screen.
+- Vlastní karamelovo-pistáciová paleta, vrstvené útesy, sady, atmosféra, atrakce. terrace-decor.js přidává barevné rozcestníky se šipkou (text pouze s DOM canvas), pilíře pod mostem; čistě vizuální, bez kolizí, pouze pokud nalezne vhodné místo. Nový vizuální kód zatím bez WebGL ověření. Staré testy počtu tematických sad upraveny na devět; samostatný test nové mapy vedle původní sady.
+- Hlavní/výchozí větev nezměněny. PR neslučovat bez vizuálního testu a vyřešení konfliktů. Další krok je herní audit nové tratě, zejména čitelnost rozcestí a vyvážení časových zisků alternativních tras.
+
+### Dodatečné ověření nové mapy
+
+- V8 s reálným Three.js r170 a skutečnou Track z commitu d125ab2e631a2da97268cb75a15667afb1c528f8: buildTerraceDecor vytvořil 3 rozcestníky (bez DOM, náhradní šipky), 5 pilířů a 15 ozdobných prstenců, celkem 14 meshů, žádný nekonečný atribut ani matice instancí. Vzhled textové CanvasTexture a směrových šipek ve hře nutno ověřit vizuálně.
+- Skutečné výpočty umístění: 4 kaskády high / 2 low, 2 vhodné kotvy atrakcí high, 28 letících efektů high; kontrola rezervy kaskád od jízdních pásů prošla. Testy track-graphics.js a render-geometry.js rozšířeny o devátou trať. Plné Node/WebGL sady v tomto kroku nespouštěny. Online odkaz a FPS na Legion Go S neověřeny.
 
 ## Kontrolní bod 0.25.0 – kontrola regresí
 

@@ -7,6 +7,7 @@ import { Props } from './props.js';
 import { Race } from './race.js';
 import { Items } from './items.js';
 import { aiDrive, makeDriver } from './ai.js';
+import {compileOrloj,orlojEffect} from './orloj.js';
 
 // Jezdci: prvních osm zvířátek z docs/NAVRH.md (oddíl 13). Zatím se liší jen jménem a barvou.
 export const DRIVERS = ['zrzavé kotě', 'mourovaté kotě', 'černobílé kotě', 'štěně', 'králíček', 'liška', 'ježek', 'medvídek'];
@@ -26,6 +27,7 @@ export class World {
       const s = s0 - 8 - 6 * (slot >> 1); place(k, this.track, s, slot % 2 ? 2.5 : -2.5); k.dist = s - s0;   // startovní rošt po dvojicích
     }
     this.ctl = this.karts.map(controls);   // vstupy pro další krok; plní je ovládání hráčů, počítačoví jezdci a přehrávání záznamu
+    this.orloj=compileOrloj(this.track);
     this.props = new Props(this.track, trackDef.objects);
     this.items = new Items(this.track, trackDef.objects, opts.items || 0, opts.seed || 1, !!opts.fish);   // opts.items = četnost předmětů 0–3 (0 = bez předmětů), opts.fish = rybičky
     const nAi = Math.min(count, opts.ai || 0), skill = opts.skill === undefined ? 0.55 : opts.skill;
@@ -63,7 +65,7 @@ export class World {
       if (k.spinT > 0) { c.gas = 0; c.steer = 0; c.drift = false; }   // po zásahu se auto točí: neřídí a nepřidává
       if (!live) { k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw; continue; }   // při odpočtu auta stojí
       const r0 = k.resT;
-      stepKart(k, c, this.track, this.T, STEP);
+      stepKart(k, c, this.track, this.T, STEP,orlojEffect(this.orloj,this.track,k,this.time));
       if (k.resT > r0) this.freeSpot(k);
     }
     if (live) { this.collideKarts(); this.items.step(this, STEP); }
