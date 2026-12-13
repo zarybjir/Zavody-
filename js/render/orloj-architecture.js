@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import {orlojMaterials} from './orloj-textures.js';
 export const SECTORS=[
  {id:'lisovna',rib:'main',from:680,to:772,kind:'press',wall:6.8,roof:10.2,bay:8},
- {id:'strojovna',rib:'main',from:1000,to:1078,kind:'hall',wall:8.5,roof:15,bay:8},
- {id:'galerie',rib:'main',from:1084,to:1236,kind:'bridge',wall:3.0,roof:10.5,bay:9},
+ {id:'strojovna',rib:'main',from:990,to:1060,kind:'hall',wall:8.5,roof:15,bay:8},
+ {id:'galerie',rib:'main',from:1110,to:1236,kind:'bridge',wall:3.0,roof:10.5,bay:9},
  {id:'stavidlo',rib:'hraz',from:50,to:130,kind:'sluice',wall:3.6,roof:7.8,bay:8},
  {id:'stola',rib:'stola',from:35,to:158,kind:'belt',wall:6.6,roof:9.2,bay:7}
 ];
@@ -91,7 +91,7 @@ export function buildOrlojArchitecture(root,track,quality){
     if(kind==='hall'||kind==='press'||kind==='belt'){
      const sill=base+.45,head=wall-.75;
      if(head>sill){
-      panel(b,r,'enamel',tile,s0+.65,s1-.65,side*m,side*m,sill,head);
+      panel(b,r,kind==='belt'?'enamel':'glass',tile,s0+.65,s1-.65,side*crossSection(r,s0+.65,1.4),side*crossSection(r,s1-.65,1.4),sill,head);
       for(const h of [sill,head])b.beam('brass',tile,point(r,s0,side*a,h),point(r,s1,side*c,h),.23,.32);
       for(const s of [s0+.65,mid,s1-.65])b.beam('brass',tile,point(r,s,side*crossSection(r,s,1.30),sill),point(r,s,side*crossSection(r,s,1.30),head),.20,.28);
       panel(b,r,'copper',tile,s0,s1,x,y,head,wall);
@@ -112,9 +112,10 @@ export function buildOrlojArchitecture(root,track,quality){
     b.pipe('brass',tile,point(r,s0,pipeD,pipeH),point(r,s0+.24,pipeD,pipeH),.68,low?8:12);
     // Zapouzdřené teplé osvětlení interiéru. Emisní materiál, nikoli desítky dynamických světel.
     if(roofed){
-     const l=point(r,mid,side*(m-.55),wall-.65);
+     const l=point(r,mid,side*(m-.95),wall-.65);
      b.beam('brass',tile,l.clone().add(new THREE.Vector3(0,-.35,0)),l.clone().add(new THREE.Vector3(0,.35,0)),.52);
-     b.beam('light',tile,l.clone().add(new THREE.Vector3(0,-.22,0)),l.clone().add(new THREE.Vector3(0,.22,0)),.35);
+     const glow=l.clone().add(point(r,mid,-side*.37,0).sub(point(r,mid,0,0)));
+     b.beam('light',tile,glow.clone().add(new THREE.Vector3(0,-.22,0)),glow.clone().add(new THREE.Vector3(0,.22,0)),.35);
     }
     if(kind==='hall'||kind==='press'){
      // Vnější vrstvené přístavky: nádrže a přívodní trubky jako součást továrny, ne náhodné dekorace.
@@ -131,6 +132,14 @@ export function buildOrlojArchitecture(root,track,quality){
     roof(b,r,s0,s1,a,c,wall,top-wall,tile,kind,low);
     // Podélné hřebenové profily a závěsy mimo jízdní prostor.
     b.beam('brass',tile,point(r,s0,0,top),point(r,s1,0,top),.36,.40);
+   }
+   if(kind==='bridge'){
+    for(const side of [-1,1]){
+     const d0=side*(width(r,s0)+.35),d1=side*(width(r,s1)+.35);
+     b.beam('copper',tile,point(r,s0,d0,-.50),point(r,s1,d1,-.50),.50,.75);
+     b.beam('biscuit',tile,point(r,s0,d0,-1.25),point(r,s1,d1,-1.25),.66,.48);
+     b.beam('brass',tile,point(r,s0,d0,-.48),point(r,s1,d1,-1.25),.28);
+    }
    }
    if(kind==='belt'){
     // Tmavá šlapková podlaha po obou okrajích pásu, se skutečnou UV texturou.
