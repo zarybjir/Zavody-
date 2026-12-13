@@ -271,6 +271,7 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
   Dekorace u trati doplněny o 8 modelů ze sady Kenney Food Kit (CC0; převod `tools/blender/kenney.py`, modely `s-*.glb`).
   Změna zvířátka nebo auta ve výběru už nespouští závod znovu. Neověřeno na skutečném Lenovu ani telefonu.
 - Verze 0.12.1: při výběru závodu stojí zvířátko celé vedle auta (auto je bez jezdce); `buildKart` vrací jezdce jako `drv`.
+- Verze 0.12.2: zvířátko je při výběru zpět v autě; auta ve výběru i na stupních vítězů jsou pootočená o 30°, aby příď nezakrývala hlavu.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

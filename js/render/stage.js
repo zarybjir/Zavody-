@@ -1,4 +1,4 @@
-// ---------- Výstavní scéna: auto se zvířátkem zepředu při výběru a stupně vítězů po závodě ----------
+// ---------- Výstavní scéna: auto se zvířátkem zepředu (pootočené o 30°) při výběru a stupně vítězů po závodě ----------
 // Samostatná malá scéna (louka s dorty a lízátky); kreslí se místo závodu, když je otevřený výběr závodu nebo výsledky.
 // Kamera stojí před auty a záběr se posouvá do volné části obrazovky vedle panelu menu.
 import * as THREE from 'three';
@@ -10,6 +10,7 @@ const SKY = 0xbfe9ff, SPR = [0xff4f6d, 0xffd447, 0x6fd3ff, 0x7be08a, 0xffffff, 0
 const PROPS = [['k-dort', 9, -13, -17, 0xff8fb8], ['k-dort', 7, 14, -19, 0x8fd6ff], ['k-lizatko', 7.5, -7.5, -10, 0xff5c7a], ['k-lizatko', 6, 8.5, -11, 0x7be08a], ['k-lizatko', 5, -17, -9, 0xffc233],
   ['k-zmrzlina', 6, 18, -10, 0xb48cff], ['k-kosicek', 3.6, -10.5, -5, 0xff8fb8], ['k-kosicek', 3.2, 11.5, -5.5, 0x8fd6ff], ['k-susenky', 1.6, -8, -1.5, 0xffffff], ['k-susenka', 2.6, 8.2, -2, 0xffffff],
   ['s-nanuk', 5, 3.5, -12, 0xffffff], ['s-pohar', 4.5, -3, -13, 0xffffff], ['s-tresne', 2.2, 13.5, -1, 0xffffff], ['s-kobliha', 1.8, -13, -0.5, 0xffffff], ['k-zele', 3, -5.5, -6, 0xff9d3c]];
+const TURN = Math.PI / 6;
 const STEPS = [[0, 1.8], [-4.15, 1.15], [4.15, 0.7]];   // stupně: x a výška horní plochy pro 1., 2. a 3. místo (model stupne)
 
 export class Stage {
@@ -58,23 +59,15 @@ export class Stage {
       m.shadow.rotation.x = -Math.PI / 2; m.shadow.position.set(x, y + 0.03, 0); m.shadow.material.opacity = 0.2;
       this.scene.add(m.g, m.shadow); return m;
     });
-    // výběr: zvířátko stojí celé vedle auta (auto je bez jezdce), obojí čelem ke kameře
-    const m = pick && this.karts[0];
-    if (m && m.drv) {
-      const P = this.pilot = new THREE.Group(); m.drv.position.set(0, -m.drv.userData.seatY, 0.1); P.add(m.drv);
-      const sh = new THREE.Mesh(new THREE.CircleGeometry(0.4, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; P.add(sh);
-      P.scale.setScalar(2.3); P.position.set(-3.1, 0.03, 1.6); this.scene.add(P);
-    }
   }
   // free = volná část obrazovky { x, y, w, h } v podílech šířky a výšky (y shora); w, h = rozměr obrazovky v bodech
   render(R, w, h, free) {
     const now = performance.now(), dt = Math.min(0.1, (now - (this.last || now)) / 1000); this.last = now; this.t += dt;
     const pick = this.mode === 'pick', t = this.t;
     this.karts.forEach((m, i) => {
-      m.g.rotation.y = pick ? Math.sin(t * 0.7) * 0.16 : Math.sin(t * 0.9 + i * 2) * 0.07;   // auto stojí čelem ke kameře a jen se lehce pohupuje
+      m.g.rotation.y = TURN + (pick ? Math.sin(t * 0.7) * 0.12 : Math.sin(t * 0.9 + i * 2) * 0.06);   // auto je pootočené o 30°, aby byla přes příď vidět hlava zvířátka, a lehce se pohupuje
       m.g.position.y = m.y0 + (!pick && i === 0 ? Math.abs(Math.sin(t * 3.2)) * 0.22 : 0);   // vítěz poskakuje
     });
-    if (this.pilot) this.pilot.rotation.y = Math.sin(t * 0.7 + 1) * 0.2;
     if (this.conf.visible) {
       const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1);
       for (let i = 0; i < this.conf.count; i++) {
@@ -85,7 +78,7 @@ export class Stage {
       this.conf.instanceMatrix.needsUpdate = true;
     }
     // záběr: celý obsah (šířka cw, výška ch, střed ve výšce cy) se musí vejít do volné části obrazovky
-    const two = pick && this.pilot, cx = two ? -0.9 : 0, [cw, ch, cy] = pick ? [two ? 6.6 : 4.9, 4.3, 1.95] : [13.2, 6.2, 2.6], cam = this.cam, tan = Math.tan(cam.fov * Math.PI / 360), asp = w / Math.max(1, h);
+    const cx = 0, [cw, ch, cy] = pick ? [5.1, 4.3, 1.95] : [13.2, 6.2, 2.6], cam = this.cam, tan = Math.tan(cam.fov * Math.PI / 360), asp = w / Math.max(1, h);
     const fw = Math.max(0.15, free.w), fh = Math.max(0.15, free.h), d = Math.max(ch / (fh * 2 * tan), cw / (fw * asp * 2 * tan)) / 0.92 + 2.2;   // + hloubka: přední okraj dortu je ke kameře blíž než střed
     cam.aspect = asp; cam.position.set(cx, cy + d * (pick ? 0.2 : 0.12), d); cam.lookAt(cx, cy, 0);
     cam.setViewOffset(w, h, (0.5 - (free.x + fw / 2)) * w, (0.5 - (free.y + fh / 2)) * h, w, h);   // posun středu záběru do volné části

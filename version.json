@@ -1,8 +1,8 @@
 {
-  "build": 36,
-  "version": "0.12.1",
+  "build": 37,
+  "version": "0.12.2",
   "date": "2026-12-13",
   "notes": [
-    "Při výběru závodu stojí zvířátko celé vedle auta"
+    "Zvířátko při výběru zpět v autě; auta ve výběru i na stupních vítězů pootočená o 30°"
   ]
 }
