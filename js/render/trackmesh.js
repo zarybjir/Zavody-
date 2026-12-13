@@ -11,6 +11,7 @@ import { modelParts, mergeParts, tintMat } from './merge.js';
 import { outlineMat } from './outline.js';
 import { surfaceMaterial } from './materials.js';
 import { buildLake } from './lake.js';
+import { groundMaterial } from './ground.js';
 import { SURFACE_PROFILE } from './material-profiles.js';
 
 export const SURF_COL = [0xf5c181, 0xbfe6fa, 0x68d598, 0xc98a3c, 0xfff6ea];
@@ -76,7 +77,7 @@ class Quads {
 const edgeP = (r, i, side, out = 0, up = 0) => [r.px[i] + r.rx[i] * (r.hw[i] + out) * side, r.py[i] + r.ry[i] * (r.hw[i] + out) * side + up, r.pz[i] + r.rz[i] * (r.hw[i] + out) * side];
 
 export function buildTrack(track, quality, tex = {}) {
-  const TH = themeOf(track), HC = new THREE.Color();   // téma trati (barvy krajiny, hladiny a domů)
+  const TH = themeOf(track), HC = new THREE.Color(), patchColors = TH.patches.map(c=>new THREE.Color(c));   // téma trati (barvy krajiny, hladiny a domů)
   const wav = (n) => 0.14 * Math.sin(n * 0.83) + 0.07 * Math.sin(n * 2.1);   // ručně stříkaný krém: linka se mírně vlní
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -323,9 +324,9 @@ export function buildTrack(track, quality, tex = {}) {
     // barva: drobky; strmé svahy a vrcholy jsou z cukru, břeh jezera z karamelu
     const hx = track.h[iz * n + Math.min(track.res, ix + 1)] - track.h[iz * n + Math.max(0, ix - 1)], hz = track.h[Math.min(track.res, iz + 1) * n + ix] - track.h[Math.max(0, iz - 1) * n + ix];
     const steep = Math.hypot(hx, hz) / (2 * track.cell), sugar = Math.min(1, Math.max(0, (steep - 0.45) / 0.3, (y - 16) / 8));
-    C.set(TH.ground !== null ? TH.ground : SURF_COL[track.tsurf]).multiplyScalar(((ix + iz) % 2 ? 0.95 : 1) * (0.92 + Math.min(0.12, Math.max(-0.05, y * 0.008)))).lerp(C2.set(TH.rock), sugar);
+    C.set(TH.ground !== null ? TH.ground : SURF_COL[track.tsurf]).multiplyScalar((0.83 + .23*patch(ix*track.cell,iz*track.cell,24,71) + Math.min(0.12, Math.max(-0.05, y * 0.008)))).lerp(C2.set(TH.rock), sugar);
     // velké skvrny polevy (růžová, krémová, mátová), aby krajina nebyla jednobarevná
-    if (track.tsurf === 2 || TH.ground !== null) { const px = ix * track.cell, pz = iz * track.cell, q = patch(px, pz, 60, 1), w = Math.min(1, Math.max(0, (patch(px, pz, 38, 2) - 0.5) * 5)) * (1 - sugar); C.lerp(C2.set(TH.patches[q < 0.33 ? 0 : q < 0.66 ? 1 : 2]), w * 0.75); }
+    if (track.tsurf === 2 || TH.ground !== null) { const px = ix * track.cell, pz = iz * track.cell, q = patch(px, pz, 60, 1), w = Math.min(1, Math.max(0, (patch(px, pz, 38, 2) - 0.5) * 5)) * (1 - sugar); const k=q*2, lo=Math.min(1,Math.floor(k)), b=k-lo; C2.copy(patchColors[lo]).lerp(patchColors[lo+1],b*b*(3-2*b)); C.lerp(C2,w*.78); }
     if (track.lakeY !== null && y < track.lakeY + 2.8) {
       // Pozvolný přechod suchého terénu k mokrému karamelu, bez změny výšky.
       const wet = Math.max(0,Math.min(1,(track.lakeY+2.8-y)/2.8));
@@ -352,8 +353,8 @@ export function buildTrack(track, quality, tex = {}) {
   const tg = new THREE.BufferGeometry();
   tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); tg.setAttribute('color', new THREE.BufferAttribute(col, 3));
   tg.setIndex(idx); tg.computeVertexNormals();
-  if (tex.ground) { const uv = new Float32Array(pos.length / 3 * 2); for (let i = 0, j = 0; i < pos.length; i += 3, j += 2) { uv[j] = pos[i] / UV_GROUND; uv[j + 1] = pos[i + 2] / UV_GROUND; } tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
-  const tm = new THREE.Mesh(tg, surfaceMaterial('ground',quality,{vertexColors:true,map:tex.ground||null})); tm.receiveShadow = true; group.add(tm);
+  { const uv = new Float32Array(pos.length / 3 * 2); for (let i = 0, j = 0; i < pos.length; i += 3, j += 2) { uv[j] = pos[i] / UV_GROUND; uv[j + 1] = pos[i + 2] / UV_GROUND; } tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+  const tm = new THREE.Mesh(tg, groundMaterial(track,quality)); tm.receiveShadow = true; group.add(tm);
 
   // Nová hladina, hloubkové barvy a animovaný normálový detail.
   buildLake(group,track,TH,quality);

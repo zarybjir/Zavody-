@@ -1,6 +1,6 @@
 # Předání grafického vývoje – Sladké závody
 
-Aktualizováno 2026-12-13, verze 0.18.0, build 48. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
+Aktualizováno 2026-12-13, verze 0.19.0, build 49. Tento soubor je živý: po každém významném zásahu doplň změny, výsledky testů a zbývající rizika. Nezaměňuj implementovanou změnu s ověřeným výsledkem.
 
 ## Start pro další nástroj
 
@@ -18,6 +18,12 @@ Aktualizováno 2026-12-13, verze 0.18.0, build 48. Tento soubor je živý: po ka
 | 0.14.0 | Ozdoby boků a zadních stěn GLB domů (house-detail.js), vylepšené náhradní fasády, střechy, košíčky, krém, listy. Modré pozadí a geometrická oblaka namísto obrázkové kopule. | Commit b3a70c1618bf5c95451f9ca0c216cfd83f2a744f. Vizuální ověření po změnách neprovedeno. |
 | 0.15.0 | landmarks.js, osm druhů dominant, statické dávky a jednoduché animace; čtyři nové palety. Dokumentace předání. | Změny zdrojového kódu; testy ani browser render v tomto kroku neprovedeny. |
 | 0.16.0 | Referenční louka, obloha a domy. Výchozí stav graphics-overhaul 9b74061, začleněny změny z claude/ecstatic-cerf-fex053 4c0bf01 (0.13.2), také main na 4c0bf01. Obě větve pouze čteny. | 93/93, podrobnosti níže. |
+
+## Kontrolní bod 0.19.0 – terén a živé břehy
+
+- Výchozí commit 442cf3992c90fd10e81e4acff29afe38b4cebd37. Uživatel požádal o kvalitnější texturu krajiny a vodopády, bubliny, proudy, oplatkové břehy. Ground-data.js vytváří periodický vícefrekvenční neutrální detail ve třech variantách (crumb, crystal, cream), ground.js cache 256 nebo 512 px, anisotropie, mipmapy; standardní Lambert/Phong a existující high bump. Původní tex.ground se používá nadále na drobkové vozovce, ne na terénu. Plynulejší barevné skvrny a makrovariace ve vrcholech, beze změny pos a idx. Nejde o nový heightmap terénu.
+- Lake-sites.js vybírá max 4 (low 2) vhodné přirozené svahy: 0.9–5.5 m pod hladinou v ústí, 0.65–16 m nad hladinou u zdroje, rezerva >15 m od mapy všech silnic/ramp/zkratek, vyloučení průniků střednice s dekoracemi, min. 55 m mezi ústími. Pokud žádné místo nevyhoví, efekt nevznikne. Lake-effects.js kreslí sloučenou kaskádu podél svahu a vrstvené oplatky v ústí, dvě instance dávek pro kapky/bubliny a zvětšující se kruhy. Vše vizuální; žádná změna fyziky. Pohyb řídí world.time/ambientFx, bez zrcadlového průchodu. Nejde o fyzikální proud, samostatné skutečné víry ani simulaci bublin. Vylepšen periodický normálový vzor jezera.
+- Ověření: 10 kontrol čisté matematiky a integrace zdrojového textu v JavaScriptu prošlo (periodic ground all modes, texture shape/alpha, texture contrast, different material variants, sites exist, wet endpoints, road excluded, no lake excluded, distance spacing, flow integration); syntetický břeh vytvořil 2 míst. Přidán tests/landscape.js, v Node přímo nespouštěn. Nelze stáhnout celý repo do lokálního prostředí kvůli DNS github.com; žádný nový vizuální test ani měření FPS. Nutno ověřit počet a viditelnost kaskád na skutečných tratích, zejména Piškotová louka, kaňon, sopka. Zkontrolovat průniky pásu do terénu a zakrytí ústí. Kaskáda může být jen mírná peřej podle sklonu. Ověřit břehy, přepínání tratí, split-screen a vypnutí ambientFx. Před sloučením zopakovat plné testy. Main ani výchozí větev nezměněny.
 
 ## Kontrolní bod 0.18.0 – jezera a osvětlení
 

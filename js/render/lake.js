@@ -2,6 +2,7 @@
 // Hloubková barva je zapečena do malé textury; animuje se pouze normal mapa.
 import * as THREE from 'three';
 import { lakePixels, normalPixels } from './lake-data.js';
+import { lakeEffects } from './lake-effects.js';
 
 function texture(data,size,color=false){
   const t=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);
@@ -44,4 +45,5 @@ export function buildLake(group,track,theme,quality){
   const lake=new THREE.Mesh(geometry,material);
   lake.rotation.x=-Math.PI/2;lake.position.y=track.lakeY;
   lake.receiveShadow=quality==='high';group.add(lake);
+  if(theme.lakeTex){const old=group.userData.flow,fx=lakeEffects(group,track,theme,quality);group.userData.flow=t=>{old?.(t);fx(t);};}
 }

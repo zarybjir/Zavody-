@@ -11,7 +11,7 @@ function smooth(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3
 
 export function wave(u,v){
   const a=2*Math.PI*u,b=2*Math.PI*v;
-  return .52*Math.sin(2*a+b+.65*Math.sin(b-a))+.31*Math.cos(a-3*b+.48*Math.sin(2*a+b))+.17*Math.sin(4*a+3*b);
+  return .48*Math.sin(2*a+b+.85*Math.sin(b-a))+.30*Math.cos(a-3*b+.65*Math.sin(2*a+b))+.15*Math.sin(4*a+3*b)+.07*Math.cos(6*a-5*b+1.2*Math.sin(a+b));
 }
 
 export function lakeColor(base,hot,depth,variation){
