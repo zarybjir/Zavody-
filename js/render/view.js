@@ -12,6 +12,7 @@ import { buildDecor } from './decor.js';
 import { outlineMat } from './outline.js';
 import { themeOf } from './theme.js';
 import { modelParts, mergeParts } from './merge.js';
+import { Stage } from './stage.js';
 
 const SKY = 0xbfe9ff, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
 // Vzhled jezdců ve stejném pořadí jako DRIVERS v js/sim/world.js: barva auta, hlavy a uší, tvar uší (0 špičaté, 1 kulaté, 2 dlouhé, 3 žádné).
@@ -137,6 +138,7 @@ export class View {
     if (this.shadows) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = c.bottom = -38; c.right = c.top = 38; c.near = 10; c.far = 220; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; }
     this.track = null; this.trackMesh = null; this.decor = null;
     this.cams = [new ChaseCam()]; this.backs = [false]; this.rects = splitRects(1); this.karts = []; this.props = null; this.items = null; this.w = this.h = 1;
+    this.stage = null; this.show = null;   // show = { mode, list, free }: místo závodu se kreslí výstavní scéna (stage.js)
     this.bind(world);
   }
   get cc() { return this.cams[0]; }   // kamera prvního hráče (nástroje)
@@ -163,6 +165,7 @@ export class View {
 
   // alpha = podíl mezi posledními dvěma kroky simulace, dt = čas od minulého snímku
   frame(alpha, dt) {
+    if (this.show) { if (!this.stage) this.stage = new Stage(buildKart, LOOK, this.quality); this.stage.set(this.show.mode, this.show.list); this.stage.render(this.renderer, this.w, this.h, this.show.free); return; }
     const T = this.world.T, track = this.world.track;
     this.world.karts.forEach((k, i) => {
       const m = this.karts[i];

@@ -155,3 +155,12 @@ pastelové barvy, bez obličeje, světle šedé pozadí. Meshy: `target_polycoun
 Dekorace `k-*.glb`, auta `auto-kosicek*.glb`, `auto-kobliha*.glb` a `kolo.glb` vznikají skriptem `tools/blender/krajina.py`
 (barvy ve vrcholech, bez textur). Nahradily modely `d-*.glb`, `kosicek.glb` a `kobliha.glb` z Meshy, které byly odstraněny;
 jejich popis výše zůstává jen jako záznam.
+
+## Převzaté modely od verze 0.12.0
+
+Modely `s-*.glb` (dort, lívance, muffin, nanuk, pohár, třešně, jahoda, kobliha) pocházejí ze sady **Kenney Food Kit** (autor Kenney, licence CC0 1.0), stažené z
+`https://opengameart.org/content/food-kit`. Skript `tools/blender/kenney.py <složka se sadou>` je převádí: barvy z palety
+sady zapíše do vrcholů, model postaví na zem a uloží bez textur. Skript umí převést 15 druhů; hra jich kvůli počtu
+vykreslení používá osm.
+
+`stupne.glb` (stupně vítězů) a `podstavec*.glb` (dortový podstavec při výběru auta) vznikají skriptem `tools/blender/stupne.py`.

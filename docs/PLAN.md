@@ -264,6 +264,12 @@ Repo, `CLAUDE.md`, návrh a plán, kostra hry s testem zařízení, testy v Node
 - Verze 0.11.2: detaily krajiny: trsy trávy a hrsti želé fazolek u trati (jen mimo nízkou kvalitu), lesklé drobné
   bonbony, silnější linky krému, šachovnicový bok mostů. Kamera od 0.11.1 výš (3,9 m), aby byla přes auto vidět trať.
 - Verze 0.11.3: pruhovaný papír košíčků (`lathe(..., alt=)`), výraznější póry piškotu, parametr `?vuz=<0–5>` pro nástroje.
+- Verze 0.12.0: menu v cukrovém vzhledu (krémový panel s polevou, písmo Baloo 2, obrázky ze služby Scenario v `assets/ui`:
+  `poleva.png`, `logo.png`, `pohar.png`, `vzor.jpg`). Výstavní scéna `js/render/stage.js`: při výběru závodu stojí vybrané
+  auto se zvířátkem čelem ke kameře na dortovém podstavci, po závodě stojí první tři na stupních vítězů z dortů
+  (`tools/blender/stupne.py`); panel menu je u kraje (na výšku dole) a záběr se posouvá do volné části obrazovky.
+  Dekorace u trati doplněny o 8 modelů ze sady Kenney Food Kit (CC0; převod `tools/blender/kenney.py`, modely `s-*.glb`).
+  Změna zvířátka nebo auta ve výběru už nespouští závod znovu. Neověřeno na skutečném Lenovu ani telefonu.
 
 - Stylový průvodce (koncepty zvířátek, dortíků a prostředí) → tvoje schválení.
 - Piškotová louka v konečné podobě: textury, dekorace, obloha, částice, zvuk motoru a efektů, hudba.

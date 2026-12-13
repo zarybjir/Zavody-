@@ -111,13 +111,21 @@ function applySettings() {
   Input.map = mapFrom(S); Touch.layout({ size: S.tSize, alpha: S.tAlpha, left: S.tLeft });
   if (view) resize();
 }
-// úvodní obrazovka a výběr závodu: trať, zvířátko, auto, třída; závod na pozadí stojí. Změna zvířátka nebo auta se hned ukáže.
-function openStart(sel = 0) {
-  const show = (key, label) => { const o = option(key), i = menu.items ? 0 : 0; return { ...o, label, step: (d, w) => { o.step(d, w); const at = menu.sel; start(); openStart(at); } }; };
+// úvodní obrazovka a výběr závodu: trať, zvířátko, auto, třída; závod na pozadí stojí. Vedle panelu je vidět vybrané auto
+// se zvířátkem zepředu (výstavní scéna, viz stageInfo).
+function openStart() {
   app.state = 'pause';
-  menu.open('start', 'Sladké závody', [{ label: 'Spustit závod', act: () => start() }, { ...option('trat'), label: 'Trať' }, show('drv', 'Zvířátko'), show('car', 'Auto'), option('cls'), option('assist'),
+  menu.open('start', 'Sladké závody', [{ label: 'Spustit závod', act: () => start() }, { ...option('trat'), label: 'Trať' }, { ...option('drv'), label: 'Zvířátko' }, { ...option('car'), label: 'Auto' }, option('cls'), option('assist'),
     lobbyRow(openStart), { label: 'Nastavení', act: () => openSettings(openStart) }], '', 'Trať, zvířátko a auto se dají změnit i později: Pauza nebo Výsledky → Výběr závodu.');
-  menu.sel = sel; menu.render();
+}
+// co ukazuje výstavní scéna: při výběru závodu auto a zvířátko z nastavení, u výsledků první tři na stupních vítězů; jinak null.
+// Volná část obrazovky je vedle panelu menu (na výšku nad ním).
+function stageInfo() {
+  const mode = menu.id === 'start' ? 'pick' : menu.id === 'results' ? 'podium' : null; if (!mode) return null;
+  const b = menu.box.getBoundingClientRect(), W = innerWidth, H = innerHeight, S = Settings.data;
+  const free = W > H ? { x: b.right / W, y: 0, w: 1 - b.right / W, h: 1 } : { x: 0, y: 0, w: 1, h: b.top / H };
+  const list = mode === 'pick' ? [{ look: S.drv, car: S.car }] : world.race.order.slice(0, 3).map((i) => ({ look: world.karts[i].look, car: world.karts[i].car }));
+  return { mode, list, free };
 }
 const lobbyRow = (back) => ({ label: 'Hráči: ' + (nextPlayers ? nextPlayers.length : 1), act: () => openLobby(back) });
 // note = důvod pauzy (např. odpojený ovladač)
@@ -135,7 +143,7 @@ function resultsTable() {
   return '<table><tr><th>Pořadí</th><th>Jezdec</th><th class="n">Čas</th><th class="n">Nejlepší kolo</th></tr>' + R.order.map((i) => {
     const r = R.info[i];
     const me = i < Math.max(1, world.humans), who = !me ? '' : world.humans > 1 ? ` (hráč ${i + 1})` : ' (hráč)';
-    return `<tr${me ? ' class="me"' : ''}><td>${r.pos}.</td><td>${face(world.karts[i].look)}${world.karts[i].name}${who}</td><td class="n">${r.fin ? fmtTime(r.time) : 'jede'}</td><td class="n">${r.best ? fmtTime(r.best) : '–'}</td></tr>`;
+    return `<tr${me ? ' class="me"' : ''}><td><i class="p${r.pos}">${r.pos}.</i></td><td>${face(world.karts[i].look)}${world.karts[i].name}${who}</td><td class="n">${r.fin ? fmtTime(r.time) : 'jede'}</td><td class="n">${r.best ? fmtTime(r.best) : '–'}</td></tr>`;
   }).join('') + '</table>';
 }
 function openResults() {
@@ -236,6 +244,7 @@ function frame(now) {
     }
   }
   Sound.frame(running && !menu.isOpen);
+  view.show = stageInfo();
   view.frame(loop.alpha, running ? dt : 0);
   hud.frame(menu.isOpen);
   frames++; fpsT += dt;

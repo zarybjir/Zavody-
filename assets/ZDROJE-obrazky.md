@@ -47,3 +47,11 @@ Generuje se přes službu Scenario modelem Gemini pro obrázky (`model_google-ge
 Skript byl vyzkoušen jen na náhradních vstupech (předměty z `docs/styl/predmety.jpg` s dosazeným zeleným pozadím,
 výřez piškotu z `docs/styl/louka.jpg`, uměle nakreslená mřížka) – rozřezání, klíčování, záře, bezešvost i mřížka fungovaly.
 Na skutečných obrázcích bude možná potřeba doladit prahy klíčování a kontrast textur.
+
+## Obrázky a písmo menu (verze 0.12.0)
+
+- `assets/ui/poleva.png` (pruh polevy nad panelem), `logo.png` (obrázek u názvu hry), `pohar.png` (pohár u výsledků),
+  `vzor.jpg` (podklad panelu): služba Scenario, model `model_google-gemini-3-1-flash`, každý na jedno generování.
+  První tři vznikly na zeleném pozadí, které bylo převedeno na průhlednost; pak ořez a zmenšení.
+- `assets/fonts/baloo2*.woff2`: písmo **Baloo 2** (Ek Type, licence SIL Open Font License 1.1), staženo z Google Fonts
+  (části latin a latin-ext).
