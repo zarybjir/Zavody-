@@ -20,6 +20,11 @@ export function mechanismState(z,t,period=24){
   const dir=p<11?1:p>=14&&p<22?-1:0;
   return {phase:p,warning:dir===0,amount:Math.abs(dir),speed:dir>0?1.18:dir<0?.45:1,dir,side:0};
  }
+ if(z.kind==='rotor'){
+  const dir=p<10?1:p>=12&&p<22?-1:0;
+  const amount=dir===0?0:Math.min(1,dir>0?Math.min(p,10-p):Math.min(p-12,22-p));
+  return {phase:p,warning:dir===0,amount,speed:1,dir,side:0};
+ }
  const q=mod(p,12),side=p<12?-1:1,amount=clamp(Math.min((q-4)/.8,(10-q)/.8),0,1);
  return {phase:p,warning:q>=1&&q<4,amount,speed:1-.62*amount,dir:0,side};
 }
@@ -33,6 +38,12 @@ export function orlojEffect(machine,track,k,time){
   // Lisy pokrývají jen jednu polovinu široké plošiny; střed zůstává bezpečný.
   if(z.kind==='press'&&(Math.sign(Q.d)!==state.side||Math.abs(Q.d)<3.0))return null;
   const p=z.ribbon.at(Q.s,0,{});
+  if(z.kind==='rotor'){
+   const ds=Q.s-(z.from+z.to)/2,d=Q.d,rad=Math.hypot(ds,d),radius=(z.to-z.from)/2;
+   if(rad>radius)return null;
+   const omega=.48*state.dir*state.amount;
+   return {speed:1,force:0,tx:p.tx,tz:p.tz,kind:z.kind,ax:omega*(d*p.tx+ds*p.tz)*1.5,az:omega*(d*p.tz-ds*p.tx)*1.5};
+  }
   return {speed:state.speed,force:state.dir*7,tx:p.tx,tz:p.tz,kind:z.kind};
  }
  return null;

@@ -140,6 +140,8 @@ function groundStep(k, c, track, T, dt,mechanism) {
   const sp0 = Math.hypot(vf, vr);
   vr *= Math.exp(-(k.drift ? T.driftGrip : T.grip) * S.grip * lerp(0.1, 1, st) * dt);
   vf += (vf < 0 ? -1 : 1) * (sp0 - Math.hypot(vf, vr)) * T.keep;
+  // Rotující deska působí tangenciálně; po opuštění desky efekt zaniká.
+  if(mechanism?.kind==='rotor'){vf+=(mechanism.ax*fx+mechanism.az*fz)*dt;vr+=(mechanism.ax*rx+mechanism.az*rz)*dt;}
   // zatáčení
   const w = k.drift
     ? k.drift * lerp(T.driftMin, T.driftMax, (k.steer * k.drift + 1) / 2)

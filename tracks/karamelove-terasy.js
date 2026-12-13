@@ -1,4 +1,4 @@
-// Karamelové terasy – etapa Orloj: časované stavidlo, vratný pás a dvojice lisů.
+// Orloj: víceúrovňový okruh, dva mostní průjezdy a tři alternativní cesty.
 export default {
   "id": "karamelove-terasy",
   "name": "Karamelové terasy",
@@ -158,29 +158,88 @@ export default {
       },
       {
         "p": [
-          -30,
-          25,
-          -65
+          5,
+          29,
+          -55
         ],
-        "w": 22
+        "w": 24,
+        "L": "none",
+        "R": "none",
+        "bank": 0
       },
       {
         "p": [
-          -55,
-          22,
-          -10
+          36,
+          27,
+          -4
         ],
-        "surf": "cream",
-        "bank": 0.06
+        "w": 26,
+        "bank": -0.055
+      },
+      {
+        "p": [
+          54,
+          26,
+          44
+        ],
+        "w": 26,
+        "bridge": true,
+        "drop": true,
+        "L": "wall",
+        "R": "wall",
+        "bank": 0
+      },
+      {
+        "p": [
+          57,
+          24,
+          97
+        ],
+        "w": 26,
+        "bridge": true,
+        "drop": true
+      },
+      {
+        "p": [
+          27,
+          22,
+          131
+        ],
+        "w": 24,
+        "bank": -0.07,
+        "bridge": true
+      },
+      {
+        "p": [
+          -18,
+          20,
+          112
+        ],
+        "w": 22,
+        "bank": -0.07,
+        "bridge": true
+      },
+      {
+        "p": [
+          -57,
+          17,
+          65
+        ],
+        "w": 24,
+        "bridge": false,
+        "drop": false,
+        "L": "none",
+        "R": "none",
+        "bank": 0
       },
       {
         "p": [
           -95,
-          18,
-          8
+          15,
+          12
         ],
         "w": 24,
-        "bank": 0.08
+        "surf": "cookie"
       },
       {
         "p": [
@@ -385,54 +444,58 @@ export default {
       "points": [
         {
           "p": [
-            -30,
-            25,
-            -65
+            57,
+            24,
+            97
           ],
           "w": 12,
           "surf": "cookie",
           "L": "none",
-          "R": "none"
+          "R": "none",
+          "bridge": true,
+          "drop": true
         },
         {
           "p": [
-            -62,
-            24,
-            -79
+            15,
+            23,
+            75
           ],
-          "surf": "ice",
-          "drop": true,
           "w": 18,
-          "bank": 0.12
+          "surf": "ice",
+          "bank": 0.1,
+          "bridge": true
         },
         {
           "p": [
-            -105,
-            20,
-            -90
+            -42,
+            19,
+            45
           ],
           "w": 22,
-          "bank": 0.18
+          "bank": 0.18,
+          "bridge": false,
+          "drop": true
         },
         {
           "p": [
-            -151,
-            14,
-            -103
+            -96,
+            15,
+            4
           ],
+          "w": 16,
           "surf": "cream",
           "drop": false,
-          "w": 16,
           "bank": 0.08
         },
         {
           "p": [
-            -200,
-            9,
-            -115
+            -140,
+            14,
+            -10
           ],
-          "surf": "cookie",
           "w": 12,
+          "surf": "cookie",
           "bank": 0
         }
       ]
@@ -621,7 +684,7 @@ export default {
     },
     {
       "t": "boost",
-      "s": 1384,
+      "s": 1679,
       "d": 4,
       "w": 4,
       "len": 8
@@ -632,19 +695,15 @@ export default {
     },
     {
       "t": "items",
-      "s": 474
+      "s": 473
     },
     {
       "t": "items",
-      "s": 702
+      "s": 701
     },
     {
       "t": "items",
-      "s": 992
-    },
-    {
-      "t": "items",
-      "s": 1323
+      "s": 1619
     },
     {
       "t": "fish",
@@ -654,7 +713,7 @@ export default {
     },
     {
       "t": "fish",
-      "s": 187,
+      "s": 188,
       "d": -4,
       "n": 4
     },
@@ -666,7 +725,7 @@ export default {
     },
     {
       "t": "fish",
-      "s": 414,
+      "s": 413,
       "d": 3,
       "n": 4
     },
@@ -678,31 +737,19 @@ export default {
     },
     {
       "t": "fish",
-      "s": 752,
+      "s": 753,
       "d": 3,
       "n": 4
     },
     {
       "t": "fish",
-      "s": 982,
-      "d": -3,
-      "n": 4
-    },
-    {
-      "t": "fish",
-      "s": 1042,
-      "d": 3,
-      "n": 4
-    },
-    {
-      "t": "fish",
-      "s": 1273,
+      "s": 1568,
       "d": 0,
       "n": 4
     },
     {
       "t": "fish",
-      "s": 1389,
+      "s": 1686,
       "d": 2,
       "n": 4
     },
@@ -732,27 +779,12 @@ export default {
     },
     {
       "t": "jelly",
-      "s": 464,
+      "s": 463,
       "d": 5
     },
     {
-      "t": "gumball",
-      "s": 995,
-      "d": 4
-    },
-    {
-      "t": "gumball",
-      "s": 1006,
-      "d": -4
-    },
-    {
-      "t": "gumball",
-      "s": 1026,
-      "d": 3
-    },
-    {
       "t": "mallow",
-      "s": 1308,
+      "s": 1603,
       "d": -4,
       "n": 6,
       "form": "tri",
@@ -760,11 +792,32 @@ export default {
     },
     {
       "t": "walker",
-      "s": 1366,
+      "s": 1661,
       "d": -7,
       "d1": 7,
       "period": 10,
       "phase": 0.2
+    },
+    {
+      "t": "items",
+      "s": 1287
+    },
+    {
+      "t": "gumball",
+      "s": 1302,
+      "d": 4
+    },
+    {
+      "t": "gumball",
+      "s": 1324,
+      "d": -4
+    },
+    {
+      "t": "boost",
+      "s": 1337,
+      "d": 4,
+      "w": 4,
+      "len": 7
     }
   ],
   "orloj": {
@@ -793,6 +846,14 @@ export default {
         "to": 746,
         "kind": "press",
         "phase": 4
+      },
+      {
+        "id": "tocna",
+        "rib": "main",
+        "from": 1024,
+        "to": 1044,
+        "kind": "rotor",
+        "phase": 2
       }
     ]
   }
