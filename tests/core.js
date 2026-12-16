@@ -95,3 +95,22 @@ test('zavaděč: průchod importů od js/main.js najde všechny moduly hry', asy
   ok([...seen].some((f) => f.includes('tracks')), 'data trati mají být mezi moduly');
   ok(/boot\.js\?t=/.test(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')), 'index.html má zavaděč načítat s časem v adrese');
 });
+
+test('grafika: změna měřítka nesmaže hotový snímek', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const src = fs.readFileSync(path.join(ROOT, 'js/main.js'), 'utf8');
+  const calls = [], dyn = { k: 1, update() { this.k = .75; } };
+  const ctx = {
+    dyn, DYN:true, Settings:{data:{scale:1,dyn:true}}, quality:'high',
+    innerWidth:1920, innerHeight:1200, devicePixelRatio:1,
+    renderer:{setDrawingBufferSize(w,h,r){calls.push(w+'x'+h+'@'+r);}},
+    view:{resize(){},frame(){calls.push('snímek');}}, loop:{alpha:0}, hud:{frame(){}}, menu:{isOpen:false},
+    running:true, fast:false, app:{state:'race'}, document:{hidden:false},
+    detail:{update(){return 0;}}, dt:.02, elapsed:.02, frameTimes:[], fpsT:.5,
+    frameSummary:()=>({fps:40}), diag:{}, diagText:()=>'', devTick:null,
+  };
+  const setup = src.slice(src.indexOf('let lastWidth'), src.indexOf('// ---------- test zařízení'));
+  const draw = src.slice(src.indexOf('  prepareFrame();'),src.indexOf('  if (devTick)'));
+  runInNewContext(setup + '\nfunction draw(){' + draw + '} draw(); draw(); draw();', ctx);
+  ok(calls.join() === '1920x1200@1,snímek,1920x1200@0.75,snímek,snímek', calls.join());
+});

@@ -112,7 +112,30 @@ function candyBridge(track, deco, low) {
       if (prev) join(prev, section, i % 2 ? ICING : 0xe72960);
       prev = section;
     }
+    // Dvojitý zlatý lem, malinový střed a plastická hvězda.
+    const center = 3 + radius;
+    const disc = (rad, z) => ring(t => point(s,rad*Math.cos(t),center+rad*Math.sin(t),z));
+    join(disc(2.1,-1),disc(2.1,1),0xa63c26);
+    for (const face of [-1,1]) {
+      join(disc(2.1,face),disc(1.8,1.22*face),0xffbd24);
+      join(disc(1.8,1.22*face),disc(1.67,1.16*face),ICING);
+      join(disc(1.67,1.16*face),disc(0,1.16*face),0xb20e44);
+      const star = i => {
+        const a = i*Math.PI/5, d = i%2 ? .77 : 1.54;
+        return point(s,d*Math.sin(a),center+d*Math.cos(a),1.2*face);
+      };
+      const tip = point(s,0,center,1.75*face);
+      for (let i=0;i<10;i++) deco.quad(star(i),star(i+1),tip,tip,i%2 ? 0xffba0c : 0xffef77);
+    }
     for (const side of [-1, 1]) {
+      // Šňůra vlaječek ze stran k medailonu. Nejméně 7 m nad silnicí.
+      const cord = t => point(s, side*radius*.90*t, 11.6 - 3.2*t - 1.15*Math.sin(Math.PI*t), 0);
+      for (let i=0; i<8; i++) {
+        const a = cord(i/8), b = cord((i+1)/8);
+        deco.quad(a,b,up(b,.09),up(a,.09),CHOCO);
+        const tip = up(mix(a,b,.5),-.95);
+        deco.quad(mix(a,b,.08),mix(a,b,.92),tip,tip,[0xffbd18,0xed205b,0x12cabc,ICING][i%4]);
+      }
       // Perníkový pilíř sahá pod terén a nahoře podepírá i kraj mostovky.
       const [x, y0, z] = point(s, radius * side, 0);
       const bottom = track.terrainH(x, z) - y0 - 3;
@@ -185,7 +208,13 @@ export function buildTrack(track, quality, tex = {}) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const road = new Quads(), plain = Array.from({length:5},()=>new Quads()), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
   bendMarkers(track, deco);
-  if (track.id === 'zkusebni') candyBridge(track, deco, quality === 'low');
+  if (track.id === 'zkusebni') {
+    const arches = new Quads();
+    candyBridge(track, arches, quality === 'low');
+    const bridge = arches.mesh(mat);
+    bridge.castShadow = bridge.receiveShadow = true;
+    group.add(bridge);
+  }
   // leží bod okraje pásu `own` uvnitř jiné silnice? (křižovatky: tam se linky krému nekreslí)
   const inRoad = (own, p) => {
     for (const o of track.ribs) { if (o === own || o.ramp) continue; for (let k = 0; k < o.n; k += 2) { const dx = o.px[k] - p[0], dz = o.pz[k] - p[2]; if (dx * dx + dz * dz < (o.hw[k] + 1) * (o.hw[k] + 1) && Math.abs(o.py[k] - p[1]) < 3) return true; } }

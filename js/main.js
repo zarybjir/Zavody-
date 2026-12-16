@@ -115,7 +115,6 @@ function applySettings() {
   const S = Settings.data;
   Sound.setVolume(S.vol, S.volEng, S.volFx, S.volMus);
   Input.map = mapFrom(S); Touch.layout({ size: S.tSize, alpha: S.tAlpha, left: S.tLeft });
-  if (view) resize();
 }
 // úvodní obrazovka a výběr závodu: trať, zvířátko, auto, třída; závod na pozadí stojí. Vedle panelu je vidět vybrané auto
 // se zvířátkem zepředu (výstavní scéna, viz stageInfo).
@@ -206,14 +205,19 @@ const devTick = ARGS.has('dev') ? (await import('./ui/dev.js')).initDev(() => wo
 
 // dynamické rozlišení se nepoužívá při automatickém testu (snímky mají být ostré a opakovatelné)
 const dyn=new DynRes(),detail=new AdaptiveDetail(),DYN=!navigator.webdriver;
-let lastSize='';
-function resize() {
-  const ratio=Math.min(devicePixelRatio||1,quality==='low'?1:2)*Settings.data.scale*(DYN&&Settings.data.dyn?dyn.k:1);
-  const key=innerWidth+'x'+innerHeight+'@'+ratio;
-  if(key!==lastSize){lastSize=key;renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);}
-  view.resize(innerWidth,innerHeight);
+// Změna velikosti maže obsah canvasu. Provádět jen před kreslením, nikdy po něm
+// ani z události resize mezi snímky. CSS drží velikost okna nezávisle na rozlišení.
+let lastWidth = 0, lastHeight = 0, lastRatio = 0;
+function prepareFrame() {
+  const width = Math.max(1, innerWidth), height = Math.max(1, innerHeight);
+  const ratio = Math.min(devicePixelRatio || 1, quality === 'low' ? 1 : 2)
+    * Settings.data.scale * (DYN && Settings.data.dyn ? dyn.k : 1);
+  if (width !== lastWidth || height !== lastHeight || ratio !== lastRatio) {
+    renderer.setDrawingBufferSize(width, height, ratio);
+    lastWidth = width; lastHeight = height; lastRatio = ratio;
+  }
+  view.resize(width, height);
 }
-addEventListener('resize', resize); resize();
 
 // ---------- test zařízení (po klepnutí na údaj o snímcích nebo klávesou F2) ----------
 let version='',fps=0,fpsT=0,full=false,frameTimes=[],timing={ms:0,p95:0};
@@ -275,18 +279,19 @@ function frame(now) {
   }
   Sound.frame(running && !menu.isOpen && !fast);
   view.show = stageInfo();
+  prepareFrame();
   view.frame(loop.alpha, running ? dt : 0, Settings.data.ambientFx);
   hud.frame(menu.isOpen);
   const adaptive=DYN&&Settings.data.dyn;
-  if(!adaptive&&(view.detailLevel!==0||dyn.k!==1)){view.detailLevel=detail.update(0,.5,false);dyn.k=1;dyn.good=0;dyn.hold=0;resize();}
+  if(!adaptive&&(view.detailLevel!==0||dyn.k!==1)){view.detailLevel=detail.update(0,.5,false);dyn.k=1;dyn.good=0;dyn.hold=0;}
   if(document.hidden||elapsed>2){frameTimes=[];fpsT=0;}
   else if(elapsed>0){frameTimes.push(elapsed*1000);fpsT+=elapsed;}
   if(fpsT>=.5){
     timing=frameSummary(frameTimes);fps=timing.fps;
     // Menu a pauza nemají snižovat kvalitu následujícího závodu.
     if(adaptive&&running&&!view.show&&!fast&&app.state==='race'){
-      const k0=dyn.k;view.detailLevel=detail.update(fps,fpsT);
-      if(dyn.update(fps,fpsT)!==k0)resize();
+      view.detailLevel=detail.update(fps,fpsT);
+      dyn.update(fps,fpsT);
     }
     frameTimes=[];fpsT=0;diag.textContent=diagText();
   }

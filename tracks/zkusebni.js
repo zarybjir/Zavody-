@@ -13,7 +13,7 @@
 export default {
   id: 'zkusebni', name: 'Zkušební okruh', laps: 3,
   main: { closed: true, points: [
-    { p: [110, 0, 90], w: 22, surf: 'cookie', L: 'curb', R: 'curb' },   // start
+    { p: [110, 0, 90], w: 22, bank: 0, surf: 'cookie', L: 'curb', R: 'curb' },   // start
     { p: [175, 1, 115], w: 30 },                                        // široké prostranství se slalomem, vlevo odbočuje průsmyk
     { p: [235, 3, 95], w: 20, bank: -0.12, drop: true, L: 'none', R: 'none' },   // římsa pod Cukrovou horou
     { p: [262, 6, 45], w: 16, bank: -0.18 },                            // klopená levá, stoupání
@@ -37,8 +37,10 @@ export default {
     { p: [-230, 0, -70], w: 22 },                                       // oblouk s rampou
     { p: [-170, 5, -110], w: 23, bank: 0.14 },
     { p: [-100, 0, -95], w: 20, bank: 0 },                                       // návrat lesní cesty
-    { p: [-45, 0, -45], w: 18 },
-    { p: [0, 0, 0] },                                                   // pod mostem
+    // Klopené esíčko před spodním patrem mostu.
+    { p: [-70, 1, -56], w: 22, bank: -0.13 },
+    { p: [-31, 0, -38], w: 20, bank: 0.13 },
+    { p: [0, 0, 0], w: 18, bank: 0 },                                   // pod mostem
     { p: [45, 0, 40], w: 22 },
   ] },
   // ai = [a, b]: pravděpodobnost, že cestu zvolí nejslabší a nejlepší počítačový jezdec
@@ -131,7 +133,7 @@ export default {
     { t: 'fish', s: 20, d: -3 }, { t: 'fish', s: 180, d: 5.5, n: 4 }, { t: 'fish', s: 330, d: 0 }, { t: 'fish', s: 470, d: 3 }, { t: 'fish', s: 700, d: -2 },
     { t: 'fish', s: 860, d: -7.5, n: 4 }, { t: 'fish', s: 1100, d: 2, n: 4 }, { t: 'fish', s: 1280, d: 0 }, { t: 'fish', s: 1420, d: 4 },
     // objekty na trati (js/sim/props.js): pevné, pohyblivé a odstrčitelné
-    { t: 'cube', s: 110, d: -3 }, { t: 'cube', s: 140, d: 2.5 }, { t: 'cube', s: 170, d: -1 }, { t: 'cube', s: 200, d: 3.5 },   // slalom do kopce
+    { t: 'cube', s: 110, d: -3 }, { t: 'cube', s: 140, d: 2.5 }, { t: 'cube', s: 170, d: -1 }, { t: 'cube', s: 200, d: 5.5 },   // slalom do kopce
     { t: 'cube', s: 82, d: 7 }, { t: 'cube', s: 96, d: -9 }, { t: 'cube', s: 125, d: 8.5 }, { t: 'cube', s: 155, d: -7 },      // další kostky na širokém prostranství
     { t: 'gumball', s: 288, d: -2.5 }, { t: 'gumball', s: 296, d: 2 },                    // za horizontem: po nárazu se kutálí z kopce
     { t: 'jelly', s: 545, d: -2 }, { t: 'jelly', s: 568, d: 2.5 },                        // želé před mostem
@@ -142,7 +144,9 @@ export default {
     { t: 'mallow', s: 985, d: 0, n: 3, form: 'row', gap: 2.2 },
     { t: 'walker', s: 1245, d: -9, d1: 9, period: 11, n: 3, form: 'line', gap: 3 },       // perníčci přecházejí trať
     { t: 'donut', s: 1395, d: -7, d1: 7, period: 5 },                                     // rovinka pod mostem
-    { t: 'cube', s: 1440, d: -3.5 }, { t: 'cube', s: 1465, d: 0 }, { t: 'cube', s: 1490, d: 3.5 },
-    { t: 'cube', s: 1452, d: 7.5 }, { t: 'cube', s: 1478, d: -8 },
+    { t: 'boost', s: 1507, d: -5, w: 4 },   // vnitřní stopa na výjezdu do cíle
+    // Na mostě lze vlevo skočit přes první koblihu, pravá strana zůstává volná.
+    { t: 'boost', s: 617, d: -4, w: 4 },
+    { t: 'ramp', s: 637, d: -4, w: 4.5, len: 7, h: 2.1 },
   ],
 };

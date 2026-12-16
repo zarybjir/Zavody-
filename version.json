@@ -1,10 +1,10 @@
 {
-  "build": 72,
-  "version": "0.40.0",
+  "build": 73,
+  "version": "0.41.0",
   "date": "2026-12-16",
   "notes": [
-    "Zkušební okruh má vyšší most s cukrovými oblouky a klopenou zatáčku za tunelem",
-    "Piškotová louka vede přes dvě návrší a třicetimetrový hřeben",
-    "Směrovky v zatáčkách a propečené okraje piškotových silnic"
+    "Dynamické rozlišení se mění před kreslením, aby nemizely hotové snímky",
+    "Na mostě lze přeskočit koblihu, před podjezdem je klopené esíčko",
+    "Modrá obloha, chladnější stíny a slavnostní výzdoba mostu"
   ]
 }

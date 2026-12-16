@@ -3,16 +3,9 @@ export const ATM = {
   "malinovy-motyl": {"horizon":16771820,"zenith":11070203,"cloudTop":16777215,"cloudBottom":16764906,"glow":16770021,"ground":16758985,"hemi":1.2,"sun":2.0,"near":140,"far":740},
   "karamelove-terasy": {"horizon":16771016,"zenith":6072264,"cloudTop":16775401,"cloudBottom":14271144,"glow":16764040,"ground":14530964,"hemi":1.17,"sun":2.06,"near":130,"far":720},
   "zkusebni": {
-    "horizon": 16770777,
-    "zenith": 4365290,
-    "cloudTop": 16776436,
-    "cloudBottom": 12110310,
-    "glow": 16769193,
-    "ground": 15321517,
-    "hemi": 1.16,
-    "sun": 2.08,
-    "near": 130,
-    "far": 720
+    "horizon": 0xb5eaff, "zenith": 0x2061db,
+    "cloudTop": 0xfff9df, "cloudBottom": 0x949fea, "glow": 0xffdb94,
+    "ground": 0xbc91c0, "hemi": 0.96, "sun": 2.45, "near": 70, "far": 510
   },
   "piskotova-louka": {
     "horizon": 16773335,

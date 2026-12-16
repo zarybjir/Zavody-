@@ -771,7 +771,7 @@ test('skoky: mezera v pásu nemá povrch, rampy stojí na cestách a plachtící
     const gapLen = b.s[i1 + 1] - b.s[i0];
     ok(name === 'prusmyk' ? gapLen > 40 : gapLen > 6 && gapLen < 12, `${name}: délka mezery ${gapLen.toFixed(0)} m`);
   }
-  ok(TR.ribs.filter((r) => r.ramp && r.glide).length === 1 && TR.ribs.filter((r) => r.ramp).length === 3, 'okruh má mít tři rampy, z toho jednu plachtící');
+  ok(TR.ribs.filter((r) => r.ramp && r.glide).length === 1 && TR.ribs.filter((r) => r.ramp).length === 4, 'okruh má mít čtyři rampy, z toho jednu plachtící');
 });
 
 test('skoky: mezeru na šlehačce přeskočí jen rozjeté auto, pomalé spadne do jezírka', () => {
@@ -1130,4 +1130,21 @@ test('srážka aut: auta se neprolínají (rozestup aspoň dva poloměry kartR)'
   let min = 99;
   for (let i = 0; i < 600; i++) { w.ctl[0].gas = 1; w.ctl[1].gas = 0; w.step(); min = Math.min(min, Math.hypot(w.karts[1].x - w.karts[0].x, w.karts[1].z - w.karts[0].z)); }
   ok(min > 2 * T.kartR - 0.25, 'nejmenší rozestup ' + min.toFixed(2) + ' m');
+});
+
+test('most: levá stopa přeskočí koblihu, pravá zůstane na zemi', () => {
+  for (const d of [-4, 3]) {
+    const w = new World(zkusebni, 1), k = w.karts[0], m = w.track.main;
+    place(k, w.track, 610, d);
+    const a = m.at(610, d, {});
+    k.vx = 22*a.tx; k.vz = 22*a.tz; w.ctl[0].gas = 1;
+    let height = null, airborne = false;
+    for (let i=0; i<5/STEP && k.prog<677; i++) {
+      w.step();
+      if (!k.ground) airborne = true;
+      if (height === null && k.prog >= 655) height = k.y - m.at(k.prog,0,{}).y;
+    }
+    ok(height !== null && (d < 0 ? height > 2.6 : !airborne), 'stopa ' + d + ', výška ' + height);
+    ok(k.prog >= 677 && k.ground && k.rib === 0, 'návrat na most');
+  }
 });
