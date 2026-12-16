@@ -21,17 +21,32 @@ export function meadowModels(G, materials, low) {
   const round = (x,y,z,r,h,color,tint=0) =>
     add(new THREE.SphereGeometry(1,low?6:9,low?4:6).scale(r,h,r).translate(x,y,z),color,tint);
 
-  // Čokoládové větve, tři bochánky šlehané pěny a višně.
-  add(new THREE.CylinderGeometry(.075,.105,1.08,7).translate(0,.44,0),0x914529);
-  for (const sign of [-1,1]) {
-    add(new THREE.CylinderGeometry(.045,.07,.53,5).rotateZ(sign*.85).translate(-sign*.18,.79,0),0xb86233);
-    round(sign*.32,1.08+sign*.06,sign*.08,.37,.35,0xd3e5ec,1);
+  // Šroubovitá patra koruny, čokoládový kmen, převislé plody a lístky.
+  add(new THREE.CylinderGeometry(.064,.102,1.15,7).translate(0,.485,0),0x74312e);
+  for(let j=0;j<3;j++){
+    const a=j*2.094;
+    add(new THREE.CylinderGeometry(.033,.067,.58,5).rotateZ(-.82).translate(.191,.822,0).rotateY(a),0x97433b);
   }
-  round(0,1.34,0,.45,.41,0xffffff,1);
-  if (!low) for (let i=0; i<7; i++) {
-    const a=i*2.4, r=i%2?.38:.44;
-    add(new THREE.IcosahedronGeometry(.073).translate(r*Math.cos(a),1.25+.21*Math.sin(i*4),r*Math.sin(a)),0xff3d55);
+  for(let j=0;j<3;j++){
+    const size=[.62,.51,.341][j];
+    const geo=new THREE.SphereGeometry(1,low?12:18,low?5:6);
+    const p=geo.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i), y=p.getY(i), z=p.getZ(i), a=Math.atan2(z,x);
+      const lobe=Math.sin(6*a+j*2+y*1.43)*(1-y*y);
+      const r=size*(1+.124*lobe-.31*y);
+      p.setXYZ(i,x*r,1.03+j*.31+y*.371+.077*lobe,z*r);
+    }
+    geo.computeVertexNormals();
+    add(geo,[0xa4b6c3,0xeaf0ff,0xffffff][j],1);
   }
+  for(let i=0;i<(low?4:9);i++){
+    const a=i*2.4,r=i%2?.565:.642,y=i%2?1.27:.973;
+    const x=r*Math.cos(a),z=r*Math.sin(a);
+    add(new THREE.SphereGeometry(.082,6,4).translate(x,y,z),i%3?0xff2e50:0xffb12c);
+    if(!low)add(new THREE.OctahedronGeometry(1).scale(.115,.046,.048).rotateZ(.54).translate(r+.035,y+.099,0).rotateY(-a),0x259c61);
+  }
+  round(0,2.014,0,.114,.111,0xe92045);
   finish('orchard');
 
   // Nízké kopce s vrstvou džemu, zaoblený vrch tvoří pistáciová poleva.

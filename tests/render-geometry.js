@@ -2,12 +2,38 @@
 // Reálné Three.js, CPU konstrukce scén s chybějícími modely. Není to WebGL test.
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {racer,trim,tyre} from '../js/render/racers.js';
+import {LOOK,CARS} from '../js/render/view.js';
+import {patisserie} from '../js/render/patisserie.js';
 import {Track} from '../js/sim/track.js';
 import {Assets,makeSky,setSkyPalette} from '../js/render/assets.js';
 import {buildTrack} from '../js/render/trackmesh.js';
 import {buildDecor} from '../js/render/decor.js';
 import {atmosphereOf} from '../js/render/atmosphere-data.js';
 import {disposeVisual} from '../js/render/dispose.js';
+// Rozměry se vztahují k lokálním souřadnicím před škálováním celé motokáry.
+function valid(g) {
+  for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite));
+  assert.ok(g.attributes.position.count>0);
+  return g.boundingBox;
+}
+for(const simple of [true,false]){
+  const wheel=valid(tyre(simple));
+  assert.ok(wheel.max.y<=.41 && wheel.min.y>=-.41);
+  for(const look of LOOK){
+    const rider=valid(racer(look,simple));
+    assert.ok(rider.max.y>1 && rider.max.y<1.6);
+    for(let i=0;i<CARS.length;i++){
+      const body=valid(trim(i,look.kart,simple));
+      assert.ok(body.max.x<1.05 && body.min.x> -1.05 && body.min.y>.1);
+    }
+  }
+  for(const v of [0,1]){
+    const g=patisserie(v,true,simple),bb=valid(g);
+    assert.ok(bb.max.z<=0 && bb.min.z>=-6.01,'cukrárna zasahuje mimo parcelu');
+    g.dispose();
+  }
+}
 const ids=['zkusebni','piskotova-louka','cokoladovy-kanon','pernikove-mestecko','bonbonove-mesto','cukrova-vata','cokoladova-sopka','cukrova-hora','karamelove-terasy','malinovy-motyl','cokoladova-spirala'];
 const requested=process.argv.slice(2);
 Assets.models={};Assets.tex={};

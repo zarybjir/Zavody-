@@ -1,3 +1,4 @@
+import { racer, tyre, trim } from './racers.js';
 import { glazeBody } from './glaze.js';
 // ---------- Vykreslení: scéna, auta, kamera za autem ----------
 // Čte stav simulace (World) a mezi dvěma kroky interpoluje podle alpha. Do simulace nezapisuje.
@@ -21,16 +22,16 @@ import { poseTarget } from './kart-motion.js';
 import { fallbackKartGeo,softKartShadow,twinJet } from './kart-detail.js';
 
 const SKY = 0xffe6e2, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
-// Vzhled jezdců ve stejném pořadí jako DRIVERS v js/sim/world.js: barva auta, hlavy a uší, tvar uší (0 špičaté, 1 kulaté, 2 dlouhé, 3 žádné).
+// Vzhled jezdců ve stejném pořadí jako DRIVERS v js/sim/world.js: barva auta, hlavy a uší.
 export const LOOK = [
-  { kart: 0xff6fa8, head: 0xf2a65a, ear: 0xf2a65a, ears: 0, model: 'kote' },   // zrzavé kotě
-  { kart: 0x6fd3ff, head: 0x9a8c7c, ear: 0x6e6257, ears: 0, model: 'kote2' },   // mourovaté kotě
-  { kart: 0xffc233, head: 0xfafafa, ear: 0x2b2b2b, ears: 0, model: 'kote3' },   // černobílé kotě
-  { kart: 0x7be08a, head: 0xd9b382, ear: 0x8a5a33, ears: 1, model: 'stene' },   // štěně
-  { kart: 0xb48cff, head: 0xffffff, ear: 0xffd9e6, ears: 2, model: 'kralik' },   // králíček
-  { kart: 0xff8a3c, head: 0xe8662a, ear: 0x3a2a22, ears: 0, model: 'liska' },   // liška
-  { kart: 0x35c9b5, head: 0xc9a27a, ear: 0x6b4a33, ears: 3, model: 'jezek' },   // ježek
-  { kart: 0xe84a4a, head: 0x8a5a3a, ear: 0x6b422a, ears: 1, model: 'medved' },   // medvídek
+  { kart: 0xff6fa8, head: 0xf2a65a, ear: 0xf2a65a },   // zrzavé kotě
+  { kart: 0x6fd3ff, head: 0x9a8c7c, ear: 0x6e6257 },   // mourovaté kotě
+  { kart: 0xffc233, head: 0xfafafa, ear: 0x2b2b2b },   // černobílé kotě
+  { kart: 0x7be08a, head: 0xd9b382, ear: 0x8a5a33 },   // štěně
+  { kart: 0xb48cff, head: 0xffffff, ear: 0xffd9e6 },   // králíček
+  { kart: 0xff8a3c, head: 0xe8662a, ear: 0x3a2a22 },   // liška
+  { kart: 0x35c9b5, head: 0xc9a27a, ear: 0x6b4a33 },   // ježek
+  { kart: 0xe84a4a, head: 0x8a5a3a, ear: 0x6b422a },   // medvídek
 ];
 LOOK.forEach((l, i) => { l.id = i; });
 const KART_SCALE = 1.3;   // auta se kreslí větší, než jsou v simulaci, aby byla na široké trati vidět
@@ -47,47 +48,29 @@ function buildKart(look, car = look.id % 2, hero = true) {
   const color = look.kart;
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
-  // model ze souboru (sdílená síť, vlastní materiál kvůli zabarvení); vrací null, když se model nenačetl
-  // vc: model z Blenderu s barvami ve vrcholech (tint ho zabarví celý), jinak model s texturou
-  const model = (name, tint, sc, x, y, z, vc = false, parent = body, line = true) => {
-    const src = Assets.models[name]; if (!src) return null;
-    const o = src.clone(); o.scale.setScalar(sc); o.position.set(x, y, z);
-    const add = [];
-    o.traverse((n) => { if (n.isMesh) { n.userData.shared = true; n.castShadow = true; n.material = vc ? vcMat(tint === null ? 0xffffff : tint) : n.material.clone(); add.push(n); } });
-    if (line) for (const n of add) { const ol = new THREE.Mesh(n.geometry, outlineMat(0.009 / sc)); ol.userData.shared = true; n.add(ol); }   // tmavý obrys
-    parent.add(o); return o;
-  };
-  // korba: košíček nebo kobliha (tools/blender/krajina.py), poleva v barvě jezdce; bez modelu kvádr
+  // Původní korby mají polevu v barvě jezdce, při chybě načtení je nahradí geometrie z kódu.
   car = ((car % CARS.length) + CARS.length) % CARS.length;
   const key = car + ':' + color; let bg = bodyGeo.get(key);
   if (bg === undefined) { const parts = modelParts('auto-' + CARS[car]); bg = parts ? mergeParts(parts, color) : fallbackKartGeo(car,color); bodyGeo.set(key, bg); }
   if (bg) { const m = new THREE.Mesh(bg, vcMat()); m.castShadow = true; m.userData.shared = true; const ol = new THREE.Mesh(bg, outlineMat(0.009)); ol.userData.shared = true; m.add(ol); body.add(m); }
   const seatY = SEAT[car];
-  // jezdec: figurka ze souboru, jinak hlava z tvarů
+  // Jezdec se naklání kolem bodu u sedadla.
   const drv = new THREE.Group(); drv.userData.seatY = seatY + 0.03; body.add(drv);   // jezdec s čepičkou zvlášť: výstavní scéna ho umí postavit vedle auta
-  const rider = look.model && model(look.model, null, 1.12, 0, seatY + 0.03, -0.1, false, drv);
-  if (rider && (hero || GLOSS)) { const top = new THREE.Box3().setFromObject(rider).max.y; model('metla', null, 1, 0, top - 0.07, -0.1, true, drv, false); }   // čepička s metličkou
-  if (!rider) {
-    const hy = seatY + 0.6;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), lam(look.head)); head.position.set(0, hy, -0.2); drv.add(head);
-    if (bg) { const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.4, 10), lam(look.kart)); neck.position.set(0, hy - 0.4, -0.2); drv.add(neck); }
-    if (look.ears === 3) { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), lam(look.ear)); sp.rotation.x = -0.9; sp.position.set(0, hy, -0.24); drv.add(sp); }   // bodliny
-    else for (const sx of [-1, 1]) {
-      const eg = look.ears === 0 ? new THREE.ConeGeometry(0.11, 0.2, 4) : look.ears === 1 ? new THREE.SphereGeometry(0.11, 8, 6) : new THREE.BoxGeometry(0.1, 0.42, 0.06);
-      const e = new THREE.Mesh(eg, lam(look.ear)); e.position.set(sx * 0.19, hy + (look.ears === 2 ? 0.42 : 0.26), -0.2); e.rotation.z = -sx * (look.ears === 2 ? 0.12 : 0.25); drv.add(e);
-    }
-  }
-  // Pivot je u sedadla, nikoliv u země. Platí také pro náhradního jezdce.
+  const simple=!hero || !GLOSS;
+  const fitted=(geo,parent,mat)=>{
+    const mesh=new THREE.Mesh(geo,mat);
+    mesh.castShadow=hero;mesh.userData.shared=true;parent.add(mesh);
+    return mesh;
+  };
+  fitted(trim(car,color,simple),body,vcMat());
+  fitted(racer(look,simple),drv,new THREE.MeshPhongMaterial({vertexColors:true,shininess:26,specular:0x393042}));
   const seatPivot=seatY+.03;
-  for(const child of drv.children)child.position.y-=seatPivot;
   drv.position.y=seatPivot;
-  let wg=null; // náhradní kolo vznikne jen pokud opravdu chybí GLB
-  // kola: koblihy s polevou (model kolo, vnější strana +X; levá kola jsou zrcadlená), bez modelu tmavé válce
+  // Nová kola se otáčejí ve stejném závěsu jako původní.
   const wheels = [[0.74, 0.6], [-0.74, 0.6], [0.74, -0.6], [-0.74, -0.6]].map(([x, z]) => {
     const piv = new THREE.Group(); piv.position.set(x, 0.4, z); body.add(piv);
-    let w = model(hero && GLOSS ? 'kolo' : 'kolo-m', null, 1, 0, 0, 0, true, piv, hero) || model('kolo', null, 1, 0, 0, 0, true, piv, hero);   // soupeři a nízká kvalita: jednodušší kolo
-    if(w)piv.scale.x=Math.sign(x);else{if(!wg)wg=new THREE.CylinderGeometry(.395,.395,.28,16).rotateZ(Math.PI/2);w=new THREE.Mesh(wg,lam(0x4a3328));piv.add(w);}
-    if (!hero) w.traverse((n) => { n.castShadow = false; });   // kola soupeřů nevrhají stín (úspora vykreslení; stín korby stačí)
+    const w=fitted(tyre(simple),piv,vcMat());
+    piv.scale.x=Math.sign(x);
     return { piv, w, front: z > 0, side:Math.sign(x) };
   });
   // jiskry při driftu (hvězdičky) a plamen zrychlení: modely z tools/blender/predmety.py, bez nich koule a kužel

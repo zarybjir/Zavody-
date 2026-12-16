@@ -1,3 +1,4 @@
+import { patisserie } from './patisserie.js';
 import { glazeRoad } from './glaze.js';
 // ---------- Geometrie trati pro vykreslení ----------
 // Všechno vzniká ze stejných dat, se kterými počítá simulace (Track): silnice, okraje (plot, obrubník, řada
@@ -334,7 +335,12 @@ export function buildTrack(track, quality, tex = {}) {
   };
   // Perníkové domy z modelů (assets/models/dum1–3.glb, tools/blender/domy.py): jeden dům na čtveřici úseků, kde dům
   // stojí na všech čtyřech; osamocené úseky se kreslí z plošek níže.
-  const HG = TH.houseModels.map((n) => { const parts = modelParts(n); return parts && (!n.startsWith('mdum') || Assets.models[n + '-t']) && mergeParts(parts); });   // díly spojené do jedné sítě; tělo měkkých domů barví instance
+  // Mezi cukrárnami zůstává každý třetí dům původní.
+  const HG = TH.houseModels.map((name,i) => {
+    const parts=i===2 && modelParts(name);
+    if(parts && (!name.startsWith('mdum') || Assets.models[name+'-t']))return mergeParts(parts);
+    return patisserie(i%2, name.startsWith('mdum'), quality==='low');
+  });
   // další stavby z modelů (tools/blender/trat.py): díl plotu, portál tunelu, startovní brána, zábradlí rampy
   const GEO = (n) => { let g = null; if (Assets.models[n]) Assets.models[n].traverse((o) => { if (o.isMesh && !g) g = o.geometry; }); return g; };
   const MG = { plot: GEO('plot'), portal: GEO('portal'), zebro: GEO('tunel-zebro'), sloup: GEO('brana-sloup'), pas: GEO('brana-pas'), bok: GEO('rampa-bok') }, insts = new Map();
@@ -385,7 +391,7 @@ export function buildTrack(track, quality, tex = {}) {
       group.add(distant);
       let outline = null;
       if (quality === 'high') {
-        outline = new THREE.InstancedMesh(HG[t.v],outlineMat(.05),im.count);
+        outline = new THREE.InstancedMesh(HG[t.v],outlineMat(.019),im.count);
         outline.instanceMatrix = im.instanceMatrix;
         outline.boundingSphere = im.boundingSphere;
         group.add(outline);

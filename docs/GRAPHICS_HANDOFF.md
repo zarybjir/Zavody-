@@ -235,3 +235,10 @@ Aktualizováno 2026-12-13, verze 0.28.0, build 58. Tento soubor je živý: po ka
 - Odlesky aut v glazeBody používají směr kamery aktuálního hráče. Záře luceren na spirále se kreslí v jedné průhledné síti s testem hloubky. Na nízké kvalitě zůstávají rozsvícená tělesa bez záře.
 - Profil twilight v atmosphere-data.js zapíná soumrak v sky.js. Přímé světlo ve view.js zůstává výš než kotouč slunce, aby i při západu byly stíny čitelné na vozovce.
 - Při další zkoušce na Legion Go S změřit FPS na horní mostovce a v děleném obrazu.
+
+## 0.44 · 16. 12. 2026
+
+- workshop.js spojuje ručně tvarované díly do sítí s barvami vrcholů. racers.js sdílí geometrii jezdců, kol a zadních dílů mezi závody. Soupeři a nízká kvalita používají méně detailní modely. Při výměně výběru aut se sdílené sítě zachovají.
+- Šest základních karoserií zůstalo z GLB. Původní soubory jezdců a kol jsou v repozitáři, hra je už nestahuje. Obrázky jezdců v HUD se neměnily.
+- patisserie.js staví dvě průčelí v rozsahu parcely 8 × 6 m. Třetí varianta zůstává původní dům. Stromy v meadow.js využívají stávající instance i pozice kmenů.
+- tests/render-geometry.js kontroluje rozměry a konečné hodnoty geometrie pro všech 48 kombinací jezdce a vozu ve dvou úrovních detailu. Náhledy z OpenGL ES zahrnují výběr všech osmi jezdců i záběry z tratí. Zbývá měření na Legion Go S.

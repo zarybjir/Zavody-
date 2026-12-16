@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { Assets, makeSky, centerSky,setSkyPalette } from './assets.js';
 import { atmosphereOf } from './atmosphere-data.js';
 import { disposeVisual } from './dispose.js';
+import { softKartShadow } from './kart-detail.js';
+import { workshop } from './workshop.js';
 import { modelParts, mergeParts } from './merge.js';
 
 const SKY = 0xbfe9ff, SPR = [0xff4f6d, 0xffd447, 0x6fd3ff, 0x7be08a, 0xffffff, 0xb48cff];
@@ -33,10 +35,45 @@ export class Stage {
       const a = -Math.PI * (0.08 + 0.84 * i / 8), r = 70 + (i % 3) * 18, m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: [0x8fd45e, 0xffa9cc, 0x7fcf6a][i % 3] }));
       m.scale.set(22 + (i % 4) * 5, 9 + (i % 3) * 5, 22); m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); scene.add(m);
     }
+    this.scenery=[];
     for (const [name, h, x, z, tint] of PROPS) {
       const m = this.model(name, tint); if (!m) continue;
-      const bb = m.geometry.boundingBox; m.scale.setScalar(h / Math.max(0.01, bb.max.y - bb.min.y)); m.position.set(x, -bb.min.y * m.scale.y, z); m.rotation.y = x * 0.37; scene.add(m);
+      const bb = m.geometry.boundingBox; m.scale.setScalar(h / Math.max(0.01, bb.max.y - bb.min.y)); m.position.set(x, -bb.min.y * m.scale.y, z); m.rotation.y = x * 0.37; this.scenery.push(m); scene.add(m);
     }
+    // Fotografický kout v cukrárně. Zaoblený přechod do podlahy,
+    // měděný rám a dvojice světelných řad v jediné síti.
+    const {add,egg,finish}=workshop(true);
+    // Plynulý přechod mezi podlahou a pozadím bez hrany horizontu.
+    const profile=[[.043,30],[.043,-1.68],[.14,-2.16],[.39,-2.57],[.8,-2.91],[1.3,-3.04],[4.6,-3.04],[7,-3.04],[24,-3.04]];
+    for(let i=1;i<profile.length;i++){
+      const [a,z]=profile[i-1],[b,w]=profile[i];
+      const g=new THREE.PlaneGeometry(90,Math.hypot(b-a,w-z));
+      g.rotateX(Math.atan2(w-z,b-a));
+      add(g,0x293867,0,(a+b)/2,(z+w)/2);
+    }
+    for(const [r,t,c] of [[2.34,.08,0xffbb4a],[2.45,.055,0x743459],[2.85,.093,0xea526b],[2.98,.037,0xffba57]]){
+      add(new THREE.TorusGeometry(r,t,8,72),c,0,2.1,-2.87);
+    }
+    for(let i=0;i<40;i++){
+      const a=i*Math.PI/20;
+      egg(0xffedb5,2.64*Math.cos(a),2.1+2.64*Math.sin(a),-2.835,.094,.094,.086);
+    }
+    this.booth=new THREE.Mesh(finish(),new THREE.MeshPhongMaterial({vertexColors:true,side:THREE.DoubleSide}));
+    const geo=this.booth.geometry, pos=geo.attributes.position, col=geo.attributes.color;
+    const c=new THREE.Color(), blue=new THREE.Color(0x397bb0), purple=new THREE.Color(0x271340);
+    for(let i=0;i<(profile.length-1)*6;i++){
+      const angle=Math.min(Math.PI/2,Math.max(0,(1.31-pos.getY(i))*1.24));
+      geo.attributes.normal.setXYZ(i,0,Math.sin(angle),Math.cos(angle));
+      c.copy(blue).lerp(purple,Math.min(1,pos.getY(i)/7));
+      col.setXYZ(i,c.r,c.g,c.b);
+    }
+    const shade=softKartShadow();
+    shade.rotation.x=-Math.PI/2;
+    shade.scale.setScalar(1.95);
+    shade.position.set(0,.049,0);
+    shade.material.opacity=.82;
+    this.booth.add(shade);
+    scene.add(this.booth);
     this.podium = this.model('stupne'); if (this.podium) scene.add(this.podium);
     this.stand = null;
     // padající cukrové zdobení (jen u stupňů vítězů)
@@ -53,6 +90,8 @@ export class Stage {
     if (this.pilot) { this.pilot.removeFromParent(); this.pilot.traverse((o) => { if (o.isMesh && !o.material.userData.keep) o.material.dispose(); }); this.pilot = null; }
     if (this.stand) { this.stand.removeFromParent(); this.stand.geometry.dispose(); this.stand = null; }
     const pick = mode === 'pick';
+    this.booth.visible=pick;
+    for(const m of this.scenery)m.visible=!pick;
     if (pick && list[0]) { this.stand = this.model('podstavec', this.LOOK[list[0].look].kart); if (this.stand) { this.stand.scale.set(0.82, 1, 0.82); this.scene.add(this.stand); } }
     if (this.podium) this.podium.visible = !pick;
     this.conf.visible = !pick;
@@ -60,7 +99,7 @@ export class Stage {
       const m = this.build(this.LOOK[k.look], k.car, true), [x, y] = pick ? [0, this.stand ? 0.58 : 0] : this.podium ? STEPS[i] : [STEPS[i][0], 0];
       for (const o of [m.flame, m.wing, m.bubble, m.held, ...m.sparks, ...m.stars]) o.visible = false;
       m.g.position.set(x, y, 0); m.y0 = y;
-      m.shadow.rotation.x = -Math.PI / 2; m.shadow.position.set(x, y + 0.03, 0); m.shadow.material.opacity = 0.45;
+      m.shadow.rotation.x = -Math.PI / 2; m.shadow.position.set(x, y + 0.055, 0); m.shadow.material.opacity = 0.45;
       this.scene.add(m.g, m.shadow); return m;
     });
   }
