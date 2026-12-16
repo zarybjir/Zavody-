@@ -114,3 +114,19 @@ test('grafika: změna měřítka nesmaže hotový snímek', async () => {
   runInNewContext(setup + '\nfunction draw(){' + draw + '} draw(); draw(); draw();', ctx);
   ok(calls.join() === '1920x1200@1,snímek,1920x1200@0.75,snímek,snímek', calls.join());
 });
+
+test('nabídka: kříž ovladače otevře všech šest dlaždic i ukončení hry',async()=>{
+  const {Menu}=await import('../js/ui/menu.js');
+  for(const n of [6,7]){
+    const menu=Object.create(Menu.prototype);
+    let chosen=-1;
+    Object.assign(menu,{id:'start',sel:0,render(){},items:Array.from({length:n},(_,i)=>({act:()=>{chosen=i;}}))});
+    for(let i=0;i<n;i++){
+      menu.sel=0;
+      for(let j=0;j<Math.floor(i/2);j++)menu.event('down');
+      if(i%2)menu.event('right');
+      menu.event('ok');ok(chosen===i);
+    }
+    menu.sel=0;menu.event('up');ok(menu.sel===(n===7?6:4));
+  }
+});

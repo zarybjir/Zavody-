@@ -1,3 +1,4 @@
+import { buildFort, balloons } from './fort.js';
 import { racer, tyre, trim } from './racers.js';
 import { glazeBody } from './glaze.js';
 // ---------- Vykreslení: scéna, auta, kamera za autem ----------
@@ -116,6 +117,9 @@ class ChaseCam {
     const dir = back ? this.yaw + Math.PI : this.yaw, sx = Math.sin(dir), sz = Math.cos(dir), boost = k.boostT > 0 ? 1 : 0;
     const dist = 6.3 + boost * 0.8 - 1.2 * clamp((sp - 26) / 22, 0, 1);   // ve vyšších třídách je kamera blíž a níž, rychlost je víc znát
     let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 3.9 - 0.5 * clamp((sp - 26) / 22, 0, 1);   // kamera je nad autem, aby přes něj byla vidět trať
+    if(track.id==='dortova-pevnost'){
+      cx-=sx*2;cz-=sz*2;cy=pos.y+6.6;
+    }
     // kamera nesmí skončit ve zdi, domě ani velké dekoraci: po spojnici od auta se hledá nejvzdálenější volné místo
     let free = 1;
     for (let n = 2; n <= 8; n++) {
@@ -156,8 +160,8 @@ export class View {
     if (world.track !== this.track) {   // jiná trať: geometrie trati a dekorace se postaví znovu
       for(const o of [this.trackMesh,this.decor])disposeVisual(o);
       if(this.cover){this.scene.remove(this.cover.group);this.cover.group.userData.dispose?.();}
-      this.track = world.track; this.trackMesh = buildTrack(world.track, this.quality, Assets.tex); this.decor = buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
-      this.cover = buildCover(world.track, this.quality); if(this.cover) this.scene.add(this.cover.group);
+      this.track = world.track; this.trackMesh = world.arena ? new THREE.Group() : buildTrack(world.track, this.quality, Assets.tex); this.decor = world.arena ? buildFort() : buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
+      this.cover = world.arena ? null : buildCover(world.track, this.quality); if(this.cover) this.scene.add(this.cover.group);
       const TH=themeOf(world.track), atm=atmosphereOf(world.track.id,this.quality);
       this.scene.background.set(atm.horizon);this.scene.fog.color.set(atm.horizon);
       this.scene.fog.near=atm.near;this.scene.fog.far=atm.far;
@@ -170,13 +174,14 @@ export class View {
       const c=shadow.camera;c.left=c.bottom=-b.radius;c.right=c.top=b.radius;c.updateProjectionMatrix();
     }
     while (this.cams.length < rects.length) this.cams.push(new ChaseCam());
-    this.cams.length = rects.length; this.backs = rects.map(() => false);
+    this.cams.length = rects.length;
+    for(const c of this.cams){c.yaw=null;c.pull=1;} this.backs = rects.map(() => false);
     for(const m of this.karts){disposeVisual(m.g);disposeVisual(m.shadow);}
     if (this.props) this.props.dispose();
     this.props = new PropsView(this.scene, world, this.quality);
     if (this.items) this.items.dispose();
     this.items = new ItemsView(this.scene, world);
-    this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[k.look], k.car, i < Math.max(1, world.humans)); m.shadow.material.opacity = this.shadows ? 0.30 : 0.53; this.scene.add(m.g, m.shadow); return m; });
+    this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[k.look], k.car, i < Math.max(1, world.humans)); if(world.arena?.mode==='balloons')balloons(m); m.shadow.material.opacity = this.shadows ? 0.30 : 0.53; this.scene.add(m.g, m.shadow); return m; });
     for (const c of this.cams) c.yaw = null;
   }
   resize(w, h) { this.w = w; this.h = h; }
@@ -184,7 +189,7 @@ export class View {
   // alpha = podíl mezi posledními dvěma kroky simulace, dt = čas od minulého snímku
   frame(alpha, dt, ambientFx = true) {
     this.renderer.info.autoReset=false;this.renderer.info.reset();
-    if (this.show) { if (!this.stage) this.stage = new Stage(buildKart, LOOK, this.quality); this.stage.set(this.show.mode, this.show.list); this.stage.render(this.renderer, this.w, this.h, this.show.free); return; }
+    if (this.show) { if (!this.stage) this.stage = new Stage(buildKart, LOOK, this.quality); this.stage.set(this.show.mode, this.show.list); this.stage.render(this.renderer, this.w, this.h, this.show.free, this.show.angle); return; }
     const T = this.world.T, track = this.world.track;
     this.world.karts.forEach((k, i) => {
       const m = this.karts[i];
@@ -234,6 +239,11 @@ export class View {
       const shadowScale=clamp(1+(y-Q.y)*.035,1,1.65);
       m.shadow.scale.set(shadowScale*1.24,shadowScale*1.29,1);
       m.shadow.material.opacity=(this.shadows?.72:.82)*clamp(1-(y-Q.y)*.085,.10,1);
+      if(this.world.arena){
+        m.balloons?.forEach((b,j)=>{b.visible=j<k.lives;});
+        m.g.visible=!k.out;m.shadow.visible=!k.out;
+        m.bubble.visible=k.immune>0;
+      }
       m.yaw = yaw;
     });
     this.decor.userData.animate(this.world, this.karts, ambientFx);
@@ -246,7 +256,10 @@ export class View {
     this.rects.forEach((r, i) => {
       const cc = this.cams[i], k = this.world.karts[i], m = this.karts[i], w = Math.round(r.w * this.w), h = Math.round(r.h * this.h), x = Math.round(r.x * this.w), y = this.h - Math.round(r.y * this.h) - h;
       cc.cam.aspect = w / Math.max(1, h);
-      cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i]);
+      if(k.out){
+        const lead=this.world.race.order[0];
+        cc.update(this.world.karts[lead],this.karts[lead].g.position,this.karts[lead].yaw,track,T,dt,false);
+      }else cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i]);
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
       this.decor.userData.cull(cc.cam,this.detailLevel);
       this.trackMesh.userData.houseLOD?.(cc.cam,this.detailLevel);

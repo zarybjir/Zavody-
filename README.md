@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Projekt je na začátku. Verze 0.44.0 je prototyp závodu s prvními podklady (modely autíček a osmi jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.50.0 je prototyp závodu s prvními podklady (modely autíček a osmi jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -15,6 +15,19 @@ a plachtění přes propast.
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Nové režimy ve verzi 0.50.0
+
+V hlavní nabídce vybírej dlaždice křížem, páčkou nebo šipkami. Potvrď tlačítkem A či Enter. V garáži zvol auto a jezdce pro jednoho hráče. Řádek Otočit umožňuje měnit natočení modelu po 30 stupních.
+
+**Grand Prix** nabízí Jahodový, Karamelový, Kakaový a Nebeský pohár. V každém se jedou tři závody. Za první až osmé místo jezdec obdrží 15, 12, 10, 8, 6, 4, 2 nebo 1 bod. Shodu rozhodne lepší umístění v posledním závodě. Pohár se hraje v jednom sezení, odchod do hlavní nabídky ho ukončí.
+
+**Aréna** se hraje na třech výškových úrovních Dortové pevnosti. Plyn, brzda a řízení fungují jako v závodě. Drift utahuje zatáčky. Tlačítko předmětu (výchozí LB nebo E) spustí výpad, který se obnoví za tři sekundy. Solo vyžaduje aspoň jednoho soupeře, ve více lidech lze hrát i bez počítače.
+
+- **Balónková bitva** začíná se třemi balónky. Rychlejší náraz nebo výpad sebere protivníkovi balónek. Po zásahu má dvě sekundy ochrany. Vyřazení hráči sledují vedoucí auto. Vyhrává poslední auto, po dvou minutách rozhoduje počet zbývajících balónků a pak počet zásahů.
+- **Král arény** trvá 90 sekund. První jezdec získá korunu pod prostřední věží. Po krátké ochraně ji může dotykem převzít soupeř. Vyhrává nejdelší celkový čas s korunou.
+
+Záznam jízdy je dostupný v rychlém závodě.
 
 ## Modely ve verzi 0.44.0
 
@@ -138,7 +151,7 @@ Plachtění (po odrazu z modrobílé rampy): řízení zatáčí, plyn mírně z
 
 ### Závod
 
-Hra začíná rovnou závodem: odpočet, tři kola, osm aut (hráč startuje z poslední řady). Nahoře je pořadí, kolo a čas,
+V hlavní nabídce vyber Rychlý závod a potvrď Spustit závod. Ve výchozím nastavení jedou auta tři kola a hráč startuje z poslední řady. Nahoře je pořadí, kolo a čas,
 vlevo minimapa. Po dojetí se ukážou výsledky s časy a nejlepšími koly; odtud jde spustit nový závod nebo přehrát
 záznam právě dojetého závodu. V pauze a ve výsledcích je **Nastavení závodu**: rychlostní třída, počet soupeřů
 (0–7), obtížnost soupeřů (lehká, střední, těžká), počet kol (1–9) a dohánění (soupeř daleko před hráčem jede
@@ -221,7 +234,7 @@ Rybičky jdou vypnout v nastavení závodu.
 
 ### Více hráčů
 
-V pauze a ve výsledcích je položka **Hráči**. Na obrazovce Hráči se každý přihlásí na svém zařízení: tlačítkem A
+V hlavní nabídce vyber **Hráči**, připoj ovladače a zvol **Potvrdit hráče**. Potom vyber herní režim. Na obrazovce Hráči se každý přihlásí na svém zařízení: tlačítkem A
 na ovladači nebo klávesou Enter na klávesnici (odhlášení B nebo Backspace). Pořadí přihlášení určuje číslo hráče
 (první hráč má jezdce z řádku Jezdec, další prvního volného). Přihlášený hráč si na svém zařízení vybírá jezdce doleva
 a doprava; každý jezdec může jet jen jednou. Při hře jednoho hráče se jezdec volí na řádku **Jezdec (jeden hráč)**.

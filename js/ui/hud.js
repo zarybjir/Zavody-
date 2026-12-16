@@ -38,7 +38,7 @@ export class Hud {
     this.map.className = n === 1 ? '' : n === 3 ? 'mid q4' : n === 2 ? (rects[1].x > 0 ? 'midb' : 'midl') : 'mid';
     const m = world.track.main; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const r of world.track.ribs) if (r === m || r.kind === 'branch') for (let i = 0; i < r.n; i++) { x0 = Math.min(x0, r.px[i]); x1 = Math.max(x1, r.px[i]); z0 = Math.min(z0, r.pz[i]); z1 = Math.max(z1, r.pz[i]); }
-    this.box = [x0, x1, z0, z1]; this.size = 0; this.resize();
+    this.box = world.arena?[-60,60,-60,60]:[x0, x1, z0, z1]; this.size = 0; this.resize();
   }
   // velikost minimapy podle okna; podklad (trať) se kreslí jednou do zvláštního plátna
   resize() {
@@ -52,6 +52,14 @@ export class Hud {
     this.sc = sc; this.ox = px / 2 - (x0 + x1) / 2 * sc; this.oz = px / 2 - (z0 + z1) / 2 * sc;   // pohled shora: x doprava, z dolů
     const g = this.base.getContext('2d'), track = this.world.track, m = track.main;
     g.clearRect(0, 0, px, px); g.lineJoin = g.lineCap = 'round';
+    if(this.world.arena){
+      this.dot=px*.035;
+      for(const [r,color] of [[60,'#351b4cd9'],[37,'#a85d72'],[16,'#fdac54']]){
+        g.beginPath();g.arc(this.ox,this.oz,r*sc,0,Math.PI*2);g.fillStyle=color;g.fill();
+        g.strokeStyle='#ffedcd';g.lineWidth=px*.012;g.stroke();
+      }
+      return;
+    }
     // mezera v pásu (skok) se nekreslí
     const path = (r) => { g.beginPath(); for (let i = 0; i < r.n; i++) g[i > 0 && r.gap[i - 1] ? 'moveTo' : 'lineTo'](r.px[i] * sc + this.ox, r.pz[i] * sc + this.oz); if (r.closed) g.closePath(); };
     for (const [w, col] of [[px * 0.075, 'rgba(27,16,32,.7)'], [px * 0.04, '#fff']]) {
@@ -82,6 +90,15 @@ export class Hud {
         else if (r.wrong) big = 'Protisměr';
         else if (R.laps > 1 && r.lap === R.laps && R.t - r.lapStart < 2.5) big = 'Poslední kolo';
       }
+      if(w.arena){
+        const A=w.arena,c=P.race.children,king=A.mode==='king';
+        this.set(c[2],king?k.heldTime.toFixed(1)+' s':k.lives+' 🎈');
+        this.set(c[3],Math.ceil(A.seconds-Math.max(0,R.t))+' s');
+        this.set(c[4],(np>1?'H'+(i+1)+' ':'')+(king?(A.owner===i?'Koruna!':A.owner<0?'Střed':w.karts[A.owner].name):'Zásahy '+k.hits));
+        this.set(P.line,k.out?'Sleduješ vedoucí auto':k.reload?'Výpad za '+k.reload.toFixed(1)+' s':'Výpad připraven · E / LB');
+        if(k.out)big='Vyřazen';
+        else if(k.spinT>0)big='Zásah!';
+      }
       this.set(P.big, menu ? '' : big);
       // držený předmět (při losování se střídají barvy)
       const it = k.itemT > 0 ? -1 : k.item, roll = it < 0 ? 1 + (w.tick >> 3) % 4 : 0;
@@ -96,7 +113,9 @@ export class Hud {
     this.resize();
     const g = this.map.getContext('2d'), px = this.size; g.clearRect(0, 0, px, px); g.drawImage(this.base, 0, 0);
     for (let i = w.karts.length - 1; i >= 0; i--) {
+      if(w.karts[i].out)continue;
       const o = w.karts[i], me = i < np, x = o.x * this.sc + this.ox, y = o.z * this.sc + this.oz, rad = this.dot * (me ? 1.5 : 1);
+      if(w.arena?.owner===i){g.beginPath();g.arc(x,y,rad*1.72,0,Math.PI*2);g.fillStyle='#ffda28';g.fill();}
       g.beginPath(); g.arc(x, y, rad, 0, 6.2832); g.fillStyle = hex(LOOK[o.look].kart); g.fill(); g.lineWidth = px * (me ? 0.016 : 0.008); g.strokeStyle = me ? '#fff' : 'rgba(27,16,32,.9)'; g.stroke();
     }
   }

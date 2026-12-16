@@ -1,3 +1,4 @@
+import { enterArena, arenaStep } from './arena.js';
 // ---------- Svět: trať, auta, objekty, soupeři a závod; jeden krok simulace ----------
 import { STEP } from '../core/loop.js';
 import { Track } from './track.js';
@@ -38,6 +39,7 @@ export class World {
     this.rec = opts.record ? [] : null; this.replay = opts.replay || null;
     this.race = opts.race ? new Race(this, opts.laps || 3) : null;
     this.setClass(cls);
+    if(opts.arena)enterArena(this,opts.arena);
   }
   setClass(i) {
     this.cls = Math.max(0, Math.min(CLASSES.length - 1, i | 0)); const C = CLASSES[this.cls];
@@ -46,6 +48,7 @@ export class World {
   get time() { return this.tick * STEP; }
 
   step() {
+    if(this.arena)return arenaStep(this);
     const live = !this.race || this.race.phase !== 'count', C = CLASSES[this.cls], n = this.karts.length;
     // dohánění: soupeř daleko za nejlepším hráčem jede o něco rychleji, daleko před ním o něco pomaleji
     let ref = -1e9; for (let i = 0; i < n; i++) if (!this.auto[i]) ref = Math.max(ref, this.karts[i].dist);

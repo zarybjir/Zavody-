@@ -1,10 +1,11 @@
 {
-  "build": 76,
-  "version": "0.44.0",
+  "build": 77,
+  "version": "0.50.0",
   "date": "2026-12-16",
   "notes": [
-    "Osm nově modelovaných jezdců s brýlemi a šálami",
-    "Závodní kola, profilovaná křídla a dvojité koncovky výfuku",
-    "Cukrárny s výlohami, ovocné stromy a nový výstavní prostor pro auta"
+    "Nová hlavní nabídka a garáž s otočným autem",
+    "Grand Prix se čtyřmi poháry po třech závodech",
+    "Dortová pevnost pro 1–4 hráče a počítačové soupeře",
+    "Balónková bitva a Král arény"
   ]
 }

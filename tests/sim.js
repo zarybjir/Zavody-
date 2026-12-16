@@ -1173,3 +1173,57 @@ test('Čokoládová spirála: dvě výškové úrovně, zkratka a tunel', async 
     ok(m.eL[i]===EDGE.wall && m.eR[i]===EDGE.wall, 'chybí stěna galerie u '+s);
   }
 });
+
+import { FORT, height } from '../js/sim/arena.js';
+import { Cup, CUPS } from '../js/sim/cup.js';
+
+test('Grand Prix: všechny poháry mají tři tratě, body přibývají jen jednou',async()=>{
+  for(let i=0;i<CUPS.length;i++){
+    const cup=new Cup(i);
+    ok(!cup.next());
+    for(let n=0;n<3;n++){
+      ok((await import('../tracks/'+cup.track+'.js')).default.id===cup.track);
+      const race={phase:'race',order:n===1?[1,0,2]:[0,1,2]};
+      cup.finish(race);ok(!cup.scored);
+      race.phase='done';cup.finish(race);cup.finish(race);
+      ok(cup.points[2]===10*(n+1));
+      ok(cup.next()===(n<2));
+    }
+    ok(cup.final && cup.order[0]===0 && cup.points[0]===42 && cup.points[1]===39);
+  }
+});
+test('aréna: odpočet, výpad, poškození a ochrana po nárazu',()=>{
+  const w=new World(FORT,2,T,1,{race:true,arena:'balloons'});
+  const [a,b]=w.karts;
+  const x=a.x;w.ctl[0].item=true;
+  for(let i=0;i<360;i++)w.step();
+  ok(a.x===x && !a.reload);
+  const ram=()=>{Object.assign(a,{x:0,z:0,yaw:0,vz:21,vx:0});Object.assign(b,{x:0,z:2.5,vx:0,vz:0});w.step();};
+  ram();ok(a.reload>2 && b.lives===2 && a.hits===1);
+  ram();ok(b.lives===2);
+  b.immune=0;b.lives=1;ram();
+  ok(b.out && w.race.phase==='done' && w.race.order[0]===0);
+});
+test('aréna: převzetí koruny a přesné přidělení času',()=>{
+  const w=new World(FORT,2,T,1,{race:true,arena:'king'});
+  const [a,b]=w.karts;
+  a.x=a.z=0;
+  for(let i=0;i<361;i++)w.step();
+  ok(w.arena.owner===0 && a.heldTime===STEP);
+  b.x=0;b.z=2;w.step();ok(w.arena.owner===0);
+  w.arena.lock=0;b.z=2;w.step();ok(w.arena.owner===1);
+  b.z=30;
+  while(w.race.phase!=='done')w.step();
+  ok(w.race.order[0]===1 && Math.abs(a.heldTime+b.heldTime-90)<1e-6);
+});
+test('aréna: 1 až 4 hráči, oba režimy s počítačovými soupeři a tři výšky',()=>{
+  ok(height(0)===10 && height(32)===5 && height(55)===0);
+  for(const arena of ['balloons','king'])for(let n=1;n<=4;n++){
+    const w=new World(FORT,8,T,1,{race:true,arena,ai:8-n});
+    for(let i=0;i<n;i++)Object.assign(w.ctl[i],{gas:1,steer:i*.2});
+    for(let t=0;t<15000 && w.race.phase!=='done';t++)w.step();
+    ok(w.humans===n && w.race.phase==='done' && w.race.info.every(r=>r.fin));
+    ok(w.karts.every(k=>Math.hypot(k.x,k.z)<60 && Number.isFinite(k.y)));
+    ok(w.karts.some(k=>arena==='king'?k.heldTime>0:k.hits>0));
+  }
+});

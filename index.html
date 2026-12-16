@@ -68,6 +68,47 @@
     #menu[data-id=start] .box { width: 96vw; max-height: 56vh; } #menu[data-id=results] .box { width: 96vw; max-height: 62vh; }
   }
   body.menu .race, body.menu .line, body.menu .item, body.menu #touch, body.menu #map { visibility: hidden; }   /* pod otevřeným menu se údaje ze závodu neukazují */
+  /* Výběr disciplíny. Šest dlaždic, případné ukončení přes celý řádek. */
+  #menu .box {background:linear-gradient(145deg,#292151f7,#121736fa);color:#fff;border:2px solid #736fa3;box-shadow:0 10px 38px #150a364d;padding-top:1.6vh}
+  #menu .box:before {display:none}
+  #menu h2 {text-shadow:0 3px #311b56;color:#fff4d0;font-weight:900}
+  #menu .row {color:#fff;background:#423e72;border-color:#514c84;border-radius:.85em}
+  #menu .row.sel {background:#d32a69;border-color:#ffeb94;box-shadow:0 3px #861550}
+  #menu .row:hover {border-color:#ffdf89}
+  #menu .note,#menu th {color:#dad7f8}
+  #menu tr.me td {color:#381947}
+  #menu td {border-color:#615582}
+  #menu[data-id=start],#menu[data-id=garage] {background:linear-gradient(90deg,#181431e8,transparent 65%);justify-content:flex-start;padding-left:3vw;font-size:min(1.75vw,3.8vh,26px)}
+  #menu[data-id=start] .box,#menu[data-id=garage] .box {width:47vw}
+  #menu[data-id=start] .box {background:none;border:none;box-shadow:none;padding:0}
+  #menu[data-id=start] h2 {justify-content:flex-start;font-size:2.1em;letter-spacing:-.03em;margin:2.7vh 0 4vh}
+  #menu[data-id=start] h2 img {height:1.84em}
+  #menu[data-id=start] .rows {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6vh 1vw;padding:.55em}
+  #menu[data-id=start] .row {background:linear-gradient(130deg,var(--card,#554796),#292052);height:14vh;max-height:154px;box-sizing:border-box;justify-content:flex-start;line-height:1.13;gap:.65em;padding:.6em;margin:0;border:2px solid #ffffff47;box-shadow:0 5px #17113f;transition:transform .12s}
+  #menu[data-id=start] .row:nth-child(1){--card:#db2760}
+  #menu[data-id=start] .row:nth-child(2){--card:#b45b18}
+  #menu[data-id=start] .row:nth-child(3){--card:#0a8e93}
+  #menu[data-id=start] .row:nth-child(4){--card:#7645c4}
+  #menu[data-id=start] .row:nth-child(5){--card:#186bc4}
+  #menu[data-id=start] .row:nth-child(7){grid-column:span 2;height:6.5vh;justify-content:center;font-size:.81em}
+  #menu[data-id=start] .row.sel {border-color:#fff;box-shadow:0 0 0 3px #ffcb43,0 6px #b65426;transform:scale(1.035)}
+  #menu[data-id=start] svg {flex:none;width:2.5em;filter:drop-shadow(0 3px 1px #21123788)}
+  #menu small {display:block;font-size:.69em;color:#ffebcf;font-weight:500;margin-top:.36em}
+  #menu .rules,#menu .itinerary {padding:.72em;background:#171639;border-radius:.8em;font-size:.83em;line-height:1.4}
+  #menu .rules b {color:#ffcb54}
+  #menu .itinerary span {display:block}
+  #menu .route {display:block;width:100%;height:14vh;margin-bottom:1vh}
+  #menu .val {min-width:0}
+  #menu .val b {min-width:0;overflow-wrap:anywhere}
+  #menu button {flex:none}
+  @media(max-aspect-ratio:1/1){
+    #menu[data-id=start],#menu[data-id=garage]{align-items:flex-end;justify-content:center;padding:0 0 1vh;font-size:min(4vw,2.4vh);background:linear-gradient(transparent,#151133 78%)}
+    #menu[data-id=start] .box,#menu[data-id=garage] .box{width:96vw;max-height:55vh}
+    #menu[data-id=start] .row {height:9vh}
+    #menu[data-id=start] h2{margin:1vh 0 2vh;font-size:1.6em}
+    #menu[data-id=start] .rows{gap:1vh 3vw}
+    #menu[data-id=start] .row:nth-child(7){height:4vh}
+  }
   /* dotykové ovládání */
   #touch .zone { position: fixed; top: 0; width: 50vw; height: 100vh; z-index: 1; }
   #touch .bar { position: fixed; width: 150px; height: 44px; margin: -22px 0 0 -75px; border-radius: 22px; background: rgba(255, 255, 255, .22); opacity: 0; pointer-events: none; }

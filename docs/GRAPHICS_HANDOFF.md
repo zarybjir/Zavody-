@@ -242,3 +242,10 @@ Aktualizováno 2026-12-13, verze 0.28.0, build 58. Tento soubor je živý: po ka
 - Šest základních karoserií zůstalo z GLB. Původní soubory jezdců a kol jsou v repozitáři, hra je už nestahuje. Obrázky jezdců v HUD se neměnily.
 - patisserie.js staví dvě průčelí v rozsahu parcely 8 × 6 m. Třetí varianta zůstává původní dům. Stromy v meadow.js využívají stávající instance i pozice kmenů.
 - tests/render-geometry.js kontroluje rozměry a konečné hodnoty geometrie pro všech 48 kombinací jezdce a vozu ve dvou úrovních detailu. Náhledy z OpenGL ES zahrnují výběr všech osmi jezdců i záběry z tratí. Zbývá měření na Legion Go S.
+
+## 0.50 · 16. 12. 2026
+
+- Nová domovská obrazovka v index.html a js/ui/menu.js používá dvě dlaždice na řádek a scénu výběru vozu. Garáž předává výstavní scéně úhel, který lze měnit i za běhu animace.
+- js/sim/cup.js počítá výsledky po uzavření každého závodu. Soupisku drží js/main.js pro celý pohár.
+- Dortová pevnost sdílí funkci height a polohu pilířů mezi js/sim/arena.js a js/render/fort.js. Vnější okruh je ve výšce 0, ochoz 5 a nádvoří 10 metrů. V aréně se používá vlastní řízení a fyzika střetů se stejným pevným krokem jako závod.
+- Ověření zahrnuje simulace, kontrolu geometrie, zkušební průchod ovládáním nabídky bez prohlížeče a snímky z Three.js přes OpenGL ES. Playwright v tomto prostředí neměl spustitelný Chromium. Na zařízení zbývá zkontrolovat rozložení menu, ovladače a výkon.
