@@ -1,5 +1,5 @@
 import { buildFort, balloons } from './fort.js';
-import { racer, tyre, trim } from './racers.js';
+import { racer, tyre, trim, cakeKart } from './racers.js';
 import { glazeBody } from './glaze.js';
 // ---------- Vykreslení: scéna, auta, kamera za autem ----------
 // Čte stav simulace (World) a mezi dvěma kroky interpoluje podle alpha. Do simulace nezapisuje.
@@ -51,13 +51,14 @@ function buildKart(look, car = look.id % 2, hero = true) {
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
   // Původní korby mají polevu v barvě jezdce, při chybě načtení je nahradí geometrie z kódu.
   car = ((car % CARS.length) + CARS.length) % CARS.length;
-  const key = car + ':' + color; let bg = bodyGeo.get(key);
-  if (bg === undefined) { const parts = modelParts('auto-' + CARS[car]); bg = parts ? mergeParts(parts, color) : fallbackKartGeo(car,color); bodyGeo.set(key, bg); }
+  const simple=!hero || !GLOSS;
+  const key = car + ':' + color + (car===3 ? ':'+simple : ''); let bg = bodyGeo.get(key);
+  if (bg === undefined) { const parts = modelParts('auto-' + CARS[car]); bg = car===3 ? cakeKart(color,simple) : parts ? mergeParts(parts, color) : fallbackKartGeo(car,color); bodyGeo.set(key, bg); }
   if (bg) { const m = new THREE.Mesh(bg, vcMat()); m.castShadow = true; m.userData.shared = true; const ol = new THREE.Mesh(bg, outlineMat(0.009)); ol.userData.shared = true; m.add(ol); body.add(m); }
   const seatY = SEAT[car];
   // Jezdec se naklání kolem bodu u sedadla.
   const drv = new THREE.Group(); drv.userData.seatY = seatY + 0.03; body.add(drv);   // jezdec s čepičkou zvlášť: výstavní scéna ho umí postavit vedle auta
-  const simple=!hero || !GLOSS;
+  drv.scale.setScalar([.97,.94,.93,.9,.95,.9][car]);
   const fitted=(geo,parent,mat)=>{
     const mesh=new THREE.Mesh(geo,mat);
     mesh.castShadow=hero;mesh.userData.shared=true;parent.add(mesh);

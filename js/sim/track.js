@@ -288,12 +288,15 @@ export class Track {
   // Povrch pod bodem: nejvyšší plocha, která není výš než y + stepUp (mosty, tunely a patra).
   // q = { y, nx, ny, nz, surf, rib (−1 = terén), i, s, d, hw, ramp, glide, ms }; ms = vzdálenost po hlavní trati, pokud bod leží
   // na hlavní trati nebo na odbočce (poloha na odbočce se přepočítá na úsek hlavní trati, který odbočka nahrazuje), jinak NaN
-  ground(x, y, z, stepUp, q) {
+  ground(x, y, z, stepUp, q, rejoin = false) {
     const top = y + stepUp; let best = -1e9, bRib = null, bI = 0, bU = 0, bD = 0, bHw = 0;
     const cell = this.grid.get(key(x, z));
     if (cell) for (let c = 0; c < cell.length; c++) {
       const r = this.ribs[cell[c] >> 16], i = cell[c] & 65535;
-      if (!r.locate(i, x, z) || Math.abs(L.d) > L.hw || L.ys > top || L.ys <= best) continue;
+      if (!r.locate(i, x, z) || Math.abs(L.d) > L.hw || L.ys <= best) continue;
+      // Výjezd z trávy přes nízkou obrubu. Nikdy nezvedat na most nad autem.
+      if (L.ys > top && !(rejoin && !r.bridge[i] && !r.ramp && L.ys - y <= 2 &&
+          Math.abs(L.d) > L.hw - 1.5 && (!r.deco[i] || (L.d > 0 ? r.eR[i] : r.eL[i]) === EDGE.curb))) continue;
       // povrch končí přesně na hraně mezery a na konci rampy (jinde přesah úseku vyhlazuje napojení)
       if (L.ur < 0 ? (i > 0 ? r.gap[i - 1] : r.ramp) : L.ur > 1 && (i + 1 < r.segs ? r.gap[i + 1] : r.ramp)) continue;
       best = L.ys; bRib = r; bI = i; bU = L.u; bD = L.d; bHw = L.hw;
@@ -323,7 +326,10 @@ export class Track {
       if (!r.locate(i, k.x, k.z)) continue;
       const side = L.d >= 0 ? 1 : -1;
       const real = (side > 0 ? r.eR[i] : r.eL[i]) === EDGE.wall, solid = (m) => (side > 0 ? r.eR[m] : r.eL[m]) === EDGE.wall || (k.assist && (side > 0 ? r.gR[m] : r.gL[m]) === 1);
+      // Virtuální zábradlí drží vůz zevnitř, ale nezablokuje návrat zvenku.
       if (!solid(i)) continue;
+      // Po doskoku za nízký plot lze vyjet z terénu zpět. Domy a tunely zůstávají pevné.
+      if (Math.abs(L.d) >= L.hw && (!real || (k.ground && k.rib < 0 && !r.deco[i] && !r.bridge[i]))) continue;
       const hs = side > 0 ? r.hR : r.hL;
       if (hs[i] === 1 && Math.abs(L.d) >= L.hw + T.radius && Math.abs(L.d) < L.hw + HOUSE + T.radius && k.y - L.ys >= -1 && k.y - L.ys <= 8) {
         // Auto je v půdorysu domu (přijelo terénem zezadu nebo od konce řady). Řada domů je pevný blok: auto vytlačí

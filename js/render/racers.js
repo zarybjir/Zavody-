@@ -74,8 +74,8 @@ export function racer(look,simple) {
     ring(scarf,0,.404,z,.282,.088,'y',.9);
     egg(scarf,.183,.42,-.34,.109,.112,.105);
     for(let j=0;j<2;j++){
-      const path=new T.CatmullRomCurve3([new T.Vector3(.18,.42,-.34),new T.Vector3(.33,.4,-.49),
-        new T.Vector3(.44+j*.08,.48-j*.105,-.62),new T.Vector3(.55+j*.08,.45-j*.13,-.84+j*.09)]);
+      const path=new T.CatmullRomCurve3([new T.Vector3(.18,.42,-.34),new T.Vector3(.26,.4,-.39),
+        new T.Vector3(.31+j*.04,.45-j*.08,-.46),new T.Vector3(.36+j*.04,.43-j*.09,-.54+j*.05)]);
       add(new T.TubeGeometry(path,9,.044,6,false),scarf,0,0,0);
     }
     return finish();
@@ -136,4 +136,45 @@ export function trim(car,color,simple) {
     for(let i=-2;i<=2;i++)box(gold,i*.069,.297,z-.045,.026,.105,.014);
     return finish();
   });
+}
+
+// Dortík má skutečný otvor pro sedadlo. Poloměr profilu se ve směru jízdy protáhne.
+export function cakeKart(color,simple) {
+  const {add,egg,ring,box,finish,n}=workshop(simple);
+  const cocoa=0x702d31, jam=0xcc163e;
+  function layer(c,profile) {
+    add(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),n*3).scale(1,1,1.48),c,0,0,0);
+  }
+  for(const z of [-.6,.6])add(new T.CylinderGeometry(.084,.084,1.43,10).rotateZ(Math.PI/2),gold,0,.4,z);
+  layer(dark,[[0,.2],[.52,.2],[.62,.28],[.62,.39],[0,.39]]);
+  layer(cocoa,[[.6,.33],[.638,.36],[.646,.49],[.63,.69],[0,.69]]);
+  layer(milk,[[.63,.44],[.658,.46],[.658,.55],[.63,.57]]);
+  layer(jam,[[.65,.48],[.665,.49],[.665,.52],[.65,.53]]);
+  layer(color,[[.625,.64],[.665,.67],[.67,.75],[.65,.8],[.61,.835],[.43,.835],[.385,.78],[.38,.66]]);
+  layer(dark,[[.389,.78],[.355,.66],[0,.66]]);
+  ring(gold,0,.833,0,.414,.018,'y',1.48);
+  egg(dark,0,.78,-.443,.337,.245,.102);
+  egg(jam,0,.79,-.374,.287,.196,.06);
+  ring(dark,0,.879,.421,.176,.027);
+  box(gold,0,.86,.421,.33,.041,.039);
+  for(let i=0;i<24;i++){
+    const a=i*Math.PI/12,x=Math.sin(a),z=Math.cos(a);
+    egg(color,.638*x,.68,.95*z,.065,.09+.069*Math.sin(i*7)**2,.077);
+    if(!simple)egg(milk,.564*x,.84,.83*z,.067,.048,.067);
+  }
+  for(const s of [-1,1]){
+    egg(cocoa,s*.28,.399,-.863,.139,.138,.222);
+    egg(dark,s*.36,.6,-.787,.18,.118,.165);
+    egg(gold,s*.279,.53,.835,.154,.135,.099);
+    egg(0xffface,s*.279,.53,.884,.121,.102,.072);
+    egg(milk,s*.185,.868,.716,.129,.104,.118);
+    egg(red,s*.185,.969,.716,.085,.097,.083);
+    egg(0xffcaba,s*.185-.03,1.007,.78,.021,.027,.014);
+    egg(0x43ac49,s*.225,1.05,.716,.073,.02,.036,.33*s);
+    if(!simple)for(let i=0;i<24;i++){
+      const a=i*2.4;
+      egg(i%2?milk:gold,s*(.53+.066*Math.sin(a)),.862,.41*Math.cos(a),.014,.016,.034,a);
+    }
+  }
+  return finish();
 }

@@ -249,3 +249,10 @@ Aktualizováno 2026-12-13, verze 0.28.0, build 58. Tento soubor je živý: po ka
 - js/sim/cup.js počítá výsledky po uzavření každého závodu. Soupisku drží js/main.js pro celý pohár.
 - Dortová pevnost sdílí funkci height a polohu pilířů mezi js/sim/arena.js a js/render/fort.js. Vnější okruh je ve výšce 0, ochoz 5 a nádvoří 10 metrů. V aréně se používá vlastní řízení a fyzika střetů se stejným pevným krokem jako závod.
 - Ověření zahrnuje simulace, kontrolu geometrie, zkušební průchod ovládáním nabídky bez prohlížeče a snímky z Three.js přes OpenGL ES. Playwright v tomto prostředí neměl spustitelný Chromium. Na zařízení zbývá zkontrolovat rozložení menu, ovladače a výkon.
+
+## 0.51 · 16. 12. 2026 · build 78
+
+- Dortík používá profilovanou korbu z racers.js s otvorem pro sedadlo, volantem, krémem, jahodami a nápravami. Jednodušší síť pro soupeře a nízkou kvalitu. Velikost jezdce se řídí korbou, konce šály jsou kratší.
+- assets.js vytváří dlaždici piškotů s tištěným vzorem, póry a posypem. Povrch cookie ji používá i s procedurálním reliéfem. Dekorace lízátek mají ve střední a vysoké kvalitě spirálu po obou stranách.
+- Virtuální ochrana okraje neblokuje návrat zvenku. Na zemi lze přejet nízké oplocení z terénu dovnitř. Na krajních 1,5 m vozovky se lze vrátit i z terénu až 2 m pod vozovkou mimo mosty a rampy. Záchrana z mezery hlavního pásu nechává 55 m na rozjezd.
+- 108/108 testů včetně 12 doskoků vedle dráhy na Cukrové hoře a Malinovém motýlu. 33 kontrol geometrie. Statická kontrola 48 kombinací v garáži a záběry z Piškotové louky a Karamelových teras přes Three.js a Mesa GLES. Playwright postrádá Chromium. Na Lenovu ověřit plynulost, chování při driftu a nájezdy pod ostrým úhlem.

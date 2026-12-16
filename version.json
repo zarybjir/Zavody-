@@ -1,11 +1,11 @@
 {
-  "build": 77,
-  "version": "0.50.0",
+  "build": 78,
+  "version": "0.51.0",
   "date": "2026-12-16",
   "notes": [
-    "Nová hlavní nabídka a garáž s otočným autem",
-    "Grand Prix se čtyřmi poháry po třech závodech",
-    "Dortová pevnost pro 1–4 hráče a počítačové soupeře",
-    "Balónková bitva a Král arény"
+    "Návrat přes okraj tratě vlastní jízdou i po skoku",
+    "Ruční návrat z mezery s rozjezdem před skokem",
+    "Nový Dortík s vykrojeným kokpitem a lepší posazení jezdců",
+    "Pečený vzor vozovky a spirálová lízátka"
   ]
 }

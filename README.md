@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Projekt je na začátku. Verze 0.50.0 je prototyp závodu s prvními podklady (modely autíček a osmi jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
+Verze 0.51.0 je prototyp závodu s prvními podklady (modely autíček a osmi jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -15,6 +15,12 @@ a plachtění přes propast.
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Návrat na trať a grafika ve verzi 0.51.0
+
+Bez asistence můžeš růžovobílé obrubníky přejet v obou směrech. Držení na trati chrání zevnitř a nechá tě vrátit zvenčí. Po doskoku za nízký plot na zemi můžeš vjet zpět na silnici. Domy, stěny tunelů a zábradlí mostů zůstávají pevné. Když použiješ návrat u mezery hlavní trati, dostaneš prostor na nový rozjezd.
+
+Dortík má nový kokpit, vrstvy krému, jahody a volant. Jezdci mají upravenou velikost podle auta. Na piškotové silnici uvidíš otisk formy a cukrový posyp. Na střední a vysoké kvalitě přibyla spirálová lízátka.
 
 ## Nové režimy ve verzi 0.50.0
 

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 const kinds = new Set(['cookie', 'waffle', 'ice', 'ground', 'caramel', 'cream']);
 const originalHooks = new WeakMap();
-const revision = 'sf-8';
+const revision = 'sf-9';
 
 const vertexPars = /* glsl */ `
 varying highp vec3 vSfPosition;
@@ -458,9 +458,8 @@ export function enhanceSurface(material, kind, quality) {
     vs = inject(vs, 'common', vertexPars);
     vs = inject(vs, 'worldpos_vertex', vertexBody);
     fs = inject(fs, 'common', defines + fragmentPars);
-    // Suppress legacy UV detail without mutating map/bumpMap ownership or state.
-    // Keep the includes so Three can resolve its normal shader dependency graph.
-    fs = inject(fs, 'map_fragment', '', false, true);
+    // Pečený vzor doplňuje procedurální póry a odlesky i ve vysoké kvalitě.
+    if (kind !== 'cookie') fs = inject(fs, 'map_fragment', '', false, true);
     fs = inject(fs, 'color_fragment', surfaceBody);
     fs = inject(fs, 'normal_fragment_maps', normalBody, false, true);
     fs = inject(fs, 'lights_phong_fragment', phongBody);

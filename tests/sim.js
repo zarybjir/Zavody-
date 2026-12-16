@@ -1227,3 +1227,49 @@ test('aréna: 1 až 4 hráči, oba režimy s počítačovými soupeři a tři v�
     ok(w.karts.some(k=>arena==='king'?k.heldTime>0:k.hits>0));
   }
 });
+
+test('návrat z terénu přes oba okraje i po doskoku za nízký plot', () => {
+  for (const edge of ['curb', 'wall']) for (const side of [-1, 1]) for (const assist of [false, true]) {
+    const w = flatWorld({ point: { w: 20, L: edge, R: edge } }), k = w.karts[0];
+    Object.assign(k, { x: 14 * side, yaw: -side * Math.PI / 2, y: 1, ground: false, vy: -2, assist });
+    run(w, 1.6, (k, c) => { c.gas = 1; });
+    ok(k.rib === 0 && Math.abs(k.x) < 9 && k.resT <= 0, edge + ' návrat ' + k.x);
+  }
+});
+test('obrubník je bez asistence průjezdný oběma směry i z nižší trávy', () => {
+  const w = flatWorld({ point: { w: 20, L: 'curb', R: 'curb' } }), tr = w.track;
+  for (const side of [-1, 1]) {
+    const k = w.karts[0];
+    Object.assign(k, { x: side * 9.8, vx: side * 8, assist: false });
+    tr.walls(k, T); near(k.vx, side * 8, 'výjezd');
+    const q = tr.ground(k.x, -1.2, k.z, T.stepUp, {}, true);
+    ok(q.rib === 0, 'nájezd na okraj z trávy');
+    k.assist = true; tr.walls(k, T); near(k.vx, 0, 'asistent chrání zevnitř');
+  }
+});
+test('Cukrová hora: ruční návrat z mezery dá prostor na rozjezd', async () => {
+  const w = new World((await import('../tracks/cukrova-hora.js')).default, 1), k = w.karts[0], m = w.track.main;
+  k.safe = m.gap0 - 1; k.prog = k.dist = m.gap1 - 3;
+  rescue(k, w.track, T);
+  ok(k.prog <= m.gap0 - 54 && k.rib === 0, 'vozovka před skokem');
+  near(k.dist, k.prog, 'ujetá vzdálenost');
+});
+test('doskok do trávy vedle přistávací dráhy a vlastní návrat bez asistence', async () => {
+  for (const id of ['cukrova-hora','malinovy-motyl']) {
+    const w = new World((await import('../tracks/' + id + '.js')).default, 1);
+    const m = w.track.main, k = w.karts[0];
+    const start = m.gap1 > 0 ? m.gap1 : m.s[m.bridge.findIndex((v,i) => !v && m.bridge[i-1])];
+    for (const side of [-1,1]) for (const offset of [28,60,95]) {
+      const s = start + offset, d = side * (m.hw[m.index(s)] + 3);
+      place(k, w.track, s, 0);
+      const p = m.at(s,d,{});
+      Object.assign(k,{x:p.x,z:p.z,y:w.track.terrainH(p.x,p.z)+1,vy:-3,ground:false,yaw:p.yaw+side*Math.PI/2});
+      let outside = false;
+      run(w,1.6,(q,c,t) => { c.gas = t > .4 ? 1 : 0; }, q => {
+        if (q.ground && q.rib < 0) outside = true;
+        ok(q.resT <= 0, id + ' nečekaná záchrana ' + s);
+      });
+      ok(outside && k.rib === 0, id + ' okraj ' + d + ' na ' + s + ' m');
+    }
+  }
+});

@@ -4,6 +4,7 @@
 // pomalý šum, aby vznikaly háje a paseky. Kusy jsou rozdělené do dlaždic (InstancedMesh na druh a dlaždici):
 // kreslí se jen dlaždice v záběru a drobné jen do určité vzdálenosti (cull).
 import * as THREE from 'three';
+import { workshop } from './workshop.js';
 import { mint, sugarTrail } from './festival.js';
 import { landscapeModels, themedHorizon } from './landscape.js';
 import { chooseRides } from './living-data.js';
@@ -32,6 +33,24 @@ import { detailBudget,selectChanged } from './performance-data.js';
 
 const TILE = 120, TILE_LOW = 200;
 const PASTEL = [0xffc4dc, 0xcdb8ff, 0xb8e6ff, 0xfff0b8, 0xc8f0d0];
+// Dvoubarevná cukrová spirála z obou stran. Všechny kusy sdílejí jednu síť.
+function swirlPop() {
+  const {add,ring,finish}=workshop(true);
+  add(new THREE.CylinderGeometry(.078,.097,1.8,8),0xffedc4,0,.9,0);
+  add(new THREE.CylinderGeometry(.52,.52,.2,24).rotateX(Math.PI/2),0xfff8d7,0,2,0);
+  add(new THREE.TorusGeometry(.515,.094,6,24),0xffffff,0,2,0,1);
+  ring(0xffbd38,0,1.32,0,.093,.027,'y');
+  for(const side of [-1,1]){
+    const points=[];
+    for(let i=0;i<=44;i++){
+      const a=i*.303,r=.024+.0103*i;
+      points.push(new THREE.Vector3(side*r*Math.cos(a),r*Math.sin(a),side*.103));
+    }
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),44,.059,5,false),0xffffff,0,2,0,1);
+  }
+  return finish();
+}
+
 const FAR = { flower: 80, orchard: 380, bean: 100, tuft: 80, mCookies: 210, mCup: 210, mCone: 210, mLolly: 380, drop: 100, kiss: 100, shadow: 200, cupBase: 300, cupTop: 300, ball: 300, waffle: 300, stick: 420, head: 420 };   // dál se druh nekreslí (m); ostatní vždy
 const FAR_LOW = { flower: 65, orchard: 160, tuft: 65, mCookies: 90, mCup: 90, mCone: 90, mLolly: 160, mMound: 220, mCookie: 220, cupBase: 130, cupTop: 130, ball: 130, waffle: 130, stick: 200, head: 200 };   // nízká kvalita (telefon): kreslí se jen pevné kusy a blíž
 const OUTL = { mCookies: 0.02, mCup: 0.02, mCone: 0.02, mLolly: 0.012, mMound: 0.012, mCookie: 0.012, mCake: 0.007, cupBase: 0.02, cupTop: 0.02, ball: 0.035, waffle: 0.02, head: 0.012, mound: 0.012, cake: 0.007, icing: 0.007 };   // tloušťka obrysu v měřítku tvaru
@@ -71,8 +90,10 @@ export function buildDecor(track, quality) {
   const rideAnchors=chooseRides(track,low), reserved=new Set(rideAnchors);
   if (style.garden) meadowModels(G, MATS, low);
   // (tools/blender/krajina.py); díly modelu se spojí do jedné sítě, barva instance platí jen pro díly k zabarvení
+  if(!low){ G.mLolly=swirlPop(); MATS.mLolly=tintMat(true,'candy'); }
   const MH = {};
   for (const [kind, name] of [['mCup', 'k-kosicek'], ['mCone', 'k-zmrzlina'], ['mLolly', 'k-lizatko'], ['mMound', 'k-zele'], ['mCake', 'k-dort'], ['mCookie', 'k-susenka'], ['mCookies', 'k-susenky']]) {
+    if (kind === 'mLolly' && !low) continue;
     const parts = modelParts(name); if (!parts) continue;
     G[kind] = mergeParts(parts); MATS[kind] = tintMat(!low,decorProfile(kind)); MH[kind] = G[kind].boundingBox.max.y;
   }

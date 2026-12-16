@@ -29,18 +29,39 @@ function detail(img, aniso, gray, maxSize) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   return t;
 }
-// vozovka z piškotu: světlý podklad s řídkými oválnými dírami (kreslený vzhled); vzniká z kódu, dlaždice se opakuje
+// Reliéf pečených sušenek. Šikmé řady navazují na všech čtyřech okrajích dlaždice.
 function sponge(aniso, size = 1024) {
   const N = 1024, c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d'); g.scale(size / N, size / N); g.fillStyle = '#ffffff'; g.fillRect(0, 0, N, N);
   let seed = 7; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const blob = (x, y, rx, ry, a, fill) => { for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, a, 0, 6.3); g.fillStyle = fill; g.fill(); } };
   for (let i = 0; i < 260; i++) blob(rnd() * N, rnd() * N, 30 + rnd() * 60, 30 + rnd() * 60, 0, `rgba(${rnd() < 0.5 ? '255,240,210' : '242,212,165'},0.08)`);   // jemné skvrny
-  for (let i = 0; i < 34; i++) {   // díry: tmavší ovál se světlým spodním okrajem
-    const x = rnd() * N, y = rnd() * N, rx = 7 + rnd() * 11, ry = rx * (0.45 + rnd() * 0.3), a = rnd() * 3.1;
-    blob(x, y + 3, rx + 2, ry + 2, a, 'rgba(255,250,235,0.9)'); blob(x, y, rx, ry, a, '#dfab64'); blob(x, y - ry * 0.25, rx * 0.8, ry * 0.6, a, '#c98f4c');
+  // Otisk formy, propečené hrany a světlá hranka podél každého zářezu.
+  g.save();
+  for (const sign of [-1,1]) for (let i=-4;i<=8;i++) {
+    for (const [dy,w,col] of [[0,27,'#edc78d33'],[6,10,'#fffdf4'],[0,9,'#d3985e65'],[-2,4,'#a85b384d']]) {
+      g.beginPath(); g.moveTo(0,i*256+dy); g.lineTo(N,i*256+dy+sign*N);
+      g.lineWidth=w; g.strokeStyle=col; g.stroke();
+    }
   }
-  for (let i = 0; i < 500; i++) blob(rnd() * N, rnd() * N, 1.5 + rnd() * 2, 1.5 + rnd() * 2, 0, 'rgba(210,165,105,0.3)');   // drobné póry
+  g.restore();
+  for (let j=0;j<8;j++) for(let i=0;i<4;i++) {
+    const x=i*256+(j%2?0:128), y=j*128;
+    for(const [dx,dy] of [[0,0],[44,0],[-44,0],[0,44],[0,-44]]){
+      const r=dx||dy?5:9;
+      blob(x+dx,y+dy+3,r+2,r+2,0,'#fffef8');
+      blob(x+dx,y+dy,r,r,0,'#da9f64');
+      blob(x+dx,y+dy-2,r*.76,r*.65,0,'#b67643');
+    }
+  }
+  const chips=['#bd7a59','#ec9565','#ff8a9e','#90dbcf','#ecb757','#fffdf7'];
+  for(let i=0;i<95;i++){
+    const x=rnd()*N,y=rnd()*N,a=rnd()*Math.PI,w=4+9*rnd();
+    blob(x,y+3,w+1,5,a,'#ae653c77');
+    blob(x,y,w,4,a,chips[i%chips.length]);
+    blob(x,y-1,w*.68,1.3,a,'#fff9ec99');
+  }
+  for(let i=0;i<1600;i++)blob(rnd()*N,rnd()*N,1+rnd()*2,1+rnd()*2,0,'#c4854a44');
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   return t;
 }

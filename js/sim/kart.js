@@ -53,7 +53,24 @@ export function place(k, track, s, d = 0) {
 // terénem – pád se nesmí vyplatit), a chvíli stojí (T.rescueT)
 export function rescue(k, track, T) {
   let d = k.safe - k.prog; if (track.main.closed) { if (d > track.len / 2) d -= track.len; else if (d < -track.len / 2) d += track.len; }
-  if (d > 0 || d < -SKIP) d = 0;   // jen zpět a jen o kus; jinak zůstává poloha, kterou auto má
+  if (d > 0 || d < -SKIP) d = 0;
+  // U dlouhého letu je část hlavního pásu jen vodítko pro měření postupu.
+  // Před mezerou ponecháme místo na rozjezd včetně zrychlovacího pásu.
+  const m=track.main;
+  if(m.gap0>=0){
+    for(let i=0;i<m.segs;i++){
+      if(!m.gap[i] || (i>0 && m.gap[i-1]))continue;
+      let end=i+1;
+      while(end<m.segs && m.gap[end])end++;
+      let from=k.prog+d-m.s[i];
+      if(m.closed && from>track.len-55)from-=track.len;
+      if(from>=-55 && from<m.s[end]-m.s[i]+1){
+        d-=from+55;
+        if(!m.closed)d=Math.max(-k.prog,d);
+        break;
+      }
+    }
+  }
   k.dist += d; place(k, track, k.prog + d); k.resT = T.rescueT; k.fish = Math.max(0, k.fish - 3);   // návrat na trať stojí tři rybičky
 }
 
@@ -69,6 +86,7 @@ export function stepKart(k, c, track, T, dt, mechanism=null) {
   if (k.hopT > 0) k.hopT -= dt;
   k.landV *= 1 - Math.min(1, 6 * dt); k.hitV *= 1 - Math.min(1, 6 * dt);
   if (k.ground) groundStep(k, c, track, T, dt,mechanism); else airStep(k, c, track, T, dt);
+  if(k.resT>0)return; // onCourse už upravilo vzdálenost při záchraně
   const hit = track.walls(k, T);
   if (hit > 0) {
     k.hitV = Math.max(k.hitV, hit); if (hit > 6) { k.drift = 0; k.charge = 0; }
@@ -151,7 +169,7 @@ function groundStep(k, c, track, T, dt,mechanism) {
 
   let vx = fx * vf + rx * vr, vy = fy * vf + ry * vr, vz = fz * vf + rz * vr;
   const x1 = k.x + vx * dt, z1 = k.z + vz * dt;
-  track.ground(x1, k.y, z1, T.stepUp, Q);
+  track.ground(x1, k.y, z1, T.stepUp, Q, k.rib<0);
   const yBall = k.y + vy * dt - 0.5 * T.gravity * dt * dt, vn = vx * Q.nx + vy * Q.ny + vz * Q.nz;
   k.x = x1; k.z = z1; k.vf = vf; k.vr = vr;
   if (yBall - Q.y > T.snap || vn > T.launch) {
