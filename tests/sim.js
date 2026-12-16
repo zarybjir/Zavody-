@@ -8,7 +8,7 @@ import { SCHEMA } from '../js/core/settings.js';
 import { DynRes } from '../js/core/dynres.js';
 import { Items, ITEM, pickItem, FREQ, ROLL, SPIN, SAFE as SAFE_T, SHIELD, FISH_MAX, FISH_BACK, FINISH_SAFE } from '../js/sim/items.js';
 import { mulberry32 } from '../js/core/util.js';
-import { Track, EDGE } from '../js/sim/track.js';
+import { Track, EDGE, DECO } from '../js/sim/track.js';
 import { World, pack, unpack, DRIVERS } from '../js/sim/world.js';
 import { COUNTDOWN } from '../js/sim/race.js';
 import { splitRects, fitFov } from '../js/render/layout.js';
@@ -1109,7 +1109,7 @@ test('Cukrová hora: počítačoví jezdci dojedou, plachtění končí na přis
 });
 
 // další tratě: počítačoví jezdci dojedou jedno kolo v nejpomalejší a nejrychlejší třídě, objekty a dekorace neleží v cestě
-for (const id of ['piskotova-louka', 'cokoladovy-kanon', 'pernikove-mestecko', 'bonbonove-mesto', 'cukrova-vata', 'cokoladova-sopka']) test(`trať ${id}: počítačoví jezdci dojedou, dekorace nestojí na silnici, asistent drží auto na trati`, async () => {
+for (const id of ['piskotova-louka', 'cokoladovy-kanon', 'pernikove-mestecko', 'bonbonove-mesto', 'cukrova-vata', 'cokoladova-sopka', 'cokoladova-spirala']) test(`trať ${id}: počítačoví jezdci dojedou, dekorace nestojí na silnici, asistent drží auto na trati`, async () => {
   const def = (await import(`../tracks/${id}.js`)).default; ok(def.id === id && def.name, 'trať má mít id a jméno');
   for (const cls of [0, 3]) {
     const w = new World(def, 8, T, cls, { race: true, ai: 8, laps: 1, seed: 5 });
@@ -1146,5 +1146,30 @@ test('most: levá stopa přeskočí koblihu, pravá zůstane na zemi', () => {
     }
     ok(height !== null && (d < 0 ? height > 2.6 : !airborne), 'stopa ' + d + ', výška ' + height);
     ok(k.prog >= 677 && k.ground && k.rib === 0, 'návrat na most');
+  }
+});
+
+test('Čokoládová spirála: dvě výškové úrovně, zkratka a tunel', async () => {
+  const def = (await import('../tracks/cokoladova-spirala.js')).default;
+  const t = new Track(def), m = t.main, q = {};
+  for (const [x,z,lo,hi] of [[100,145,7,55],[180,65,19,67]]) {
+    for (const y of [lo,hi]) {
+      t.ground(x,y+.2,z,T.stepUp,q);
+      ok(q.rib === 0 && Math.abs(q.y-y)<.2, 'chybné patro v ' + [x,y,z]);
+    }
+  }
+  const b = t.branches.find(r => r.name === 'oplatka');
+  ok(b.ms1-b.ms0 > b.len+40 && t.onPad(74,0,b.id), 'průjezdná zkratka se zrychlením');
+  for (const r of [m,b]) for (let i=0;i<r.n;i++) {
+    for (const d of [-.9,0,.9]) {
+      const p=r.at(r.s[i],r.hw[i]*d,{});
+      ok(t.terrainH(p.x,p.z)<p.y && p.y>t.lakeY, 'terén nebo hladina zasahuje do vozovky u '+r.s[i]);
+    }
+  }
+  const entry=m.s[m.deco.indexOf(DECO.tunnel)], exit=m.s[m.deco.lastIndexOf(DECO.tunnel)+1];
+  ok(exit-entry>120, 'délka galerie');
+  for (let s=entry;s<exit;s+=2) {
+    const i=m.index(s);
+    ok(m.eL[i]===EDGE.wall && m.eR[i]===EDGE.wall, 'chybí stěna galerie u '+s);
   }
 });

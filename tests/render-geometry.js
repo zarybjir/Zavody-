@@ -8,7 +8,7 @@ import {buildTrack} from '../js/render/trackmesh.js';
 import {buildDecor} from '../js/render/decor.js';
 import {atmosphereOf} from '../js/render/atmosphere-data.js';
 import {disposeVisual} from '../js/render/dispose.js';
-const ids=['zkusebni','piskotova-louka','cokoladovy-kanon','pernikove-mestecko','bonbonove-mesto','cukrova-vata','cokoladova-sopka','cukrova-hora','karamelove-terasy','malinovy-motyl'];
+const ids=['zkusebni','piskotova-louka','cokoladovy-kanon','pernikove-mestecko','bonbonove-mesto','cukrova-vata','cokoladova-sopka','cukrova-hora','karamelove-terasy','malinovy-motyl','cokoladova-spirala'];
 const requested=process.argv.slice(2);
 Assets.models={};Assets.tex={};
 const camera=new THREE.PerspectiveCamera(65,1.6,.3,900),scene=new THREE.Scene(),sky=makeSky(scene);

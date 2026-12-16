@@ -221,3 +221,10 @@ Aktualizováno 2026-12-13, verze 0.28.0, build 58. Tento soubor je živý: po ka
 - Společné směrovky a odstíny piškotu se přidávají do stávajících sítí. Dekorativní pilíře a směrovky nemají kolize.
 - Ověření: node tests/run.js (95/95), mapy obou tratí, vzorkování terénu a zjednodušená projekce geometrie bez textur. Test render-geometry.js kontroluje deset tratí ve třech kvalitách bez GLB a WebGL.
 - Chybí kontrola výsledného obrazu v Chromium (chyběla binárka), pohledu při sjezdu, průjezdů se čtyřmi hráči a výkonu na zařízení.
+
+## 0.41–0.42 · 16. 12. 2026
+
+- Adaptivní rozlišení mění velikost bufferu před kreslením. Změna po vykreslení mazala hotový snímek. Na Legion Go S ještě ověřit černé a bílé záblesky při kolísání výkonu.
+- Zkušební okruh dostal klopené esíčko, skok na levé straně mostu a kočičí portál. Jeskyně v trackmesh.js sleduje profil trati a sdílí konstrukci se sovím tunelem.
+- Čokoládová spirála je druhá ve výběru. Polohu dortu, arkád a stavidla v js/render/spirala.js váže na trasu střed (100, 65) a vzdálenosti podél trati. Při změně spline překontrolovat průjezd spodním závitem. Dort a stavby jsou jedna síť, animované proudy druhá.
+- Ověření zahrnuje tests/run.js, tests/render-geometry.js ve třech kvalitách a simulaci kola osmi aut ve všech třídách. Náhledy přes Three.js a OpenGL ES neověřují výkon prohlížeče na Lenovu.

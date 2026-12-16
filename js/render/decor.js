@@ -18,7 +18,8 @@ import { buildHall as buildChram } from './chram-sopka.js';
 import { buildHall as buildPavilon } from './pavilon-louka.js';
 import { buildHall as buildTovarna } from './tovarna-kanon.js';
 // Velké stavby, kterými trať projíždí (každá trať nejvýš jedna)
-const BIG = { 'karamelove-terasy': buildOrlojTower, 'pernikove-mestecko': buildZamek, 'cukrova-hora': buildPalac, 'cokoladova-sopka': buildChram, 'piskotova-louka': buildPavilon, 'cokoladovy-kanon': buildTovarna };
+import { buildSpiral } from './spirala.js';
+const BIG = { 'cokoladova-spirala': buildSpiral, 'karamelove-terasy': buildOrlojTower, 'pernikove-mestecko': buildZamek, 'cukrova-hora': buildPalac, 'cokoladova-sopka': buildChram, 'piskotova-louka': buildPavilon, 'cokoladovy-kanon': buildTovarna };
 import { meadowModels } from './meadow.js';
 import { buildLandmarks } from './landmarks.js';
 import { outlineMat } from './outline.js';

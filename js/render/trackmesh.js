@@ -200,6 +200,114 @@ function bendMarkers(track, deco) {
   }
 }
 
+// Portál je zasazený do čela masivu. Nad skálou vykukuje perníková
+// kočka, ve spirále hlídá vjezd sova s očima ze dvou velkých bonbonů.
+function tunnelGuardian(track, group, mat, mint) {
+  const r = track.main, i = r.deco.indexOf(DECO.tunnel);
+  if (i < 0) return;
+  const parts = [], color = new THREE.Color();
+  const add = (g,c,x,y,z) => {
+    g.translate(x,y,z);
+    color.set(c);
+    const colors = new Float32Array(g.attributes.position.count*3);
+    for (let k=0;k<colors.length;k+=3) color.toArray(colors,k);
+    g.setAttribute('color',new THREE.BufferAttribute(colors,3));
+    parts.push({geo:g,k:0});
+  };
+  const oval = (x,y,z,w,h,d,c) => add(new THREE.SphereGeometry(1,20,12).scale(w,h,d),c,x,y,z);
+  const gold = 0xffb52b, dark = 0x321633, coat = mint ? 0x247582 : 0xbc5026;
+  oval(0,17,1,16,8.5,4,coat);
+  for (const side of [-1,1]) {
+    const x = side*6.2;
+    oval(side*(r.hw[i]+3.95),7,.6,3.8,8,2.4,coat);
+    add(new THREE.ConeGeometry(4.6,9,5).rotateZ(-side*.35),coat,side*10,24,1);
+    add(new THREE.ConeGeometry(2.6,6,5).rotateZ(-side*.35),mint?gold:0xff9c86,side*10,24,3);
+    oval(x,17,4.2,5.1,5,1.9,mint?gold:ICING);
+    oval(x,17,5.4,4.4,4.2,1.5,ICING);
+    oval(x,17,6.6,2.65,3,1,mint?0x009baf:0x9aca37);
+    oval(x,17,7,1.85,2.4,1,dark);
+    oval(x-.64,18.1,7.92,.67,.67,.28,SUGAR);
+    oval(x+.58,16.25,8,.27,.27,.16,SUGAR);
+    oval(side*10,11.6,3,2.2,1.2,1,0xff7992);
+    if (!mint) {
+      for (let j=-1;j<=1;j++) add(new THREE.CylinderGeometry(.19,.12,10,6)
+        .rotateZ(Math.PI/2+j*side*.17),ICING,side*13,10.8+j,4);
+      add(new THREE.ConeGeometry(.9,2,8).rotateZ(Math.PI),ICING,side*5,8.4,2);
+    }
+  }
+  if (mint) add(new THREE.OctahedronGeometry(2.6).scale(1,1.25,1),gold,0,13,5.2);
+  else {
+    oval(-2,11.5,4.3,3.6,2.2,1.7,ICING);
+    oval(2,11.5,4.3,3.6,2.2,1.7,ICING);
+    oval(0,13,6,1.7,1.1,1,0xe9325a);
+  }
+  const mesh = new THREE.Mesh(mergeParts(parts),mat);
+  for (const {geo} of parts) geo.dispose();
+  mesh.position.set(r.px[i],r.py[i],r.pz[i]);
+  mesh.rotation.y = Math.atan2(-r.tx[i],-r.tz[i]);
+  mesh.castShadow = mesh.receiveShadow = true;
+  group.add(mesh);
+}
+
+// Klenba je samostatná od povrchu vozovky. Vnější plášť se na obou
+// stranách zanořuje do terénu, takže na střeše nevznikne další jízdní pás.
+function cavern(r, i, j, side, shell, lights, mint) {
+  const lip = mint ? 0x37eddd : 0xffb632;
+  const rock = mint ? 0x49244c : 0x793523;
+  const vein = mint ? 0x8e416c : 0xb45a31;
+  const start = r.deco[(i+r.n-1)%r.n] !== DECO.tunnel;
+  const end = r.deco[j] !== DECO.tunnel;
+  // Body v řezu tunelem, od paty stěny přes strop až po vnější úpatí.
+  const section = k => {
+    const w = r.hw[k], wave = Math.sin(k*.31), peak = 20 + 3*wave + 1.5*Math.sin(k*.8);
+    const at = (x,h) => edgeP(r,k,side,x-w,h);
+    return [at(w,-.6),at(w,3.8),at(w*.86,6.4),at(w*.52,8),at(0,8.7),
+      at(0,peak),at(w*.95,peak-3+side*wave),at(w+5,10+wave),at(w+9,-5)];
+  };
+  const a = section(i), b = section(j);
+  const shades = [rock,vein,rock,0x331937,0,vein,rock,vein];
+  for (let k=0;k<8;k++) {
+    if (k===4) continue;
+    shell.quad(a[k],b[k],b[k+1],a[k+1],shades[k],.91+.09*Math.sin(i*.88));
+  }
+  // Oblouky a světelné pásky kopírují klopení, nikde nezasahují do stopy.
+  for (const [h,thick,c] of [[.42,.15,lip],[3,.08,0xffe6ac]]) {
+    const p = (k,y) => edgeP(r,k,side,-.16,y);
+    lights.quad(p(i,h),p(j,h),p(j,h+thick),p(i,h+thick),c);
+  }
+  if (i%6===3) {
+    // Fasetované cukrové krápníky v mezerách mezi žebry.
+    for (const f of [.18,.52,.84]) {
+      const base = mix(mix(a[2],a[3],f),mix(b[2],b[3],f),.5);
+      const tip = up(mix(base,a[4],.09),-1.6-.8*Math.sin(i+f*7));
+      const rim = t => [base[0]+.72*Math.cos(t),base[1]+.28,base[2]+.72*Math.sin(t)];
+      for (let m=0;m<5;m++) {
+        const p = rim(m*Math.PI*.4), q = rim((m+1)*Math.PI*.4);
+        lights.quad(p,q,tip,tip,mint ? [0x39b6d2,0xabfaf8,0x9275ed][m%3] : [0xfe8a18,0xffd24b,0xfff0a2][m%3]);
+      }
+    }
+  }
+  if (start || end) {
+    const face = start ? a : b;
+    for (let k=0;k<4;k++) shell.quad(face[k],face[k+1],face[7-k],face[8-k],k%2?rock:vein);
+  }
+  if (start || end || i%6===0) {
+    const rib = (p,k) => {
+      const t = k<2 ? .045 : .022;
+      return up(mix(p[k],p[4],t),k<2 ? -.43 : -.38);
+    };
+    for(let k=0;k<4;k++) {
+      const p=rib(a,k), q=rib(a,k+1), u=rib(b,k), v=rib(b,k+1);
+      const tint = start||end ? 0xffb630 : 0x985673;
+      shell.quad(a[k],a[k+1],q,p,tint);
+      shell.quad(b[k],b[k+1],v,u,tint);
+      shell.quad(p,q,v,u,tint);
+      const inset = (x,y,t) => up(mix(mix(x,y,t),mix(a[4],b[4],t),.012),-.12);
+      lights.quad(inset(p,u,.39),inset(q,v,.39),inset(q,v,.61),inset(p,u,.61),lip);
+    }
+  }
+}
+
 export function buildTrack(track, quality, tex = {}) {
   const TH = themeOf(track), HC = new THREE.Color(), patchColors = TH.patches.map(c=>new THREE.Color(c));
   const landscape=styleOf(track.id), strataColor=new THREE.Color(landscape.colors[2]);   // téma trati (barvy krajiny, hladiny a domů)
@@ -207,6 +315,8 @@ export function buildTrack(track, quality, tex = {}) {
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const road = new Quads(), plain = Array.from({length:5},()=>new Quads()), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
+  const grotto = track.id === 'zkusebni' || track.id === 'cokoladova-spirala';
+  const shell = new Quads(), lights = new Quads();
   bendMarkers(track, deco);
   if (track.id === 'zkusebni') {
     const arches = new Quads();
@@ -292,7 +402,8 @@ export function buildTrack(track, quality, tex = {}) {
         road.quad(mix(a,b,l),mix(a,b,h),mix(d,c,h),mix(d,c,l),0xffffff);
         let offset = road.col.length-18;
         for (const shade of [left,right,right,left,right,left]) {
-          C.set(SURF_COL[0]).multiplyScalar(shade*(stripe ? .98 : 1));
+          const inCave = grotto && r.deco[i] === DECO.tunnel;
+          C.set(inCave ? 0x965978 : SURF_COL[0]).multiplyScalar(shade*(stripe ? .98 : 1));
           C.toArray(road.col,offset);
           offset+=3;
         }
@@ -373,6 +484,10 @@ export function buildTrack(track, quality, tex = {}) {
           }
         }
       } else if (e === EDGE.wall && r.deco[i] === DECO.tunnel) {
+        if (grotto) {
+          cavern(r,i,j,side,shell,lights,track.id === 'cokoladova-spirala');
+          continue;
+        }
         // tunel: stěna a polovina klenby z každé strany (střed klenby je nad osou silnice)
         const c0 = up([r.px[i], r.py[i], r.pz[i]], 6.2), c1 = up([r.px[j], r.py[j], r.pz[j]], 6.2), col = MG.zebro ? (stripe ? 0xf6cf86 : 0xf2c36e) : stripe ? 0xf7a8c4 : SPONGE;   // s žebry z modelu jsou stěny jednotně piškotové
         const k0 = up(mix(p0, c0, 0.3), 5.3 - (c0[1] - p0[1]) * 0.3), k1 = up(mix(p1, c1, 0.3), 5.3 - (c1[1] - p1[1]) * 0.3);
@@ -448,6 +563,12 @@ export function buildTrack(track, quality, tex = {}) {
   for (const r of track.ribs) if (r.ramp) chevrons(r, 0.2, r.len - 0.2, 0, r.hw[0] * 0.6, r.glide ? 0x2f7fc0 : 0xffffff, 0.05);
   const opts = {vertexColors:true,side:THREE.DoubleSide,relief:true};
   const roadMat = surfaceMaterial('cookie',quality,{...opts,map:tex.road||null});
+  if (shell.pos.length) {
+    tunnelGuardian(track, group, mat, track.id === 'cokoladova-spirala');
+    const rock = shell.mesh(mat);
+    rock.castShadow = rock.receiveShadow = true;
+    group.add(rock, lights.mesh(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})));
+  }
   const rm = road.mesh(roadMat), dm = deco.mesh(mat); rm.receiveShadow = dm.receiveShadow = true; group.add(rm, dm);
   const side2 = (q, texture, profile) => { if(q.pos.length) group.add(q.mesh(surfaceMaterial(profile,quality,{...opts,map:texture||null}))); };
   side2(ginger,tex.cookie,'cookie');side2(waffle,tex.waffle,'waffle');

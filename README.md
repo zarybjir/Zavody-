@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Projekt je na začátku. Verze 0.41.0 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.42.0 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -15,6 +15,12 @@ a plachtění přes propast.
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Čokoládová spirála ve verzi 0.42.0
+
+V nabídce tratí je hned za Zkušebním okruhem. Okruh měří 1846 m. Kolem třípatrového dortu stoupá přes jednu a čtvrt otáčky. Vnější stopa nabízí zrychlení, vnitřní je kratší. Na vrcholu se otevírá sjezd pod dvojicí věží mezi čokoládovými vodopády. Před poslední vlásenkou se dá odbočit na úzkou oplatku přes jezírko. Obě cesty se spojují před soví bránou do 132 m dlouhé galerie.
+
+Na Zkušebním okruhu hlídá nový tunel perníková kočka. Oba průjezdy mají vlastní barvy osvětlení, klenby a cukrové krápníky.
 
 ## Zkušební okruh ve verzi 0.41.0
 
