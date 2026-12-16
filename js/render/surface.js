@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 const kinds = new Set(['cookie', 'waffle', 'ice', 'ground', 'caramel', 'cream']);
 const originalHooks = new WeakMap();
-const revision = 'sf-7';
+const revision = 'sf-8';
 
 const vertexPars = /* glsl */ `
 varying highp vec3 vSfPosition;
@@ -399,6 +399,15 @@ material.specularShininess = clamp(sfSurface.power, 8.0, 128.0);
 `;
 
 const finishBody = /* glsl */ `
+// Rozptýlené stíny oblaků spojují povrch trati s okolní krajinou.
+vec2 sfCloudPos = (vSfPosition.xz - vSfPosition.y*vec2(.8,.45))*.023;
+float sfCloud = smoothstep(-.54,.24,sfNoise(sfCloudPos)+.25*sfNoise(sfRot*sfCloudPos*2.7));
+outgoingLight *= mix(vec3(.54,.65,.84),vec3(1.02),sfCloud);
+#ifdef SF_ICE
+    outgoingLight *= vec3(.68,.85,1.);
+    float sfIceBand = smoothstep(.7,1.,sfNoise(sfCloudPos*4.));
+    outgoingLight += vec3(.13,.21,.23)*sfIceBand;
+#endif
 // A restrained hemispherical reflection substitute for the clear coatings.
 // Referencing indirect illumination prevents an emissive appearance in shade.
 float sfSky = sfSurface.coat * (0.025 + 0.24 * sfFresnel);

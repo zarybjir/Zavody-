@@ -228,3 +228,10 @@ Aktualizováno 2026-12-13, verze 0.28.0, build 58. Tento soubor je živý: po ka
 - Zkušební okruh dostal klopené esíčko, skok na levé straně mostu a kočičí portál. Jeskyně v trackmesh.js sleduje profil trati a sdílí konstrukci se sovím tunelem.
 - Čokoládová spirála je druhá ve výběru. Polohu dortu, arkád a stavidla v js/render/spirala.js váže na trasu střed (100, 65) a vzdálenosti podél trati. Při změně spline překontrolovat průjezd spodním závitem. Dort a stavby jsou jedna síť, animované proudy druhá.
 - Ověření zahrnuje tests/run.js, tests/render-geometry.js ve třech kvalitách a simulaci kola osmi aut ve všech třídách. Náhledy přes Three.js a OpenGL ES neověřují výkon prohlížeče na Lenovu.
+
+## 0.43 · 16. 12. 2026
+
+- Materiál piškotové silnice skládá glazeRoad s předchozím shaderem povrchu. Atribut lane ukládá příčnou polohu, vzdálenost v metrech a typ úseku (0 bez značení, 1 silnice, 2 galerie). Kontrola v tests/render-geometry.js porovnává počet hodnot s počtem vrcholů.
+- Odlesky aut v glazeBody používají směr kamery aktuálního hráče. Záře luceren na spirále se kreslí v jedné průhledné síti s testem hloubky. Na nízké kvalitě zůstávají rozsvícená tělesa bez záře.
+- Profil twilight v atmosphere-data.js zapíná soumrak v sky.js. Přímé světlo ve view.js zůstává výš než kotouč slunce, aby i při západu byly stíny čitelné na vozovce.
+- Při další zkoušce na Legion Go S změřit FPS na horní mostovce a v děleném obrazu.

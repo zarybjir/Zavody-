@@ -156,6 +156,7 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uCloudBottom;
   uniform vec3 uGlow;
   uniform vec3 uSun;
+  uniform bool uTwilight;
   uniform vec2 uWind;
 
   varying vec3 vSkyDirection;
@@ -195,7 +196,11 @@ const fragmentShader = /* glsl */ `
     float elevation = smoothstep(0.008, 0.99, h);
     float grad = 1.0 - pow(max(1.0 - elevation, 0.0), 1.65);
     grad = mix(grad, sqrt(h), 0.29);
-    vec3 sky = mix(uHorizon, uZenith, grad);
+    vec3 sky = mix(uHorizon, uZenith, max(grad,smoothstep(.0,.55,h)));
+    if(uTwilight){
+      sky = mix(uHorizon,vec3(.42,.049,.35),smoothstep(.0,.145,h));
+      sky = mix(sky,uZenith,smoothstep(.08,.38,h));
+    }
 
     // A pearly belt of light above the fog, strongest on the sunset side.
     float belt = exp2(-h * 6.8) * smoothstep(0.0, 0.19, h);
@@ -371,9 +376,19 @@ const fragmentShader = /* glsl */ `
     #endif
     sky = cumulus(sky, d, plane, mu, sunDist);
 
+    if(uTwilight) {
+      // Zapadající kotouč, rozptýlené světlo a pevné hvězdy na nebeské sféře.
+      sky += vec3(.82,.31,.06)*exp(-8.*sunDist);
+      sky = mix(sky,vec3(1.,.94,.65),1.-smoothstep(.068,.070,sunDist));
+      vec3 cell = d*66.;
+      vec3 center = floor(cell)+.5;
+      float star = fract(dot(fract(center*.1031),center.yzx+33.33));
+      float r = length(cell-center);
+      sky += smoothstep(.12,.32,d.y)*step(.81,star)*(1.-smoothstep(.02,.13,r));
+    }
     // Last operation in linear space: an exact match to the track fog at
     // and below the horizon, including the entire lower hemisphere.
-    float clearHorizon = smoothstep(0.012, 0.115, d.y);
+    float clearHorizon = smoothstep(0.0, 0.064, d.y);
     sky = mix(uHorizon, sky, clearHorizon);
     gl_FragColor = vec4(clamp(sky, 0.0, 1.0), 1.0);
     #include <colorspace_fragment>
@@ -402,6 +417,7 @@ export function makeSkyDome(quality = 'high') {
     uCloudTop: { value: new THREE.Color() },
     uCloudBottom: { value: new THREE.Color() },
     uGlow: { value: new THREE.Color() },
+    uTwilight: {value:false},
     uSun: { value: new THREE.Vector3(64, 83, 34).normalize() },
     uWind: { value: new THREE.Vector2() }
   };
@@ -436,6 +452,8 @@ export function makeSkyDome(quality = 'high') {
     uniforms.uZenith.value.setHex(p.zenith, THREE.SRGBColorSpace);
     uniforms.uCloudTop.value.setHex(p.cloudTop, THREE.SRGBColorSpace);
     uniforms.uCloudBottom.value.setHex(p.cloudBottom, THREE.SRGBColorSpace);
+    uniforms.uTwilight.value = !!p.twilight;
+    uniforms.uSun.value.set(...(p.twilight ? [.57,.14,-1] : [64,68,34])).normalize();
     uniforms.uGlow.value.setHex(p.glow, THREE.SRGBColorSpace);
   }
 

@@ -1,3 +1,4 @@
+import { glazeRoad } from './glaze.js';
 // ---------- Geometrie trati pro vykreslení ----------
 // Všechno vzniká ze stejných dat, se kterými počítá simulace (Track): silnice, okraje (plot, obrubník, řada
 // perníkových domů, tunel), rampy, zrychlovací pásy, terén a jezero. Barvy jsou ve vrcholech; silnice, terén a jezero
@@ -314,6 +315,7 @@ export function buildTrack(track, quality, tex = {}) {
   const wav = (n) => 0.14 * Math.sin(n * 0.83) + 0.07 * Math.sin(n * 2.1);   // ručně stříkaný krém: linka se mírně vlní
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const lanes = [];
   const road = new Quads(), plain = Array.from({length:5},()=>new Quads()), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
   const grotto = track.id === 'zkusebni' || track.id === 'cokoladova-spirala';
   const shell = new Quads(), lights = new Quads();
@@ -400,10 +402,14 @@ export function buildTrack(track, quality, tex = {}) {
       // Propečený okraj piškotu, světlejší střed. Stejná výška a průběžné UV.
       const strip = (l,h,left,right) => {
         road.quad(mix(a,b,l),mix(a,b,h),mix(d,c,h),mix(d,c,l),0xffffff);
+        const section = grotto && r.deco[i] === DECO.tunnel ? 2 : 1;
+        const u = l*2-1, v = h*2-1, s0=r.s[i], s1=j?r.s[j]:r.len;
+        while (lanes.length < road.pos.length-18) lanes.push(0);
+        lanes.push(u,s0,section, v,s0,section, v,s1,section, u,s0,section, v,s1,section, u,s1,section);
         let offset = road.col.length-18;
         for (const shade of [left,right,right,left,right,left]) {
           const inCave = grotto && r.deco[i] === DECO.tunnel;
-          C.set(inCave ? 0x965978 : SURF_COL[0]).multiplyScalar(shade*(stripe ? .98 : 1));
+          C.set(inCave ? 0x583865 : track.id === 'cokoladova-spirala' ? 0xc4765b : 0xecad66).multiplyScalar(shade*(stripe ? .98 : 1));
           C.toArray(road.col,offset);
           offset+=3;
         }
@@ -570,6 +576,10 @@ export function buildTrack(track, quality, tex = {}) {
     group.add(rock, lights.mesh(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})));
   }
   const rm = road.mesh(roadMat), dm = deco.mesh(mat); rm.receiveShadow = dm.receiveShadow = true; group.add(rm, dm);
+  const lane = new Float32Array(road.pos.length);
+  lane.set(lanes);
+  rm.geometry.setAttribute('lane',new THREE.BufferAttribute(lane,3));
+  glazeRoad(roadMat,track.id === 'cokoladova-spirala');
   const side2 = (q, texture, profile) => { if(q.pos.length) group.add(q.mesh(surfaceMaterial(profile,quality,{...opts,map:texture||null}))); };
   side2(ginger,tex.cookie,'cookie');side2(waffle,tex.waffle,'waffle');
   const maps=[tex.road,tex.ice,tex.ground,tex.lake,tex.cream];

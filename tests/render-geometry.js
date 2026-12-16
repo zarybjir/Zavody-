@@ -20,14 +20,21 @@ for(const id of ids.filter(id=>!requested.length||requested.includes(id))){
   camera.position.set(t.main.px[0],t.main.py[0]+4,t.main.pz[0]-7);camera.lookAt(t.main.px[0],t.main.py[0],t.main.pz[0]);camera.updateMatrixWorld();
   road.userData.flow?.(1.7);decor.userData.animate({time:1.7,tick:204,humans:0,karts:[{ground:false}]},[],true);
   decor.userData.cull(camera,0);decor.userData.cull(camera,2);decor.userData.cull(camera,0);
-  let meshes=0;
+  let meshes=0, lanes=0;
   for(const root of [road,decor,sky])root.traverse(n=>{
    if(!n.isMesh)return;meshes++;
    for(const a of Object.values(n.geometry.attributes))assert.ok(a.array.every(Number.isFinite),id+'/'+quality+' neplatný atribut');
+   const {position,lane}=n.geometry.attributes;
+   if(lane){
+    lanes++;
+    assert.equal(lane.count,position.count);
+    assert.ok(lane.array.some((v,i)=>i%3===2 && v===1) || !t.main.surf.includes(0));
+    if(id==='cokoladova-spirala')assert.ok(lane.array.some((v,i)=>i%3===2 && v===2));
+   }
    if(n.geometry.index)assert.ok(n.geometry.index.array.every(i=>i>=0&&i<n.geometry.attributes.position.count),id+' index');
    if(n.isInstancedMesh){assert.ok(n.instanceMatrix.array.every(Number.isFinite),id+' instance');if(n.instanceColor)assert.ok(n.instanceColor.array.every(Number.isFinite),id+' barva instance');}
   });
-  assert.ok(meshes>0);disposeVisual(road);disposeVisual(decor);
+  assert.equal(lanes,1);assert.ok(meshes>0);disposeVisual(road);disposeVisual(decor);
   console.log(id,quality,meshes+' sítí OK (bez GLB/WebGL)');
  }
 }

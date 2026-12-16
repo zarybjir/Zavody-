@@ -1,3 +1,4 @@
+import { glazeBody } from './glaze.js';
 // ---------- Vykreslení: scéna, auta, kamera za autem ----------
 // Čte stav simulace (World) a mezi dvěma kroky interpoluje podle alpha. Do simulace nezapisuje.
 import * as THREE from 'three';
@@ -39,7 +40,7 @@ const Q = {}, V = new THREE.Vector3(), UP = new THREE.Vector3(), F = new THREE.V
 export const CARS = ['kosicek', 'kobliha', 'rolada', 'dortik', 'makronka', 'kornout'];   // korby aut (assets/models/auto-*.glb); pořadí = hodnota volby Auto
 const SEAT = [0.68, 0.5, 0.7, 0.66, 0.67, 0.6];   // výška sedadla v jednotlivých korbách
 let GLOSS = true;   // lesklé korby a kola (mimo nízkou kvalitu)
-const vcMat = (color = 0xffffff) => (GLOSS ? new THREE.MeshPhongMaterial({ vertexColors: true, color, specular: 0x666666, shininess: 60 }) : new THREE.MeshLambertMaterial({ vertexColors: true, color }));
+const vcMat = (color = 0xffffff) => (GLOSS ? glazeBody(new THREE.MeshPhongMaterial({ vertexColors: true, color, specular: 0xbbbadb, shininess: 42 })) : new THREE.MeshLambertMaterial({ vertexColors: true, color }));
 const bodyGeo = new Map();   // spojená a zabarvená síť korby podle druhu a barvy
 // car = index korby, hero = auto hráče (obrys i na kolech)
 function buildKart(look, car = look.id % 2, hero = true) {
@@ -53,14 +54,14 @@ function buildKart(look, car = look.id % 2, hero = true) {
     const o = src.clone(); o.scale.setScalar(sc); o.position.set(x, y, z);
     const add = [];
     o.traverse((n) => { if (n.isMesh) { n.userData.shared = true; n.castShadow = true; n.material = vc ? vcMat(tint === null ? 0xffffff : tint) : n.material.clone(); add.push(n); } });
-    if (line) for (const n of add) { const ol = new THREE.Mesh(n.geometry, outlineMat(0.022 / sc)); ol.userData.shared = true; n.add(ol); }   // tmavý obrys
+    if (line) for (const n of add) { const ol = new THREE.Mesh(n.geometry, outlineMat(0.009 / sc)); ol.userData.shared = true; n.add(ol); }   // tmavý obrys
     parent.add(o); return o;
   };
   // korba: košíček nebo kobliha (tools/blender/krajina.py), poleva v barvě jezdce; bez modelu kvádr
   car = ((car % CARS.length) + CARS.length) % CARS.length;
   const key = car + ':' + color; let bg = bodyGeo.get(key);
   if (bg === undefined) { const parts = modelParts('auto-' + CARS[car]); bg = parts ? mergeParts(parts, color) : fallbackKartGeo(car,color); bodyGeo.set(key, bg); }
-  if (bg) { const m = new THREE.Mesh(bg, vcMat()); m.castShadow = true; m.userData.shared = true; const ol = new THREE.Mesh(bg, outlineMat(0.022)); ol.userData.shared = true; m.add(ol); body.add(m); }
+  if (bg) { const m = new THREE.Mesh(bg, vcMat()); m.castShadow = true; m.userData.shared = true; const ol = new THREE.Mesh(bg, outlineMat(0.009)); ol.userData.shared = true; m.add(ol); body.add(m); }
   const seatY = SEAT[car];
   // jezdec: figurka ze souboru, jinak hlava z tvarů
   const drv = new THREE.Group(); drv.userData.seatY = seatY + 0.03; body.add(drv);   // jezdec s čepičkou zvlášť: výstavní scéna ho umí postavit vedle auta
@@ -248,8 +249,8 @@ export class View {
       m.shadow.position.set(x + Q.nx * 0.05, Q.y + Q.ny * 0.05, z + Q.nz * 0.05);
       m.shadow.quaternion.setFromUnitVectors(V.set(0, 0, 1), UP.set(Q.nx, Q.ny, Q.nz));
       const shadowScale=clamp(1+(y-Q.y)*.035,1,1.65);
-      m.shadow.scale.set(shadowScale*.92,shadowScale*1.18,1);
-      m.shadow.material.opacity=(this.shadows?.30:.53)*clamp(1-(y-Q.y)*.085,.10,1);
+      m.shadow.scale.set(shadowScale*1.24,shadowScale*1.29,1);
+      m.shadow.material.opacity=(this.shadows?.72:.82)*clamp(1-(y-Q.y)*.085,.10,1);
       m.yaw = yaw;
     });
     this.decor.userData.animate(this.world, this.karts, ambientFx);
@@ -266,7 +267,7 @@ export class View {
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
       this.decor.userData.cull(cc.cam,this.detailLevel);
       this.trackMesh.userData.houseLOD?.(cc.cam,this.detailLevel);
-      this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(V.set(64, 83, 34));   // světlo (a stíny) sleduje auto výřezu
+      this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(this.track.id === 'cokoladova-spirala' ? V.set(64, 52, -62) : V.set(64, 68, 34));   // světlo (a stíny) sleduje auto výřezu
       this.cover?.update(ambientFx ? this.world.time : 0, cc.cam);
       this.skyDome.userData.update?.(ambientFx ? this.world.time : 0);
       centerSky(this.skyDome, cc.cam); R.render(this.scene, cc.cam);

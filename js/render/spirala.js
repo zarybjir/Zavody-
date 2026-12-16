@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { mergeParts } from './merge.js';
 
 const dark = 0x4c1932, cocoa = 0x81342e, fudge = 0xac5035, cream = 0xffefd0;
-const gold = 0xffbd3c, raspberry = 0xd51b55, mint = 0x26c4af;
+const gold = 0xffbd3c, raspberry = 0xd51b55;
 const tau = 2*Math.PI;
 
 export function buildSpiral(root, track, quality) {
   const low = quality === 'low', n = low ? 12 : 24;
-  const solid = [], streams = [], color = new THREE.Color();
+  const halos = [], solid = [], bulbs = [], streams = [], color = new THREE.Color();
   let origin = new THREE.Vector3(100,0,65), yaw = 0;
   function add(geo, tint, x,y,z, flowing = false) {
     geo.translate(x,y,z).rotateY(yaw).translate(origin.x,origin.y,origin.z);
@@ -17,7 +17,7 @@ export function buildSpiral(root, track, quality) {
     color.set(tint);
     for (let i=0; i<rgb.length; i+=3) color.toArray(rgb,i);
     geo.setAttribute('color',new THREE.BufferAttribute(rgb,3));
-    (flowing ? streams : solid).push({geo,k:0});
+    (flowing ? streams : tint===0xffec94 || tint===0x55fffc ? bulbs : solid).push({geo,k:0});
   }
   function drum(x,z,lo,hi,r,c,top=r,seg=n) {
     add(new THREE.CylinderGeometry(top,r,hi-lo,seg),c,x,(lo+hi)/2,z);
@@ -44,6 +44,7 @@ export function buildSpiral(root, track, quality) {
     }
     drum(0,0,y+23,y+27,r+2,dark,r+2,seg);
     band(0,y+26,0,r+2,1.3,gold);
+    band(0,y+25,0,r+3,.44,0xffec94);
     for (let i=0;i<24;i++) {
       const a = i*tau/24, x = r*Math.sin(a), z = r*Math.cos(a);
       pearl(x,y+23,z,2.4,dark,3+i%4);
@@ -81,6 +82,24 @@ export function buildSpiral(root, track, quality) {
     add(new THREE.BoxGeometry(36,3,5),dark,0,-6,0);
     drum(0,0,-5,-.5,6,gold,2.2);
   }
+  // Lucerny na kraji mostovky. Úzký sloupek zůstává za oplatkou.
+  const r = track.main;
+  let next = 184;
+  for (let i=0;i<r.segs && r.s[i]<1040;i++) {
+    if(r.s[i]<next) continue;
+    next += 22;
+    if(Math.abs(r.s[i]-952)<20) continue;
+    for(const side of [-1,1]) {
+      const p=r.at(r.s[i],side*(r.hw[i]+.36),{});
+      origin.set(p.x,p.y,p.z);
+      drum(0,0,-.55,3.8,.26,dark,.15,8);
+      drum(0,0,3.45,3.95,.28,gold,.78,8);
+      halos.push([p.x,p.y+4.6,p.z]);
+      drum(0,0,3.95,5.25,.62,0xffec94,.83,8);
+      drum(0,0,5.25,5.88,1,raspberry,.13,8);
+      pearl(0,5.9,0,.2,0xffec94);
+    }
+  }
   // Monumentální průjezd nad místem, kde se odděluje horní a dolní cesta.
   const gate = track.main.at(952,0,{});
   origin.set(gate.x,gate.y,gate.z); yaw=gate.yaw;
@@ -93,8 +112,9 @@ export function buildSpiral(root, track, quality) {
     }
     drum(x,0,26,30,11,cream,11);
     drum(x,0,30,47,11,raspberry,.6);
-    band(x,31,0,10.4,.74,mint);
-    pearl(x,47,0,2,gold);
+    band(x,31,0,10.4,.74,0x55fffc);
+    pearl(x,47,0,2,0xffec94);
+    for(const y of [6,17,25]) band(x,y,0,9.85,.32,0xffec94);
     for (let i=0;i<10;i++) {
       const a=tau*i/10;
       drum(x+9*Math.sin(a),9*Math.cos(a),26,32,1.2,cream);
@@ -110,17 +130,63 @@ export function buildSpiral(root, track, quality) {
     add(new THREE.TorusGeometry(15,1.15,8,n,Math.PI),gold,0,2,z);
     for (let j=1;j<12;j++) {
       const a=Math.PI*j/12;
-      pearl(15*Math.cos(a),2+15*Math.sin(a),z,1.32,j%2?cream:mint);
+      pearl(15*Math.cos(a),2+15*Math.sin(a),z,1.32,j%2?0xffec94:0x55fffc);
     }
   }
   add(new THREE.BoxGeometry(40,8,9),dark,0,20,0);
   for(const y of [16.5,23.5]) add(new THREE.BoxGeometry(39,.8,10),gold,0,y,0);
   for(let i=-4;i<=4;i++) {
-    add(new THREE.BoxGeometry(1.7,3.4,9.4),i%2?mint:cream,i*3.5,20,0);
+    add(new THREE.BoxGeometry(1.7,3.4,9.4),i%2?0x55fffc:0xffec94,i*3.5,20,0);
   }
   for(const z of [-6,6]) {
     add(new THREE.TorusGeometry(4.2,1.5,8,n),raspberry,0,23,z);
-    add(new THREE.TorusGeometry(3,.38,6,n),gold,0,23,z+Math.sign(z)*1.1);
+    add(new THREE.TorusGeometry(3,.38,6,n),0xffec94,0,23,z+Math.sign(z)*1.1);
+  }
+  // Hvězda z obou stran brány.
+  for(const z of [-8,8]) {
+    const star = new THREE.Shape();
+    for(let i=0;i<10;i++) {
+      const a=i*Math.PI/5, radius=i%2 ? 1.65 : 3.65;
+      const x=Math.sin(a)*radius,y=Math.cos(a)*radius;
+      if(i)star.lineTo(x,y);else star.moveTo(x,y);
+    }
+    star.closePath();
+    add(new THREE.ShapeGeometry(star),0xffec94,0,23,z);
+  }
+  root.add(new THREE.Mesh(mergeParts(bulbs),new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})));
+  for(const {geo} of bulbs) geo.dispose();
+  // Záře luceren je jedna dávka průhledných čtverců natočených ke kameře.
+  // Test hloubky ji skryje za terénem, není potřeba další obrazový buffer.
+  if (!low) {
+    const pos=[], uv=[];
+    for (const center of halos) for (const corner of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]) {
+      pos.push(...center); uv.push(...corner);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    const glow = new THREE.ShaderMaterial({
+      transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+      vertexShader:`
+        varying vec2 offset;
+        varying float fade;
+        void main(){
+          offset=uv;
+          vec4 p=modelViewMatrix*vec4(position,1.);
+          fade=smoothstep(3.,10.,-p.z)*(1.-smoothstep(80.,225.,-p.z));
+          p.xy+=uv*3.75;
+          p.z+=.87;
+          gl_Position=projectionMatrix*p;
+        }`,
+      fragmentShader:`
+        varying vec2 offset;
+        varying float fade;
+        void main(){
+          float power=max(0.,1.-length(offset));
+          gl_FragColor=vec4(1.,.51,.13,fade*power*power*power*.85);
+        }`
+    });
+    root.add(new THREE.Mesh(geo,glow));
   }
   const time = { value:0 };
   const syrup = new THREE.MeshPhongMaterial({vertexColors:true,shininess:38,specular:0xffbe87});
