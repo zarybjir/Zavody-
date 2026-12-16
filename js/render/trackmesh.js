@@ -80,6 +80,103 @@ class Quads {
 }
 const edgeP = (r, i, side, out = 0, up = 0) => [r.px[i] + r.rx[i] * (r.hw[i] + out) * side, r.py[i] + r.ry[i] * (r.hw[i] + out) * side + up, r.pz[i] + r.rz[i] * (r.hw[i] + out) * side];
 
+// Dvojice mátových oblouků spojená prověšenými karamelovými lany.
+// Vše se přidá do společné geometrie dekorací, bez dalších volání vykreslovače.
+function candyBridge(track, deco, low) {
+  const r = track.main;
+  const first = r.bridge.indexOf(1), last = r.bridge.lastIndexOf(1);
+  if (first < 0) return;
+  const start = r.s[first] + 8, end = r.s[last] - 12;
+  const point = (s, x, y, z = 0) => {
+    const p = r.at(s, x, {}), l = Math.hypot(p.tx, p.tz);
+    return [p.x + z*p.tx/l, p.y + y, p.z + z*p.tz/l];
+  };
+  const sides = low ? 6 : 10;
+  // Spojení průřezů, sklon proužků vzniká posunem švu po obvodu.
+  function join(a, b, color) {
+    for (let k = 0; k < sides; k++) {
+      const j = (k + 1) % sides;
+      deco.quad(a[k], a[j], b[j], b[k], color);
+    }
+  }
+  const ring = fn => Array.from({length: sides}, (_, k) => fn(k * Math.PI * 2 / sides));
+  for (const s of [start, end]) {
+    const radius = r.hw[r.index(s)] + 1.5;
+    let prev;
+    for (let i = 0; i <= 32; i++) {
+      const section = ring(t => {
+        const angle = (i + 0.48 * Math.cos(t)) * Math.PI / 32;
+        const d = radius + 0.85 * Math.cos(t);
+        return point(s, d * Math.cos(angle), 4 + d * Math.sin(angle), 0.85 * Math.sin(t));
+      });
+      if (prev) join(prev, section, i % 2 ? ICING : 0xe72960);
+      prev = section;
+    }
+    for (const side of [-1, 1]) {
+      // Perníkový pilíř sahá pod terén a nahoře podepírá i kraj mostovky.
+      const [x, y0, z] = point(s, radius * side, 0);
+      const bottom = track.terrainH(x, z) - y0 - 3;
+      let foot;
+      for (const [y, width, color] of [[bottom,1.8,GINGER],[-2,1.5,GINGER],[-1.2,2.4,CHOCO],
+          [-0.55,2.4,0xfac25f],[-0.4,1.3,CHOCO],[0.5,1.3,CHOCO],[0.75,1.38,0xffbd30],
+          [1,1.15,0xffe079],[3.3,1.05,0x098887],[3.7,1.28,0xffb320],[4.6,1.28,0xffdf6b]]) {
+        const section = ring(t => point(s, radius * side + width*Math.cos(t), y, width*Math.sin(t)));
+        if (foot) join(foot, section, color);
+        foot = section;
+      }
+    }
+  }
+  for (const side of [-1, 1]) {
+    let prev;
+    for (let i = 0; i <= 32; i++) {
+      const t = i / 32, s = start + t * (end - start);
+      const x = side * (r.hw[r.index(s)] + 1.5), y = 1.4 + 11 * (t - 0.5) ** 2;
+      const section = ring(a => point(s, x + 0.18*Math.cos(a), y + 0.18*Math.sin(a)));
+      if (prev) join(prev, section, 0xffb329);
+      prev = section;
+      if (i % 2 || !i || i === 32) continue;
+      const post = h => ring(a => point(s, x + 0.11*Math.cos(a), h, 0.11*Math.sin(a)));
+      join(post(-0.3), post(y), ICING);
+      join(ring(a => point(s, x, -0.3 + 0.11*Math.sin(a), 0.11*Math.cos(a))), ring(a => point(s, x - side*1.6, -0.3 + 0.11*Math.sin(a), 0.11*Math.cos(a))), CHOCO);
+    }
+  }
+}
+
+// Směrovky na vnějším okraji oblouku. Kladné x míří dovnitř zatáčky.
+function bendMarkers(track, deco) {
+  const r = track.main;
+  let next = 0;
+  for (let i = 0; i < r.n; i++) {
+    if (r.s[i] < next || r.bridge[i] || r.gap[i] || r.drop[i] || r.deco[i]) continue;
+    const a = r.at(r.s[i] - 10, 0, {}), b = r.at(r.s[i] + 10, 0, {});
+    const turn = a.tx*b.tz - a.tz*b.tx;
+    if (Math.abs(turn) < .32) continue;
+    const side = -Math.sign(turn);
+    if ((side < 0 ? r.eL : r.eR)[i] === EDGE.wall) continue;
+    const base = edgeP(r, i, side, 2.8);
+    // Odstup i od protější části hlavní trati, křižovatek a zkratek.
+    const blocked = track.ribs.some(o => o.px.some((x, k) => {
+      const ds = Math.abs(r.s[i] - o.s[k]);
+      if (o === r && Math.min(ds, r.len - ds) < 14) return false;
+      return Math.abs(o.py[k] - base[1]) < 5 &&
+        (x-base[0])**2 + (o.pz[k]-base[2])**2 < (o.hw[k]+4)**2;
+    }));
+    if (blocked) continue;
+    const ground = track.terrainH(base[0], base[2]);
+    if (ground > base[1] + .8 || ground < base[1] - 3) continue;
+    const p = (x, y, z = 0) => [base[0] - side*x*r.rx[i] - z*r.tx[i], base[1]+y,
+      base[2] - side*x*r.rz[i] - z*r.tz[i]];
+    const rect = (w, lo, hi, z, color) => deco.quad(p(-w,lo,z),p(w,lo,z),p(w,hi,z),p(-w,hi,z),color);
+    rect(.15, ground-base[1]-.3, 1.5, 0, CHOCO);
+    rect(1.48, 1, 2.95, .04, ICING);
+    rect(1.36, 1.12, 2.83, .09, 0x502142);
+    for (const x of [-1.12, -.04]) for (const dy of [-.65,.65]) {
+      deco.quad(p(x,2+dy,.14),p(x+.56,2+dy,.14),p(x+1.12,2,.14),p(x+.56,2,.14),0xffcf39);
+    }
+    next = r.s[i] + 17;
+  }
+}
+
 export function buildTrack(track, quality, tex = {}) {
   const TH = themeOf(track), HC = new THREE.Color(), patchColors = TH.patches.map(c=>new THREE.Color(c));
   const landscape=styleOf(track.id), strataColor=new THREE.Color(landscape.colors[2]);   // téma trati (barvy krajiny, hladiny a domů)
@@ -87,6 +184,8 @@ export function buildTrack(track, quality, tex = {}) {
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const road = new Quads(), plain = Array.from({length:5},()=>new Quads()), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
+  bendMarkers(track, deco);
+  if (track.id === 'zkusebni') candyBridge(track, deco, quality === 'low');
   // leží bod okraje pásu `own` uvnitř jiné silnice? (křižovatky: tam se linky krému nekreslí)
   const inRoad = (own, p) => {
     for (const o of track.ribs) { if (o === own || o.ramp) continue; for (let k = 0; k < o.n; k += 2) { const dx = o.px[k] - p[0], dz = o.pz[k] - p[2]; if (dx * dx + dz * dz < (o.hw[k] + 1) * (o.hw[k] + 1) && Math.abs(o.py[k] - p[1]) < 3) return true; } }
@@ -158,7 +257,7 @@ export function buildTrack(track, quality, tex = {}) {
     const j = (i + 1) % r.n, stripe = (i >> 1) % 2;
     const a = edgeP(r, i, -1), b = edgeP(r, i, 1), c = edgeP(r, j, 1), d = edgeP(r, j, -1);
     // rampa je růžová, rampa pro plachtění modrá s bílými pruhy
-    if (track.id === 'piskotova-louka' && r === track.main && !r.ramp && r.surf[i] === 0) {
+    if (r === track.main && !r.ramp && r.surf[i] === 0) {
       // Propečený okraj piškotu, světlejší střed. Stejná výška a průběžné UV.
       const strip = (l,h,left,right) => {
         road.quad(mix(a,b,l),mix(a,b,h),mix(d,c,h),mix(d,c,l),0xffffff);
@@ -169,7 +268,15 @@ export function buildTrack(track, quality, tex = {}) {
           offset+=3;
         }
       };
-      strip(0,.12,.58,1); strip(.12,.88,1,1); strip(.88,1,1,.58);
+      // Tmavá kůrka, světlé těsto a dvě jemně vyšlapané stopy. Bez překrývání ploch.
+      strip(0,.09,.43,.93);
+      if (quality === 'low') strip(.09,.91,.93,.93);
+      else {
+        strip(.09,.29,.93,1.08); strip(.29,.39,1.08,.94);
+        strip(.39,.61,.94,.94);
+        strip(.61,.71,.94,1.08); strip(.71,.91,1.08,.93);
+      }
+      strip(.91,1,.93,.43);
     } else (r.ramp ? plain[r.glide ? 1 : 4] : r.surf[i] !== 0 ? plain[r.surf[i]] : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? (i % 2 ? 0xffb3cb : 0xff7fa8) : SURF_COL[r.surf[i]], stripe ? 0.98 : 1);   // díry v piškotu jen na piškotu
     if (r.ramp) {   // boky rampy až k silnici
       const y0 = r.py[0] - 0.1, side = r.glide ? 0x4fa8e0 : 0xe0608c;

@@ -1,16 +1,16 @@
 // ---------- Piškotová louka ----------
 // První trať poháru: výuková a odpouštějící. Protáhlý ovál na louce, proti směru hodinových ručiček – dlouhá startovní
 // rovinka, široká vlásenka okolo jezírka, esíčka (vpravo, vlevo, vpravo) do kopce s výhledem, dlouhé klesání po západní
-// straně a poslední stálý levý oblouk. Délka 1294 m, převýšení 13 m. Silnice je široká 20–24 m (nejužší místo 15 m
-// v esíčkách), bez stěn; louka vedle ní stoupá a klesá se silnicí, takže je rovná a jen zpomaluje (dál od silnice
+// straně a poslední stálý levý oblouk. Vyhlídkový hřeben 30 m nad startem. Silnice je široká 20–24 m (nejužší místo 16 m
+// v esíčkách). Stěny má jen pavilon. Louka vedle silnice zpomaluje (dál od silnice
 // stojí pevné dekorace krajiny). Hlavní trať nikde nevede nad vodou ani podél srázu (jezírko je nejblíž 25 m od jejího
 // okraje) a všechny zatáčky jdou ve střední třídě projet naplno nebo smykem.
-// Souběžné cesty (branches); zisk je změřený počítačovým jezdcem ve střední třídě:
+// Souběžné cesty (branches):
 //   potok   – úzká hráz napříč vlásenkou přes jezírko, uprostřed skok z rampy přes 8 m širokou mezeru,
 //             za ní širší rovná dopadová plocha; o 109 m kratší                                 (velké riziko, zisk asi 3,5 s)
-//   lesní   – široká rovná cesta cukrovým lesem pod prvními dvěma oblouky esíček                (malé riziko, zisk asi 1,2 s)
+//   lesní   – široká rovná cesta cukrovým lesem pod prvními dvěma oblouky esíček
 //   drobky  – pole drobků uvnitř klesání a poslední zatáčky; drobky zpomalují, proto na něm leží dva
-//             zrychlovací pásy a vyplatí se jen tomu, kdo je trefí                              (malé riziko, zisk asi 1,3 s)
+//             zrychlovací pásy a vyplatí se jen tomu, kdo je trefí
 // Pád z hráze do jezírka vrací auto stojící na hlavní trať do vlásenky (na místo odpovídající ujeté vzdálenosti). Odbočky začínají a končí těsně pod povrchem hlavní
 // trati (o několik cm níž), aby jejich povrch nepřekrýval silnici.
 // Body: p = [x, y, z]; vynechaná vlastnost se dědí z předchozího bodu (viz js/sim/track.js).
@@ -26,16 +26,16 @@ export default {
     { p: [212, 3.5, -30], L: 'curb', R: 'curb' },
     { p: [165, 4, -50], bank: 0, w: 24 },                               // návrat hráze
     { p: [105, 4.5, -52], w: 22 },                                      // vlevo rovně pokračuje lesní cesta
-    { p: [55, 5.5, -98], w: 20 },                                       // esíčka: vpravo a hned dlouhý levý oblouk okolo cukrového lesa
-    { p: [-10, 6.5, -105] },
-    { p: [-65, 8, -58], w: 22 },                                        // návrat lesní cesty, další oblouk vpravo do kopce
-    { p: [-120, 10.5, -35], w: 15 },                                    // nejužší místo
-    { p: [-180, 13, -55], w: 20 },                                      // vrchol kopce: výhled na celou louku
-    { p: [-224, 12, -48], w: 22 },
-    { p: [-254, 9, -5] },                                               // dlouhé klesání po západní straně, vlevo odbočuje pole drobků
-    { p: [-258, 5.2, 75], w: 24 },                                      // uvnitř zatáčky vede pole drobků
+    { p: [52, 14, -116], w: 20, bank: -0.12 },                                       // esíčka: vpravo a hned dlouhý levý oblouk okolo cukrového lesa
+    { p: [-12, 18, -118], bank: -0.14 },
+    { p: [-65, 8, -58], w: 22, bank: 0 },                                        // návrat lesní cesty, další oblouk vpravo do kopce
+    { p: [-120, 18, -32], w: 16, bank: 0.11 },                                    // nejužší místo
+    { p: [-180, 30, -64], w: 20, bank: 0 },                                      // vrchol kopce: výhled na celou louku
+    { p: [-224, 26, -48], w: 22, bank: -0.14 },
+    { p: [-254, 16, -5], bank: -0.08 },                                               // dlouhé klesání po západní straně, vlevo odbočuje pole drobků
+    { p: [-258, 5.2, 75], w: 24, bank: -0.07 },                                      // uvnitř zatáčky vede pole drobků
     { p: [-247, 2.8, 117], w: 22 },                                     // poslední zatáčka: stálý levý oblouk
-    { p: [-212, 1.2, 139] },
+    { p: [-212, 1.2, 139], bank: 0 },
     { p: [-165, 0.3, 140] },
     { p: [-120, 0, 138], w: 24 },                                       // návrat pole drobků, cílová rovinka
   ] },
@@ -63,8 +63,8 @@ export default {
       { p: [-68, 8, -57] },
     ] },
     { id: 'drobky', ai: [0.4, 0.8], points: [
-      { p: [-255, 8.15, 8], w: 12, surf: 'crumbs', L: 'none', R: 'none' },
-      { p: [-249, 6.4, 45] },
+      { p: [-255, 13.8, 8], w: 12, surf: 'crumbs', L: 'none', R: 'none' },
+      { p: [-249, 8.5, 45] },
       { p: [-232, 4.7, 80] },
       { p: [-205, 1.7, 110] },
       { p: [-168, 0.25, 130] },
@@ -72,6 +72,7 @@ export default {
     ] },
   ],
   terrain: { size: 680, res: 136, seed: 5, amp: 0.8, scale: 80, margin: 20, lake: -2.6, hills: [
+    { x: -184, z: -74, r: 72, h: 25 }, { x: 0, z: -130, r: 54, h: 14 },
     { x: 172, z: 62, r: 20, h: -13 },        // jezírko uvnitř vlásenky
     // široké kopule proložené výškou silnice (pomocný skript): louka stoupá a klesá se silnicí, takže terén vedle ní je rovný
     { x: -210, z: 10, r: 110, h: 9.8 }, { x: -210, z: -110, r: 110, h: 5.4 }, { x: -90, z: 10, r: 110, h: 5.3 }, { x: 30, z: -110, r: 110, h: 4.2 },
@@ -89,12 +90,12 @@ export default {
   ],
   objects: [
     { t: 'ramp', rib: 'potok', s: 130.5, w: 5, len: 6, h: 1.3 },                           // skok přes mezeru v hrázi
-    { t: 'ramp', s: 1012, d: 7, w: 5, len: 7, h: 1.2 },                                    // nízká rampa na klesání: skok pro radost, bez zisku
+    { t: 'ramp', s: 1048, d: 7, w: 5, len: 7, h: 1.2 },                                    // nízká rampa na klesání: skok pro radost, bez zisku
     // zrychlovací pásy: na poli drobků drží rychlost (mimo ně drobky zpomalují), na hlavní trati je jen jeden na startovní rovince
     { t: 'boost', rib: 'drobky', s: 50, d: -1, w: 7 }, { t: 'boost', rib: 'drobky', s: 125, d: 0, w: 7 },
     { t: 'boost', s: 60, d: 5 },                                                           // vpravo: mimo nájezd na hráz
     // řady krabic s předměty (js/sim/items.js): druhá a čtvrtá leží na úseku, který zkratka vynechává
-    { t: 'items', s: 165 }, { t: 'items', s: 335 }, { t: 'items', s: 765 }, { t: 'items', s: 1095 },
+    { t: 'items', s: 165 }, { t: 'items', s: 335 }, { t: 'items', s: 796 }, { t: 'items', s: 1130 },
     // rybičky: řady na ideální stopě
     { t: 'fish', s: 25, d: -3 }, { t: 'fish', s: 110, d: 4 }, { t: 'fish', s: 255, d: -4 }, { t: 'fish', s: 395, d: -3 }, { t: 'fish', s: 525, d: 3 },
     { t: 'fish', s: 640, d: -4 }, { t: 'fish', s: 715, d: 3 }, { t: 'fish', s: 890, d: 0 }, { t: 'fish', s: 975, d: -3 }, { t: 'fish', s: 1150, d: -4 },
@@ -103,7 +104,7 @@ export default {
     { t: 'cube', s: 240, d: 5 }, { t: 'cube', s: 268, d: -3 }, { t: 'cube', s: 296, d: 2 },   // slalom na začátku vlásenky
     { t: 'mallow', s: 455, d: 1, n: 6, form: 'tri' },                                      // kuželky na výjezdu z vlásenky
     { t: 'jelly', s: 600, d: -4 }, { t: 'jelly', s: 628, d: 4 },                           // želé v esíčkách
-    { t: 'gumball', s: 955, d: -3 }, { t: 'gumball', s: 968, d: 2.5 },                     // po nárazu se kutálí z kopce
-    { t: 'walker', s: 1060, d: -7, d1: 7, period: 10, n: 3, form: 'line', gap: 3 },        // perníčci přecházejí trať
+    { t: 'gumball', s: 994, d: -3 }, { t: 'gumball', s: 1007, d: 2.5 },                     // po nárazu se kutálí z kopce
+    { t: 'walker', s: 1100, d: -7, d1: 7, period: 10, n: 3, form: 'line', gap: 3 },        // perníčci přecházejí trať
   ],
 };

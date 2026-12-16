@@ -213,3 +213,11 @@ Aktualizováno 2026-12-13, verze 0.28.0, build 58. Tento soubor je živý: po ka
 - Dominanty mimo louku jsou vnější kulisy, ne nová jízdní geometrie. Mohou být zakryty existujícími horami nebo mlhou; ověř čitelnost na všech tratích a dolaď polohu. Vodopády jsou stylizované kaskády s pohyblivými kapkami, ne fyzikální kapalina.
 - Další etapa: ručně komponované okolí hlavních zatáček, větší rozmanitost prostředí v bezpečných zónách, detailní materiály a skutečné LOD pro drahé GLB. Kontroluj uvolnění geometrie při výměně tratě a výkon při více kamerách.
 - Neslučuj před kontrolou grafiky a testů. Zapiš do tohoto souboru výsledky, přesné příkazy, commity, chyby a rozhodnutí.
+
+## 0.40.0 – vyhlídkové tratě (16. 12. 2026)
+
+- Zkušební okruh má šestnáctimetrový most, dva pruhované oblouky, pilíře a lana. Sjezd navazuje na upravený začátek lávky. Za tunelem je vyvýšená klopená zatáčka.
+- Piškotová louka má 1332 m, hřeben 30 m nad startem a dvě výškové úrovně v lesní části. Upravené klopení, terén, napojení drobků a pozice objektů. Původní časy zkratek je třeba přeměřit.
+- Společné směrovky a odstíny piškotu se přidávají do stávajících sítí. Dekorativní pilíře a směrovky nemají kolize.
+- Ověření: node tests/run.js (95/95), mapy obou tratí, vzorkování terénu a zjednodušená projekce geometrie bez textur. Test render-geometry.js kontroluje deset tratí ve třech kvalitách bez GLB a WebGL.
+- Chybí kontrola výsledného obrazu v Chromium (chyběla binárka), pohledu při sjezdu, průjezdů se čtyřmi hráči a výkonu na zařízení.

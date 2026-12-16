@@ -1,5 +1,5 @@
 // ---------- Zkušební okruh ----------
-// Trať pro ladění jízdního modelu, bez grafiky. Osmička s mostem (dvě patra nad sebou). Trať je otevřená: hráče na ní
+// Trať pro ladění jízdního modelu. Osmička s mostem (dvě patra nad sebou). Trať je otevřená: hráče na ní
 // drží terén (drobky zpomalují), riziko pádu (most a násep přes čokoládové jezero bez zábradlí, svah pod Cukrovou
 // horou) a logická omezení (ulička mezi perníkovými domy, tunel, cukrový les). Šířka se mění od 12 do 30 m.
 // Okruh má čtyři souběžné cesty (branches). Zkratka je buď riskantní s velkým ziskem, nebo bezpečná s malým:
@@ -24,10 +24,10 @@ export default {
     { p: [170, 2, -135] },
     { p: [125, 2, -125] },
     { p: [105, 3, -90], w: 18, L: 'none', R: 'none', deco: '' },        // návrat šlehačky
-    { p: [70, 4.5, -58] },
-    { p: [30, 8, -25], w: 15, bridge: true },                           // most přes spodní patro, bez zábradlí
-    { p: [0, 9, 0] },
-    { p: [-30, 8, 25] },
+    { p: [70, 7, -58] },
+    { p: [30, 13, -25], w: 15, bridge: true },                           // most přes spodní patro, bez zábradlí
+    { p: [0, 16, 0] },
+    { p: [-30, 11.5, 25] },
     { p: [-70, 4.5, 58], w: 18, bridge: false },                        // vpravo odbočuje lávka
     { p: [-115, 1.5, 95], w: 26, surf: 'ice', drop: true },             // poleva: násep přes čokoládové jezero
     { p: [-170, 0.5, 120], w: 22 },
@@ -35,8 +35,8 @@ export default {
     { p: [-270, 0, 50], w: 13, surf: 'cookie', drop: false, L: 'wall', R: 'wall', deco: 'tunnel' },   // tunel
     { p: [-262, 0, -15], w: 18, L: 'none', R: 'none', deco: '' },       // vpravo odbočuje lesní cesta
     { p: [-230, 0, -70], w: 22 },                                       // oblouk s rampou
-    { p: [-170, 0, -110], w: 26 },
-    { p: [-100, 0, -95], w: 20 },                                       // návrat lesní cesty
+    { p: [-170, 5, -110], w: 23, bank: 0.14 },
+    { p: [-100, 0, -95], w: 20, bank: 0 },                                       // návrat lesní cesty
     { p: [-45, 0, -45], w: 18 },
     { p: [0, 0, 0] },                                                   // pod mostem
     { p: [45, 0, 40], w: 22 },
@@ -68,7 +68,7 @@ export default {
     ] },
     { id: 'lavka', ai: [0.4, 0.8], points: [
       { p: [-70, 4.55, 57.5], w: 9, surf: 'cookie', L: 'none', R: 'none', bridge: true },
-      { p: [-90, 3.05, 72] },
+      { p: [-90, 2.73, 72] },
       { p: [-112, 1.85, 81] },
       { p: [-140, 1.5, 83.5] },
       { p: [-170, 1.2, 82] },

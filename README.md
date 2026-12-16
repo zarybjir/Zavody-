@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Projekt je na začátku. Verze 0.39.0 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
+Projekt je na začátku. Verze 0.40.0 je prototyp závodu s prvními podklady (modely autíček a dvou jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -15,6 +15,12 @@ a plachtění přes propast.
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Vyhlídkové tratě ve verzi 0.40.0
+
+Na Zkušebním okruhu vede most mezi dvěma cukrovými oblouky 16 metrů nad spodní silnicí. Za tunelem se hlavní cesta zvedá do klopené zatáčky s rampou. Na Piškotové louce si lze vybrat mezi nízkou lesní zkratkou a horními esíčky. Za jejich spojením následuje výjezd na třicetimetrový hřeben a dlouhý sjezd k poli drobků.
+
+Směrovky označují vnější stranu prudkých otevřených zatáček. Piškotový povrch hlavních tratí má tmavší kůrku a na střední a vysoké kvalitě světlejší jízdní stopy.
 
 ## Karamelový orloj ve verzi 0.28.0
 

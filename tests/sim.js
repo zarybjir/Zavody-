@@ -150,6 +150,20 @@ test('trať: zkušební okruh je uzavřený, rovnoměrně vzorkovaný a sjízdn�
   ok(maxSlope <= 0.25, `příliš prudký sklon: ${(maxSlope * 100).toFixed(0)} %`);
 });
 
+test('Piškotová louka: hřeben, spodní cesta lesem a průjezdné svahy', async () => {
+  const track = new Track((await import('../tracks/piskotova-louka.js')).default);
+  const m = track.main, forest = track.ribs.find(r => r.name === 'lesni');
+  between(Math.max(...m.py), 29, 32, 'výška hřebene');
+  ok(m.at(670, 0, {}).y - forest.at(85, 0, {}).y > 10, 'lesní cesta vede pod horními esíčky');
+  for (let i = 0; i < m.n; i++) {
+    ok(Math.abs(m.ty[i]) <= .25 * Math.hypot(m.tx[i], m.tz[i]), 'prudký svah u ' + m.s[i]);
+    for (const f of [-.9, 0, .9]) {
+      const p = m.at(m.s[i], f * m.hw[i], {});
+      ok(track.terrainH(p.x, p.z) <= p.y, 'terén překrývá trať u ' + m.s[i]);
+    }
+  }
+});
+
 test('trať: dotaz na povrch najde silnici, terén i správné patro pod mostem a na mostě', () => {
   const q = {}, A = {};
   for (let s = 0; s < TR.len; s += 37) {
@@ -157,10 +171,10 @@ test('trať: dotaz na povrch najde silnici, terén i správné patro pod mostem 
     ok(q.rib >= 0 && Math.abs(q.y - A.y) < 0.15, `střed trati na s = ${s}: povrch ${q.y.toFixed(2)} místo ${A.y.toFixed(2)} (pás ${q.rib})`);
     ok(q.ny > 0.9, 'normála silnice nemíří nahoru');
   }
-  // křížení v počátku: spodní patro ve výšce 0, most ve výšce 9
+  // křížení v počátku: spodní patro ve výšce 0, most ve výšce 16
   TR.ground(0, 0.2, 0, T.stepUp, q); ok(q.rib === 0 && Math.abs(q.y) < 0.2, 'pod mostem má být spodní silnice, je ' + q.y.toFixed(2));
-  TR.ground(0, 9.2, 0, T.stepUp, q); ok(q.rib === 0 && Math.abs(q.y - 9) < 0.3, 'na mostě má být horní silnice, je ' + q.y.toFixed(2));
-  TR.ground(0, 30, 0, 0, q); ok(Math.abs(q.y - 9) < 0.3, 'při pádu shora se má trefit most');
+  TR.ground(0, 16.2, 0, T.stepUp, q); ok(q.rib === 0 && Math.abs(q.y - 16) < 0.3, 'na mostě má být horní silnice, je ' + q.y.toFixed(2));
+  TR.ground(0, 30, 0, 0, q); ok(Math.abs(q.y - 16) < 0.3, 'při pádu shora se má trefit most');
   // mimo silnici je terén těsně pod úrovní silnice
   TR.main.at(1300, 0, A); const d = TR.main.hw[TR.main.index(1300)] + 4; TR.main.at(1300, d, A);
   TR.ground(A.x, A.y + 1, A.z, T.stepUp, q); ok(q.rib === -1 && q.surf === 2, 'vedle silnice mají být drobky');

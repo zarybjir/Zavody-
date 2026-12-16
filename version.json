@@ -1,10 +1,10 @@
 {
-  "build": 71,
-  "version": "0.39.0",
-  "date": "2026-12-13",
+  "build": 72,
+  "version": "0.40.0",
+  "date": "2026-12-16",
   "notes": [
-    "Nová hladina jezer: vlny, odlesky slunce, pěna u břehu, barva podle hloubky",
-    "Žhavá čokoláda na Sopce a moře z vaty mají vlastní podobu",
-    "Povrchy dekorací: pruhy lízátek, vláknité koruny, vrstvy dortových kopců, lesk a jiskření"
+    "Zkušební okruh má vyšší most s cukrovými oblouky a klopenou zatáčku za tunelem",
+    "Piškotová louka vede přes dvě návrší a třicetimetrový hřeben",
+    "Směrovky v zatáčkách a propečené okraje piškotových silnic"
   ]
 }
