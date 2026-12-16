@@ -47,8 +47,8 @@ export default {
       { p: [136, 0.4, 116] },
       { p: [160, 0.9, 95], bridge: true },                              // hráz přes jezírko, na ní rampa
       { p: [170, 1.3, 72], gap: true },                                 // mezera 8 m: skok
-      { p: [172.9, 1.5, 64.5], w: 8, gap: false },                      // širší rovná dopadová plocha
-      { p: [180, 2.2, 38], bridge: false },
+      { p: [172.9, 1.5, 64.5], w: 13, gap: false },                      // širší rovná dopadová plocha
+      { p: [180, 2.2, 38], w: 8, bridge: false },
       { p: [183, 2.9, 8], w: 6 },
       { p: [176, 3.5, -20] },
       { p: [158, 3.9, -42] },

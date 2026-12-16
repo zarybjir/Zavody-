@@ -2,7 +2,7 @@
 // Reálné Three.js, CPU konstrukce scén s chybějícími modely. Není to WebGL test.
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {racer,trim,tyre} from '../js/render/racers.js';
+import {racer,trim,tyre,cakeKart,steeringGear,brakeStrip} from '../js/render/racers.js';
 import {LOOK,CARS} from '../js/render/view.js';
 import {patisserie} from '../js/render/patisserie.js';
 import {Track} from '../js/sim/track.js';
@@ -18,9 +18,15 @@ function valid(g) {
   return g.boundingBox;
 }
 for(const simple of [true,false]){
+  const controls=valid(steeringGear(simple));
+  assert.ok(controls.max.x<.32 && controls.min.x>-.32);
+  valid(brakeStrip());
   const wheel=valid(tyre(simple));
   assert.ok(wheel.max.y<=.41 && wheel.min.y>=-.41);
   for(const look of LOOK){
+    const cake=valid(cakeKart(look.kart,simple));
+    assert.ok(cake.min.y>.15 && cake.max.y<1.12 && cake.max.x<.75);
+    valid(racer(look,simple,true));
     const rider=valid(racer(look,simple));
     assert.ok(rider.max.y>1 && rider.max.y<1.6);
     for(let i=0;i<CARS.length;i++){

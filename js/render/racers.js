@@ -10,9 +10,9 @@ function shared(key,build){
 }
 
 // Jezdec má vlastní síť se středem v sedadle, která se naklání s řízením.
-export function racer(look,simple) {
+export function racer(look,simple,steering=false) {
   const id=look.id;
-  return shared('pilot'+id+simple,()=>{
+  return shared('pilot'+id+simple+steering,()=>{
     const {add,egg,box,ring,finish,n}=workshop(simple);
     const fur=id===2?0x423342:look.head, ear=id===2?dark:look.ear;
     const scarf=[0xe91b3c,0x2279cb,0xe4491e,0x009481,0xe84895,0x197e95,0xf34925,0xf6a312][id];
@@ -21,7 +21,10 @@ export function racer(look,simple) {
     egg(milk,0,.21,.115,.19,.24,.1);
     for(const side of [-1,1]) {
       egg(fur,side*.26,.22,.115,.09,.11,.21);
-      egg(milk,side*.246,.235,.301,.104,.10,.10);
+      if(!steering)egg(milk,side*.246,.235,.301,.104,.10,.10);
+      // Kožené popruhy a přezky pilotní kombinézy.
+      box(0x592439,side*.13,.243,.195,.054,.295,.042,-side*.24);
+      box(gold,side*.128,.225,.224,.068,.061,.022);
     }
     // Silueta podle druhu. Uši, tváře a ostny jsou skutečný objem.
     if(id===6) for(let j=0;j<11;j++){
@@ -155,8 +158,11 @@ export function cakeKart(color,simple) {
   ring(gold,0,.833,0,.414,.018,'y',1.48);
   egg(dark,0,.78,-.443,.337,.245,.102);
   egg(jam,0,.79,-.374,.287,.196,.06);
-  ring(dark,0,.879,.421,.176,.027);
-  box(gold,0,.86,.421,.33,.041,.039);
+  egg(dark,0,.797,.464,.112,.108,.103);
+  // Zapuštěný zadní panel a mřížka mezi výfuky.
+  box(dark,0,.56,-.965,.445,.182,.087);
+  for(let i=-2;i<=2;i++)box(gold,.073*i,.56,-1.014,.024,.122,.017,-.2);
+  box(gold,0,.74,-.988,.47,.074,.044);
   for(let i=0;i<24;i++){
     const a=i*Math.PI/12,x=Math.sin(a),z=Math.cos(a);
     egg(color,.638*x,.68,.95*z,.065,.09+.069*Math.sin(i*7)**2,.077);
@@ -177,4 +183,29 @@ export function cakeKart(color,simple) {
     }
   }
   return finish();
+}
+
+// Volant a obě rukavice mají společný střed otáčení.
+export function steeringGear(simple) {
+  return shared('volant'+simple,()=>{
+    const {egg,box,ring,finish}=workshop(simple);
+    ring(dark,0,0,0,.22,.031);
+    box(gold,0,0,0,.411,.042,.032);
+    box(gold,0,-.116,0,.036,.191,.035);
+    egg(red,0,0,-.022,.069,.069,.044);
+    for(const side of [-1,1]){
+      egg(milk,side*.221,0,-.016,.088,.09,.092);
+      egg(milk,side*.163,.039,-.055,.046,.039,.045);
+      egg(red,side*.228,0,-.098,.041,.043,.015);
+    }
+    return finish();
+  });
+}
+
+export function brakeStrip(){
+  return shared('brzda',()=>{
+    const {box,finish}=workshop(true);
+    for(let i=-3;i<=3;i++)box(0xffffff,i*.06,.74,-1.015,.052,.045,.02);
+    return finish();
+  });
 }

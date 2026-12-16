@@ -1,3 +1,4 @@
+import {raceDevices,advanceDevices,interact} from './playground.js';
 import { enterArena, arenaStep } from './arena.js';
 // ---------- Svět: trať, auta, objekty, soupeři a závod; jeden krok simulace ----------
 import { STEP } from '../core/loop.js';
@@ -28,6 +29,7 @@ export class World {
       const s = s0 - 8 - 6 * (slot >> 1); place(k, this.track, s, slot % 2 ? 2.5 : -2.5); k.dist = s - s0;   // startovní rošt po dvojicích
     }
     this.ctl = this.karts.map(controls);   // vstupy pro další krok; plní je ovládání hráčů, počítačoví jezdci a přehrávání záznamu
+    this.devices=opts.arena?[]:raceDevices(this.track);
     this.orloj=compileOrloj(this.track);
     this.props = new Props(this.track, trackDef.objects);
     this.items = new Items(this.track, trackDef.objects, opts.items || 0, opts.seed || 1, !!opts.fish);   // opts.items = četnost předmětů 0–3 (0 = bez předmětů), opts.fish = rybičky
@@ -49,6 +51,7 @@ export class World {
 
   step() {
     if(this.arena)return arenaStep(this);
+    if(this.devices.length)advanceDevices(this.devices,this.time,STEP);
     const live = !this.race || this.race.phase !== 'count', C = CLASSES[this.cls], n = this.karts.length;
     // dohánění: soupeř daleko za nejlepším hráčem jede o něco rychleji, daleko před ním o něco pomaleji
     let ref = -1e9; for (let i = 0; i < n; i++) if (!this.auto[i]) ref = Math.max(ref, this.karts[i].dist);
@@ -69,6 +72,7 @@ export class World {
       if (!live) { k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw; continue; }   // při odpočtu auta stojí
       const r0 = k.resT;
       stepKart(k, c, this.track, this.T, STEP,orlojEffect(this.orloj,this.track,k,this.time));
+      if(this.devices.length)interact(this.devices,k,STEP);
       if (k.resT > r0) this.freeSpot(k);
     }
     if (live) { this.collideKarts(); this.items.step(this, STEP); }

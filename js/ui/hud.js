@@ -1,3 +1,4 @@
+import { LIMIT,target } from '../sim/arena.js';
 // ---------- HUD: pořadí, kolo, čas, minimapa, hlášení uprostřed obrazovky, řádek s rychlostí ----------
 // Při hře více hráčů má každý výřez obrazovky vlastní panel; minimapa je společná.
 // Čte stav světa a závodu, nic do nich nezapisuje. Texty se do stránky zapisují jen při změně.
@@ -38,7 +39,7 @@ export class Hud {
     this.map.className = n === 1 ? '' : n === 3 ? 'mid q4' : n === 2 ? (rects[1].x > 0 ? 'midb' : 'midl') : 'mid';
     const m = world.track.main; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const r of world.track.ribs) if (r === m || r.kind === 'branch') for (let i = 0; i < r.n; i++) { x0 = Math.min(x0, r.px[i]); x1 = Math.max(x1, r.px[i]); z0 = Math.min(z0, r.pz[i]); z1 = Math.max(z1, r.pz[i]); }
-    this.box = world.arena?[-60,60,-60,60]:[x0, x1, z0, z1]; this.size = 0; this.resize();
+    this.box = world.arena?[-LIMIT,LIMIT,-LIMIT,LIMIT]:[x0, x1, z0, z1]; this.size = 0; this.resize();
   }
   // velikost minimapy podle okna; podklad (trať) se kreslí jednou do zvláštního plátna
   resize() {
@@ -54,7 +55,7 @@ export class Hud {
     g.clearRect(0, 0, px, px); g.lineJoin = g.lineCap = 'round';
     if(this.world.arena){
       this.dot=px*.035;
-      for(const [r,color] of [[60,'#351b4cd9'],[37,'#a85d72'],[16,'#fdac54']]){
+      for(const [r,color] of [[LIMIT,'#351b4cd9'],[80,'#714565'],[37,'#a85d72'],[16,'#fdac54']]){
         g.beginPath();g.arc(this.ox,this.oz,r*sc,0,Math.PI*2);g.fillStyle=color;g.fill();
         g.strokeStyle='#ffedcd';g.lineWidth=px*.012;g.stroke();
       }
@@ -92,12 +93,16 @@ export class Hud {
       }
       if(w.arena){
         const A=w.arena,c=P.race.children,king=A.mode==='king';
-        this.set(c[2],king?k.heldTime.toFixed(1)+' s':k.lives+' 🎈');
+        const gems=A.mode==='gems',o=target(w,k);
+        const dir=o?Math.round((Math.atan2(o.x-k.x,o.z-k.z)-k.yaw)*4/Math.PI):0;
+        const arrow=o?['↑','↖','←','↙','↓','↘','→','↗'][(dir+16)%8]+' '+Math.round(Math.hypot(o.x-k.x,o.z-k.z))+' m':'';
+        this.set(c[2],king?k.heldTime.toFixed(1)+' s':gems?k.score+' ♦':k.lives+' 🎈');
         this.set(c[3],Math.ceil(A.seconds-Math.max(0,R.t))+' s');
-        this.set(c[4],(np>1?'H'+(i+1)+' ':'')+(king?(A.owner===i?'Koruna!':A.owner<0?'Střed':w.karts[A.owner].name):'Zásahy '+k.hits));
-        this.set(P.line,k.out?'Sleduješ vedoucí auto':k.reload?'Výpad za '+k.reload.toFixed(1)+' s':'Výpad připraven · E / LB');
-        if(k.out)big='Vyřazen';
+        this.set(c[4],(np>1?'H'+(i+1)+' ':'')+(king?(A.owner===i?'Koruna!':A.owner<0?'Střed':w.karts[A.owner].name):gems?'Lov krystalů':'Zásahy '+k.hits));
+        this.set(P.line,k.out?(k.respawn>0&&A.mode==='blitz'?'Nový start':'Sleduješ vedoucí auto'):arrow+'  '+(k.reload?'Výpad za '+k.reload.toFixed(1)+' s':'Výpad · E / LB'));
+        if(k.out)big=A.mode==='blitz'?'Návrat za '+Math.ceil(k.respawn):'Vyřazen';
         else if(k.spinT>0)big='Zásah!';
+        else if(k.flash>0)big=gems?'Krystal!':'+1 zásah';
       }
       this.set(P.big, menu ? '' : big);
       // držený předmět (při losování se střídají barvy)
@@ -112,6 +117,14 @@ export class Hud {
     // minimapa: soupeři malé tečky, hráči větší s bílým okrajem a nahoře
     this.resize();
     const g = this.map.getContext('2d'), px = this.size; g.clearRect(0, 0, px, px); g.drawImage(this.base, 0, 0);
+    if(w.arena){
+      const dots=w.arena.mode==='gems'?w.arena.gems:w.devices;
+      for(const p of dots){
+        if(p.wait>0)continue;
+        g.fillStyle=p.kind==='bumper'?'#ff5588':p.value===3?'#ffe046':'#44ffff';
+        g.beginPath();g.arc(this.ox+p.x*this.sc,this.oz+p.z*this.sc,px*.014,0,Math.PI*2);g.fill();
+      }
+    }
     for (let i = w.karts.length - 1; i >= 0; i--) {
       if(w.karts[i].out)continue;
       const o = w.karts[i], me = i < np, x = o.x * this.sc + this.ox, y = o.z * this.sc + this.oz, rad = this.dot * (me ? 1.5 : 1);

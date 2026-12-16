@@ -1,5 +1,6 @@
+import { machines } from './playground.js';
 import { buildFort, balloons } from './fort.js';
-import { racer, tyre, trim, cakeKart } from './racers.js';
+import { racer, tyre, trim, cakeKart, steeringGear, brakeStrip } from './racers.js';
 import { glazeBody } from './glaze.js';
 // ---------- Vykreslení: scéna, auta, kamera za autem ----------
 // Čte stav simulace (World) a mezi dvěma kroky interpoluje podle alpha. Do simulace nezapisuje.
@@ -65,7 +66,13 @@ function buildKart(look, car = look.id % 2, hero = true) {
     return mesh;
   };
   fitted(trim(car,color,simple),body,vcMat());
-  fitted(racer(look,simple),drv,new THREE.MeshPhongMaterial({vertexColors:true,shininess:26,specular:0x393042}));
+  let steering=null, brakeLight=null;
+  if(car===3){
+    steering=fitted(steeringGear(simple),body,vcMat());
+    steering.position.set(0,.902,.356);
+    brakeLight=fitted(brakeStrip(),body,new THREE.MeshBasicMaterial({color:0xc01837}));
+  }
+  fitted(racer(look,simple,car===3),drv,new THREE.MeshPhongMaterial({vertexColors:true,shininess:26,specular:0x393042}));
   const seatPivot=seatY+.03;
   drv.position.y=seatPivot;
   // Nová kola se otáčejí ve stejném závěsu jako původní.
@@ -101,7 +108,7 @@ function buildKart(look, car = look.id % 2, hero = true) {
   held.position.y=held.userData.kids.some(Boolean)?2.8:2.05;
   const shadow=softKartShadow();
   g.scale.setScalar(KART_SCALE);
-  return { g, body, drv, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
+  return { g, body, drv, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
 }
 
 // ---------- kamera za autem ----------
@@ -111,15 +118,15 @@ class ChaseCam {
   constructor() { this.cam = new THREE.PerspectiveCamera(62, 1, 0.3, 900); this.yaw = null; this.y = 0; this.fov = 62; this.pull = 1; }
   update(k, pos, yaw, track, T, dt, back) {
     const sp = Math.hypot(k.vx, k.vz);
-    const want = sp > 3 && k.vf > 0 ? Math.atan2(k.vx, k.vz) : yaw;
+    const want = track.isArena ? yaw : sp > 3 && k.vf > 0 ? Math.atan2(k.vx, k.vz) : yaw;
     if (this.yaw === null) { this.yaw = want; this.y = pos.y; }
-    this.yaw += angDiff(this.yaw, want) * (1 - Math.exp(-5 * dt));
+    this.yaw += angDiff(this.yaw, want) * (1 - Math.exp((track.isArena?-12:-5) * dt));
     this.y = damp(this.y, pos.y, k.ground ? 10 : 4, dt);
     const dir = back ? this.yaw + Math.PI : this.yaw, sx = Math.sin(dir), sz = Math.cos(dir), boost = k.boostT > 0 ? 1 : 0;
     const dist = 6.3 + boost * 0.8 - 1.2 * clamp((sp - 26) / 22, 0, 1);   // ve vyšších třídách je kamera blíž a níž, rychlost je víc znát
     let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 3.9 - 0.5 * clamp((sp - 26) / 22, 0, 1);   // kamera je nad autem, aby přes něj byla vidět trať
-    if(track.id==='dortova-pevnost'){
-      cx-=sx*2;cz-=sz*2;cy=pos.y+6.6;
+    if(track.isArena){
+      cx-=sx*5;cz-=sz*5;cy=pos.y+9.4;
     }
     // kamera nesmí skončit ve zdi, domě ani velké dekoraci: po spojnici od auta se hledá nejvzdálenější volné místo
     let free = 1;
@@ -161,7 +168,8 @@ export class View {
     if (world.track !== this.track) {   // jiná trať: geometrie trati a dekorace se postaví znovu
       for(const o of [this.trackMesh,this.decor])disposeVisual(o);
       if(this.cover){this.scene.remove(this.cover.group);this.cover.group.userData.dispose?.();}
-      this.track = world.track; this.trackMesh = world.arena ? new THREE.Group() : buildTrack(world.track, this.quality, Assets.tex); this.decor = world.arena ? buildFort() : buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
+      this.track = world.track; this.trackMesh = world.arena ? new THREE.Group() : buildTrack(world.track, this.quality, Assets.tex); this.decor = world.arena ? buildFort(world.arena.pin,Assets.tex.road) : buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
+      this.machines=machines(world);this.trackMesh.add(this.machines);
       this.cover = world.arena ? null : buildCover(world.track, this.quality); if(this.cover) this.scene.add(this.cover.group);
       const TH=themeOf(world.track), atm=atmosphereOf(world.track.id,this.quality);
       this.scene.background.set(atm.horizon);this.scene.fog.color.set(atm.horizon);
@@ -182,7 +190,7 @@ export class View {
     this.props = new PropsView(this.scene, world, this.quality);
     if (this.items) this.items.dispose();
     this.items = new ItemsView(this.scene, world);
-    this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[k.look], k.car, i < Math.max(1, world.humans)); if(world.arena?.mode==='balloons')balloons(m); m.shadow.material.opacity = this.shadows ? 0.30 : 0.53; this.scene.add(m.g, m.shadow); return m; });
+    this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[k.look], k.car, i < Math.max(1, world.humans)); if(['balloons','blitz'].includes(world.arena?.mode))balloons(m); m.shadow.material.opacity = this.shadows ? 0.30 : 0.53; this.scene.add(m.g, m.shadow); return m; });
     for (const c of this.cams) c.yaw = null;
   }
   resize(w, h) { this.w = w; this.h = h; }
@@ -216,7 +224,11 @@ export class View {
       m.body.rotation.z=m.roll;m.body.rotation.x=m.pitch;
       m.body.position.y=damp(m.body.position.y,pose.bob,13,dt);
       m.body.scale.y=1-m.suspension;
-      m.drv.rotation.z=damp(m.drv.rotation.z,pose.driverLean,9,dt);
+      if(m.steering){
+        m.steering.rotation.z=damp(m.steering.rotation.z,-k.steer*.34,14,dt);
+        m.brakeLight.material.color.setHex(this.world.ctl?.[i]?.brake>.15 || pose.accel < -12 ? 0xff6752 : 0xbc102c);
+      }
+      m.drv.rotation.z=damp(m.drv.rotation.z,m.steering?pose.driverLean*.62:pose.driverLean,9,dt);
       m.drv.rotation.x=damp(m.drv.rotation.x,pose.driverPitch,9,dt);
       m.drv.rotation.y=damp(m.drv.rotation.y,-k.steer*.10,8,dt);
       m.drv.position.y=m.seatPivot+(ambientFx?pose.driverBob:0);
@@ -247,6 +259,7 @@ export class View {
       }
       m.yaw = yaw;
     });
+    this.machines.userData.update(this.world);
     this.decor.userData.animate(this.world, this.karts, ambientFx);
     this.trackMesh.userData.flow?.(ambientFx ? this.world.time : 0);
     this.props.frame(alpha, dt); this.items.frame(dt);
@@ -257,7 +270,7 @@ export class View {
     this.rects.forEach((r, i) => {
       const cc = this.cams[i], k = this.world.karts[i], m = this.karts[i], w = Math.round(r.w * this.w), h = Math.round(r.h * this.h), x = Math.round(r.x * this.w), y = this.h - Math.round(r.y * this.h) - h;
       cc.cam.aspect = w / Math.max(1, h);
-      if(k.out){
+      if(k.out && this.world.arena.mode!=='blitz'){
         const lead=this.world.race.order[0];
         cc.update(this.world.karts[lead],this.karts[lead].g.position,this.karts[lead].yaw,track,T,dt,false);
       }else cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i]);

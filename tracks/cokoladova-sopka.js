@@ -123,8 +123,8 @@ export default {
       { p: [-272.6, 7, 177.9], bank: 0 },
       { p: [-269.6, 6.6, 191.6], bridge: true },                                                  // lávka nad proudem, na ní rampa
       { p: [-266.5, 6.2, 205.3], gap: true },                                                     // mezera 10 m: skok přes proud
-      { p: [-264.4, 5.9, 215], gap: false, w: 8 },                                                // širší dopadová plocha
-      { p: [-258.7, 5.1, 240.4], bridge: false },
+      { p: [-264.4, 5.9, 215], gap: false, w: 13 },                                                // širší dopadová plocha
+      { p: [-258.7, 5.1, 240.4], w: 8, bridge: false },
       { p: [-256.6, 4.8, 250.2], w: 6 },
       { p: [-248.2, 4.7, 263.7] },
       { p: [-230.1, 4.1, 269] },                                                                  // návrat za obloukem

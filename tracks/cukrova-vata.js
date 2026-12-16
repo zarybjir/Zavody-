@@ -118,8 +118,8 @@ export default {
       { p: [-205, 13.9, -47] },
       { p: [-203, 13.4, -21], bridge: true },                                               // lávka nad mraky, na ní rampa
       { p: [-202, 13, 0], gap: true },                                                      // mezera 7 m: skok
-      { p: [-202, 12.5, 7], gap: false, w: 8 },                                             // širší dopadová plocha, o půl metru níž
-      { p: [-199, 12.1, 53] },
+      { p: [-202, 12.5, 7], gap: false, w: 13 },                                             // širší dopadová plocha, o půl metru níž
+      { p: [-199, 12.1, 53], w: 8 },
       { p: [-196, 11.7, 76], w: 6 },
       { p: [-195, 11.45, 87] },                                                             // návrat na startovním ostrově
     ] },

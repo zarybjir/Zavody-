@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.51.0 je prototyp závodu s prvními podklady (modely autíček a osmi jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
+Verze 0.52.0 je prototyp závodu s prvními podklady (modely autíček a osmi jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
 na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
 terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
 a plachtění přes propast.
@@ -15,6 +15,19 @@ a plachtění přes propast.
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Arény a pružiny ve verzi 0.52.0
+
+V hlavní nabídce otevři **Aréna**. Šipkami do stran zvol režim a mapu, pak potvrď **Hrát**. Dortová pevnost má tři výšky a průjezd pod věží. Želatinový flipper má otevřený střed a 15 pohyblivých bubnů. Průměr obou arén je 248 metrů. Hrát lze v jednom až čtyřech, sólo má alespoň jednoho soupeře.
+
+- **Balónková liga** trvá 90 sekund. Rychlejším nárazem nebo výpadem seber soupeři balónek. Po ztrátě všech tří se za dvě sekundy vrátíš do hry. Vyhrává počet zásahů, při shodě rozhodují zbývající balónky.
+- **Král arény** trvá 90 sekund. Seber korunu uprostřed nebo dotykem držitele po odeznění ochrany. S korunou jedeš pomaleji. Vítězí nejdelší celkový čas s korunou.
+- **Lov krystalů** trvá 90 sekund. Krystaly se obnovují po šesti sekundách. Prostřední má cenu tří bodů a vrací se za dvanáct sekund.
+- **Na vyřazení** končí posledním autem nebo po 120 sekundách. Rozhodují zbývající balónky, mezi vyřazenými čas vyřazení a poté počet zásahů.
+
+Drift utahuje zatáčky. **LB nebo E** spustí výpad, který se obnoví za 2,4 sekundy. Šipka s počtem metrů ukazuje k cíli. Modré pružiny tě v rychlosti vystřelí vzhůru. Růžové bubny tě odrazí, pokud je nepřeskočíš.
+
+Pružiny a bubny jsou i na Piškotové louce, Karamelových terasách, v Bonbonovém městě, Perníkovém městečku, na Malinovém motýlu a zkušebním okruhu. Na čtyřech úzkých lávkách mají doskoky na začátku 13 metrů. Dortík má pohyblivý volant s rukavicemi a brzdové světlo.
 
 ## Návrat na trať a grafika ve verzi 0.51.0
 
@@ -27,11 +40,6 @@ Dortík má nový kokpit, vrstvy krému, jahody a volant. Jezdci mají upravenou
 V hlavní nabídce vybírej dlaždice křížem, páčkou nebo šipkami. Potvrď tlačítkem A či Enter. V garáži zvol auto a jezdce pro jednoho hráče. Řádek Otočit umožňuje měnit natočení modelu po 30 stupních.
 
 **Grand Prix** nabízí Jahodový, Karamelový, Kakaový a Nebeský pohár. V každém se jedou tři závody. Za první až osmé místo jezdec obdrží 15, 12, 10, 8, 6, 4, 2 nebo 1 bod. Shodu rozhodne lepší umístění v posledním závodě. Pohár se hraje v jednom sezení, odchod do hlavní nabídky ho ukončí.
-
-**Aréna** se hraje na třech výškových úrovních Dortové pevnosti. Plyn, brzda a řízení fungují jako v závodě. Drift utahuje zatáčky. Tlačítko předmětu (výchozí LB nebo E) spustí výpad, který se obnoví za tři sekundy. Solo vyžaduje aspoň jednoho soupeře, ve více lidech lze hrát i bez počítače.
-
-- **Balónková bitva** začíná se třemi balónky. Rychlejší náraz nebo výpad sebere protivníkovi balónek. Po zásahu má dvě sekundy ochrany. Vyřazení hráči sledují vedoucí auto. Vyhrává poslední auto, po dvou minutách rozhoduje počet zbývajících balónků a pak počet zásahů.
-- **Král arény** trvá 90 sekund. První jezdec získá korunu pod prostřední věží. Po krátké ochraně ji může dotykem převzít soupeř. Vyhrává nejdelší celkový čas s korunou.
 
 Záznam jízdy je dostupný v rychlém závodě.
 

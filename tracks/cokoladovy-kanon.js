@@ -78,8 +78,8 @@ export default {
       { p: [45, 5.3, 76] },
       { p: [72, 5.8, 75], bridge: true },                                                  // lávka nad ústím zátoky, na ní rampa
       { p: [94, 6.2, 74.5], gap: true },                                                   // mezera 10 m: skok
-      { p: [104, 6.4, 74.3], gap: false, w: 8 },                                           // širší dopadová plocha
-      { p: [128, 7.5, 73.5], bridge: false },
+      { p: [104, 6.4, 74.3], gap: false, w: 13 },                                           // širší dopadová plocha
+      { p: [128, 7.5, 73.5], w: 8, bridge: false },
       { p: [150, 9, 72] },
       { p: [186, 11.4, 65.5], w: 6 },                                                         // návrat před jižní římsou
     ] },

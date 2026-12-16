@@ -1,4 +1,4 @@
-import { FORT } from './sim/arena.js';
+import { ARENAS, MODES } from './sim/arena.js';
 import { Cup, CUPS } from './sim/cup.js';
 // ---------- Start hry ----------
 // Závod na kola proti počítačovým soupeřům na zkušebním okruhu, pauza a výsledky; 1–4 hráči na rozdělené obrazovce.
@@ -59,6 +59,7 @@ const app = window.__app = { renderer, loop, menu, sound: Sound, world: null, vi
 let players = [{ dev: 'any', drv: 0 }], nextPlayers = null, lobby = null;   // nextPlayers = null: jeden hráč s jezdcem z nastavení
 if (+ARGS.get('hraci') > 1) nextPlayers = ['kb', 'pad:0', 'pad:1', 'pad:2'].slice(0, Math.min(4, +ARGS.get('hraci'))).map((dev, drv) => ({ dev, drv }));   // ladění: klávesnice a první ovladače
 const lost = new Set();
+let fieldIndex=0,modeIndex=0;
 let cup=null, arena=null, cupIndex=0, angle=0;
 let world = null, view = null, seed = ARGS.has('seed') ? +ARGS.get('seed') || 1 : Date.now() % 1e6, last = null, finT = -1, tableT = 0;
 
@@ -74,7 +75,7 @@ function start(replay = false) {
     Object.assign(cfg,cup.roster);
   }
   if(arena){cfg.n=Math.max(2,cfg.n);cfg.items=0;cfg.fish=false;}
-  const trackDef = arena ? FORT : cup ? TRACKS[cup.track] : TRACKS[replay ? last.cfg.track : ARGS.get('trat') || S.trat] || zkusebni;
+  const trackDef = arena ? ARENAS[fieldIndex] : cup ? TRACKS[cup.track] : TRACKS[replay ? last.cfg.track : ARGS.get('trat') || S.trat] || zkusebni;
   const track = world && world.track.id === trackDef.id ? world.track : undefined;   // stejná trať se staví jen jednou
   world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, drivers: cfg.drivers } : { track, drivers: cfg.drivers, assist: cfg.assist, autoGas: cfg.autoGas, easyTurn: cfg.easyTurn, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
     arena, record: !arena && !cup && !replay, replay: replay ? last.rec : null });
@@ -133,7 +134,7 @@ function openStart(){
   menu.open('start','Sladké závody',[
     {label:'Rychlý závod',icon:'flag',hint:'11 tratí',act:quick},
     {label:'Grand Prix',icon:'cup',hint:'4 poháry',act:championship},
-    {label:'Aréna',icon:'ball',hint:'Dortová pevnost',act:battle},
+    {label:'Aréna',icon:'ball',hint:'2 arény · 4 režimy',act:battle},
     {label:'Garáž',icon:'wheel',hint:'Jezdec a auto',act:garage},
     {...lobbyRow(openStart),icon:'team',hint:'Místní hra'},
     {label:'Nastavení',icon:'gear',hint:'Obraz a zvuk',act:()=>openSettings(openStart)},
@@ -164,13 +165,22 @@ function championship(){
   menu.render();
 }
 function battle(){
-  const launch=mode=>{arena=mode;start();};
-  menu.open('battle','Dortová pevnost',[
-    {label:'Balónková bitva',act:()=>launch('balloons')},
-    {label:'Král arény',act:()=>launch('king')},
+  const modes=Object.keys(MODES);
+  const rules={
+    blitz:'Za 90 s získej nejvíc zásahů. Po ztrátě tří balónků se za 2 s vrátíš.',
+    king:'Seber korunu uprostřed nebo dotykem držitele. Za 90 s ji drž nejdéle.',
+    gems:'Sbírej krystaly po dobu 90 s. Velký uprostřed má cenu tří bodů.',
+    balloons:'Máš tři balónky. Vyhrává poslední auto nebo nejvíc balónků po 120 s.'
+  };
+  menu.open('battle','Arény',[
+    {label:'Hrát',act:()=>{arena=modes[modeIndex];start();}},
+    {label:'Režim',value:()=>MODES[modes[modeIndex]],step:d=>{modeIndex=(modeIndex+d+modes.length)%modes.length;}},
+    {label:'Mapa',value:()=>ARENAS[fieldIndex].name,step:d=>{fieldIndex=(fieldIndex+d+ARENAS.length)%ARENAS.length;}},
     option('opp'),option('diff'),option('cls'),lobbyRow(battle),backHome()
-  ],'<div class="rules"><b>3 balónky</b> · Naraz do soupeře větší rychlostí. Poslední auto vyhrává, limit je 120 s.<br><b>Koruna</b> · Získej ji uprostřed nebo dotykem držitele. Za 90 s nasbírej nejvíc času.</div>',
-  'Tlačítko předmětu (E / LB) spustí výpad každé 3 s. Při hře sólo nastoupí alespoň jeden soupeř.');
+  ],'','E / LB · výpad každých 2,4 s. Modré pružiny tě vystřelí, růžové bubny tě odrazí.');
+  menu.preview=()=>'<div class="rules"><b>'+MODES[modes[modeIndex]]+'</b> · '+rules[modes[modeIndex]]+'<br>'+
+    (fieldIndex?'Otevřená plocha a 15 pohyblivých bubnů.':'Tři výšky a průjezd pod věží.')+' Sólo má alespoň jednoho soupeře.</div>';
+  menu.render();
 }
 // co ukazuje výstavní scéna: při výběru závodu auto a zvířátko z nastavení, u výsledků první tři na stupních vítězů; jinak null.
 // Volná část obrazovky je vedle panelu menu (na výšku nad ním).
@@ -218,19 +228,19 @@ function openResults() {
     const R=world.race;
     cup?.finish(R);
     const order=cup?cup.order:R.order;
-    const label=cup?'Body':arena==='king'?'Čas s korunou':'Balónky / zásahy';
+    const label=cup?'Body':arena==='king'?'Čas s korunou':arena==='gems'?'Krystaly':arena==='blitz'?'Zásahy':'Balónky / zásahy';
     const rows=order.map((i,j)=>{
       const k=world.karts[i];
-      const score=cup?cup.points[i]:arena==='king'?k.heldTime.toFixed(2)+' s':k.lives+' / '+k.hits;
+      const score=cup?cup.points[i]:arena==='king'?k.heldTime.toFixed(2)+' s':arena==='gems'?k.score:arena==='blitz'?k.hits:k.lives+' / '+k.hits;
       return '<tr class="'+(i<world.humans?'me':'')+'"><td>'+(j+1)+'.</td><td>'+face(k.look)+k.name+
         (i<world.humans?' · H'+(i+1):'')+'</td><td class="n">'+(cup?R.info[i].pos+'.':'')+'</td><td class="n">'+score+'</td></tr>';
     }).join('');
-    const title=cup?(cup.final?cup.def.name:'Grand Prix · '+(cup.round+1)+'/3'):arena==='king'?'Král arény':'Balónková bitva';
+    const title=cup?(cup.final?cup.def.name:'Grand Prix · '+(cup.round+1)+'/3'):MODES[arena];
     menu.open('results',title,[
       {label:cup?(cup.final?'Nový pohár':'Další závod'):'Odveta',act:()=>{
         if(cup?.final){cup=null;app.state='pause';championship();return;}
         if(!cup||cup.next())start();
-      }},{label:'Hlavní nabídka',act:openStart}
+      } },...(arena?[{label:'Změnit arénu nebo režim',act:()=>{app.state='pause';battle();}}]:[]),{label:'Hlavní nabídka',act:openStart}
     ],'<table><tr><th>#</th><th>Jezdec</th><th>'+(cup?'V cíli':'')+'</th><th>'+label+'</th></tr>'+rows+'</table>');
     return;
   }

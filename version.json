@@ -1,11 +1,11 @@
 {
-  "build": 78,
-  "version": "0.51.0",
+  "build": 79,
+  "version": "0.52.0",
   "date": "2026-12-16",
   "notes": [
-    "Návrat přes okraj tratě vlastní jízdou i po skoku",
-    "Ruční návrat z mezery s rozjezdem před skokem",
-    "Nový Dortík s vykrojeným kokpitem a lepší posazení jezdců",
-    "Pečený vzor vozovky a spirálová lízátka"
+    "Větší Dortová pevnost a nová aréna Želatinový flipper",
+    "Balónková liga s návraty do hry a Lov krystalů",
+    "Vystřelovací pružiny a pohyblivé bubny v arénách a na šesti tratích",
+    "Širší doskoky, pohyblivý volant a brzdové světlo Dortíku"
   ]
 }
