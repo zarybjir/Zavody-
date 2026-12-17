@@ -130,3 +130,20 @@ test('nabídka: kříž ovladače otevře všech šest dlaždic i ukončení hry
     menu.sel=0;menu.event('up');ok(menu.sel===(n===7?6:4));
   }
 });
+
+test('nabídka: po návratu z podnabídky zůstane vybraný řádek, po zavření nabídky se začíná nahoře',async()=>{
+  const {Menu}=await import('../js/ui/menu.js');
+  const doc=globalThis.document;globalThis.document={body:{classList:{add(){},remove(){}}}};   // open a close sahají jen na třídu stránky
+  try{
+    const menu=Object.create(Menu.prototype),rows=(n)=>Array.from({length:n},()=>({act(){}}));
+    Object.assign(menu,{id:'',sel:0,mem:{},items:[],render(){},el:{dataset:{},hidden:true},h:{},extra:{},note:{}});
+    menu.open('pause','Pauza',rows(5));for(let i=0;i<4;i++)menu.event('down');
+    menu.open('settings','Nastavení',rows(6));ok(menu.sel===0,'nová podnabídka začíná nahoře');
+    for(let i=0;i<3;i++)menu.event('down');
+    menu.open('pad','Ovladač',rows(11));menu.event('down');
+    menu.open('settings','Nastavení',rows(6));ok(menu.sel===3,'Zpět z kategorie: řádek Ovladač '+menu.sel);
+    menu.open('pause','Pauza',rows(5));ok(menu.sel===4,'Zpět z Nastavení: řádek Nastavení '+menu.sel);
+    menu.open('pause','Pauza',rows(3));ok(menu.sel===2,'kratší seznam: poslední řádek');
+    menu.close();menu.open('pause','Pauza',rows(5));ok(menu.sel===0,'po zavření (pokračování v jízdě) od začátku');
+  }finally{globalThis.document=doc;}
+});

@@ -9,6 +9,7 @@ import { LOOK } from '../render/view.js';
 import { ITEM } from '../sim/items.js';
 import { ITEM_COL } from '../render/itemsmesh.js';
 import { Assets } from '../render/assets.js';
+import { Input } from '../input/input.js';
 
 export const fmtTime = (t) => { const m = Math.floor(t / 60); return m + ':' + (t - m * 60).toFixed(1).padStart(4, '0'); };
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
@@ -23,9 +24,9 @@ export class Hud {
   set(e, s) { if (this.txt.get(e) !== s) { this.txt.set(e, s); e.textContent = s; } }
 
   // nový závod: panel pro každý výřez obrazovky (panel i patří autu i) a přepočet minimapy;
-  // tag = poznámka za časem (např. „záznam“)
-  bind(world, tag = '', rects = [{ x: 0, y: 0, w: 1, h: 1 }]) {
-    this.world = world; this.tag = tag; this.rects = rects; this.txt.clear();
+  // tag = poznámka za časem (např. „záznam“), devs = zařízení hráče každého výřezu (nápověda tlačítka výpadu)
+  bind(world, tag = '', rects = [{ x: 0, y: 0, w: 1, h: 1 }], devs = []) {
+    this.world = world; this.tag = tag; this.rects = rects; this.devs = devs; this.txt.clear();
     const n = rects.length, pc = (v) => (v * 100).toFixed(2) + '%';
     this.root.innerHTML = rects.map((r, i) => `<div class="pv${n > 1 ? ' multi' : ''}" style="left:${pc(r.x)};top:${pc(r.y)};width:${pc(r.w)};height:${pc(r.h)};--u:${r.h}vh">`
       + `<div class="race"${i ? '' : ' id="race"'}><b class="rPos"></b><span class="rOf"></span><span class="rLap"></span><span class="rTime"></span><span class="rTag"></span></div>`
@@ -112,7 +113,7 @@ export class Hud {
         this.set(c[2],king?k.heldTime.toFixed(1)+' s':gems?k.score+' ♦':k.lives+' 🎈');
         this.set(c[3],Math.ceil(A.seconds-Math.max(0,R.t))+' s');
         this.set(c[4],(np>1?'H'+(i+1)+' ':'')+(king?(A.owner===i?'Koruna!':A.owner<0?'Střed':w.karts[A.owner].name):gems?'Lov krystalů':'Zásahy '+k.hits));
-        this.set(P.line,k.out?(k.respawn>0&&A.mode==='blitz'?'Nový start':'Sleduješ vedoucí auto'):floor+arrow+'  '+(k.reload?'Výpad za '+k.reload.toFixed(1)+' s':'Výpad · E / LB'));
+        this.set(P.line,k.out?(k.respawn>0&&A.mode==='blitz'?'Nový start':'Sleduješ vedoucí auto'):floor+arrow+'  '+(k.reload?'Výpad za '+k.reload.toFixed(1)+' s':'Výpad · '+Input.itemKey(this.devs[i]||'any')));
         if(k.out)big=A.mode==='blitz'?'Návrat za '+Math.ceil(k.respawn):'Vyřazen';
         else if(k.spinT>0)big='Zásah!';
         else if(k.flash>0)big=gems?'Krystal!':'+1 zásah';

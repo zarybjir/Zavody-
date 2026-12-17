@@ -49,3 +49,17 @@ test('ovladač: mapování tlačítek z nastavení', () => {
   readPad(pad('standard', [0, 0, 0, 0], { 0: 1, 2: 1, 4: 1, 3: 1 }), {}, c, map); ok(c.gas === 1 && c.brake === 1 && c.back && c.rescue && !c.drift, 'A plyn, X brzda, LB pohled dozadu, Y návrat');
   readPad(pad('standard', [0, 0, 0, 0], { 0: 1, 1: 1, 9: 1 }), {}, c, map); ok(c.ok && c.cancel && c.pause, 'menu se ovládá stále A, B a START');
 });
+
+import { Input } from '../js/input/input.js';
+test('vstup: tlačítko výpadu podle zařízení hráče (jeden hráč podle naposledy použitého)', () => {
+  const last = Input.last, map = Input.map;
+  try {
+    Input.map = undefined;
+    ok(Input.itemKey('kb') === 'E' && Input.itemKey('pad:1') === 'LB', 'klávesnice E, ovladač LB');
+    const any = (l) => { Input.last = l; return Input.itemKey('any'); };
+    ok(any('–') === 'E / LB', 'bez použitého zařízení obojí');
+    ok(any('ovladač 0') === 'LB' && any('klávesa KeyW') === 'E' && any('dotyk') === 'PŘEDMĚT', 'podle posledního zařízení');
+    Input.map = mapFrom({ ...defaults(), bItem: 3 });
+    ok(Input.itemKey('pad:0') === 'Y' && any('–') === 'E / Y', 'přemapované tlačítko předmětu');
+  } finally { Input.last = last; Input.map = map; }
+});

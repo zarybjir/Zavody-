@@ -3,8 +3,9 @@
 // 'touch' dotyk, 'any' všechna dohromady (hra jednoho hráče). Mapování tlačítek přijde později v milníku M3.
 // Menu dostává události { ev, dev }: ev = up, down, left, right, ok, back, pause (jedna na stisk, ne po dobu držení),
 // dev = zařízení, ze kterého přišla (přihlašování hráčů).
-import { readPad } from './pad.js';
+import { readPad, MAP } from './pad.js';
 import { Touch } from './touch.js';
+import { BTN } from '../core/settings.js';
 
 const keys = new Set(), memo = {}, P = {}, events = [];
 let heldUp = false, heldDown = false;
@@ -36,11 +37,17 @@ export const Input = {
   menu() {
     for (const gp of this.pads()) {
       const m = memo[gp.index] || (memo[gp.index] = {}); readPad(gp, m, P, this.map);
-      const dev = 'pad:' + gp.index, edge = (name, on, ev) => { if (on && !m[name]) events.push({ ev, dev }); m[name] = on; };
+      const dev = 'pad:' + gp.index, edge = (name, on, ev) => { if (on && !m[name]) { events.push({ ev, dev }); this.last = 'ovladač ' + gp.index; } m[name] = on; };
       edge('nu', P.navY < 0, 'up'); edge('nd', P.navY > 0, 'down'); edge('nl', P.navX < 0, 'left'); edge('nr', P.navX > 0, 'right');
       edge('ok', P.ok, 'ok'); edge('cancel', P.cancel, 'back'); edge('pause', P.pause, 'pause');
     }
     return events.splice(0);
+  },
+  // popisek tlačítka pro předmět a výpad na zařízení dev; 'any' (jeden hráč na všech zařízeních) podle naposledy použitého
+  itemKey(dev) {
+    const last = this.last.split(' ')[0], d = dev !== 'any' ? dev : last === 'ovladač' ? 'pad' : last === 'klávesa' ? 'kb' : last === 'dotyk' ? 'touch' : '';
+    const pad = BTN[(this.map || MAP).item[0]] || 'LB';
+    return d === 'kb' ? 'E' : d.startsWith('pad') ? pad : d === 'touch' ? 'PŘEDMĚT' : 'E / ' + pad;
   },
   // naplní c akcemi ze zařízení dev
   read(dev, c) {
