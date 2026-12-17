@@ -46,10 +46,19 @@ const Q = {}, V = new THREE.Vector3(), UP = new THREE.Vector3(), F = new THREE.V
 export const CARS = ['kosicek', 'kobliha', 'rolada', 'dortik', 'makronka', 'kornout'];   // korby aut (assets/models/auto-*.glb); pořadí = hodnota volby Auto
 const SEAT = [0.68, 0.5, 0.7, 0.66, 0.67, 0.6];   // výška sedadla v jednotlivých korbách
 let GLOSS = true;   // lesklé korby a kola (mimo nízkou kvalitu)
+const TM=new THREE.Matrix4(),MIRROR=new THREE.Matrix4().makeScale(-1,1,1),ZERO=new THREE.Matrix4().makeScale(0,0,0);
+const tyreGeos=new Map();
+// geometrie pneumatiky; pro levá kola zrcadlená (s obráceným pořadím vrcholů, aby zůstala přední strana venku)
+function tyreGeo(simple,side){
+  const key=simple+':'+side;if(tyreGeos.has(key))return tyreGeos.get(key);
+  let g=tyre(simple);
+  if(side<0){g=g.clone().scale(-1,1,1);if(g.index){const a=g.index.array;for(let i=0;i<a.length;i+=3){const t=a[i+1];a[i+1]=a[i+2];a[i+2]=t;}}else{const flip=attr=>{const a=attr.array,n=attr.itemSize;for(let i=0;i<attr.count;i+=3)for(let c=0;c<n;c++){const t=a[(i+1)*n+c];a[(i+1)*n+c]=a[(i+2)*n+c];a[(i+2)*n+c]=t;}};for(const k in g.attributes)flip(g.attributes[k]);}}
+  tyreGeos.set(key,g);return g;
+}
 const vcMat = (color = 0xffffff) => (GLOSS ? glazeBody(new THREE.MeshPhongMaterial({ vertexColors: true, color, specular: 0xbbbadb, shininess: 42 })) : new THREE.MeshLambertMaterial({ vertexColors: true, color }));
 const bodyGeo = new Map();   // spojená a zabarvená síť korby podle druhu a barvy
 // car = index korby, hero = auto hráče (obrys i na kolech)
-function buildKart(look, car = look.id % 2, hero = true) {
+function buildKart(look, car = look.id % 2, hero = true, standalone = false) {
   const color = look.kart;
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
@@ -81,7 +90,7 @@ function buildKart(look, car = look.id % 2, hero = true) {
   // Nová kola se otáčejí ve stejném závěsu jako původní.
   const wheels = [[0.74, 0.6], [-0.74, 0.6], [0.74, -0.6], [-0.74, -0.6]].map(([x, z]) => {
     const piv = new THREE.Group(); piv.position.set(x, 0.4, z); body.add(piv);
-    const w=fitted(tyre(simple),piv,vcMat());
+    const w=standalone?fitted(tyre(simple),piv,vcMat()):new THREE.Object3D();piv.add(w);   // v závodě kola všech aut kreslí jedna instancovaná síť (View.tyres), ve výstavní scéně vlastní
     piv.scale.x=Math.sign(x);
     return { piv, w, front: z > 0, side:Math.sign(x) };
   });
@@ -118,7 +127,7 @@ function buildKart(look, car = look.id % 2, hero = true) {
   wave.rotation.x=-Math.PI/2;wave.position.y=.35;wave.visible=false;g.add(wave);
   const shadow=softKartShadow();
   g.scale.setScalar(KART_SCALE);
-  return { g, body, drv, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, wave, magnet, grip, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
+  return { simple, g, body, drv, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, wave, magnet, grip, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
 }
 
 // ---------- kamera za autem ----------
@@ -211,15 +220,25 @@ export class View {
     this.props = new PropsView(this.scene, world, this.quality);
     if (this.items) this.items.dispose();
     this.items = new ItemsView(this.scene, world);
+    for(const t of this.tyres||[]){t.removeFromParent();t.dispose();}
     this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[k.look], k.car, i < Math.max(1, world.humans)); if(['balloons','blitz'].includes(world.arena?.mode))balloons(m); m.shadow.material.opacity = this.shadows ? 0.30 : 0.53; this.scene.add(m.g, m.shadow); return m; });
     for (const c of this.cams) c.yaw = null;
+    // pneumatiky všech aut: jedna síť na úroveň detailu a stranu (zrcadlená kola mají vlastní geometrii)
+    this.tyres=[];
+    for(const simple of [true,false])for(const side of [1,-1]){
+      const list=[];for(const m of this.karts)if(m.simple===simple)for(const w of m.wheels)if(w.side===side)list.push(w.w);
+      if(!list.length)continue;
+      const mesh=new THREE.InstancedMesh(tyreGeo(simple,side),this.tyreMat||(this.tyreMat=vcMat()),list.length);
+      mesh.userData.list=list;mesh.frustumCulled=false;mesh.castShadow=this.shadows;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.scene.add(mesh);this.tyres.push(mesh);
+    }
   }
   resize(w, h) { this.w = w; this.h = h; }
 
   // alpha = podíl mezi posledními dvěma kroky simulace, dt = čas od minulého snímku
   frame(alpha, dt, ambientFx = true) {
     this.renderer.info.autoReset=false;this.renderer.info.reset();
-    if (this.show) { if (!this.stage) this.stage = new Stage(buildKart, LOOK, this.quality); this.stage.set(this.show.mode, this.show.list); this.stage.render(this.renderer, this.w, this.h, this.show.free, this.show.angle); return; }
+    if (this.show) { if (!this.stage) this.stage = new Stage((l, c, h) => buildKart(l, c, h, true), LOOK, this.quality); this.stage.set(this.show.mode, this.show.list); this.stage.render(this.renderer, this.w, this.h, this.show.free, this.show.angle); return; }
     const T = this.world.T, track = this.world.track;
     this.world.karts.forEach((k, i) => {
       const m = this.karts[i];
@@ -284,6 +303,18 @@ export class View {
       }
       m.yaw = yaw;
     });
+    // pneumatiky: matice z kol (po pózách aut), skrytá auta bez kol
+    if(this.tyres.length){
+      for(const m of this.karts)m.g.updateMatrixWorld(true);
+      for(const mesh of this.tyres){
+        mesh.userData.list.forEach((w,i)=>{
+          let a=w;while(a&&a.visible)a=a.parent===this.scene?null:a.parent;
+          if(a&&!a.visible){mesh.setMatrixAt(i,ZERO);return;}
+          TM.copy(w.matrixWorld);if(w.parent.scale.x<0)TM.multiply(MIRROR);mesh.setMatrixAt(i,TM);
+        });
+        mesh.instanceMatrix.needsUpdate=true;
+      }
+    }
     this.machines.userData.update(this.world);
     this.decor.userData.animate(this.world, this.karts, ambientFx);
     this.trackMesh.userData.flow?.(ambientFx ? this.world.time : 0);
