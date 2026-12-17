@@ -83,7 +83,7 @@ try {
       await press(9); u = await ui();
       step(name + ': START závod obnovil', u.state === 'race' && u.menu === '');
       // předměty: krabice na trati, držený předmět v HUD, použití tlačítkem LB
-      const it0 = await p.evaluate(() => { const w = __app.world; w.karts[0].item = 1; return { boxes: w.items.boxes.length, shown: __app.view.items.boxes.length }; });
+      const it0 = await p.evaluate(() => { const w = __app.world; w.karts[0].item = 1; return { boxes: w.items.boxes.length, shown: __app.view.items.boxInst ? __app.view.items.boxInst.reduce((a, m) => a + (m ? m.userData.list.length : 0), 0) : __app.view.items.boxes.length }; });
       await p.waitForTimeout(200);
       const slot = await p.evaluate(() => ({ hidden: document.querySelector('.pv .item').hidden, text: document.querySelector('.pv .item').textContent }));
       step(name + ': na trati jsou krabice a HUD ukazuje držený předmět', it0.boxes >= 16 && it0.shown === it0.boxes && !slot.hidden && slot.text === 'bonbónzrychlení', `${it0.boxes} krabic, „${slot.text}“`);
