@@ -1,3 +1,4 @@
+import {chocolateLine,firebox,factoryLight,cocoaArch,steamPlumes} from './chocolate-line.js';
 import {piece} from './workshop-surfaces.js';
 import * as T from 'three';
 import {workshop} from './workshop.js';
@@ -25,7 +26,8 @@ export function buildFactory(plan,quality='high'){
   for(const p of decks){
     const {x,y,z,w,d,sx,sz}=p,upper=y>10,c=upper?gold:mint;
     function slab(col,u,v,h,a,b,l,angle=0,base=false){
-      const g=new T.BoxGeometry(a,b,l).rotateY(angle).translate(u,h,v);
+      const g=b?new T.BoxGeometry(a,b,l):new T.PlaneGeometry(a,l).rotateX(-Math.PI/2);
+      g.rotateY(angle).translate(u,h,v);
       const pos=g.attributes.position;
       for(let j=0;j<pos.count;j++)pos.setY(j,pos.getY(j)+sx*pos.getX(j)+sz*pos.getZ(j));
       g.computeVertexNormals();(base?road:parts).add(g,col,x,y,z);
@@ -40,6 +42,18 @@ export function buildFactory(plan,quality='high'){
       slab(gold,u*.9,v*.9,.024,across?l:.12,.05,across?.12:l);
       slab(dark,u*.875,v*.875,.024,across?l:.12,.05,across?.12:l);
       slab(copper,u,v,-.72,across?l:1.04,.3,across?1.04:l);
+      // Zapuštěné mříže jsou součástí pojezdové plochy.
+      const rail=s*(b/2-2.42);
+      slab(0x243241,across?0:rail,across?rail:0,.013,across?l:1.75,.024,across?1.75:l);
+      for(const edge of [-.83,.83]){
+        const v=rail+edge;
+        slab(gold,across?0:v,across?v:0,.034,across?l:.095,.02,across?.095:l);
+      }
+      const step=quality==='low'?1:.58;
+      for(let j=step/2;j<l;j+=step){
+        const q=j-l/2;
+        slab(upper?0xca7540:0x508487,across?q:rail,across?rail:q,.049,across?step*.51:1.52,0,across?1.52:step*.51);
+      }
       for(let j=2;j<l;j+=4){
         const q=j-l/2;
         slab(dark,across?q:u,across?v:q,.06,across?1.4:.82,.04,across?.82:1.4,.28);
@@ -72,6 +86,7 @@ export function buildFactory(plan,quality='high'){
     if(kind==='vat'){
       // Měděné kotle, přívod kakaa a zlaté míchadlo
       box(dark,x,1,z,w,2,d);
+      firebox(metal,lights,x,z,quality==='low');
       drum(x,7,z,6.9,11,copper,48);
       // Obruče s nýty a svislé švy tepaného pláště.
       for(let j=0;j<32;j+=quality==='low'?4:1){
@@ -137,10 +152,10 @@ export function buildFactory(plan,quality='high'){
   }
   // Rozvody páry pod středním mostem, žebrované spojky a pásy světel.
   for(const s of [-1,1]){
-    for(const z of [7,8.35])pipe(0,8.1,s*z,.53,74,copper);
+    for(const z of [5.9,7.25])pipe(0,8.1,s*z,.53,74,copper);
     for(let x=-34;x<=34;x+=4){
-      box(dark,x,8.04,s*7.67,.42,1.33,2.85);
-      box(gold,x,8.04,s*7.67,.21,1.42,2.92);
+      box(dark,x,8.04,s*6.57,.42,1.33,2.85);
+      box(gold,x,8.04,s*6.57,.21,1.42,2.92);
       lights.box(milk,x,8.63,s*4,2.9,.25,.58);
     }
     for(const t of [-1,1]){
@@ -202,9 +217,14 @@ export function buildFactory(plan,quality='high'){
     shade.box(0x341324,p.x+h*.13,.032,p.z+h*.09,p.w+.8,.004,p.d+.8);
   }
   const shadeMesh=new T.Mesh(shade.finish(),new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:quality==='high'?.24:.37,depthWrite:false,side:T.FrontSide}));
+  const runLine=chocolateLine(root,metal,lights,quality);
+  const vats=blocks.filter(p=>p.kind==='vat');
+  for(const z of new Set(vats.map(p=>p.z)))cocoaArch(metal,lights,z,quality==='low');
+  const steam=steamPlumes(root,vats,quality);
   const glow=new T.Mesh(lights.finish(),new T.MeshBasicMaterial({vertexColors:true}));
   const tiles=piece(floor,'floor',quality,9,0);
   tiles.castShadow=false;
+  factoryLight(tiles.material);
   // Proud používá vlastní posun textury, sdílená mapa povrchu kotle je pevná.
   const pour=piece(stream,'cocoa',quality,3,.54);
   const mat=pour.material;
@@ -226,7 +246,16 @@ export function buildFactory(plan,quality='high'){
       const a=i*tau/n,g=new T.ConeGeometry(1.1,2.2,3).rotateX(Math.PI/2).scale(1,.12,1).rotateY(a+Math.PI/2);
       s.add(g,0xffd27a,r*Math.sin(a),.12,r*Math.cos(a));
     }
-    const belt=new T.Mesh(s.finish(),new T.MeshLambertMaterial({vertexColors:true}));root.add(belt);
+    // Spáry pásu a mosazné svorky se pohybují spolu se šipkami.
+    const mid=(q.r0+q.r1)/2;
+    for(let i=0;i<2*n;i++){
+      const a=(i+.5)*tau/(2*n);
+      const tread=(r,w,d,c)=>s.add(new T.BoxGeometry(w,.025,d).translate(0,.054,r).rotateY(a),c,0,0,0);
+      tread(mid,.11,q.r1-q.r0,0x231527);
+      for(const r of [q.r0+1.3,q.r1-1.3])tread(r,1.08,.46,gold);
+    }
+    const belt=piece(s,'deck',quality,4,.09);
+    belt.castShadow=false;root.add(belt);
     belts.push([belt,q.spin/((q.r0+q.r1)/2)]);
   }
   const prize=crown();root.add(prize);
@@ -239,6 +268,8 @@ export function buildFactory(plan,quality='high'){
       prize.rotation.y=w.time*1.6;
     }
     for(const t of mat.userData.ownedTextures)t.offset.y=w.time*1.24%1;
+    runLine(w.time);
+    steam?.(w.time);
     gears.forEach((g,i)=>g.rotation.z=w.time*(i%2?.8:-.8));
     for(const [b,om] of belts)b.rotation.y=w.time*om;
   };

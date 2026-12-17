@@ -313,3 +313,10 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 - `village.js` přidává řetězy světel a vodu. Kapky používají jednu instancovanou síť, nízká kvalita ponechává jen pevné proudy. Polohu domů i kolize dál určuje původní plán.
 - Ve srovnávacím záběru z (33, 0, 47) směrem k zápornému Z na vysoké kvalitě v 1920 × 1080 klesl počet trojúhelníků z 802 530 na 737 466, počet volání vzrostl z 69 na 108. Jde o jeden snímek přes Mesa. Na Legion Go S zbývá změřit plynulost včetně rozdělené obrazovky.
 - Test geometrie kontroluje počet výloh a okenních sítí i pohyb kapek. V tomto prostředí chyběl Chromium pro Playwright.
+
+## 0.62.0 – Čokoládovna
+
+- `chocolate-line.js` staví dopravníky, topeniště a potrubí. Pralinky používají jednu instancovanou síť. Druhá vykresluje páru nad kotli na střední a vysoké kvalitě.
+- Odlesky topenišť a zářivek počítá materiál dlažby v místních souřadnicích haly. Při posunu kotlů z (±23, ±21) nebo úpravě mostu upravit i polohu světel a linky.
+- Rošty sledují sklon lávek. Vnější pás používá materiál pochozích plechů. Jízdní plochy, průjezdná výška v simulaci i chování pásu zůstávají stejné.
+- V záběru z (0, 0, 49) k zápornému Z na vysoké kvalitě v 1920 × 1080 se počet volání změnil z 64 na 66 a počet trojúhelníků z 357 724 na 422 948. Měřeno na Mesa, výkon na Lenovu zbývá ověřit.

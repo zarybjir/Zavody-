@@ -115,6 +115,20 @@ for(const def of ARENAS)for(const quality of ['low','medium','high']){
     assert.equal(!!m.normalMap,quality!=='low');
   });
   assert.ok(surfaces.size>=3,def.id+' povrchy');
+  if(def===FACTORY){
+    const line=root.getObjectByName('Pralinky'),steam=root.getObjectByName('Pára');
+    assert.equal(!!steam,quality!=='low');
+    const before=line.instanceMatrix.array.slice();
+    root.userData.animate({arena:A,time:3.1},[]);
+    const after=line.instanceMatrix.array;
+    assert.ok(after.every(Number.isFinite));
+    for(let j=0;j<line.count;j++){
+      const k=16*j+12,dx=after[k]-before[k],dir=Math.sign(after[k+2]);
+      assert.ok(Math.abs((dx*dir+60)%60-.34)<.001);
+      assert.ok(Math.abs(after[k])<=30 && after[k+1]>6);
+    }
+    if(steam)assert.equal(steam.material.uniforms.uTime.value,3.1);
+  }
   if(def.id==='pernikova-vesnicka'){
     const shops=root.children.filter(n=>n.name==='Výlohy'),lit=root.children.filter(n=>n.name==='Okna');
     assert.equal(shops.length,plan.blocks.filter(p=>p.kind==='houses').length);
