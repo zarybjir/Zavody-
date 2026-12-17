@@ -1,5 +1,9 @@
 // Barevné profily a rozpočet stínů, nezávislé na Three.js.
 export const ATM = {
+  'dortova-pevnost': {
+    horizon:0x9fe0fa,zenith:0x2959c3,cloudTop:0xfff9ec,cloudBottom:0x9fa7e5,
+    glow:0xffd883,ground:0xc28478,hemi:1.04,sun:2.08,near:80,far:340
+  },
   'pernikova-vesnicka': {
     twilight:true,horizon:0xff9d75,zenith:0x37236d,cloudTop:0xffbc91,cloudBottom:0x8e5985,
     glow:0xffb541,ground:0xa65669,hemi:.91,sun:1.75,near:55,far:355

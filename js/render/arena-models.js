@@ -93,7 +93,7 @@ export function gingerHouse(S,F,w,d,h,faces,rnd,low){
 
 // ---------- dortová bašta ----------
 // čtvercová věž w × w, výška h; pruhy piškotu, krému a džemu, cimbuří, nárožní věžičky s kužely, okna
-export function cakeKeep(S,F,w,h,low,flags){
+export function cakeKeep(S,F,w,h,low,flags,roofColor){
   const bands=[[0,h*.3,PAL.sponge],[h*.3,.7,PAL.jam],[h*.3+.7,.6,PAL.cream],[h*.3+1.3,h*.32,PAL.sponge],[h*.62+1.3,.7,PAL.jam],[h*.62+2,.6,PAL.cream],[h*.62+2.6,h-(h*.62+2.6),PAL.sponge]];
   for(const [y,bh,c] of bands)F.put(S(c===PAL.sponge?'cake':'trim'),new T.BoxGeometry(w+(c===PAL.sponge?0:.3),bh,w+(c===PAL.sponge?0:.3)),c,0,y+bh/2,0);
   F.put(S('trim'),new T.BoxGeometry(w+1.6,1.2,w+1.6),PAL.cream,0,h+.6,0);   // ochozová římsa
@@ -117,7 +117,7 @@ export function cakeKeep(S,F,w,h,low,flags){
     const u=su*w/2,v=sv*w/2,th=h+5;
     F.put(S('cake'),cyl(1.9,th,low?10:16),PAL.sponge,u,th/2,v);
     for(const y of [h*.3+.35,h*.62+1.65,th-.4])F.put(S('trim'),cyl(2.05,.7,low?10:16),y>th-1?PAL.cream:PAL.jam,u,y,v);
-    F.put(S('roof'),cyl(2.4,5.5,low?10:16,.12),0xff6f9e,u,th+2.75,v);
+    F.put(S('roof'),cyl(2.4,5.5,low?10:16,.12),roofColor,u,th+2.75,v);
     F.put(S('trim'),cyl(2.5,.35,low?10:16),PAL.icing,u,th+.1,v);
     F.put(S('trim'),egg(.45,.45,.45,8),PAL.gold,u,th+5.7,v);
     flags.push(F.p(u,th+6,v));

@@ -129,6 +129,15 @@ for(const def of ARENAS)for(const quality of ['low','medium','high']){
     }
     if(steam)assert.equal(steam.material.uniforms.uTime.value,3.1);
   }
+  if(def.id==='dortova-pevnost'){
+    // Uprostřed každého průjezdu musí být oblouk a dost místa pro auto i kameru.
+    root.updateMatrixWorld(true);
+    for(const [x,z] of [[0,75],[75,0],[0,-75],[-75,0],[0,10],[10,0],[0,-10],[-10,0]]){
+      const ray=new THREE.Raycaster(new THREE.Vector3(x,plan.base(x,z)+.4,z),new THREE.Vector3(0,1,0));
+      const hit=ray.intersectObject(root,true)[0];
+      assert.ok(hit&&hit.distance>6&&hit.distance<15,'průjezd pod klenbou '+[x,z]);
+    }
+  }
   if(def.id==='pernikova-vesnicka'){
     const shops=root.children.filter(n=>n.name==='Výlohy'),lit=root.children.filter(n=>n.name==='Okna');
     assert.equal(shops.length,plan.blocks.filter(p=>p.kind==='houses').length);

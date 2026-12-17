@@ -1,3 +1,4 @@
+import {courtyard,gardens,keepDetails,vault} from './castle.js';
 import {villageLights,fountainFlow} from './village.js';
 // ---------- Model arény z plánu stavebnice (js/sim/plan.js) ----------
 // Terén, zóny povrchu, desky a rampy, stavby podle druhu, ohrada a dominanty jednotlivých arén.
@@ -13,7 +14,7 @@ import { mulberry32 } from '../core/util.js';
 const tau=Math.PI*2;
 // barevné ladění arén: podlaha, desky, akcenty, materiály (vzory z workshop-surfaces)
 const THEME={
-  'dortova-pevnost':{floor:0xf0c38c,mound:0xffe0b0,deck:0xf6b56a,trim:0xd8295a,accent:0xffb52b,wall:0x8a4a2a,floorKind:'sponge',deckKind:'ginger',sky:'piskotova-louka'},
+  'dortova-pevnost':{floor:0xffffff,mound:0xffffff,deck:0xf6b56a,trim:0xd8295a,accent:0xffb52b,wall:0x8a4a2a,floorKind:'cobble',deckKind:'ginger',sky:'dortova-pevnost'},
   'zelatinovy-flipr':{floor:0x6f4fc9,mound:0x7a5ad6,deck:0x3ce0ff,trim:0xff2f8f,accent:0xffd23a,wall:0x2b1d55,floorKind:'jelly',deckKind:'panel',sky:'cukrova-vata'},
   'pernikova-vesnicka':{floor:0xe9d2b4,mound:0xe9d2b4,deck:0xc98a52,trim:0xffffff,accent:0xe84a5f,wall:0x9b5a33,floorKind:'cobble',deckKind:'ginger',sky:'pernikova-vesnicka'},
   'zmrzlinovy-pohar':{floor:0xfff1e6,mound:0xffc6dc,deck:0xe7b36a,trim:0xff6fa8,accent:0x7be0d0,wall:0xd9a05b,floorKind:'sponge',deckKind:'wafer',sky:'cukrova-hora'},
@@ -59,7 +60,8 @@ export function buildArena(world,quality){
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));
     g.computeVertexNormals();
-    const m=new T.Mesh(project(g,9),finishMaterial(th.floorKind,quality,.12));m.receiveShadow=true;root.add(m);
+    const m=new T.Mesh(project(g,9),finishMaterial(th.floorKind,quality,id==='dortova-pevnost'?0:.12));m.receiveShadow=true;root.add(m);
+    if(id==='dortova-pevnost')courtyard(m.material,quality);
     // podstavec pod okrajem, ať aréna nevisí
     if(L.r)shop('base').add(new T.CylinderGeometry(L.r+6,L.r-4,30,96,1,true),th.wall,0,H(L.r-1,0)-15.2,0);
   }
@@ -181,7 +183,8 @@ export function buildArena(world,quality){
       for(let k=0;k<9;k++)shop('trim').add(new T.TorusGeometry(2.02,.32,5,16).rotateX(Math.PI/2+.35).rotateY(k*.7),th.trim,p.x,g0+.6+k*2.05,p.z);
       drum(shop('trim'),p.x,g0-.2,p.z,2.7,1.2,th.accent,2.4,16);drum(shop('trim'),p.x,g0+19,p.z,2.4,1.4,th.accent,2.9,16);
     }else if(p.kind==='tower'){
-      cakeKeep(shop,frame(p.x,g0,p.z,p.a),p.w,p.h,low,flags);
+      const roofColor=keepDetails(shop,p,low);
+      cakeKeep(shop,frame(p.x,g0,p.z,p.a),p.w,p.h,low,flags,roofColor);
     }else if(p.kind==='slab'){
       cakeWall(shop,frame(p.x,g0,p.z,p.a),p.w,p.d,p.h,low);
     }else if(p.kind==='sling'||p.kind==='rail'){
@@ -313,6 +316,7 @@ const DOMINANT={
   // věž na čtyřech pilířích nad kopcem (průjezd pod ní)
   'dortova-pevnost'({th,shop,drum,flags,quality}){
     const t=shop('trim'),c=shop('cake'),low=quality==='low',n=low?24:48;
+    gardens(shop,low);vault(shop,low);
     // oblouky mezi pilíři: krém s růžovým lemem a stékající polevou
     for(let i=0;i<4;i++){
       for(const [r,tt,col] of [[9.6,1,0xfff0d6],[8.5,.3,th.trim]])t.add(new T.TorusGeometry(r,tt,8,24,Math.PI).translate(0,11,10).rotateY(i*Math.PI/2),col,0,0,0);

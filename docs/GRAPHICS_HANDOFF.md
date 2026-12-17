@@ -320,3 +320,9 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 - Odlesky topenišť a zářivek počítá materiál dlažby v místních souřadnicích haly. Při posunu kotlů z (±23, ±21) nebo úpravě mostu upravit i polohu světel a linky.
 - Rošty sledují sklon lávek. Vnější pás používá materiál pochozích plechů. Jízdní plochy, průjezdná výška v simulaci i chování pásu zůstávají stejné.
 - V záběru z (0, 0, 49) k zápornému Z na vysoké kvalitě v 1920 × 1080 se počet volání změnil z 64 na 66 a počet trojúhelníků z 357 724 na 422 948. Měřeno na Mesa, výkon na Lenovu zbývá ověřit.
+
+## 0.63.0 – Dortová pevnost
+
+- Modely bran, zahrad, kleneb, znaků a vnějších hradeb staví `castle.js`. Brány spojují zídky v místních souřadnicích (−6, 72) a (6, 78). Při úpravě plánu pevnosti přeměřit také jejich polohy a cesty.
+- Dlažba a trávník se míchají přímo na terénu. Textura trávy 512 × 512 se se stálým seedem vytvoří jen jednou. Kolize a povrchy v simulaci zůstaly stejné.
+- `tests/render-geometry.js` ověřuje výšku osmi průjezdů paprskem od povrchu vzhůru na všech třech kvalitách. Ověřeno vykreslení na Mesa. Chromium pro Playwright chybí, plynulost na Lenovu zbývá změřit.
