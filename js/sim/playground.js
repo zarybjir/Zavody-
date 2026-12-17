@@ -57,16 +57,25 @@ export function interact(list,k,dt,arena=false){
     }
   }
 }
-// Volitelná stopa po straně rovinky. Odrážeč nikdy nepřejede střed dráhy.
+// Volitelné stopy po stranách rovinky: vpravo pružina, vlevo buben. Jsou to dvě různé volby – buben ve stejné stopě
+// za pružinou by auto přeletělo. Odrážeč nikdy nepřejede střed dráhy.
 export const PLAY_SECTIONS={
   'piskotova-louka':76,'karamelove-terasy':48,'zkusebni':1440,'bonbonove-mesto':110,
   'pernikove-mestecko':220,'malinovy-motyl':245
 };
+// buben stojí aspoň 14 m za pružinou, ale až tam, kde do jeho okolí nezasahuje odbočka (auto ho musí mít čím objet)
+function drumS(track,s){
+  const m=track.main,P={};
+  for(let t=s+14;t<s+80;t+=2){
+    m.at(t,-m.hw[m.index(t)]*.58,P);
+    if(!track.branches.some(r=>{for(let i=0;i<r.n;i++)if(Math.hypot(r.px[i]-P.x,r.pz[i]-P.z)<r.hw[i]+6)return true;return false;}))return t;
+  }
+  return s+14;
+}
 export function raceDevices(track){
   const at=PLAY_SECTIONS[track.id],m=track.main;
   const s=at && track.def.extension ? track.def.extension.shift(at) : at;
   if(!s)return [];
-  const side=m.hw[m.index(s)]*.56,a=m.at(s,side,{}),b=m.at(s+14,m.hw[m.index(s+14)]*.58,{});
-  const c=m.at(s+14,m.hw[m.index(s+14)]*.58+1.5,{});
-  return [spring(a.x,a.y,a.z,2.25),bumper(b.x,b.y,b.z,c.x-b.x,c.z-b.z,1.8,0,1.48)];
+  const side=m.hw[m.index(s)]*.56,a=m.at(s,side,{}),t=drumS(track,s),d=-m.hw[m.index(t)]*.58,b=m.at(t,d,{}),c=m.at(t,d-1.5,{});
+  return [spring(a.x,a.y,a.z,2.25),Object.assign(bumper(b.x,b.y,b.z,c.x-b.x,c.z-b.z,1.8,0,1.48),{s:t,d})];
 }

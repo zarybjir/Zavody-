@@ -1486,3 +1486,109 @@ test('arény: pás posouvá auto, jamka ve flipperu přenese auto do kanálu, p�
   for(let i=0;i<400&&!up;i++){const tip=fl.len*.5,dir=-fl.side;Object.assign(q,{x:fl.x+dir*tip*Math.cos(fl.angle),z:fl.z+tip*Math.sin(fl.angle),vx:0,vz:0,ground:true,flipT:0});p.step();up=q.vz>15;}
   ok(up,'pálka');
 });
+
+// ---------- soupeři nad srázem bez okraje ----------
+import { aiDrive } from '../js/sim/ai.js';
+const lakeFalls = (w, steps, each) => {
+  // pád do jezera: návrat na trať z místa pod hladinou (viz stepKart)
+  let n = 0; const pre = w.karts.map(() => ({ y: 0, g: true, rib: 0, resT: 0 }));
+  for (let i = 0; i < steps && w.race.phase !== 'done'; i++) {
+    w.karts.forEach((k, j) => Object.assign(pre[j], { y: k.y, g: k.ground, rib: k.rib, resT: k.resT }));
+    w.step(); if (each) each();
+    w.karts.forEach((k, j) => { const p = pre[j]; if (k.resT > p.resT + 0.1 && p.y < w.track.lakeY - 0.7 && (!p.g || p.rib < 0)) n++; });
+  }
+  return n;
+};
+test('soupeři: zkratky nad srázem bez okraje projede i zkušený jezdec v rychlé třídě bez pádu', async () => {
+  const spir = (await import('../tracks/cokoladova-spirala.js')).default; let used = 0, runs = 0;
+  for (const [def, name] of [[spir, 'oplatka'], [longCourse(spir), 'oplatka'], [zkusebni, 'lavka'], [zkusebni, 'slehacka']]) for (const cls of [2, 3]) for (const skill of [0.55, 1]) {
+    const w = new World(def, 1, T, cls, { race: true, ai: 1, laps: 2, seed: 7, skill }), k = w.karts[0], id = w.track.branches.find((b) => b.name === name).id;
+    w.ai[0].only = [name]; let on = 0;
+    const falls = lakeFalls(w, 500 / STEP, () => { if (k.rib === id) on += STEP; });   // čas na zkratce (s) za obě kola
+    ok(w.race.phase === 'done', `${def.id} ${name}, třída ${cls}, obtížnost ${skill}: jezdec má dojet`);
+    ok(falls === 0, `${def.id} ${name}, třída ${cls}, obtížnost ${skill}: jezdec spadl do jezera ${falls}×`);
+    runs++; if (on > 3) used++;
+  }
+  // nejrychlejší jezdec v závodní třídě přijíždí k oplatce moc rychle (zatáčku hlavní trati před odbočkou nebrzdí)
+  // a zkratky se vzdá; jinde ji má projet
+  ok(used >= runs - 2, `jezdec má zkratku projet skoro vždy (${used} z ${runs})`);
+});
+test('soupeři: v závodě na Čokoládové spirále a Zkušebním okruhu skoro nepadají do jezera', async () => {
+  const spir = (await import('../tracks/cokoladova-spirala.js')).default;
+  for (const def of [spir, longCourse(spir), zkusebni, longCourse(zkusebni)]) {
+    const w = new World(def, 8, T, 3, { race: true, ai: 8, laps: 1, items: 2, fish: true, seed: 1, skill: SKILL.tezka });
+    const n = lakeFalls(w, 400 / STEP);
+    ok(w.race.phase === 'done' && n <= 1, `${def.id}${def.extension ? ' (dlouhá)' : ''}: závodní třída, těžká obtížnost – pádů do jezera ${n}`);
+  }
+});
+test('soupeři: na cestu nad srázem nenajíždějí zespodu ani přes vodu, kde na silnici navazuje, ano', async () => {
+  const spir = (await import('../tracks/cokoladova-spirala.js')).default, q = {};
+  const at = (def, s, d, br, expect, what) => {
+    const w = new World(def, 1, T, 3, { ai: 1 }), k = w.karts[0], m = w.track.main, D = w.ai[0], b = w.track.branches.find((r) => r.name === br);
+    place(k, w.track, s, d); m.at(s, d, q); w.track.ground(q.x, q.y + 0.1, q.z, T.stepUp, q); Object.assign(k, { y: q.y, rib: q.rib, ground: true });
+    const v = 25; k.vx = Math.sin(k.yaw) * v; k.vz = Math.cos(k.yaw) * v;
+    D.branch = b; D.on = true; D.decided = Math.floor(k.dist / m.len) * 16 + b.id; aiDrive(w, 0);
+    ok(!!D.branch === expect, `${what}: jezdec má ${expect ? 'zůstat na' : 'opustit'} cestu ${br} (pás pod autem ${k.rib})`);
+  };
+  at(spir, 1354, -6, 'oplatka', false, 'hlavní trať pod oplatkou, která je přes metr výš');
+  at(spir, 1333, -2, 'oplatka', true, 'hlavní trať na začátku oplatky (stejná výška)');
+  at(zkusebni, 828, 10, 'lavka', false, 'násep vedle lávky za vodou');
+  at(zkusebni, 806, 5, 'lavka', true, 'násep, kde se k němu lávka přimyká');
+});
+
+// ---------- pružina a buben: dvě různé volby ----------
+test('pružina a buben stojí na různých stranách silnice, buben nezasahuje do odbočky ani přes střed', async () => {
+  for (const id of Object.keys(PLAY_SECTIONS)) for (const long of [false, true]) {
+    const orig = (await import('../tracks/' + id + '.js')).default, def = long ? longCourse(orig) : orig;
+    const w = new World(def, 1, T, 1), t = w.track, m = t.main, spring = w.devices.find((p) => p.kind === 'spring'), drum = w.devices.find((p) => p.kind === 'bumper'), A = {};
+    const name = id + (long ? ' (dlouhá)' : ''), ss = t.mainS(spring.x, spring.z, drum.s);
+    const R = m.at(ss, 1, {}); m.at(ss, 0, A); const sd = (spring.x - A.x) * (R.x - A.x) + (spring.z - A.z) * (R.z - A.z);
+    ok(drum.d * sd < 0, `${name}: buben (d ${drum.d.toFixed(1)}) má stát na druhé straně než pružina`);
+    ok(drum.s - ss > 13.5 && drum.s - ss < 80, `${name}: buben ${(drum.s - ss).toFixed(0)} m za pružinou`);
+    const hw = m.hw[m.index(drum.s)];
+    ok(Math.abs(drum.d) - 1.5 - drum.r > 1 && Math.abs(drum.d) + 1.5 + drum.r < hw, `${name}: buben se při kmitání nemá dostat přes střed ani za okraj (d ${drum.d.toFixed(1)}, půlka šířky ${hw.toFixed(1)})`);
+    for (const r of t.branches) for (let i = 0; i < r.n; i++) ok(Math.hypot(r.px[i] - drum.x, r.pz[i] - drum.z) >= r.hw[i] + 6, `${name}: buben je moc blízko odbočky ${r.name}`);
+  }
+});
+test('buben: hráč, který do něj vjede, ho objede a nezasekne se; kolem pružiny ani bubnu nepadá', async () => {
+  for (const id of Object.keys(PLAY_SECTIONS)) {
+    const def = (await import('../tracks/' + id + '.js')).default;
+    for (const cls of [0, 1, 2, 3]) for (const phase of [0, 0.7, 1.4, 2.1, 2.8]) for (const how of ['buben', 'okraj', 'pruzina']) {
+      const w = new World(def, 1, T, cls), k = w.karts[0], m = w.track.main, A = {}, drum = w.devices.find((p) => p.kind === 'bumper');
+      const lane = (s) => (how === 'buben' ? drum.d : how === 'okraj' ? Math.sign(drum.d) * (m.hw[m.index(s)] - 1.5) : -Math.sign(drum.d) * m.hw[m.index(s)] * 0.56);
+      place(k, w.track, drum.s - 60, lane(drum.s - 60)); w.tick = Math.round(phase / STEP);   // fáze kmitání bubnu
+      let hit = -1, t = 0, bT = 0, res = 0;
+      for (; t < 12 && k.prog < drum.s + 15; t += STEP) {
+        // po odrazu objede buben tou stranou, na které je; na couvání řídí opačně
+        let d = lane(k.prog + 10);
+        if (hit >= 0) d = Math.abs(k.d) > Math.abs(drum.d) && k.prog < drum.s + 3 ? Math.sign(drum.d) * (m.hw[m.index(k.prog)] - 1.2) : 0;
+        m.at(k.prog + 10, d, A); const e = angDiff(k.yaw, Math.atan2(A.x - k.x, A.z - k.z));
+        Object.assign(w.ctl[0], { gas: 1, steer: Math.max(-1, Math.min(1, -e * 2.5)) * (k.vf < 0 ? -1 : 1) });
+        w.step(); if (k.bumpT > bT + 0.1 && hit < 0) hit = t; bT = k.bumpT; if (k.resT > 0) res++;
+      }
+      const what = `${id}, třída ${cls}, ${how}, fáze ${phase}`;
+      ok(res === 0, `${what}: auto se nemá vracet na trať`);
+      ok(k.prog >= drum.s + 15, `${what}: auto má buben minout nebo objet (zůstalo na s ${k.prog.toFixed(0)}, buben na ${drum.s.toFixed(0)})`);
+      if (how === 'buben') ok(hit >= 0 && t - hit < 5, `${what}: auto má do bubnu narazit a do 5 s ho objet (${hit < 0 ? 'nenarazilo' : (t - hit).toFixed(1) + ' s'})`);
+      if (how === 'pruzina') ok(hit < 0, `${what}: ze stopy pružiny se auto bubnu nemá dotknout`);
+    }
+  }
+});
+test('buben: soupeři se o něj v závodě nezaseknou a kolem pružiny a bubnu nepadají', async () => {
+  let bumps = 0;
+  for (const id of Object.keys(PLAY_SECTIONS)) {
+    const def = (await import('../tracks/' + id + '.js')).default, w = new World(def, 8, T, 1, { race: true, ai: 8, laps: 1, seed: 3 });
+    const s0 = w.track.mainS(w.devices[0].x, w.devices[0].z, 0), drum = w.devices.find((p) => p.kind === 'bumper');
+    const bT = w.karts.map(() => 0), rT = w.karts.map(() => 0); let res = 0;
+    for (let i = 0; i < 200 / STEP && w.race.phase !== 'done'; i++) {
+      w.step();
+      w.karts.forEach((k, j) => {
+        if (k.bumpT > bT[j] + 0.1) bumps++; bT[j] = k.bumpT;
+        if (k.resT > rT[j] + 0.1 && k.prog > s0 - 20 && k.prog < drum.s + 60) res++; rT[j] = k.resT;
+      });
+    }
+    ok(w.race.phase === 'done', `${id}: všichni soupeři mají dojet`);
+    ok(res === 0, `${id}: u pružiny a bubnu se soupeř vrátil na trať ${res}×`);
+  }
+  ok(bumps > 0, 'aspoň některý soupeř má do bubnu narazit (buben je dosažitelný)');
+});
