@@ -1,11 +1,11 @@
 {
-  "build": 82,
-  "version": "0.55.0",
+  "build": 83,
+  "version": "0.56.0",
   "date": "2026-12-17",
   "notes": [
-    "Čokoládovna má měděné kotle, tekoucí čokoládu, cihlové stěny a věžní hodiny",
-    "Nová dlažba a protiskluzové lávky s reliéfem a odlesky",
-    "Detailnější stanice lanovky, kabinky, vlaky, mlýny a hodiny na dlouhých tratích",
-    "Nové povrchy pružin, bubnů a staveb ve všech arénách"
+    "Soupeři v arénách už nekrouží dokola: zblízka si odjedou do odstupu a najedou rovně, po zásahu si dají oddech",
+    "Na vyřazení skončí, když vypadnou všichni hráči; každá odveta začíná jinak",
+    "V Čokoládovně startují všichni v přízemí a šipka ukazuje cestu přes rampy",
+    "Želé gumy přidávají jen přilnavost, náboje trojitého turba se sčítají, nové předměty mají ikony"
   ]
 }

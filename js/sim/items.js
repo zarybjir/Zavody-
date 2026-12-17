@@ -9,16 +9,17 @@
 // tři sebere. Těsně před cílem posledního kola už auto zasáhnout nejde (nedalo by se bránit ani dohnat).
 // Vše je deterministické: náhoda jde ze semínka závodu, takže předměty fungují i v záznamu.
 import { mulberry32, clamp, lerp, angDiff } from '../core/util.js';
+import { SURF } from './tune.js';
 
 export const ITEM = [null,
   { id: 'bonbon', name: 'bonbón', w: [2, 6], hint: 'zrychlení' },            // w = váha při losování: [v čele, daleko vzadu]
   { id: 'slehacka', name: 'šlehačka', w: [4, 1], hint: 'past za auto' },
   { id: 'klubicko', name: 'klubíčko', w: [1.5, 4], hint: 'samo najde auto před tebou' },
   { id: 'stit', name: 'lízátkový štít', w: [4, 1.5], hint: 'chrání i v ruce · stiskem srazíš soupeře dotykem' },
-  { id:'magnet', name:'magnet', w:[1.5,2], hint:'10 s sbírá krabice a rybičky do 10 m' },
+  { id:'magnet', name:'magnet', w:[1.5,2], hint:'10 s přitahuje rybičky (a krabici, když nic nedržíš) do 10 m' },
   { id:'trojka', name:'trojité turbo', w:[.7,4], hint:'tři samostatná zrychlení' },
   { id:'vlna', name:'cukrová vlna', w:[1.7,2], hint:'odstraní pasti a zasáhne soupeře do 12 m' },
-  { id:'gumy', name:'želé gumy', w:[1.5,2.4], hint:'8 s přilnavosti i v karamelu a na ledu' }
+  { id:'gumy', name:'želé gumy', w:[1.5,2.4], hint:'8 s přilnavost i na polevě a ledu' }
 ];
 export const FREQ = [0, 8, 2, 0.7];   // doba obnovy krabice (s) podle nastavení četnosti: vypnuto, málo, běžně, hodně
 export const ROLL = 1, BOOST = 2.2, SHIELD = 8, SPIN = 1, SAFE = 2;   // losování, zrychlení bonbónem, štít, roztočení, nezranitelnost po něm (s)
@@ -68,12 +69,12 @@ export class Items {
   // použití drženého předmětu; back = hráč se dívá dozadu (klubíčko letí vzad)
   use(k, back, world) {
     const it = k.item, fx = Math.sin(k.yaw), fz = Math.cos(k.yaw); if (!it) return;
-    k.item = 0; this.stat.used++;
+    k.item = 0; if (it !== 6 || !(k.charges > 0 && k.charges < 3)) this.stat.used++;   // trojka se počítá jednou, ne za každý náboj
     if (it === 1) k.boostT = Math.max(k.boostT, BOOST);
     else if (it === 4) k.shield = SHIELD;
     else if (it === 5) k.magnetT=10;
     else if (it === 6) {
-      k.boostT=Math.max(k.boostT,1.35);
+      k.boostT=Math.min(Math.max(k.boostT,0)+1.35,3.2);   // náboje se sčítají: rychlé mačkání nic nepromrhá
       k.charges=(k.charges||3)-1;
       if(k.charges>0){k.item=6;k.itemAge=0;}
     } else if (it === 7) {
@@ -171,8 +172,19 @@ function aiUse(world, items, i, dt) {
   if (k.itemAge < lerp(2.5, 0.7, D.skill)-D.expert*.42) return false;
   const calm = k.ground && !k.drift && Math.abs(k.steer) < 0.25;
   if(k.item===5)return !(k.magnetT>0);
-  if(k.item===8)return !(k.gripT>0) && (k.surf!==0 || k.drift || k.itemAge>3);
-  if(k.item===7)return K.some(o=>o!==k && !o.resT && Math.abs(o.y-k.y)<3 && Math.hypot(o.x-k.x,o.z-k.z)<11) || k.itemAge>10;
+  if(k.item===8){   // želé gumy: když je pod autem nebo do 40 m před ním kluzký povrch
+    if(k.gripT>0)return false;
+    if(SURF[k.surf].grip<0.8)return true;
+    const fx=Math.sin(k.yaw),fz=Math.cos(k.yaw);
+    for(let d=10;d<=40;d+=10){items.track.ground(k.x+fx*d,k.y+3,k.z+fz*d,0,Q);if(Q.rib>=0&&SURF[Q.surf].grip<0.8)return true;}
+    return k.itemAge>20;
+  }
+  if(k.item===7){   // vlna: soupeř bez ochrany na dosah, nebo obrana před střelou či pastí
+    const near=o=>Math.abs(o.y-k.y)<3&&Math.hypot(o.x-k.x,o.z-k.z)<11;
+    if(K.some(o=>o!==k&&!(o.resT>0)&&!(o.safeT>0)&&!(o.shield>0)&&o.item!==4&&near(o)))return true;
+    if(items.ents.some(e=>(e.type==='ball'&&e.owner!==k.id&&near(e))||(e.type==='pud'&&near(e)&&Math.abs(angDiff(k.yaw,Math.atan2(e.x-k.x,e.z-k.z)))<.5)))return true;
+    return k.itemAge>25;
+  }
   if (k.item === 1 || k.item===6) return calm && k.rib === 0 && k.boostT <= 0;
   if (k.item === 2) { for (const o of K) { const d = k.dist - o.dist; if (o !== k && d > 3 && d < 14) return true; } return k.itemAge > 12; }
   if (k.item === 3) {

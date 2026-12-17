@@ -110,7 +110,7 @@ export const Assets = {
         this.missing.push(file);
       }));
     // Obloha je procedurální, bez externí textury.
-    for (const name of ['bonbon', 'slehacka', 'klubicko', 'stit', 'krabice', 'rybicka', ...Array.from({ length: 8 }, (x, i) => 'j' + i)])
+    for (const name of ['bonbon', 'slehacka', 'klubicko', 'stit', 'magnet', 'trojka', 'vlna', 'gumy', 'krabice', 'rybicka', ...Array.from({ length: 8 }, (x, i) => 'j' + i)])
       jobs.push(withTimeout(image('ui/' + name + '.png'), 8000).then((img) => { if (img) this.ui[name] = img.src; }));
     // Nejdřív povrchy a obloha, aby je desítky modelů na pomalém připojení nevytlačily.
     await Promise.all(jobs); jobs.length = 0;

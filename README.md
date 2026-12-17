@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.55.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.56.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a arény. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,17 @@ závody až osmi aut a arény. Na dlouhých tratích se za kolo ujede 2,35 až 2
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Opravy arén a předmětů ve verzi 0.56.0
+
+Soupeři v arénách už nekrouží kolem sebe bez zásahu: zblízka si odjedou do odstupu a najedou rovně s výpadem, po zásahu
+si dají krátký oddech a soupeře, kterého dlouho netrefí, na chvíli nechají být. Zásah počítá náraz od 12 m/s, ochrana po něm trvá 3,5 s.
+Na vyřazení skončí i tehdy, když vypadnou všichni hráči. Start a chování soupeřů se mění podle semínka, takže odveta neběží stejně.
+V Čokoládovně startují všichni v přízemí a šipka k cíli v jiném patře ukazuje cestu po rampách.
+
+Želé gumy přidávají jen přilnavost (na terénu mimo trať auto dál zpomalí). Náboje trojitého turba se sčítají až do 3,2 s.
+Soupeři používají cukrovou vlnu jen na nechráněné soupeře nebo proti střele a želé gumy před kluzkým povrchem.
+Magnet, trojité turbo, vlna a gumy mají ikony.
 
 ## Povrchy a osvětlení ve verzi 0.55.0
 

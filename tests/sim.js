@@ -1381,6 +1381,7 @@ test('čokoládovna: podjezd, výjezd, pád a pevná stěna',()=>{
   const floor=(x,y,z)=>w.track.ground(x,y,z,0,{}).y;
   near(floor(0,0,0),0,'pod mostem');near(floor(0,10,0),10,'ochoz');
   near(floor(0,20,40),20,'horní most');near(floor(48,5,72),5,'rampa');
+  Object.assign(a,{x:48,y:0,z:105,yaw:Math.PI,vx:0,vz:0});   // start pod rampou (startovní místa se střídají podle semínka)
   run(w,5.6,(k,c)=>c.gas=1);near(a.y,10,'výjezd');
   Object.assign(a,{x:0,y:10,z:9,yaw:0,vz:20,vx:0});
   run(w,.2);ok(!a.ground&&a.y>7,'pád');run(w,1);near(a.y,0,'dopad');
@@ -1413,4 +1414,34 @@ test('čokoládovna: pohyblivý buben neoddělí dvojici soupeřů',()=>{
     run(w,90);
     ok(w.karts.some(k=>k.hits>0),'souboj bez zásahu');
   }
+});
+
+// ---------- opravy 0.56.0 ----------
+test('aréna: boti nekrouží – Na vyřazení s 8 boty skončí včas a zásahy nestojí',()=>{
+  for(const def of [FORT,PINBALL,FACTORY])for(const seed of [1,2]){
+    const w=new World(def,8,T,1,{race:true,arena:'balloons',ai:8,seed});
+    let last=0,hits=0,gap=0;
+    run(w,121,null,()=>{const h=w.karts.reduce((a,k)=>a+k.hits,0);if(h!==hits){gap=Math.max(gap,w.race.t-last);last=w.race.t;hits=h;}});
+    ok(w.race.phase==='done'&&w.race.t<110,def.id+' konec '+w.race.t);
+    ok(gap<20,def.id+' mezera '+gap);
+  }
+});
+test('aréna: semínko mění start, hráč po vyřazení nemusí čekat',()=>{
+  const a=new World(FORT,4,T,1,{race:true,arena:'blitz',ai:3,seed:1}),b=new World(FORT,4,T,1,{race:true,arena:'blitz',ai:3,seed:2});
+  ok(Math.hypot(a.karts[0].x-b.karts[0].x,a.karts[0].z-b.karts[0].z)>1,'start');
+  const w=new World(FORT,4,T,1,{race:true,arena:'balloons',ai:3});
+  run(w,3.5);w.karts[0].out=true;w.step();
+  ok(w.race.phase==='done','konec po vyřazení hráče');
+  const f=new World(FACTORY,8,T,1,{race:true,arena:'gems',ai:4,seed:3});
+  ok(f.karts.every(k=>k.y<1),'Čokoládovna: všichni startují v přízemí');
+});
+test('předměty: želé gumy nezrychlí terén, trojité turbo se sčítá',()=>{
+  const it=new Items({ground(){},main:{}},[],0);
+  const k={item:6,boostT:0,yaw:0,x:0,z:0,vx:0,vz:0};
+  it.use(k,false,null);it.use(k,false,null);
+  ok(k.boostT>2.6&&k.item===6&&k.charges===1,'dva náboje '+k.boostT);
+  // gumy na terénu (drobky): rychlost se nesmí zvednout na rychlost silnice
+  const speedOn=(grip)=>{const w=flatWorld({point:{surf:'crumbs'}});const k=w.karts[0];k.gripT=grip?99:0;run(w,6,(k,c)=>{c.gas=1;k.gripT=grip?99:0;});return Math.hypot(k.vx,k.vz);};
+  const a=speedOn(false),b=speedOn(true);
+  ok(a<25&&Math.abs(a-b)<0.5,'drobky bez gum '+a.toFixed(1)+', s gumami '+b.toFixed(1));
 });

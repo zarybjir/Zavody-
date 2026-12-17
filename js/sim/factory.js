@@ -96,10 +96,10 @@ function clear(a,b){
   return true;
 }
 const ramps=decks.filter(p=>p.sz);
-let next;
+let next,costs;
 function routes(){
   next=nodes.map(()=>[]);
-  const costs=nodes.map(a=>nodes.map(b=>a===b?0:Infinity));
+  costs=nodes.map(a=>nodes.map(b=>a===b?0:Infinity));
   function link(a,b){costs[a.i][b.i]=dist(a,b);next[a.i][b.i]=b;}
   for(const a of nodes)for(const b of nodes)if(!a.y&&!b.y&&a!==b&&clear(a,b))link(a,b);
   for(const [a,b] of links){link(a,b);link(b,a);}
@@ -119,8 +119,14 @@ function nearest(p){
 export function waypoint(k,end){
   if(!next)routes();
   if(k.y<1&&end.y<1&&clear(k,end))return end;
-  const a=nearest(k),b=nearest(end);
+  const b=nearest(end);
+  // V přízemí vede auto k viditelnému uzlu s nejkratší zbývající cestou k cíli (ne k nejbližšímu – ten se
+  // při jízdě přepínal a auto kmitalo mezi dvěma uzly).
+  let a=null;
+  if(k.y<=1&&b){let best=Infinity;for(const q of nodes)if(!q.y&&clear(k,q)){const c=dist(k,q)+costs[q.i][b.i];if(c<best){best=c;a=q;}}}
+  if(!a)a=nearest(k);
   if(!a||!b||a===b)return end;
+  if(k.y<=1&&dist(k,a)>4&&!a.y)return a;
   let p=next[a.i][b.i]||end;
   if(!a.y&&!p.y&&!clear(k,p))return a;
   if(!a.y&&p.y&&Math.abs(k.x-a.x)>5)return a;

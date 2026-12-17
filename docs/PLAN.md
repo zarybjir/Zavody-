@@ -403,3 +403,5 @@ nejspíš pro M6.
    některé věci (celá obrazovka, naklánění) řešily jinak.
 4. **Počet hráčů**: počítám se split-screenem až pro čtyři na Lenovu.
 5. **Řidiči**: osm zvířátek, z toho tři koťata (seznam v NAVRH 13). Řekni, pokud chceš jiná.
+- Verze 0.56.0: revize verzí 0.40–0.55 (dodal model GPT Astra) – prověrka pěti agenty s nezávislým ověřením. Aréna (js/sim/arena.js): bot() už nekrouží v dvojicích (odjezd do odstupu pod 9 m, oddech po zásahu, vynechání cíle po 5–8 s bez úspěchu, výpad i v patrech Čokoládovny), HIT_V = 12 m/s a IMMUNE = 3,5 s, start podle semínka (w.arena.shift, turn), v Čokoládovně osm startovních míst v přízemí (FACTORY_SPAWN), Na vyřazení končí po vyřazení všech hráčů. js/sim/factory.js: waypoint() volí v přízemí viditelný uzel s nejkratší zbývající cestou (dřív kmital mezi dvěma uzly). HUD: šipka k cíli v jiném patře vede přes waypoint(). Předměty: želé gumy jen přilnavost (kart.js), trojka sčítá náboje, AI pro vlnu a gumy, ikony assets/ui/magnet|trojka|vlna|gumy.png (vykreslené z modelů v itemsmesh.js), stat.used počítá trojku jednou.
+

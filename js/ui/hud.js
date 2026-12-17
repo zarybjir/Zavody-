@@ -1,5 +1,6 @@
 import {blocks,decks} from '../sim/factory.js';
 import { LIMIT,target } from '../sim/arena.js';
+import { waypoint } from '../sim/factory.js';
 // ---------- HUD: pořadí, kolo, čas, minimapa, hlášení uprostřed obrazovky, řádek s rychlostí ----------
 // Při hře více hráčů má každý výřez obrazovky vlastní panel; minimapa je společná.
 // Čte stav světa a závodu, nic do nich nezapisuje. Texty se do stránky zapisují jen při změně.
@@ -102,10 +103,12 @@ export class Hud {
       }
       if(w.arena){
         const A=w.arena,c=P.race.children,king=A.mode==='king';
-        const gems=A.mode==='gems',o=target(w,k);
+        const gems=A.mode==='gems',o0=target(w,k);
+        // v Čokoládovně ukazuje šipka cestu (rampy, mosty), ne vzdušnou čarou
+        const o=o0&&A.factory&&Math.abs(o0.y-k.y)>3?waypoint(k,o0):o0;
         const dir=o?Math.round((Math.atan2(o.x-k.x,o.z-k.z)-k.yaw)*4/Math.PI):0;
         const floor=A.factory?(k.y>15?'2. patro · ':k.y>5?'1. patro · ':'Přízemí · '):'';
-        const arrow=o?['↑','↖','←','↙','↓','↘','→','↗'][(dir+16)%8]+' '+Math.round(Math.hypot(o.x-k.x,o.z-k.z))+' m':'';
+        const arrow=o?['↑','↖','←','↙','↓','↘','→','↗'][(dir+16)%8]+' '+Math.round(Math.hypot(o0.x-k.x,o0.z-k.z))+' m'+(o!==o0?(o0.y>k.y?' · rampa nahoru':' · dolů'):''):'';
         this.set(c[2],king?k.heldTime.toFixed(1)+' s':gems?k.score+' ♦':k.lives+' 🎈');
         this.set(c[3],Math.ceil(A.seconds-Math.max(0,R.t))+' s');
         this.set(c[4],(np>1?'H'+(i+1)+' ':'')+(king?(A.owner===i?'Koruna!':A.owner<0?'Střed':w.karts[A.owner].name):gems?'Lov krystalů':'Zásahy '+k.hits));

@@ -118,7 +118,7 @@ function onCourse(k, track, ms, T) {
 // ---------- na zemi ----------
 function groundStep(k, c, track, T, dt,mechanism) {
   if (c.brake > 0.5) k.boostT = 0;   // brzda zrychlení ukončí (před zatáčkou je potřeba umět zpomalit)
-  const S = k.gripT>0 ? SURF[0] : SURF[k.surf], boost = k.boostT > 0;
+  const S0 = SURF[k.surf], S = k.gripT > 0 ? { ...S0, grip: Math.max(1, S0.grip), charge: Math.min(1, S0.charge) } : S0, boost = k.boostT > 0;   // želé gumy: jen přilnavost (rychlost povrchu i terénu zůstává)
   // strmý svah (cukrová hora): od sklonu T.steep auto ztrácí tah i přilnavost a klouže dolů; st = 1 běžný povrch, 0 strmý
   const st = clamp((k.ny - T.steep + 0.1) / 0.1, 0, 1);
   // osy auta v rovině povrchu: f vpřed, r vpravo (f × n)

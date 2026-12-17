@@ -8,6 +8,7 @@ export const FORT={id:'dortova-pevnost',name:'Dortová pevnost',main:{closed:tru
   points:Array.from({length:16},(_,i)=>({p:[52*Math.sin(i*TAU/16),0,52*Math.cos(i*TAU/16)],w:18}))}};
 export const PILLARS=[-1,1].flatMap(a=>[-1,1].map(b=>[a*10,b*10]));
 export const LIMIT=124;
+export const HIT_V=12, IMMUNE=3.5;   // nejmenší rychlost sblížení pro zásah (m/s) a ochrana po zásahu (s)
 export const PINBALL={...FORT,id:'zelatinovy-flipr',name:'Želatinový flipper',pinball:true};
 export const FACTORY={...FORT,id:'cokoladovna',name:'Čokoládovna',factory:true};
 export const ARENAS=[FACTORY,FORT,PINBALL];
@@ -62,56 +63,77 @@ function settle(w,k){
   if(!k.ground)k.landV=Math.max(0,-k.vy);
   k.ground=true;k.vy=0;
 }
+const FACTORY_SPAWN=[[48,105],[-102,30],[-48,-105],[102,-30],[-48,105],[102,30],[48,-105],[-102,-30]];
 function spawn(w,k,a){
   const r=w.arena.factory?109:w.arena.pin?105:94;
   Object.assign(k,{y:0,way:null,blocked:0,backoff:0,x:r*Math.sin(a),z:r*Math.cos(a),yaw:a+Math.PI,ground:true,
-    lives:3,vx:0,vz:0,vy:0,vf:0,recoil:0,boostT:0,spinT:0,out:false});
+    lives:3,vx:0,vz:0,vy:0,vf:0,recoil:0,boostT:0,spinT:0,out:false,reload:0,flash:0,retreatT:0,aimT:0});
   if(w.arena.factory){
-    const i=k.id%4,s=i<2?1:-1,t=i%2?1:-1;
-    // O korunu startují všichni ze stejné výšky.
-    const high=k.id>=4&&w.arena.mode!=='king';
-    Object.assign(k,{x:s*48+(w.arena.mode==='king'?(k.id<4?-3:3):0),z:t*(high?46:105),y:high?10:0,yaw:t>0?Math.PI:0});
+    // Všichni startují v přízemí: čtyři rohy u stěn a čtyři boční výklenky. Místo se střídá podle semínka.
+    const slot=FACTORY_SPAWN[(k.id+w.arena.shift)%FACTORY_SPAWN.length];
+    Object.assign(k,{x:slot[0],z:slot[1],y:0,yaw:Math.atan2(-slot[0],-slot[1])});
   }
   settle(w,k);k.px=k.x;k.py=k.y;k.pz=k.z;k.pyaw=k.yaw;
 }
 export function enterArena(w,mode){
   const R=w.race;
   const pin=!!w.track.def.pinball,factory=!!w.track.def.factory;
-  w.arena={mode,pin,factory,owner:-1,seconds:mode==='balloons'?120:90,lock:0,...(factory?factoryLayout():layout(pin))};
+  const seed=w.opts.seed||1;
+  w.arena={mode,pin,factory,owner:-1,shift:seed%8,turn:(seed*.618034%1)*TAU,seconds:mode==='balloons'?120:90,lock:0,...(factory?factoryLayout():layout(pin))};
   w.devices=w.arena.devices;
   w.track.pinball=pin;w.track.isArena=true;
   w.track.ground=factory?factoryFloor:surface;w.track.walls=walls;
   advanceDevices(w.devices,0,0);
   w.karts.forEach((k,i)=>{
     Object.assign(k,{hits:0,heldTime:0,immune:0,reload:0,outTime:0,score:0,respawn:0,flash:0});
-    spawn(w,k,TAU*i/w.karts.length+.17);
+    spawn(w,k,TAU*i/w.karts.length+.17+w.arena.turn);
     R.info[i].pos=i+1;
   });
 }
-export function target(w,k){
+export function target(w,k,skip=-1){
   const A=w.arena;
   if(A.mode==='king')return A.owner===k.id?null:A.owner<0?{x:0,y:A.factory?10:0,z:0}:w.karts[A.owner];
   let best=Infinity,chosen=null;
   for(const o of A.mode==='gems'?A.gems:w.karts){
-    if(o===k||o.out||o.wait>0)continue;
+    if(o===k||o.out||o.wait>0||(o.id===skip&&o.id!==undefined))continue;
     const d=Math.hypot(o.x-k.x,o.z-k.z,A.factory?1.6*(o.y-k.y):0)/(o.value||1)+(o.immune>0?24:0);
     if(d<best){best=d;chosen=o;}
   }
   return chosen;
 }
+// Počítačový soupeř: míří na cíl s předstihem; zblízka nekrouží, ale odjede si do odstupu a najede rovně
+// s výpadem. Když dlouho nikoho netrefí, zkusí jiného soupeře. Povaha jezdce (w.ai) mění rychlost a předstih.
 function bot(w,k,c){
-  const A=w.arena;
-  let x=0,z=0,y=0;
+  const A=w.arena,D=w.ai[k.id]||{skill:w.opts.skill??.55,rnd:()=>.5};
+  const skill=D.skill??.55;
+  k.ignoreT=Math.max(0,(k.ignoreT||0)-STEP);k.retreatT=Math.max(0,(k.retreatT||0)-STEP);
+  let x=0,z=0,y=0,o=null;
   if(A.owner===k.id){
     const a=Math.atan2(k.x,k.z)+.68;
-    const r=68+28*Math.sin(w.time*.55);
+    const r=68+28*Math.sin(w.time*.55+k.id);
     x=r*Math.sin(a);z=r*Math.cos(a);
   }else{
-    const o=target(w,k);
+    o=target(w,k,k.ignoreT>0?k.ignore:-1);
     if(o){
-      const lead=.24;
+      const lead=.16+.16*skill;
       y=o.y;x=o.x+(o.vx||0)*lead;z=o.z+(o.vz||0)*lead;
     }
+  }
+  const duel=o&&o.lives!==undefined&&A.mode!=='gems';
+  // pronásledování bez úspěchu: po 7 s (u slabších dřív) cíl na chvíli vynechá
+  if(duel){
+    if(k.aim!==o.id){k.aim=o.id;k.aimT=0;k.aimHits=k.hits;}
+    k.aimT+=STEP;
+    if(k.hits!==k.aimHits){k.aimT=0;k.aimHits=k.hits;k.retreatT=Math.max(k.retreatT,1.8+1.4*(1-skill));}   // po zásahu oddech (zápas nemá skončit za pár sekund)
+    if(k.aimT>5+3*skill){k.ignore=o.id;k.ignoreT=6;k.aimT=0;}
+  }else k.aim=-1;
+  const dist=o?Math.hypot(x-k.x,z-k.z):99;
+  // zblízka a do strany: odjet do odstupu (cíl je uvnitř zatáčecího kruhu, kroužením se netrefí)
+  if(duel&&!k.retreatT&&dist<9&&Math.abs(angDiff(k.yaw,Math.atan2(x-k.x,z-k.z)))>.75)k.retreatT=.8+.4*D.rnd();
+  if(k.retreatT>0&&o){
+    const a=Math.atan2(k.x-o.x,k.z-o.z)+(k.id%2?.5:-.5);
+    x=o.x+26*Math.sin(a);z=o.z+26*Math.cos(a);y=k.y;
+    if(Math.hypot(x,z)>LIMIT-14){x*=.6;z*=.6;}
   }
   if(A.factory){
     c.brake=0;
@@ -134,10 +156,11 @@ function bot(w,k,c){
   }
   const err=angDiff(k.yaw,dir);
   c.steer=clamp(-err*2,-1,1);
-  c.gas=Math.abs(err)>1.1?.13:.65+.32*(w.opts.skill??.55);
+  c.gas=Math.abs(err)>1.1?.13:.62+.34*skill;
   c.drift=Math.abs(err)>.58;
   if(A.factory&&Math.abs(err)>.58)c.gas=Math.abs(err)>1.2?0:.46;
-  c.item=(!A.factory||(k.way.i===undefined&&k.y<1))&&Math.abs(err)<.23 && Math.hypot(x-k.x,z-k.z)<28;
+  const direct=!A.factory||k.way.i===undefined;   // v Čokoládovně jen na přímé cestě (ne k rampě)
+  c.item=!k.retreatT&&direct&&Math.abs(err)<.3&&dist<26&&(duel?dist>5:true);
 }
 function drive(w,k,c){
   if(k.out){
@@ -182,11 +205,11 @@ function contact(w,a,b){
     if(A.lock<=0 && (A.owner===a.id||A.owner===b.id)){
       A.owner=A.owner===a.id?b.id:a.id;A.lock=1.65;
     }
-  }else if(A.mode!=='gems' && va+vb>5){
+  }else if(A.mode!=='gems' && va+vb>HIT_V){
     const advantage=va-vb+((a.boostT>0)-(b.boostT>0))*24;
     const [attacker,victim]=advantage>=0?[a,b]:[b,a];
     if(victim.immune||attacker.spinT)return;
-    victim.immune=2;victim.spinT=.32;attacker.hits++;attacker.flash=.65;
+    victim.immune=IMMUNE;victim.spinT=.32;attacker.hits++;attacker.flash=.65;
     if(!--victim.lives){victim.out=true;victim.respawn=2;victim.outTime=w.race.t;victim.vx=victim.vz=victim.vf=0;}
   }
 }
@@ -217,7 +240,9 @@ export function arenaStep(w){
     if(A.mode==='blitz')return b.hits-a.hits||b.lives-a.lives;
     return A.mode==='king'?b.heldTime-a.heldTime:b.lives-a.lives||b.outTime-a.outTime||b.hits-a.hits;
   });
-  const done=R.t>=A.seconds||(A.mode==='balloons' && K.filter(k=>!k.out).length<=1);
+  // Na vyřazení končí posledním autem, nebo když vypadnou všichni hráči (nemusí pak dlouho jen přihlížet).
+  const humansOut=w.humans>0&&w.humans<K.length&&K.slice(0,w.humans).every(k=>k.out);
+  const done=R.t>=A.seconds||(A.mode==='balloons' && (K.filter(k=>!k.out).length<=1||humansOut));
   R.order.forEach((i,j)=>{
     const r=R.info[i];r.pos=j+1;
     if(done)Object.assign(r,{place:r.pos,fin:true,time:R.t});

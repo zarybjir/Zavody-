@@ -42,9 +42,10 @@ function pathAt(track, br, s, d, out) {
   if (!br) return track.main.at(s, d, out);
   return s < br.len ? br.at(Math.max(0, s), d, out) : track.main.at(br.ms1 + (s - br.len), d, out);
 }
+let GRIP_FLOOR = 0;   // želé gumy: jezdec počítá s plnou přilnavostí i na kluzkém povrchu
 function pathGrip(track, br, s) {
   const r = br && s < br.len ? br : track.main, ss = r === br ? Math.max(0, s) : br ? br.ms1 + (s - br.len) : s;
-  return SURF[r.surf[r.index(ss)]].grip;
+  return Math.max(GRIP_FLOOR, SURF[r.surf[r.index(ss)]].grip);
 }
 
 // rychlost, kterou snesou zatáčky v brzdné vzdálenosti, přepočtená na teď; grip = jak blízko k mezi jezdec jede;
@@ -95,6 +96,7 @@ export function makeDriver(seed, skill) {
 }
 
 export function aiDrive(world, i) {
+  GRIP_FLOOR = world.karts[i].gripT > 0 ? 1 : 0;
   const k = world.karts[i], c = world.ctl[i], D = world.ai[i], track = world.track, T = world.T, m = track.main, dt = 1 / 120;
   const sp = Math.hypot(k.vx, k.vz);
   // šířka pro volbu stopy: menší z šířky pod autem a v místě, kam jezdec míří (před zúžením se včas zařadí)
@@ -155,7 +157,7 @@ export function aiDrive(world, i) {
   // smykem jezdí jen na pevném povrchu hlavní trati, kde je na něj místo (aspoň 16 m šířky, i kus před autem);
   // na souběžných cestách, při nájezdu na ně a před zúžením (ulička, tunel) jen brzdí
   // a ne se zrychlením z mini-turba (to raději ubrzdí)
-  const canDrift = D.driftK > 0 && !br && hw >= 8 && SURF[k.surf].grip >= 0.8 && k.rib === 0 && !(k.boostT > 0 && !k.drift);
+  const canDrift = D.driftK > 0 && !br && hw >= 8 && (SURF[k.surf].grip >= 0.8 || k.gripT > 0) && k.rib === 0 && !(k.boostT > 0 && !k.drift);
   let allow = cornerSpeed(track, br, br ? sb : k.prog, T, sp, grip, canDrift ? D.driftK : 0) * (narrow ? 0.95 : 1);
   if (br && sb < 15 && sp > 6) {   // nájezd na odbočku: auto se musí stihnout stočit do jejího směru, na kluzké pomaleji
     const need = Math.abs(angDiff(Math.atan2(k.vx, k.vz), pathAt(track, br, 12, 0, B).yaw));
