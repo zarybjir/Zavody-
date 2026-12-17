@@ -1,11 +1,11 @@
 {
-  "build": 81,
-  "version": "0.54.0",
+  "build": 82,
+  "version": "0.55.0",
   "date": "2026-12-17",
   "notes": [
-    "Čokoládovna ve všech čtyřech režimech arény",
-    "Čtyři rampy, průjezdné patro, dva horní mosty a pevné zdi mezi kotli",
-    "Boti hledají cestu do pater a při zablokování vycouvají",
-    "Úpravy brzdění, bočních nárazů a srážek u stěn na závodních tratích"
+    "Čokoládovna má měděné kotle, tekoucí čokoládu, cihlové stěny a věžní hodiny",
+    "Nová dlažba a protiskluzové lávky s reliéfem a odlesky",
+    "Detailnější stanice lanovky, kabinky, vlaky, mlýny a hodiny na dlouhých tratích",
+    "Nové povrchy pružin, bubnů a staveb ve všech arénách"
   ]
 }

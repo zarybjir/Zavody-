@@ -1,3 +1,4 @@
+import {project,finishMaterial} from './workshop-surfaces.js';
 import * as T from 'three';
 import {workshop} from './workshop.js';
 
@@ -33,12 +34,14 @@ function device(kind){
 }
 
 // Jedno vykreslení na druh pro celou scénu i při rozdělené obrazovce.
-export function machines(world){
+export function machines(world,quality){
   const root=new T.Group(),groups=[],pose=new T.Object3D();
   for(const kind of ['spring','bumper','gem']){
     const ids=kind==='gem'?(world.arena?.gems||[]).map((_,i)=>i):world.devices.map((o,i)=>o.kind===kind?i:-1).filter(i=>i>=0);
     if(!ids.length)continue;
-    const mesh=new T.InstancedMesh(device(kind),new T.MeshPhongMaterial({vertexColors:true,shininess:65,emissive:kind==='gem'?0x0b6978:0x160823}),ids.length);
+    const mat=finishMaterial('metal',quality,kind==='gem'?.86:.5);
+    mat.emissive.set(kind==='gem'?0x0b6978:0x10041a);
+    const mesh=new T.InstancedMesh(project(device(kind),1.3),mat,ids.length);
     mesh.frustumCulled=false;root.add(mesh);groups.push({mesh,kind,ids});
   }
   root.userData.update=w=>{

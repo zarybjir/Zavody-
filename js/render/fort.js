@@ -1,3 +1,4 @@
+import {project,finishMaterial} from './workshop-surfaces.js';
 import * as T from 'three';
 import { workshop } from './workshop.js';
 import { height, PILLARS, LIMIT } from '../sim/arena.js';
@@ -15,7 +16,7 @@ export function crown(){
   }
   return new T.Mesh(finish(),new T.MeshPhongMaterial({vertexColors:true,emissive:0x532604}));
 }
-export function buildFort(pin,texture){
+export function buildFort(pin,texture,quality){
   const level=pin?()=>0:height;
   const root=new T.Group(), {add,egg,finish}=workshop(true);
   const drum=(x,z,y,h,r,c,t=r,n=24)=>add(new T.CylinderGeometry(t,r,h,n),c,x,y+h/2,z);
@@ -110,7 +111,7 @@ export function buildFort(pin,texture){
     add(new T.BoxGeometry(8.22,1.45,1.2).translate(0,.68,LIMIT+.6).rotateY(a),i%2?cherry:milk,0,0,0);
   }
   add(new T.TorusGeometry(LIMIT+.36,.21,6,128).rotateX(Math.PI/2),gold,0,1.42,0);
-  const mesh=new T.Mesh(finish(),new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:14}));
+  const mesh=new T.Mesh(project(finish(),3.6),finishMaterial(pin?'panel':'cocoa',quality,pin?.34:.24));
   mesh.receiveShadow=true;root.add(mesh);
   const prize=crown();root.add(prize);
   root.userData.animate=(w,cars)=>{

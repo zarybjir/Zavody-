@@ -657,6 +657,6 @@ export function buildTrack(track, quality, tex = {}) {
       if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(MG[t.name], outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.userData.shared=true;o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); }
     }
   }
-  buildCourseLandmarks(group,track);
+  buildCourseLandmarks(group,track,quality);
   return group;
 }

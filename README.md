@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.54.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.55.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a arény. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,16 @@ závody až osmi aut a arény. Na dlouhých tratích se za kolo ujede 2,35 až 2
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Povrchy a osvětlení ve verzi 0.55.0
+
+V Čokoládovně má přízemí osmihrannou dlažbu a lávky protiskluzové plechy.
+U kotlů přibyly manometry, nýtované obruče, čokoládová poleva a proud tekoucí z trubek.
+Z obou konců haly jsou vidět věžní hodiny. Nové materiály mají také prvky dalších arén
+a dominanty dlouhých tratí včetně kabinek lanovky a vlaku.
+
+Nízká kvalita zachovává barevné textury. Střední přidává reliéf a odlesky,
+vysoká také dynamické stíny konstrukcí.
 
 ## Čokoládovna a jízda ve verzi 0.54.0
 

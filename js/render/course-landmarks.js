@@ -1,3 +1,4 @@
+import {piece} from './workshop-surfaces.js';
 import * as T from 'three';
 import {workshop} from './workshop.js';
 
@@ -15,12 +16,12 @@ const landmarks={
   'malinovy-motyl':[.3,'mill',0xa12a5c,0xff84cb],
   'zkusebni':[.67,'clock',0x215589,0xff4a66]
 };
-export function buildCourseLandmarks(root,track){
+export function buildCourseLandmarks(root,track,quality){
   const e=track.def.extension;
   if(!e)return;
   const [fraction,kind,paint,accent]=landmarks[track.id],m=track.main;
   const milk=0xffefcf,ink=0x301c45,gold=0xffb833;
-  const mesh=shop=>new T.Mesh(shop.finish(),new T.MeshPhongMaterial({vertexColors:true,shininess:27,side:T.DoubleSide}));
+  const mesh=shop=>piece(shop,'panel',quality,3.2,.27);
   // Pilíře viaduktů vynechávají všechny spodní průjezdy.
   const posts=workshop(true);let count=0;
   for(let s=e.a+10;s<e.b;s+=32){
@@ -47,6 +48,10 @@ export function buildCourseLandmarks(root,track){
     const x=sign*span;
     add(new T.CylinderGeometry(1.45,2,hub+4,10),paint,x,hub/2-2,0);
     for(let i=0;i<5;i++)ring(i%2?milk:accent,x,hub*i/5,0,1.8,.29,'y');
+    for(const z of [-1.57,1.57]){
+      box(ink,x,hub*.5,z,.87,hub,.22);
+      box(gold,x,hub*.5,z*1.1,.3,hub,.13);
+    }
     egg(gold,x,hub+1,0,2,2,2);
   }
   if(shuttle){
@@ -59,19 +64,62 @@ export function buildCourseLandmarks(root,track){
       add(new T.CylinderGeometry(3,5,h,10),paint,x,hub-h/2,0);
       box(ink,x,hub-2,0,11,3,10);
       box(milk,x,hub+7,0,12,1,11);
-      for(const z of [-4,4])box(accent,x,hub+3,z,9,7,1);
+      for(const side of [-1,1]){
+        const z=4*side;
+        box(accent,x,hub+3,z,9,7,1);
+        for(const y of [.5,5.9])box(gold,x,hub+y,z,9.7,.32,1.3);
+        for(const j of [-1,0,1]){
+          const u=x+2.68*j;
+          box(milk,u,hub+3,z*1.13,2.4,3.8,.21);
+          box(ink,u,hub+3,z*1.16,2.1,3.55,.18);
+          box(0x398aaa,u,hub+3,z*1.19,1.72,3.13,.14);
+          box(0xbdefff,u-.27,hub+3.45,z*1.22,.31,1.92,.1,-.38);
+          box(milk,u,hub+3.25,z*1.24,2.1,.15,.1);
+        }
+        for(let j=-4;j<=4;j++)box(j%2?milk:accent,x+j,hub+5.64,z*1.27,1,.56,1.64);
+        box(ink,x,hub-1.6,z*1.21,10.4,.51,.4);
+      }
       add(new T.ConeGeometry(8,5,8),paint,x,hub+10,0);
       egg(gold,x,hub+13,0,1.4,1.4,1.4);
     }
     for(const z of [-1.6,1.6])box(ink,0,hub,z,100,.46,.39);
-    if(train)box(paint,0,hub-.7,0,100,1.45,4.2);
+    if(train){
+      box(paint,0,hub-.7,0,100,1.45,4.2);
+      for(const z of [-2.16,2.16]){
+        for(let j=-12;j<=12;j++)box(milk,j*4,hub-.78,z,.3,2.12,.25,j%2?.97:-.97);
+        for(const y of [0,-1.62])box(gold,0,hub+y,z,100,.22,.38);
+      }
+    }
     for(const i of [-1,0,1]){
       const x=i*(train?9:24),y=train?3.4:-4;
       moving.box(i?paint:accent,x,y,0,8,4.8,4.3);
       moving.box(milk,x,y+2.55,0,8.35,.55,4.6);
-      if(!train)moving.box(ink,x,-.73,0,.4,1.8,.4);
+      if(!train){
+        moving.box(ink,x,-.73,0,.4,1.8,.4);
+        for(const z of [-1.6,1.6]){
+          moving.box(ink,x,-.1,z*.5,.34,.33,1.7);
+          moving.add(new T.CylinderGeometry(.47,.47,.35,12).rotateX(Math.PI/2),gold,x,.15,z);
+        }
+      }
+      moving.box(ink,x,y-2.45,0,7.6,.42,3.9);
+      for(const d of [-1,1]){
+        moving.box(gold,x+3.91*d,y,0,.32,4.9,4.53);
+        moving.box(ink,x+4.03*d,y+.52,0,.2,2.2,3.44);
+        moving.box(0x58aaca,x+4.17*d,y+.52,0,.1,1.81,3.04);
+        for(const z of [-1.48,1.48])moving.egg(milk,x+4.18*d,y-1.33,z,.18,.35,.35);
+      }
       for(const z of [-2.18,2.18]){
-        for(let j=-1;j<=1;j++)moving.box(0x293f65,x+j*2.35,y+.5,z,1.98,2.1,.15);
+        for(let j=-1;j<=1;j++){
+          const u=x+j*2.35;
+          moving.box(milk,u,y+.48,z,2.23,2.63,.18);
+          moving.box(0x163154,u,y+.5,z*1.05,2,2.35,.15);
+          moving.box(0x498fa8,u,y+.3,z*1.1,1.73,1.68,.1);
+          moving.box(0xd0ffff,u-.17,y+.58,z*1.14,.24,1.7,.085,-.42);
+        }
+        if(train)for(const d of [-1,1]){
+          moving.add(new T.CylinderGeometry(.81,.81,.41,14).rotateX(Math.PI/2),ink,x+2.46*d,y-2.61,z);
+          moving.ring(gold,x+2.46*d,y-2.61,z*1.1,.52,.1);
+        }
         moving.box(gold,x,y-1.1,z,7.9,.32,.2);
       }
     }
@@ -90,12 +138,15 @@ export function buildCourseLandmarks(root,track){
       add(new T.CylinderGeometry(8,8,2,32).rotateX(Math.PI/2),milk,0,hub,-2);
       ring(gold,0,hub,-3,8,.74);
       for(let j=0;j<12;j++)add(new T.BoxGeometry(.52,1.7,.45).translate(0,6.6,0).rotateZ(j*Math.PI/6),paint,0,hub,-3.3);
+      ring(ink,0,hub,-3.22,5.32,.19);
+      for(let j=0;j<60;j++)if(j%5)add(new T.BoxGeometry(.14,.46,.25).translate(0,6.99,0).rotateZ(j*Math.PI/30),ink,0,hub,-3.23);
       moving.box(ink,0,2.8,-3.8,.7,6,.45);
       moving.box(accent,-1.95,0,-3.8,4,.85,.45);
     }else{
       for(let j=0;j<6;j++){
         const a=j*Math.PI/3;
         moving.add(new T.BoxGeometry(1,11,.75).translate(0,5.5,0).rotateZ(a),gold,0,0,-2.5);
+        for(let k=0;k<4;k++)moving.add(new T.BoxGeometry(3.45,.14,.12).translate(1.63,4.7+k*1.8,-.4).rotateZ(a),ink,0,0,-2.5);
         moving.add(new T.BoxGeometry(3.2,7,.6).translate(1.6,7,0).rotateZ(a),j%2?milk:accent,0,0,-2.5);
       }
     }

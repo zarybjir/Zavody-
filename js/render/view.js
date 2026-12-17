@@ -183,8 +183,8 @@ export class View {
     if (world.track !== this.track) {   // jiná trať: geometrie trati a dekorace se postaví znovu
       for(const o of [this.trackMesh,this.decor])disposeVisual(o);
       if(this.cover){this.scene.remove(this.cover.group);this.cover.group.userData.dispose?.();}
-      this.track = world.track; this.trackMesh = world.arena ? new THREE.Group() : buildTrack(world.track, this.quality, Assets.tex); this.decor = world.arena?.factory ? buildFactory(Assets.tex.road) : world.arena ? buildFort(world.arena.pin,Assets.tex.road) : buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
-      this.machines=machines(world);this.trackMesh.add(this.machines);
+      this.track = world.track; this.trackMesh = world.arena ? new THREE.Group() : buildTrack(world.track, this.quality, Assets.tex); this.decor = world.arena?.factory ? buildFactory(this.quality) : world.arena ? buildFort(world.arena.pin,Assets.tex.road,this.quality) : buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
+      this.machines=machines(world,this.quality);this.trackMesh.add(this.machines);
       this.cover = world.arena ? null : buildCover(world.track, this.quality); if(this.cover) this.scene.add(this.cover.group);
       const TH=themeOf(world.track), atm=atmosphereOf(world.arena?.factory?'cokoladova-spirala':world.track.id,this.quality);
       this.scene.background.set(atm.horizon);this.scene.fog.color.set(atm.horizon);

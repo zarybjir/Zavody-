@@ -76,8 +76,22 @@ disposeVisual(sky);
 
 // Jedna hala pro všechny úrovně detailů. Ověřit i animaci prázdné koruny.
 import {buildFactory} from '../js/render/factory.js';
-const factory=buildFactory(null);
-factory.userData.animate({arena:{mode:'king',owner:-1},time:3},[]);
-factory.traverse(n=>{if(n.isMesh)valid(n.geometry);});
-disposeVisual(factory);
-console.log('Čokoládovna OK');
+for(const quality of ['low','medium','high']){
+  const factory=buildFactory(quality);
+  factory.userData.animate({arena:{mode:'king',owner:-1},time:3},[]);
+  const surfaces=new Set();
+  factory.traverse(n=>{
+    if(!n.isMesh)return;
+    valid(n.geometry);
+    const m=n.material;
+    if(!m.name.startsWith('dílna/'))return;
+    surfaces.add(m.name);
+    assert.equal(n.geometry.attributes.uv.count,n.geometry.attributes.position.count);
+    assert.equal(!!m.normalMap,quality!=='low');
+    const pixels=m.map.image.data;
+    assert.ok(pixels.some((x,i)=>i%4===0&&Math.abs(x-pixels[0])>25));
+  });
+  assert.equal(surfaces.size,6);
+  disposeVisual(factory);
+  console.log('Čokoládovna',quality,'OK');
+}

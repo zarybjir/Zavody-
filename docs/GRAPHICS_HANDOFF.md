@@ -281,3 +281,15 @@ sjezd z horní rampy při pohledu dozadu a čitelnost ukazatele patra ve čtyře
 Simulace odehrála 48 zápasů s 2, 4 a 8 boty ve všech čtyřech třídách a režimech.
 Menu včetně restartu ověřeno s náhradním DOM. Prohlížeč Chromium v testovacím prostředí
 chyběl, ovládání a výkon na skutečném zařízení zůstávají k ověření.
+
+## 0.55.0 · build 82 · 17. 12. 2026
+
+Modul js/render/workshop-surfaces.js vytváří a sdílí šest sad textur až při prvním použití.
+Na nízkou kvalitu stačí barevná mapa, střední a vysoká kvalita přidávají normálové mapy. Odraz světlíků
+je aproximace v shaderu. Textury pohyblivého proudu mají vlastní posun, uvolní je disposeVisual.
+Projekce UV očekává nespojené trojúhelníky z workshop.finish(). Při změnách geometrie
+zkontrolovat spáry na válcích, přechody po hranách a odlesky v pohybu.
+
+Kontrola přes Mesa zahrnula tři kvality Čokoládovny, obě původní arény a lanovku na Cukrové hoře.
+Na Lenovu zbývá změřit čas prvního načtení, stíny ve čtyřech výřezech a výkon při průjezdu kolem kotlů.
+Chromium pro test Playwrightu nebylo dostupné.

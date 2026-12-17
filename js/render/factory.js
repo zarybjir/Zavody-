@@ -1,3 +1,4 @@
+import {piece} from './workshop-surfaces.js';
 import * as T from 'three';
 import {workshop} from './workshop.js';
 import {blocks,decks} from '../sim/factory.js';
@@ -6,22 +7,15 @@ import {crown} from './fort.js';
 
 const dark=0x392136,cocoa=0x763729,copper=0xbf592f,gold=0xffb543,milk=0xffe6af,
   mint=0x36dcca,teal=0x146370,red=0xc33145,glass=0xffd484,tau=Math.PI*2;
-function solid(parts,texture){
-  const g=parts.finish();
-  if(texture){
-    const pos=g.attributes.position,uv=[];
-    for(let i=0;i<pos.count;i++)uv.push(pos.getX(i)/9,pos.getZ(i)/9);
-    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  }
-  const m=new T.Mesh(g,new T.MeshPhongMaterial({vertexColors:true,map:texture||null,shininess:20,side:T.DoubleSide}));
-  m.receiveShadow=true;return m;
-}
-export function buildFactory(texture){
-  const root=new T.Group(),parts=workshop(true),road=workshop(true);
-  const {box,add,egg,ring}=parts;
+export function buildFactory(quality='high'){
+  const root=new T.Group(),parts=workshop(true),road=workshop(true),floor=workshop(true);
+  const metal=workshop(true),stream=workshop(true),choc=workshop(true),brick=workshop(true),lights=workshop(true);
+  const pick=c=>c===gold||c===copper||c===teal?metal:c===cocoa?choc:parts;
+  const add=(g,c,...a)=>pick(c).add(g,c,...a),box=(c,...a)=>pick(c).box(c,...a);
+  const egg=(c,...a)=>pick(c).egg(c,...a),ring=(c,...a)=>pick(c).ring(c,...a);
   const drum=(x,y,z,r,h,c,n=24)=>add(new T.CylinderGeometry(r,r,h,n),c,x,y,z);
   const pipe=(x,y,z,r,l,c)=>add(new T.CylinderGeometry(r,r,l,12).rotateZ(Math.PI/2),c,x,y,z);
-  road.add(new T.CylinderGeometry(LIMIT,LIMIT,1,128),0xc48157,0,-.5,0);
+  floor.add(new T.CylinderGeometry(LIMIT,LIMIT,1,128),0xca895e,0,-.5,0);
   for(const r of [12,14,100,101,119])add(new T.TorusGeometry(r,.12,6,128).rotateX(Math.PI/2),r<20?milk:gold,0,0,0);
   for(const s of [-1,1]){
     box(gold,s*9,.012,0,.32,.022,236);
@@ -37,15 +31,19 @@ export function buildFactory(texture){
       g.computeVertexNormals();(base?road:parts).add(g,col,x,y,z);
     }
     slab(dark,0,0,-.75,w,1,d);
+    // Zlaté linky a přerušované světelné pásy lemují hrany lávek.
     slab(upper?0xfcab50:0x50acb2,0,0,-.14,w,.28,d,0,true);
     const across=w>d||!!sx,l=across?w:d,b=across?d:w;
     for(const s of [-1,1]){
       const u=across?0:s*(b/2-.45),v=across?s*(b/2-.45):0;
       slab(c,u,v,.02,across?l:.86,.05,across?.86:l);
+      slab(gold,u*.9,v*.9,.024,across?l:.12,.05,across?.12:l);
+      slab(dark,u*.875,v*.875,.024,across?l:.12,.05,across?.12:l);
       slab(copper,u,v,-.72,across?l:1.04,.3,across?1.04:l);
       for(let j=2;j<l;j+=4){
         const q=j-l/2;
         slab(dark,across?q:u,across?v:q,.06,across?1.4:.82,.04,across?.82:1.4,.28);
+        slab(milk,across?q:u,across?v:q,.084,across?.78:.19,.021,across?.19:.78,.28);
       }
     }
     if(sx||sz)for(let j=-8;j<=8;j+=8)for(const s of [-1,1]){
@@ -68,15 +66,28 @@ export function buildFactory(texture){
       if(i<3)w.box(copper,0,0,0,r*2,.18*r,.2*r,a*2);
     }
     w.egg(milk,0,0,0,r*.24,r*.24,r*.28);
-    const mesh=solid(w);mesh.position.set(x,y,z);gears.push(mesh);root.add(mesh);
+    const mesh=piece(w,'metal',quality,2,.68);mesh.position.set(x,y,z);gears.push(mesh);root.add(mesh);
   }
   for(const {x,z,w,d,h,kind} of blocks){
     if(kind==='vat'){
       // Měděné kotle, přívod kakaa a zlaté míchadlo
       box(dark,x,1,z,w,2,d);
-      drum(x,7,z,6.9,11,copper);
+      drum(x,7,z,6.9,11,copper,48);
+      // Obruče s nýty a svislé švy tepaného pláště.
+      for(let j=0;j<32;j+=quality==='low'?4:1){
+        const a=tau*j/32,u=Math.sin(a),v=Math.cos(a);
+        for(const y of [4,10.6,12.5])add(new T.OctahedronGeometry(.2),gold,x+7.06*u,y,z+7.06*v);
+        if(j%4===0)drum(x+6.84*u,7.3,z+6.84*v,.13,6.35,gold,8);
+      }
+      for(const y of [3.58,4.4,10.2,11,12.1])drum(x,y,z,6.96,.14,dark,48);
       for(const y of [2.4,4,10.6,12.5])drum(x,y,z,7.05,.48,gold);
-      drum(x,12.9,z,6.7,.45,0x54202a);
+      choc.add(new T.CylinderGeometry(6.75,6.75,.6,48),0x642325,x,13.07,z);
+      for(let j=0;j<14;j++){
+        const a=tau*j/14+.12,l=.35+1.5*Math.pow(Math.sin(j*23),4);
+        const u=Math.sin(a),v=Math.cos(a);
+        egg(cocoa,x+6.91*u,13.29,z+6.91*v,.74,.34,.74);
+        egg(cocoa,x+7.25*u,13.21-l*.5,z+7.25*v,.34,l*.68,.34);
+      }
       ring(gold,x,13,z,6.9,.45,'y');
       for(let i=0;i<11;i++)egg(cocoa,x+Math.sin(i*4)*4,13.07,z+Math.cos(i*4)*4,1,.48,1);
       const s=Math.sign(x);
@@ -85,26 +96,92 @@ export function buildFactory(texture){
       pipe(x+2.5*s,26,z,1.12,5,teal);
       egg(teal,x+5*s,26,z,1.17,1.17,1.17);
       drum(x,25,z,1.48,2.4,gold);
-      drum(x,18.5,z,.92,11,0x59202a);
+      stream.add(new T.CylinderGeometry(1.02,.75,11,32),0x703026,x,18.5,z);
+      for(const a of [.6,2.1,4.2])egg(cocoa,x+Math.cos(a),13.56,z+Math.sin(a),.8,.65,.8);
+      // Mosazný manometr s ručičkou na vnější straně kotle.
+      const gauge=(r,h,c,b)=>pipe(x+s*b,7.2,z,r,h,c);
+      gauge(2.3,.44,dark,6.91);gauge(2.1,.42,gold,7.12);gauge(1.8,.36,milk,7.29);
+      for(let j=-5;j<=5;j++){
+        const a=j*.45;
+        add(new T.BoxGeometry(.12,.37,.11).rotateX(a),j>3?red:dark,x+s*7.51,7.2+1.45*Math.cos(a),z+1.45*Math.sin(a));
+      }
+      add(new T.BoxGeometry(.17,1.61,.14).rotateX(.72),red,x+s*7.57,7.72,z+.46);
+      egg(gold,x+s*7.65,7.2,z,.24,.31,.31);
       wheel(x,7,z+Math.sign(z)*7,2.45);
     }else{
-      box(kind==='base'?teal:cocoa,x,h/2,z,w,h,d);
+      if(kind==='wall'){
+        brick.box(0xb7563a,x,h/2,z,w,h,d);
+        for(const y of [.5,h-.4])box(gold,x,y,z,w+.14,.26,d+.14);
+        const horizontal=w>d;
+        for(let i=2;i<(horizontal?w:d);i+=5){
+          const a=horizontal?x-w/2+i:x,b=horizontal?z:z-d/2+i;
+          box(dark,a,h/2,b,horizontal?.75:w+.26,h,horizontal?d+.26:.75);
+          box(gold,a,h/2,b,horizontal?.22:w+.32,h,horizontal?d+.32:.22);
+        }
+        continue;
+      }
+      box(teal,x,h/2,z,w,h,d);
       for(const u of [.45,h-.55])box(gold,x,u,z,w+.14,.45,d+.14);
+      for(const y of [1.32,h-1.32])box(dark,x,y,z,w+.16,.32,d+.16);
       const wide=w>d;
       for(let i=2;i<(wide?w:d);i+=4){
         const a=wide?x-w/2+i:x,b=wide?z:z-d/2+i;
-        box(kind==='base'?mint:0x98432c,a,h/2,b,wide?3.5:w+.1,h-2,wide?d+.1:3.5);
+        box(0x298f93,a,h/2,b,wide?3.5:w+.1,h-2,wide?d+.1:3.5);
+        for(const t of [-1,1]){
+          const px=wide?a:a+t*w/2,pz=wide?b+t*d/2:b;
+          for(let j=0;j<5;j++)box(dark,px,h*.5-1+j*.5,pz,wide?2.54:.23,.23,wide?.23:2.54);
+          for(const y of [1.86,h-1.86])box(gold,px,y,pz,.28,.28,.28);
+        }
       }
     }
+  }
+  // Rozvody páry pod středním mostem, žebrované spojky a pásy světel.
+  for(const s of [-1,1]){
+    for(const z of [7,8.35])pipe(0,8.1,s*z,.53,74,copper);
+    for(let x=-34;x<=34;x+=4){
+      box(dark,x,8.04,s*7.67,.42,1.33,2.85);
+      box(gold,x,8.04,s*7.67,.21,1.42,2.92);
+      lights.box(milk,x,8.63,s*4,2.9,.25,.58);
+    }
+    for(const t of [-1,1]){
+      const x=s*48,z=t*21;
+      for(const j of [-7,-3.5,0,3.5,7])lights.box(0x94ffff,x+j,7.34,z,.98,.21,5.3);
+    }
+  }
+  // Dvojice věžních hodin určuje osu haly. Ciferníky směřují dovnitř.
+  for(const s of [-1,1]){
+    const z=s*129;
+    brick.box(0x8c3d36,0,22,z,28,44,12);
+    for(const y of [24,42,44])box(gold,0,y,z,30,1,13);
+    for(const x of [-13,13]){
+      box(teal,x,33,z,2,21,14);
+      egg(gold,x,45,z,1.65,2.4,1.65);
+    }
+    add(new T.ConeGeometry(20,10,4).rotateY(Math.PI/4).scale(1,1,.6),teal,0,49,z);
+    egg(gold,0,54,z,1.4,1.4,1.4);
+    const face=z-s*7;
+    lights.add(new T.CylinderGeometry(8,8,1,48).rotateX(Math.PI/2),milk,0,33,face);
+    ring(gold,0,33,face,8.35,.76);
+    ring(copper,0,33,face-s*.5,7.36,.21);
+    for(let i=0;i<12;i++){
+      const a=i*tau/12;
+      box(dark,6.42*Math.sin(a),33+6.42*Math.cos(a),face-s*.66,.53,1.27,.35,-a);
+    }
+    for(const [a,l] of [[-.95,5.75],[1.08,4.2]]){
+      box(dark,l*.5*Math.sin(a),33+l*.5*Math.cos(a),face-s*.95,.68,l,.48,-a);
+    }
+    egg(red,0,33,face-s*1.25,1,1,.61);
   }
   // Prstencová hala s proskleným patrem, potrubím a komíny
   for(let i=0;i<48;i++){
     const a=tau*i/48,dx=Math.sin(a),dz=Math.cos(a);
     const panel=(c,r,y,w,h,d,offset=0)=>add(new T.BoxGeometry(w,h,d).translate(offset,y,r).rotateY(a),c,0,0,0);
-    panel(i%2?copper:cocoa,126,12,16.7,24,3);
+    brick.add(new T.BoxGeometry(16.7,24,3).translate(0,12,126).rotateY(a),0xad503e,0,0,0);
     panel(dark,124,11,15,16,.5);
     for(let j=-1;j<=1;j++){
-      panel(i%3?glass:milk,123.6,13,4.1,10,.4,j*4.65);
+      lights.add(new T.BoxGeometry(4.1,10,.4).translate(j*4.65,13,123.6).rotateY(a),i%3?glass:milk,0,0,0);
+      panel(dark,123.26,13,.13,10,.18,j*4.65);
+      for(const y of [11.2,15.2])panel(dark,123.26,y,4.2,.19,.23,j*4.65);
       panel(teal,123.2,5.6,4.1,3,.4,j*4.65);
     }
     panel(teal,124,12,1.45,25,2.7,8);
@@ -112,7 +189,7 @@ export function buildFactory(texture){
     panel(i%2?red:milk,124.4,1.2,16.4,2.4,1);
     if(i%4===0){
       const h=35+(i%3)*6,x=dx*136,z=dz*136;
-      drum(x,h/2,z,5,h,copper);
+      brick.add(new T.CylinderGeometry(5,5,h,24),0xc1654c,x,h/2,z);
       for(const q of [h-10,h-5,h])drum(x,q,z,5.23,2,milk);
       drum(x,h+1,z,5.8,1.8,dark);
     }
@@ -124,8 +201,22 @@ export function buildFactory(texture){
     const h=p.h||p.y;
     shade.box(0x341324,p.x+h*.13,.032,p.z+h*.09,p.w+.8,.004,p.d+.8);
   }
-  const shadeMesh=new T.Mesh(shade.finish(),new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.37,depthWrite:false,side:T.FrontSide}));
-  root.add(solid(road,texture),solid(parts),shadeMesh);
+  const shadeMesh=new T.Mesh(shade.finish(),new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:quality==='high'?.24:.37,depthWrite:false,side:T.FrontSide}));
+  const glow=new T.Mesh(lights.finish(),new T.MeshBasicMaterial({vertexColors:true}));
+  const tiles=piece(floor,'floor',quality,9,0);
+  tiles.castShadow=false;
+  // Proud používá vlastní posun textury, sdílená mapa povrchu kotle je pevná.
+  const pour=piece(stream,'cocoa',quality,3,.54);
+  const mat=pour.material;
+  mat.map=mat.map.clone();
+  mat.userData.ownedTextures=[mat.map];
+  if(mat.normalMap){
+    mat.normalMap=mat.normalMap.clone();
+    mat.userData.ownedTextures.push(mat.normalMap);
+  }
+  root.add(pour,tiles,piece(road,'deck',quality,4,.065),piece(parts,'panel',quality,3,.14),
+    piece(metal,'metal',quality,3.2,.72),piece(brick,'brick',quality,3.8,0),
+    piece(choc,'cocoa',quality,5,.46),glow,shadeMesh);
   const prize=crown();root.add(prize);
   root.userData.animate=(w,cars)=>{
     const A=w.arena;
@@ -135,6 +226,7 @@ export function buildFactory(texture){
       else prize.position.set(0,11.4,0);
       prize.rotation.y=w.time*1.6;
     }
+    for(const t of mat.userData.ownedTextures)t.offset.y=w.time*1.24%1;
     gears.forEach((g,i)=>g.rotation.z=w.time*(i%2?.8:-.8));
   };
   root.userData.cull=()=>{};
