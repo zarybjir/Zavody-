@@ -1,3 +1,4 @@
+import {blocks,decks} from '../sim/factory.js';
 import { LIMIT,target } from '../sim/arena.js';
 // ---------- HUD: pořadí, kolo, čas, minimapa, hlášení uprostřed obrazovky, řádek s rychlostí ----------
 // Při hře více hráčů má každý výřez obrazovky vlastní panel; minimapa je společná.
@@ -59,6 +60,13 @@ export class Hud {
         g.beginPath();g.arc(this.ox,this.oz,r*sc,0,Math.PI*2);g.fillStyle=color;g.fill();
         g.strokeStyle='#ffedcd';g.lineWidth=px*.012;g.stroke();
       }
+      if(this.world.arena.factory){
+        g.fillStyle='#372034';g.beginPath();g.arc(this.ox,this.oz,LIMIT*sc,0,Math.PI*2);g.fill();
+        for(const p of [...blocks,...decks]){
+          g.fillStyle=p.h?'#bb634a':p.y>10?'#ffba3d':p.sz?'#99efe8':'#138b99';
+          g.fillRect(this.ox+(p.x-p.w/2)*sc,this.oz+(p.z-p.d/2)*sc,p.w*sc,p.d*sc);
+        }
+      }
       return;
     }
     // mezera v pásu (skok) se nekreslí
@@ -96,11 +104,12 @@ export class Hud {
         const A=w.arena,c=P.race.children,king=A.mode==='king';
         const gems=A.mode==='gems',o=target(w,k);
         const dir=o?Math.round((Math.atan2(o.x-k.x,o.z-k.z)-k.yaw)*4/Math.PI):0;
+        const floor=A.factory?(k.y>15?'2. patro · ':k.y>5?'1. patro · ':'Přízemí · '):'';
         const arrow=o?['↑','↖','←','↙','↓','↘','→','↗'][(dir+16)%8]+' '+Math.round(Math.hypot(o.x-k.x,o.z-k.z))+' m':'';
         this.set(c[2],king?k.heldTime.toFixed(1)+' s':gems?k.score+' ♦':k.lives+' 🎈');
         this.set(c[3],Math.ceil(A.seconds-Math.max(0,R.t))+' s');
         this.set(c[4],(np>1?'H'+(i+1)+' ':'')+(king?(A.owner===i?'Koruna!':A.owner<0?'Střed':w.karts[A.owner].name):gems?'Lov krystalů':'Zásahy '+k.hits));
-        this.set(P.line,k.out?(k.respawn>0&&A.mode==='blitz'?'Nový start':'Sleduješ vedoucí auto'):arrow+'  '+(k.reload?'Výpad za '+k.reload.toFixed(1)+' s':'Výpad · E / LB'));
+        this.set(P.line,k.out?(k.respawn>0&&A.mode==='blitz'?'Nový start':'Sleduješ vedoucí auto'):floor+arrow+'  '+(k.reload?'Výpad za '+k.reload.toFixed(1)+' s':'Výpad · E / LB'));
         if(k.out)big=A.mode==='blitz'?'Návrat za '+Math.ceil(k.respawn):'Vyřazen';
         else if(k.spinT>0)big='Zásah!';
         else if(k.flash>0)big=gems?'Krystal!':'+1 zásah';

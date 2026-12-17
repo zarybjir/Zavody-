@@ -137,7 +137,7 @@ function openStart(){
   menu.open('start','Sladké závody',[
     {label:'Rychlý závod',icon:'flag',hint:'11 tratí',act:quick},
     {label:'Grand Prix',icon:'cup',hint:'4 poháry',act:championship},
-    {label:'Aréna',icon:'ball',hint:'2 arény · 4 režimy',act:battle},
+    {label:'Aréna',icon:'ball',hint:ARENAS.length+' arény · 4 režimy',act:battle},
     {label:'Garáž',icon:'wheel',hint:'Jezdec a auto',act:garage},
     {...lobbyRow(openStart),icon:'team',hint:'Místní hra'},
     {label:'Nastavení',icon:'gear',hint:'Obraz a zvuk',act:()=>openSettings(openStart)},
@@ -185,7 +185,7 @@ function battle(){
     option('opp'),option('diff'),option('cls'),lobbyRow(battle),backHome()
   ],'','E / LB · výpad každých 2,4 s. Modré pružiny tě vystřelí, růžové bubny tě odrazí.');
   menu.preview=()=>'<div class="rules"><b>'+MODES[modes[modeIndex]]+'</b> · '+rules[modes[modeIndex]]+'<br>'+
-    (fieldIndex?'Otevřená plocha a 15 pohyblivých bubnů.':'Tři výšky a průjezd pod věží.')+' Sólo má alespoň jednoho soupeře.</div>';
+    (ARENAS[fieldIndex].factory?'Čokoládovna · 4 rampy, ochoz a dva horní mosty. '+(modes[modeIndex]==='king'?'Koruna leží na prostředním ochozu.':modes[modeIndex]==='gems'?'Na mostech jsou další trojbodové krystaly.':'Z ochozu můžeš seskočit soupeři do cesty.'):ARENAS[fieldIndex].pinball?'Otevřená plocha a 15 pohyblivých bubnů.':'Tři výšky a průjezd pod věží.')+' Sólo má alespoň jednoho soupeře.</div>';
   menu.render();
 }
 // co ukazuje výstavní scéna: při výběru závodu auto a zvířátko z nastavení, u výsledků první tři na stupních vítězů; jinak null.

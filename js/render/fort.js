@@ -4,7 +4,7 @@ import { height, PILLARS, LIMIT } from '../sim/arena.js';
 
 const milk=0xfff0c3, cherry=0xd8295a, gold=0xffb52b, mint=0x27bbae, cocoa=0x682640;
 const tau=Math.PI*2;
-function crown(){
+export function crown(){
   const {add,egg,ring,finish}=workshop(true);
   ring(gold,0,0,0,.76,.14,'y');
   add(new T.CylinderGeometry(.85,.76,.42,12),gold,0,.2,0);

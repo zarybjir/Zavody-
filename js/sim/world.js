@@ -101,6 +101,8 @@ export class World {
       const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz;
       if (d2 >= rr * rr || Math.abs(a.y - b.y) > 1.2) continue;
       const dist = Math.sqrt(d2) || 1e-6, nx = dist > 1e-5 ? dx / dist : 1, nz = dist > 1e-5 ? dz / dist : 0, pen = (rr - dist) / 2;
+      // U zdi zbývající část odsunutí převezme volné auto. Jen první
+      // průchod přenáší náraz, korekce polohy už energii nepřidává.
       a.x -= nx * pen; a.z -= nz * pen; b.x += nx * pen; b.z += nz * pen;
       const vn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
       if (vn < 0) {
@@ -108,6 +110,12 @@ export class World {
         a.vx -= nx * j2; a.vz -= nz * j2; b.vx += nx * j2; b.vz += nz * j2;
         a.hitV = Math.max(a.hitV, j2); b.hitV = Math.max(b.hitV, j2);
       }
+      const ax=a.x,az=a.z,bx=b.x,bz=b.z;
+      a.hitV=Math.max(a.hitV,this.track.walls(a,T)||0);
+      b.hitV=Math.max(b.hitV,this.track.walls(b,T)||0);
+      const da=(a.x-ax)*nx+(a.z-az)*nz,db=(bx-b.x)*nx+(bz-b.z)*nz;
+      if(da>0){b.x+=nx*da;b.z+=nz*da;this.track.walls(b,T);}
+      if(db>0){a.x-=nx*db;a.z-=nz*db;this.track.walls(a,T);}
     }
   }
 }

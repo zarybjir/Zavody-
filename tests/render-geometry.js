@@ -73,3 +73,11 @@ for(const id of ids.filter(id=>!requested.length||requested.includes(id))){
 }
 }
 disposeVisual(sky);
+
+// Jedna hala pro všechny úrovně detailů. Ověřit i animaci prázdné koruny.
+import {buildFactory} from '../js/render/factory.js';
+const factory=buildFactory(null);
+factory.userData.animate({arena:{mode:'king',owner:-1},time:3},[]);
+factory.traverse(n=>{if(n.isMesh)valid(n.geometry);});
+disposeVisual(factory);
+console.log('Čokoládovna OK');

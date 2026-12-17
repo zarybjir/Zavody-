@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.53.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.54.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a arény. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,20 @@ závody až osmi aut a arény. Na dlouhých tratích se za kolo ujede 2,35 až 2
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Čokoládovna a jízda ve verzi 0.54.0
+
+V nabídce **Aréna** je výchozí mapou Čokoládovna. Čtyři tyrkysové rampy vedou na ochoz
+10 m nad halou. Z něj se dá vyjet na dva zlaté mosty ve výšce 20 m nebo seskočit zpět
+do přízemí. Mezi kotli jsou podjezdy, zdi a pružiny. Číslo patra uvidíš vedle směru k cíli.
+
+V Králi arény leží koruna na prostředním ochozu. V Lovu krystalů má cenu tří bodů střed
+přízemí i vrchol každého ze dvou mostů. Na ochozu jsou dvoubodové krystaly.
+Balónková liga i hra na vyřazení umožňují přepadnout soupeře seskokem z lávky.
+
+Na závodních tratích auto při brzdění před přechodem do zpátečky zastaví.
+Boční rána do stojícího auta ho nerozjede dopředu. Při srážce u stěny se od sebe auta
+odsouvají do volného prostoru.
 
 ## Delší závody ve verzi 0.53.0
 

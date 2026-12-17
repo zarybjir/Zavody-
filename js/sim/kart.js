@@ -132,7 +132,7 @@ function groundStep(k, c, track, T, dt,mechanism) {
   const vmax = T.vMax * k.spd * (1 + 0.01 * k.fish) * (boost ? Math.max(1, S.speed) * (1 + T.boostSpeed) : S.speed) * (mechanism?.speed??1);
   const gas = boost ? 1 : c.gas;
   if (c.brake > 0 && !boost) {
-    if (vf > 1) vf = Math.max(0, vf - T.brake * c.brake * dt);
+    if (vf > 0) vf = Math.max(0, vf - T.brake * c.brake * dt);
     else if (vf > -T.vRev) vf = Math.max(-T.vRev, vf - T.accelRev * c.brake * dt);
   } else if (gas > 0) {
     if (vf < vmax) vf += (boost ? T.boostAccel : 1) * T.accel * k.acc * st * gas * (1 - vf / vmax) * dt;
@@ -159,7 +159,10 @@ function groundStep(k, c, track, T, dt,mechanism) {
   // přilnavost: boční rychlost se tlumí, část ztracené rychlosti se vrací do směru jízdy
   const sp0 = Math.hypot(vf, vr);
   vr *= Math.exp(-(k.drift ? T.driftGrip : T.grip) * S.grip * (k.gripT>0?1.38:1) * lerp(0.1, 1, st) * dt);
-  vf += (vf < 0 ? -1 : 1) * (sp0 - Math.hypot(vf, vr)) * T.keep;
+  // Boční náraz do stojícího auta nesmí fungovat jako plyn. Při brzdění
+  // se energie smyku nevrací do pohonu a auto může opravdu zastavit.
+  const roll=clamp(Math.abs(vf)/5,0,1)*(1-clamp(c.brake,0,1));
+  vf += Math.sign(vf) * (sp0 - Math.hypot(vf, vr)) * T.keep * roll;
   // Rotující deska působí tangenciálně; po opuštění desky efekt zaniká.
   if(mechanism?.kind==='rotor'){vf+=(mechanism.ax*fx+mechanism.az*fz)*dt;vr+=(mechanism.ax*rx+mechanism.az*rz)*dt;}
   // zatáčení

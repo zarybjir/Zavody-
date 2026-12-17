@@ -1374,3 +1374,43 @@ test('soupeři: nejtěžší nastavení zvládá nové okruhy a zrychluje proti 
     ok(lap(SKILL.tezka)<lap(SKILL.stredni),id+' obtížnost');
   }
 });
+
+import { FACTORY } from '../js/sim/arena.js';
+test('čokoládovna: podjezd, výjezd, pád a pevná stěna',()=>{
+  const w=new World(FACTORY,2,T,1,{race:true,arena:'gems'}),a=w.karts[0];
+  const floor=(x,y,z)=>w.track.ground(x,y,z,0,{}).y;
+  near(floor(0,0,0),0,'pod mostem');near(floor(0,10,0),10,'ochoz');
+  near(floor(0,20,40),20,'horní most');near(floor(48,5,72),5,'rampa');
+  run(w,5.6,(k,c)=>c.gas=1);near(a.y,10,'výjezd');
+  Object.assign(a,{x:0,y:10,z:9,yaw:0,vz:20,vx:0});
+  run(w,.2);ok(!a.ground&&a.y>7,'pád');run(w,1);near(a.y,0,'dopad');
+  Object.assign(a,{x:0,z:64,vz:40,yaw:0});run(w,.25);ok(a.z<66,'zeď');
+});
+test('čokoládovna: boti dojedou na horní mosty a bojují o korunu',()=>{
+  for(const arena of ['gems','king']){
+    const w=new World(FACTORY,8,T,1,{race:true,arena,ai:8});
+    let max=0;
+    run(w,40,null,()=>{for(const k of w.karts)max=Math.max(max,k.y);});
+    if(arena==='king')ok(w.arena.owner>=0,'koruna');
+    else ok(max>=19.9&&w.karts.some(k=>k.score>=5),'mosty');
+  }
+});
+test('jízda: boční náraz nepohání auto a brzdění vede přes nulu',()=>{
+  const w=flatWorld(),a=w.karts[0];
+  a.vx=12;w.step();near(a.vz,0,'bez tahu');
+  a.vz=.1;w.ctl[0].brake=1;w.step();near(a.vf,0,'zastavení');
+  w.step();ok(a.vf<0,'zpátečka');
+});
+test('srážka u zdi: auto zůstane uvnitř a soupeř ustoupí',()=>{
+  const w=flatWorld({point:{w:20,L:'wall',R:'wall'}}),a=w.karts[0];
+  a.x=10-T.radius;
+  const b={...a,x:a.x-2*T.kartR+.6,vx:12};w.karts.push(b);
+  w.collideKarts();ok(a.x<=10-T.radius+.001,'stěna');near(a.x-b.x,2*T.kartR,'odstup',.01);
+});
+test('čokoládovna: pohyblivý buben neoddělí dvojici soupeřů',()=>{
+  for(const cls of [0,3]){
+    const w=new World(FACTORY,2,T,cls,{race:true,arena:'blitz',ai:2,skill:1});
+    run(w,90);
+    ok(w.karts.some(k=>k.hits>0),'souboj bez zásahu');
+  }
+});

@@ -269,3 +269,15 @@ Aktualizováno 2026-12-13, verze 0.28.0, build 58. Tento soubor je živý: po ka
 - Pohyblivé dominanty jsou v js/render/course-landmarks.js. Na Lenovu zkontrolovat hlavně plynulost průjezdu pod vlakem a lanovkou, viditelnost dolní vozovky a čitelnost nových bonusů při rozdělené obrazovce.
 - Na původních okruzích se součet vítězných časů snížil z 542,64 na 499,31 s. Měřeno vždy jedno kolo, čtyři těžcí boti, třída 1, seed 53, bez předmětů a dorovnávání. Změny zahrnují i zvýšení výkonu nejrychlejších botů.
 - Prošlo 116 testů simulace a 66 kombinací geometrie. Osm botů dojelo na všech dlouhých okruzích ve třídách 0, 1 a 3 s předměty a rybičkami. V nejrychlejší třídě se občas uplatní návrat na trať. Snímky z rendereru přes Mesa bez HUD. Playwright neměl k dispozici Chromium, výkon v prohlížeči ani na Lenovu nebyl ověřen.
+
+## 0.54.0 · build 81 · 17. 12. 2026
+
+Čokoládovna je výchozí aréna. Rozměry plošin a překážek v js/sim/factory.js sdílí model,
+minimapa i fyzika. Při úpravě rozložení zkontrolovat také napojení navigačních bodů,
+pozice startů a krystalů. Kamera pod ochozem omezuje výšku podle spodní strany mostu.
+Snímky přes Mesa zahrnují podjezd, ochoz a celou halu. Vyzkoušet na Lenovu zejména
+sjezd z horní rampy při pohledu dozadu a čitelnost ukazatele patra ve čtyřech výřezech.
+
+Simulace odehrála 48 zápasů s 2, 4 a 8 boty ve všech čtyřech třídách a režimech.
+Menu včetně restartu ověřeno s náhradním DOM. Prohlížeč Chromium v testovacím prostředí
+chyběl, ovládání a výkon na skutečném zařízení zůstávají k ověření.
