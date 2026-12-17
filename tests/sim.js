@@ -1356,6 +1356,29 @@ test('dlouhé tratě: délka, výška terénu, odbočky a zachování původní 
     for(const o of def.objects)if(!o.rib&&o.s!==undefined)ok(o.s<m.len,id+' objekt za cílem');
   }
 });
+import {Ribbon} from '../js/sim/track.js';
+// Napojení prodloužení na okruh nesmí tvořit vlásenku: poloměr (kružnice opsaná bodům osy 4 m před a za)
+// je aspoň o 3 m větší než polovina šířky, směr se na 20 m nezmění o víc než 60° a okraj silnice se
+// nepřekládá (bod okraje postupuje po směru jízdy).
+test('dlouhé tratě: žádná vlásenka užší než silnice ani přeložený okraj',async()=>{
+  const A={},B={},C={},H={},deg=180/Math.PI,head=(m,s)=>{m.at(s,0,H);return Math.atan2(H.tx,H.tz);};
+  for(const id of SCHEMA.find(o=>o.key==='trat').opts){
+    const m=new Ribbon({...longCourse((await import('../tracks/'+id+'.js')).default).main,kind:'main'},0);
+    for(let i=0;i<m.segs;i++){
+      const s=m.s[i],j=(i+1)%m.n;m.at(s-4,0,A);m.at(s,0,B);m.at(s+4,0,C);
+      const cr=Math.abs((B.x-A.x)*(C.z-A.z)-(B.z-A.z)*(C.x-A.x));
+      const R=cr<1e-9?Infinity:Math.hypot(B.x-A.x,B.z-A.z)*Math.hypot(C.x-B.x,C.z-B.z)*Math.hypot(A.x-C.x,A.z-C.z)/(2*cr);
+      ok(R-m.hw[i]>3,`${id}: poloměr ${R.toFixed(1)} m při polovině šířky ${m.hw[i].toFixed(1)} m na s = ${s.toFixed(0)}`);
+      let turn=0,h=head(m,s);
+      for(let k=1;k<=10;k++){const g=head(m,s+2*k);turn+=angDiff(h,g);h=g;}
+      ok(Math.abs(turn)*deg<=60,`${id}: směr se na 20 m od s = ${s.toFixed(0)} mění o ${(Math.abs(turn)*deg).toFixed(0)}°`);
+      for(const side of [-1,1]){
+        const ex=m.px[j]-m.px[i]+side*(m.hw[j]*m.rx[j]-m.hw[i]*m.rx[i]),ez=m.pz[j]-m.pz[i]+side*(m.hw[j]*m.rz[j]-m.hw[i]*m.rz[i]);
+        ok(ex*m.tx[i]+ez*m.tz[i]>0,`${id}: přeložený ${side<0?'levý':'pravý'} okraj na s = ${s.toFixed(0)}`);
+      }
+    }
+  }
+});
 test('předměty: magnet, trojité turbo, cukrová vlna a želé gumy',()=>{
   const w=itemWorld(3),[a,b,c]=w.karts;
   place(a,w.track,20);place(b,w.track,28);place(c,w.track,49);
