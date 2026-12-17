@@ -1,11 +1,11 @@
 {
-  "build": 85,
-  "version": "0.58.0",
+  "build": 86,
+  "version": "0.59.0",
   "date": "2026-12-17",
   "notes": [
-    "Nové modely v arénách: perníkové domky se sedlovou střechou, polevou, okny, dveřmi a komíny",
-    "Dortové bašty s věžičkami, cimbuřím a okny; uprostřed pevnosti patrový dort na sloupech z cukrových holí",
-    "Hradby vesničky s cimbuřím a nárožními věžemi, kašna jako patrový dort, stromy z cukrové vaty",
-    "Hladké plochy polevy a drobků, lemy plošin s polevou, zdobený flipper a pohár se šlehačkovým věncem"
+    "Balónková liga a Na vyřazení jsou střelecké: náraz balónky nebere, balónek sebere jen střela nebo past",
+    "Po aréně leží dárky (obnovují se po 5 s): klubíčko (1 nebo 3 náboje), šlehačka jako past, lízátkový štít",
+    "Lízátko v ruce zachytí zásah, použitý štít na 7 s srazí soupeře dotykem",
+    "Soupeři jezdí pro dárky, drží odstup a střílejí; HUD ukazuje cestu k dárku a minimapa dárky"
   ]
 }

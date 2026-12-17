@@ -1,5 +1,7 @@
-import { target, bounds } from '../sim/arena.js';
+import { target, bounds, SHOOT } from '../sim/arena.js';
 import { toLocal } from '../sim/plan.js';
+// nápověda k předmětům v aréně (střelecké režimy)
+const ARENA_HINT={2:'past za auto',3:'střela sama najde soupeře před tebou',4:'v ruce chrání · stiskem štít, dotykem srazíš soupeře'};
 // ---------- HUD: pořadí, kolo, čas, minimapa, hlášení uprostřed obrazovky, řádek s rychlostí ----------
 // Při hře více hráčů má každý výřez obrazovky vlastní panel; minimapa je společná.
 // Čte stav světa a závodu, nic do nich nezapisuje. Texty se do stránky zapisují jen při změně.
@@ -112,7 +114,8 @@ export class Hud {
         this.set(c[2],king?k.heldTime.toFixed(1)+' s':gems?k.score+' ♦':k.lives+' 🎈');
         this.set(c[3],Math.ceil(A.seconds-Math.max(0,R.t))+' s');
         this.set(c[4],(np>1?'H'+(i+1)+' ':'')+(king?(A.owner===i?'Koruna!':A.owner<0?'Střed':w.karts[A.owner].name):gems?'Lov krystalů':'Zásahy '+k.hits));
-        this.set(P.line,k.out?(k.respawn>0&&A.mode==='blitz'?'Nový start':'Sleduješ vedoucí auto'):floor+arrow+'  '+(k.reload?'Výpad za '+k.reload.toFixed(1)+' s':'Výpad · E / LB'));
+        const act=SHOOT(A.mode)?(k.shield>0?'Štít '+Math.ceil(k.shield)+' s · najeď do soupeře':k.item?'Použij: E / LB':k.itemT>0?'Losuji…':'Jeď pro dárek'):(k.reload?'Výpad za '+k.reload.toFixed(1)+' s':'Výpad · E / LB');
+        this.set(P.line,k.out?(k.respawn>0&&A.mode==='blitz'?'Nový start':'Sleduješ vedoucí auto'):floor+arrow+'  '+act);
         if(k.out)big=A.mode==='blitz'?'Návrat za '+Math.ceil(k.respawn):'Vyřazen';
         else if(k.spinT>0)big='Zásah!';
         else if(k.flash>0)big=gems?'Krystal!':'+1 zásah';
@@ -120,8 +123,9 @@ export class Hud {
       this.set(P.big, menu ? '' : big);
       // držený předmět (při losování se střídají barvy)
       const it = k.itemT > 0 ? -1 : k.item, roll = it < 0 ? 1 + (w.tick >> 3) % (ITEM.length-1) : 0;
-      if (it !== P.it || roll || it===6) {
-        P.it = it; P.item.hidden = !it; this.set(P.item.children[1], it > 0 ? ITEM[it].name+(it===6?' ×'+(k.charges||3):'') : '…'); this.set(P.item.children[2], it > 0 ? ITEM[it].hint : '');
+      if (it !== P.it || roll || it===6 || (w.arena && P.ch!==k.charges)) {
+        P.ch=k.charges;
+        P.it = it; P.item.hidden = !it; this.set(P.item.children[1], it > 0 ? ITEM[it].name+(it===6?' ×'+(k.charges||3):w.arena&&k.charges>1?' ×'+k.charges:'') : '…'); this.set(P.item.children[2], it > 0 ? (w.arena?ARENA_HINT[it]:ITEM[it].hint) : '');
         // ikona předmětu, když je načtená; jinak (a při losování) barevné kolečko
         const icon = it > 0 ? Assets.ui[ITEM[it].id] : it < 0 ? Assets.ui[ITEM[roll].id] : null, st = P.item.children[0].style;
         if (it) { st.background = icon ? `center / contain no-repeat url("${icon}")` : hex(ITEM_COL[it > 0 ? it : roll]); st.borderColor = icon ? 'transparent' : '#fff'; st.borderRadius = icon ? '0' : '50%'; }
@@ -131,10 +135,10 @@ export class Hud {
     this.resize();
     const g = this.map.getContext('2d'), px = this.size; g.clearRect(0, 0, px, px); g.drawImage(this.base, 0, 0);
     if(w.arena){
-      const dots=w.arena.mode==='gems'?w.arena.gems:w.devices;
+      const dots=w.arena.mode==='gems'?w.arena.gems:SHOOT(w.arena.mode)?w.items.boxes.filter(b=>b.t<=0):w.devices;
       for(const p of dots){
         if(p.wait>0)continue;
-        g.fillStyle=p.kind==='bumper'?'#ff5588':p.value===3?'#ffe046':'#44ffff';
+        g.fillStyle=p.t!==undefined?'#ff9ecb':p.kind==='bumper'?'#ff5588':p.value===3?'#ffe046':'#44ffff';   // dárky růžově
         g.beginPath();g.arc(this.ox+p.x*this.sc,this.oz+p.z*this.sc,px*.014,0,Math.PI*2);g.fill();
       }
     }

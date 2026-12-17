@@ -273,7 +273,7 @@ export class View {
       if(this.world.arena){
         m.balloons?.forEach((b,j)=>{b.visible=j<k.lives;});
         m.g.visible=!k.out;m.shadow.visible=!k.out;
-        m.bubble.visible=k.immune>0;
+        m.bubble.visible=k.immune>0||k.shield>0;
       }
       m.yaw = yaw;
     });

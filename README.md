@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.58.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.59.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,18 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Střelecké balónkové režimy ve verzi 0.59.0
+
+V **Balónkové lize** a režimu **Na vyřazení** už náraz balónky nebere – auta se jen odrazí. Po aréně leží dárky
+(i na patrech a rampách), po sebrání se za 5 s obnoví. Auto bez předmětu dárek sebere a vylosuje:
+
+- **klubíčko** (jedno, nebo tři) – střela, která sama zatočí za nejbližším soupeřem před tebou,
+- **šlehačka** – past za autem,
+- **lízátkový štít** – v ruce zachytí zásah; po stisku chrání 7 s a soupeře, kterého se dotkneš, srazí.
+
+Předmět se použije tlačítkem **LB / E**. Bez předmětu stejné tlačítko dává výpad. Šipka v HUD ukazuje k nejbližšímu
+dárku, s předmětem k soupeři; dárky jsou i na minimapě. Soupeři jezdí pro dárky, drží odstup a střílejí.
 
 ## Modely arén ve verzi 0.58.0
 

@@ -6,7 +6,7 @@ import { makePlan } from './plan.js';
 import { advanceDevices,interact } from './playground.js';
 import { SURF } from './tune.js';
 import { STEP } from '../core/loop.js';
-import { angDiff, clamp, TAU } from '../core/util.js';
+import { angDiff, clamp, TAU, mulberry32 } from '../core/util.js';
 
 // Track potřebuje hlavní pás; aréna ho nepoužívá (jen kvůli startu a minimapě).
 const RING={closed:true,points:Array.from({length:16},(_,i)=>({p:[52*Math.sin(i*TAU/16),0,52*Math.cos(i*TAU/16)],w:18}))};
@@ -21,6 +21,83 @@ export const LIMIT=124;   // poloměr kruhových arén (minimapa a starší kód
 export const HIT_V=12, IMMUNE=3.5;   // nejmenší rychlost sblížení pro zásah (m/s) a ochrana po zásahu (s)
 export const SLOPE_G=26, KING_V=7;   // vliv svahu na rychlost; nejmenší rychlost nárazu, která sebere korunu   // vliv svahu na rychlost (m/s na jednotku sklonu)
 export const MODES={blitz:'Balónková liga',king:'Král arény',gems:'Lov krystalů',balloons:'Na vyřazení'};
+// Balónkové režimy jsou střelecké: balónek sebere jen střela nebo past z dárku, náraz ne (jen se auta odrazí).
+export const SHOOT=m=>m==='blitz'||m==='balloons';
+export const GIFT_BACK=5, BALL_V=40, BALL_LIFE=3.4, SHIELD_T=7;   // obnova dárku (s), rychlost a život klubíčka, štít (s)
+const GIFT_R=2.7, BALL_TURN=3.1, BALL_SEE=70, BALL_CONE=1.2, PUD_LIFE=18, Q={};
+// los z dárku: klubíčko (1 nebo 3 náboje), šlehačka (past za auto), lízátkový štít
+function giftRoll(A){
+  const r=A.rnd();
+  return r<.46?[3,1]:r<.66?[3,3]:r<.86?[2,1]:[4,1];
+}
+// zásah: ochrana, štít (aktivní i v ruce), jinak balónek dolů
+function pop(w,attacker,victim,spin=.32){
+  if(victim.out||victim.immune>0)return false;
+  if(victim.shield>0){victim.shield=0;victim.immune=.6;return false;}
+  if(victim.item===4){victim.item=0;victim.immune=.6;return false;}
+  victim.immune=IMMUNE;victim.spinT=spin;victim.vx*=.35;victim.vz*=.35;
+  if(attacker&&attacker!==victim){attacker.hits++;attacker.flash=.65;}
+  if(!--victim.lives){victim.out=true;victim.respawn=2;victim.outTime=w.race.t;victim.vx=victim.vz=victim.vf=0;victim.item=0;victim.itemT=0;victim.charges=0;victim.shield=0;}
+  return true;
+}
+// použití drženého předmětu
+function useItem(w,k){
+  const A=w.arena,E=w.items.ents,it=k.item,fx=Math.sin(k.yaw),fz=Math.cos(k.yaw);
+  if(!it)return;
+  if(it===3){
+    const v=BALL_V+Math.max(0,k.vf);
+    E.push({id:A.nextId++,type:'ball',x:k.x+fx*2.6,y:k.y,z:k.z+fz*2.6,vx:fx*v,vz:fz*v,vy:0,sp:v,life:BALL_LIFE,owner:k.id,arm:.3,bounces:0,s:NaN,d:0});
+    k.charges=(k.charges||1)-1;if(k.charges<=0){k.item=0;k.charges=0;}
+  }else if(it===2){
+    E.push({id:A.nextId++,type:'pud',x:k.x-fx*3,y:k.y,z:k.z-fz*3,vx:0,vz:0,vy:0,sp:0,life:PUD_LIFE,owner:k.id,arm:.8,bounces:0,s:NaN,d:0});
+    k.item=0;
+  }else if(it===4){k.shield=SHIELD_T;k.item=0;}
+  k.itemAge=0;
+}
+// dárky, losování, použití, střely a pasti (každý krok)
+function shootStep(w){
+  const A=w.arena,K=w.karts,P=A.plan,I=w.items;
+  for(const b of I.boxes)if(b.t>0)b.t-=STEP;
+  for(const k of K){
+    if(k.shield>0)k.shield-=STEP;
+    if(k.out)continue;
+    k.itemAge=(k.itemAge||0)+STEP;
+    if(k.itemT>0&&(k.itemT-=STEP)<=0){[k.item,k.charges]=giftRoll(A);k.itemAge=0;}
+    if(!k.item&&!(k.itemT>0))for(const b of I.boxes){
+      if(b.t>0||Math.abs(b.y-k.y)>2.5||Math.hypot(b.x-k.x,b.z-k.z)>GIFT_R)continue;
+      b.t=GIFT_BACK;k.itemT=.6;break;
+    }
+    const c=w.ctl[k.id],want=w.auto[k.id]?k.wantUse:(!!c.item&&!k.useHeld);
+    k.useHeld=!!c.item;k.wantUse=false;
+    if(want&&k.item&&!(k.spinT>0))useItem(w,k);
+  }
+  for(let n=I.ents.length-1;n>=0;n--){
+    const e=I.ents[n];let gone=(e.life-=STEP)<=0;
+    if(e.arm>0)e.arm-=STEP;
+    if(!gone&&e.type==='ball'){
+      // navádění na nejbližší auto před střelou
+      let tx=0,tz=0,best=BALL_SEE;const ang=Math.atan2(e.vx,e.vz);
+      for(const o of K){
+        if(o.id===e.owner||o.out||o.immune>0||Math.abs(o.y-e.y)>3.5)continue;
+        const dx=o.x-e.x,dz=o.z-e.z,d=Math.hypot(dx,dz);
+        if(d<best&&Math.abs(angDiff(ang,Math.atan2(dx,dz)))<BALL_CONE){best=d;tx=dx;tz=dz;}
+      }
+      if(tx||tz){const a=ang+clamp(angDiff(ang,Math.atan2(tx,tz)),-BALL_TURN*STEP,BALL_TURN*STEP);e.vx=Math.sin(a)*e.sp;e.vz=Math.cos(a)*e.sp;}
+      e.x+=e.vx*STEP;e.z+=e.vz*STEP;
+      const vx0=e.vx,vz0=e.vz;P.walls(e,.6);
+      if(Math.abs(vx0-e.vx)+Math.abs(vz0-e.vz)>1){e.bounces++;const l=Math.hypot(e.vx,e.vz)||1;e.vx*=e.sp/l;e.vz*=e.sp/l;}
+      P.floor(e.x,e.y+1.1,e.z,0,Q);
+      if(Q.y<e.y-1.2){e.vy-=32*STEP;e.y+=e.vy*STEP;if(e.y<=Q.y){e.y=Q.y;e.vy=0;}}   // spadlo z plošiny
+      else{e.y=Q.y;e.vy=0;}
+      if(e.bounces>4)gone=true;
+    }
+    if(!gone)for(const k of K){
+      if(k.out||(e.arm>0&&k.id===e.owner)||Math.abs(k.y-e.y)>2.2)continue;
+      if(Math.hypot(k.x-e.x,k.z-e.z)<(e.type==='pud'?2.3:2)){pop(w,K[e.owner],k,e.type==='pud'?1:.8);gone=true;break;}
+    }
+    if(gone)I.ents.splice(n,1);
+  }
+}
 const plans=new Map();
 export function planOf(def){
   if(!plans.has(def.id))plans.set(def.id,makePlan(def.spec()));
@@ -55,12 +132,16 @@ export function enterArena(w,mode){
   w.arena={mode,plan:P,factory:def===FACTORY,owner:-1,shift:seed%8,seconds:mode==='balloons'?120:90,lock:0,
     gems:P.gems(),devices:P.devices(),crown:P.crown};
   w.devices=w.arena.devices;
+  if(SHOOT(mode)){   // dárky leží na místech krystalů (po celé aréně, i na patrech)
+    Object.assign(w.arena,{rnd:mulberry32(seed*977+13),nextId:1});
+    Object.assign(w.items,{boxes:P.gems().map(g=>({x:g.x,y:g.y,z:g.z,t:0})),ents:[],fish:[]});
+  }
   w.track.isArena=true;w.track.plan=P;
   w.track.ground=(x,y,z,up,out)=>P.floor(x,y,z,up,out);
   w.track.walls=(k,T)=>{P.walls(k,T.radius);return 0;};
   advanceDevices(w.devices,0,0);
   w.karts.forEach((k,i)=>{
-    Object.assign(k,{hits:0,heldTime:0,immune:0,reload:0,outTime:0,score:0,respawn:0,flash:0,lifeN:0});
+    Object.assign(k,{hits:0,heldTime:0,immune:0,reload:0,outTime:0,score:0,respawn:0,flash:0,lifeN:0,item:0,itemT:0,charges:0,shield:0,itemAge:0});
     spawn(w,k);
     R.info[i].pos=i+1;
   });
@@ -69,6 +150,15 @@ export function target(w,k,skip=-1){
   const A=w.arena;
   if(A.mode==='king')return A.owner===k.id?null:A.owner<0?A.crown:w.karts[A.owner];
   let best=Infinity,chosen=null;
+  if(SHOOT(A.mode)&&!k.item&&!(k.shield>0)){   // bez předmětu: nejbližší dárek (při losování nic)
+    if(k.itemT>0)return null;
+    for(const b of w.items.boxes){
+      if(b.t>0)continue;
+      const d=Math.hypot(b.x-k.x,b.z-k.z,1.6*(b.y-k.y));
+      if(d<best){best=d;chosen=b;}
+    }
+    return chosen;
+  }
   for(const o of A.mode==='gems'?A.gems:w.karts){
     if(o===k||o.out||o.wait>0||(o.id===skip&&o.id!==undefined))continue;
     const d=Math.hypot(o.x-k.x,o.z-k.z,1.6*(o.y-k.y))/(o.value||1)+(o.immune>0?24:0);
@@ -103,8 +193,16 @@ function bot(w,k,c){
     if(k.aimT>5+3*skill){k.ignore=o.id;k.ignoreT=6;k.aimT=0;}
   }else k.aim=-1;
   const dist=o?Math.hypot(x-k.x,z-k.z):99;
-  // zblízka a do strany: odjet do odstupu (cíl je uvnitř zatáčecího kruhu, kroužením se netrefí)
-  if(duel&&!k.retreatT&&dist<9&&Math.abs(angDiff(k.yaw,Math.atan2(x-k.x,z-k.z)))>.75)k.retreatT=.8+.4*D.rnd();
+  const shoot=SHOOT(A.mode),armed=shoot&&k.item===3,ram=!shoot||k.shield>0;
+  // zblízka a do strany: odjet do odstupu (cíl je uvnitř zatáčecího kruhu, kroužením se netrefí);
+  // se střelou drží odstup vždycky – do soupeře nenajíždí
+  if(duel&&!k.retreatT&&(armed?dist<13:dist<9&&Math.abs(angDiff(k.yaw,Math.atan2(x-k.x,z-k.z)))>.75))k.retreatT=.8+.4*D.rnd();
+  if(shoot&&k.item){   // rozhodnutí o předmětu
+    const aim=o?Math.abs(angDiff(k.yaw,Math.atan2(o.x-k.x,o.z-k.z))):9;
+    if(k.item===3&&duel&&!(o.immune>0)&&aim<.3&&dist>5&&dist<55&&Math.abs(o.y-k.y)<3&&k.itemAge>.25)k.wantUse=true;
+    else if(k.item===2&&(w.karts.some(q=>q!==k&&!q.out&&Math.hypot(q.x-k.x,q.z-k.z)<22&&Math.abs(angDiff(k.yaw,Math.atan2(q.x-k.x,q.z-k.z)))>2.2)||k.itemAge>6))k.wantUse=true;
+    else if(k.item===4&&(w.items.ents.some(e=>e.type==='ball'&&e.owner!==k.id&&Math.hypot(e.x-k.x,e.z-k.z)<20)||k.itemAge>7))k.wantUse=true;
+  }
   if(k.retreatT>0&&o){
     const a=Math.atan2(k.x-o.x,k.z-o.z)+(k.id%2?.5:-.5);
     x=o.x+26*Math.sin(a);z=o.z+26*Math.cos(a);y=k.y;
@@ -130,7 +228,8 @@ function bot(w,k,c){
   c.drift=Math.abs(err)>.58;
   if(Math.abs(err)>.58)c.gas=Math.abs(err)>1.2?.08:.46;
   const direct=k.way.i===undefined;   // výpad jen na přímé cestě k cíli (ne cestou k rampě)
-  c.item=!k.retreatT&&direct&&Math.abs(err)<.3&&dist<26&&(duel?dist>5:true);
+  c.item=shoot?(!k.item&&!(k.itemT>0)&&o&&!duel&&direct&&Math.abs(err)<.2&&dist>30)||(ram&&k.shield>0&&duel&&direct&&Math.abs(err)<.3&&dist<20)   // výpad: k dalekému dárku, se štítem do soupeře
+    :!k.retreatT&&direct&&Math.abs(err)<.3&&dist<26&&(duel?dist>5:true);
 }
 function drive(w,k,c){
   if(k.out){
@@ -143,7 +242,7 @@ function drive(w,k,c){
   k.px=k.x;k.py=k.y;k.pz=k.z;k.pyaw=k.yaw;k.hitV=0;
   for(const key of ['recoil','reload','immune','flash','boostT','spinT'])k[key]=Math.max(0,k[key]-STEP);
   k.landV*=.95;
-  if(c.item&&!k.reload&&!k.spinT){k.boostT=.52;k.reload=2.4;
+  if(c.item&&!k.reload&&!k.spinT&&!(SHOOT(w.arena.mode)&&(k.item||k.itemT>0||k.useHeld))){k.boostT=.52;k.reload=2.4;
     const o=target(w,k);
     if(o && Math.hypot(o.x-k.x,o.z-k.z)<30){
       const diff=angDiff(k.yaw,Math.atan2(o.x-k.x,o.z-k.z));
@@ -184,6 +283,9 @@ function contact(w,a,b){
     if(A.lock<=0 && (A.owner===a.id||A.owner===b.id) && va+vb>KING_V){   // korunu sebere jen opravdový náraz
       A.owner=A.owner===a.id?b.id:a.id;A.lock=2.6;
     }
+  }else if(SHOOT(A.mode)){
+    // náraz balónky nebere; jen auto s aktivním štítem srazí soupeře, kterého se dotkne
+    for(const [x,y] of [[a,b],[b,a]])if(x.shield>0&&!(y.immune>0)){if(pop(w,x,y))x.shield=0;}
   }else if(A.mode!=='gems' && va+vb>HIT_V){
     const advantage=va-vb+((a.boostT>0)-(b.boostT>0))*24;
     const [attacker,victim]=advantage>=0?[a,b]:[b,a];
@@ -202,6 +304,7 @@ export function arenaStep(w){
   if(A.mode==='gems')for(const o of A.gems)o.wait=Math.max(0,o.wait-STEP);
   for(const k of K)drive(w,k,w.ctl[k.id]);
   for(let i=0;i<K.length;i++)for(let j=i+1;j<K.length;j++)contact(w,K[i],K[j]);
+  if(SHOOT(A.mode))shootStep(w);
   for(const k of K){
     if(k.out)continue;
     settle(w,k);

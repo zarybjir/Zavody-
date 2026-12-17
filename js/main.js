@@ -174,17 +174,17 @@ function championship(){
 function battle(){
   const modes=Object.keys(MODES);
   const rules={
-    blitz:'Za 90 s získej nejvíc zásahů. Po ztrátě tří balónků se za 2 s vrátíš.',
+    blitz:'Za 90 s získej nejvíc zásahů. Seber dárek a vystřel klubíčko nebo polož past – náraz balónky nebere. Po ztrátě tří balónků se za 2 s vrátíš.',
     king:'Seber korunu uprostřed nebo dotykem držitele. Za 90 s ji drž nejdéle.',
     gems:'Sbírej krystaly po dobu 90 s. Velký uprostřed má cenu tří bodů.',
-    balloons:'Máš tři balónky. Vyhrává poslední auto nebo nejvíc balónků po 120 s.'
+    balloons:'Máš tři balónky. Sbírej dárky a střílej, náraz balónky nebere. Vyhrává poslední auto nebo nejvíc balónků po 120 s.'
   };
   menu.open('battle','Arény',[
     {label:'Hrát',act:()=>{arena=modes[modeIndex];start();}},
     {label:'Režim',value:()=>MODES[modes[modeIndex]],step:d=>{modeIndex=(modeIndex+d+modes.length)%modes.length;}},
     {label:'Mapa',value:()=>ARENAS[fieldIndex].name,step:d=>{fieldIndex=(fieldIndex+d+ARENAS.length)%ARENAS.length;}},
     option('opp'),option('diff'),option('cls'),lobbyRow(battle),backHome()
-  ],'','E / LB · výpad každých 2,4 s. Modré pružiny tě vystřelí, růžové bubny tě odrazí.');
+  ],'','E / LB · předmět z dárku, bez něj výpad (každé 2,4 s). Modré pružiny tě vystřelí, růžové bubny tě odrazí.');
   menu.preview=()=>'<div class="rules"><b>'+MODES[modes[modeIndex]]+'</b> · '+rules[modes[modeIndex]]+'<br>'+
     ARENAS[fieldIndex].name+' · '+ARENAS[fieldIndex].info+(modes[modeIndex]==='king'?' Korunu najdeš podle šipky.':'')+' Sólo má alespoň jednoho soupeře.</div>';
   menu.render();

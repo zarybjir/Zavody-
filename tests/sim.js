@@ -1193,17 +1193,37 @@ test('Grand Prix: všechny poháry mají tři tratě, body přibývají jen jedn
     ok(cup.final && cup.order[0]===0 && cup.points[0]===42 && cup.points[1]===39);
   }
 });
-test('aréna: odpočet, výpad, poškození a ochrana po nárazu',()=>{
+// výstřel klubíčka z a na b (a stojí 30 m za b a míří na něj)
+function shot(w,a,b,item=3){
+  Object.assign(a,{x:60,z:-30,yaw:0,vx:0,vz:0,item,charges:1,useHeld:false});Object.assign(b,{x:60,z:0,vx:0,vz:0});
+  w.ctl[0].item=true;w.step();w.ctl[0].item=false;
+  const used=a.item===0&&w.items.ents.some(e=>e.owner===a.id);
+  run(w,1.5);return used;
+}
+test('aréna: odpočet, náraz balónky nebere, střela a past ano, štít chrání',()=>{
   const w=new World(FORT,2,T,1,{race:true,arena:'balloons'});
   const [a,b]=w.karts;
   const x=a.x;w.ctl[0].item=true;
   for(let i=0;i<360;i++)w.step();
-  ok(a.x===x && !a.reload);
-  const ram=()=>{Object.assign(a,{x:0,z:0,yaw:0,vz:21,vx:0});Object.assign(b,{x:0,z:2.5,vx:0,vz:0});w.step();};
-  ram();ok(a.reload>2 && b.lives===2 && a.hits===1);
-  ram();ok(b.lives===2);
-  b.immune=0;b.lives=1;ram();
-  ok(b.out && w.race.phase==='done' && w.race.order[0]===0);
+  ok(a.x===x && !a.reload,'odpočet');
+  w.ctl[0].item=false;w.step();
+  Object.assign(a,{x:0,z:0,yaw:0,vz:21,vx:0});Object.assign(b,{x:0,z:2.5,vx:0,vz:0});w.step();
+  ok(b.lives===3 && a.hits===0,'náraz nesmí brát balónky');
+  b.immune=0;ok(shot(w,a,b),'výstřel');ok(b.lives===2 && a.hits===1,'zásah střelou '+b.lives+' '+a.hits);
+  b.immune=0;b.item=4;shot(w,a,b);ok(b.lives===2 && b.item===0,'štít v ruce zásah zachytí');
+  b.immune=0;Object.assign(a,{x:60,z:-3,yaw:Math.PI,item:2,useHeld:false});Object.assign(b,{x:60,z:-30});
+  w.ctl[0].item=true;w.step();w.ctl[0].item=false;ok(w.items.ents.some(e=>e.type==='pud'),'past');
+  Object.assign(a,{x:0,z:-60});Object.assign(b,{x:60,z:.5,vx:0,vz:0});run(w,.3);ok(b.lives===1,'past zasáhla '+b.lives);
+  b.immune=0;shot(w,a,b);
+  ok(b.out && w.race.phase==='done' && w.race.order[0]===0,'vyřazení');
+});
+test('aréna: dárky – seber, losuj, obnova; s předmětem se dárek nebere',()=>{
+  const w=new World(PINBALL,2,T,1,{race:true,arena:'blitz'}),k=w.karts[0],g=w.items.boxes[0];
+  ok(w.items.boxes.length>=15,'dárků '+w.items.boxes.length);
+  run(w,3);Object.assign(k,{x:g.x,z:g.z,y:g.y,vx:0,vz:0});w.step();
+  ok(g.t>0 && k.itemT>0,'sebráno');run(w,.7);ok([2,3,4].includes(k.item),'předmět '+k.item);
+  const h=w.items.boxes[1];Object.assign(k,{x:h.x,z:h.z,y:h.y,vx:0,vz:0});w.step();ok(h.t<=0,'s předmětem se další nebere');
+  run(w,5.1);ok(g.t<=0,'obnova');
 });
 test('aréna: převzetí koruny a přesné přidělení času',()=>{
   const w=new World(FORT,2,T,1,{race:true,arena:'king'});
@@ -1321,11 +1341,9 @@ test('aréna: pružina vystřelí auto nad buben, dopad a odražení na zemi',()
 test('aréna: liga pokračuje po vyřazení a vrátí jezdce se třemi balónky',()=>{
   const w=new World(FORT,2,T,1,{race:true,arena:'blitz'});
   const [a,b]=w.karts;
-  run(w,3);
-  Object.assign(a,{x:0,z:0,yaw:0,vz:21,vx:0});
-  Object.assign(b,{x:0,z:2.5,vx:0,vz:0,lives:1});w.step();
-  ok(a.hits===1 && b.out && w.race.phase==='race');
-  run(w,2.1);ok(!b.out&&b.lives===3&&b.immune>0&&a.hits===1);
+  run(w,3);b.lives=1;shot(w,a,b);
+  ok(a.hits===1 && b.out && w.race.phase==='race','vyřazen');
+  run(w,1.4);ok(!b.out && b.lives===3 && b.immune>0 && a.hits===1,'návrat '+b.out+' '+b.lives);
 });
 test('aréna: krystaly mají obnovu, soupeři umí skórovat na obou mapách',()=>{
   for(const def of [FORT,PINBALL]){
@@ -1426,7 +1444,7 @@ test('aréna: boti nekrouží – Na vyřazení s 8 boty skončí včas a zásah
     let last=0,hits=0,gap=0;
     run(w,121,null,()=>{const h=w.karts.reduce((a,k)=>a+k.hits,0);if(h!==hits){gap=Math.max(gap,w.race.t-last);last=w.race.t;hits=h;}});
     ok(w.race.phase==='done'&&w.race.t<110,def.id+' konec '+w.race.t);
-    ok(gap<20,def.id+' mezera '+gap);
+    ok(gap<35,def.id+' mezera '+gap);   // střelba: mezi zásahy se jezdí pro dárky
   }
 });
 test('aréna: semínko mění start, hráč po vyřazení nemusí čekat',()=>{
