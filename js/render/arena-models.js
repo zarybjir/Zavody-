@@ -176,8 +176,16 @@ export function cakeFountain(S,F,r,low){
 // ---------- oplatková trubička se spirálou ----------
 export function waferRoll(S,F,r,h,low){
   F.put(S('wafer'),cyl(r,h,low?10:16),0xe7b36a,0,h/2,0);
-  const n=low?4:10;
-  for(let k=0;k<n;k++)F.put(S('trim'),new T.TorusGeometry(r+.02,.07,4,low?10:16).rotateX(Math.PI/2+.25),0x7a3b24,0,(k+.5)*h/n,0);
+  // Souvislé spirály na oplatce.
+  const turns=h/(r*2.7),n=Math.ceil(turns*(low?12:22));
+  for(const [phase,color] of [[0,PAL.choco],[Math.PI,PAL.cream]]){
+    const path=[];
+    for(let j=0;j<=n;j++){
+      const a=phase+tau*turns*j/n;
+      path.push(new T.Vector3(r*Math.cos(a),h*j/n,r*Math.sin(a)));
+    }
+    F.put(S('trim'),new T.TubeGeometry(new T.CatmullRomCurve3(path),n,r*.115,5,false),color);
+  }
   F.put(S('trim'),cyl(r+.15,.5,low?10:16),PAL.choco,0,h-.25,0);
 }
 

@@ -1,3 +1,4 @@
+import {sundae,sundaeSurface} from './sundae.js';
 import {pinballHall,railModel,playfield} from './pinball.js';
 import {courtyard,gardens,keepDetails,vault} from './castle.js';
 import {villageLights,fountainFlow} from './village.js';
@@ -18,7 +19,7 @@ const THEME={
   'dortova-pevnost':{floor:0xffffff,mound:0xffffff,deck:0xf6b56a,trim:0xd8295a,accent:0xffb52b,wall:0x8a4a2a,floorKind:'cobble',deckKind:'ginger',sky:'dortova-pevnost'},
   'zelatinovy-flipr':{floor:0x20134f,mound:0x352169,deck:0x3ce0ff,trim:0xff2f8f,accent:0xffd23a,wall:0x2b1d55,floorKind:'jelly',deckKind:'panel',sky:'zelatinovy-flipr'},
   'pernikova-vesnicka':{floor:0xe9d2b4,mound:0xe9d2b4,deck:0xc98a52,trim:0xffffff,accent:0xe84a5f,wall:0x9b5a33,floorKind:'cobble',deckKind:'ginger',sky:'pernikova-vesnicka'},
-  'zmrzlinovy-pohar':{floor:0xfff1e6,mound:0xffc6dc,deck:0xe7b36a,trim:0xff6fa8,accent:0x7be0d0,wall:0xd9a05b,floorKind:'sponge',deckKind:'wafer',sky:'cukrova-hora'},
+  'zmrzlinovy-pohar':{floor:0xfff1e6,mound:0xffc6dc,deck:0xe7b36a,trim:0xff6fa8,accent:0x7be0d0,wall:0xd9a05b,floorKind:'sponge',deckKind:'wafer',sky:'zmrzlinovy-pohar'},
 };
 export const arenaSky=id=>THEME[id]?.sky||'cokoladova-spirala';
 const SURF_COL=[null,0x9fe3ff,0xb07a45,0xc9762c,0xfff6ea];
@@ -62,6 +63,7 @@ export function buildArena(world,quality){
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));
     g.computeVertexNormals();
     const m=new T.Mesh(project(g,9),finishMaterial(th.floorKind,quality,id==='dortova-pevnost'?0:.12));m.receiveShadow=true;root.add(m);
+    if(id==='zmrzlinovy-pohar')sundaeSurface(m.material,'cream');
     if(id==='zelatinovy-flipr')playfield(m.material);
     if(id==='dortova-pevnost')courtyard(m.material,quality);
     // podstavec pod okrajem, ať aréna nevisí
@@ -94,6 +96,7 @@ export function buildArena(world,quality){
         shader.vertexShader='varying vec3 vStreet;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvStreet=position;');
       };
     }
+    if(id==='zmrzlinovy-pohar')sundaeSurface(m,glaze?'ice':'crumb');
     const mesh=new T.Mesh(g,m);mesh.receiveShadow=true;root.add(mesh);
     if(q.shape!=='rect'){   // lem z polevy na okrajích kruhových zón
       for(const r of [q.r0,q.r1])if(r>1)shop('trim').add(new T.TorusGeometry(r,.35,5,low?48:120).rotateX(Math.PI/2),glaze?0xffffff:0xf6d7a3,q.x||0,H((q.x||0)+r,q.z||0)+.1,q.z||0);
@@ -151,7 +154,7 @@ export function buildArena(world,quality){
     }
     if(ramp){   // šipky nahoru a plný klín pod rampou
       const up=Math.atan2(p.sx,p.sz);
-      for(let j=-1;j<=1;j++){const u=Math.sin(up)*j*Math.min(p.w,p.d)/3,v=Math.cos(up)*j*Math.min(p.w,p.d)/3;slab(0xffffff,u,v,.05,2.2,.06,2.2);}
+      if(id!=='zmrzlinovy-pohar')for(let j=-1;j<=1;j++){const u=Math.sin(up)*j*Math.min(p.w,p.d)/3,v=Math.cos(up)*j*Math.min(p.w,p.d)/3;slab(0xffffff,u,v,.05,2.2,.06,2.2);}
       // klín v místních osách desky (výšky relativně ke středu desky), dole sahá na terén
       const wedge=new T.BoxGeometry(p.w,1,p.d),wp=wedge.attributes.position,c=Math.cos(p.a||0),sn=Math.sin(p.a||0);
       for(let j=0;j<wp.count;j++){
@@ -228,7 +231,7 @@ export function buildArena(world,quality){
       const a=i*tau/n,x=(L.r+.6)*Math.sin(a),z=(L.r+.6)*Math.cos(a),y=H(x*.99,z*.99);
       t.add(new T.BoxGeometry(6.6,1.6,1.2).rotateY(a),i%2?th.trim:0xffffff,x,y+.7,z);
     }
-    for(let i=0;i<24;i++){
+    if(id!=='zmrzlinovy-pohar')for(let i=0;i<24;i++){
       const a=i*tau/24,r=L.r+7,x=r*Math.sin(a),z=r*Math.cos(a),y=H(x*.9,z*.9);
       if(i%3===0)turret(shop,frame(x,y-4,z),4,15,th.trim,th.accent,low,flags);
       else{drum(shop('wall'),x,y-4,z,3.4,9,th.wall,3.2,16);drum(t,x,y+5,z,3.9,1,0xffffff,3.7,16);}
@@ -256,7 +259,7 @@ export function buildArena(world,quality){
     if(flow)movers.push(flow);
   }
   // ---------- složení sítí ----------
-  const mat={paint:['metal',.14],base:['ginger',.1],deck:[th.deckKind,.18],wall:['brick',.05],trim:['panel',.3],house:['ginger',.08],roof:['wafer',.22],cake:['sponge',.12],fluff:['jelly',.28],wafer:['wafer',.2]};
+  const mat={cocoa:['cocoa',.52],paint:['metal',.14],base:['ginger',.1],deck:[th.deckKind,.18],wall:['brick',.05],trim:['panel',.3],house:['ginger',.08],roof:['wafer',.22],cake:['sponge',.12],fluff:['jelly',.28],wafer:['wafer',.2]};
   // Jednotlivé materiály fasád slučujeme do čtyř vrstev na blok.
   for(const batch of streets){
     const detail=workshop(true);
@@ -355,24 +358,5 @@ const DOMINANT={
 
     t.add(new T.SphereGeometry(1,10,8),0xffd23a,-66,44.5,52);
   },
-  // pohár: sklo zvenku, noha, kopeček s třešní, posypka na stěně
-  'zmrzlinovy-pohar'({P,th,shop,drum,H,quality}){
-    // (stavba z dílny arena-models)
-    const t=shop('trim'),gl=shop('glow'),r=P.limit.r;
-    t.add(new T.CylinderGeometry(r+12,r+4,36,96,1,true),0xd6f2ff,0,0,0);   // vnější sklo poháru (bez víka)
-    t.add(new T.TorusGeometry(r+11,1.6,10,96).rotateX(Math.PI/2),0xffffff,0,18.4,0);
-    // šlehačkový věnec na okraji poháru a oplatkové vějíře za ním
-    const nq=quality==='low'?40:110;
-    for(let i=0;i<nq;i++){const a=i*tau/nq,rr=r+9.5;t.add(new T.ConeGeometry(1.9,2.6,quality==='low'?6:9).translate(0,1.3,0),i%9===0?0xff6fa8:0xfffaf2,rr*Math.sin(a),19.2,rr*Math.cos(a));if(i%9===0)t.add(new T.SphereGeometry(.9,10,8),0xd8203a,rr*Math.sin(a),22.2,rr*Math.cos(a));}
-    // tři obří oplatkové trubičky zapíchnuté za okrajem
-    for(const a0 of [.6,2.4,4.3]){const x=(r+16)*Math.sin(a0),z=(r+16)*Math.cos(a0);waferRoll(shop,frame(x,4,z),3.2,34,quality==='low');}
-    drum(t,0,-40,0,18,24,0xd6f2ff,10,32);drum(t,0,-44,0,46,5,0xd6f2ff,46,48);   // noha
-    t.add(new T.SphereGeometry(3,16,12),0xd8203a,0,H(0,0)+2.6,0);   // třešeň
-    t.add(new T.CylinderGeometry(.25,.25,5).rotateZ(.5),0x3a7a2a,1.4,H(0,0)+5,0);
-    const n=quality==='low'?120:420,rnd=mulberry32(5);
-    for(let i=0;i<n;i++){   // posypka na stěně mísy
-      const a=rnd()*tau,rr=62+rnd()*50,x=rr*Math.sin(a),z=rr*Math.cos(a);
-      gl.add(new T.CapsuleGeometry(.18,.9,2,6).rotateZ(rnd()*3).rotateY(rnd()*3),[0xff6fa8,0x7be0d0,0xffd23a,0x9b7bff,0xffffff][i%5],x,H(x,z)+.2,z);
-    }
-  },
+  'zmrzlinovy-pohar':sundae,
 };

@@ -46,6 +46,19 @@ export function machines(world,quality){
     const ids=kind==='gem'?(world.arena?.gems||[]).map((_,i)=>i):world.devices.map((o,i)=>o.kind===kind?i:-1).filter(i=>i>=0);
     if(!ids.length)continue;
     const mat=finishMaterial('metal',quality,kind==='gem'?.86:.5);
+    // Krystal těsně u kamery nesmí zakrýt auto. Každý výřez má vlastní pohled.
+    if(kind==='gem'){
+      const polish=mat.onBeforeCompile;
+      mat.customProgramCacheKey=()=>'krystal-'+quality;
+      mat.onBeforeCompile=(s,r)=>{
+        polish.call(mat,s,r);
+        s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          vec4 gemCenter=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+          transformed*=smoothstep(1.7,5.6,-gemCenter.z);
+        `);
+      };
+    }
     mat.emissive.set(kind==='gem'?0x0b6978:0x10041a);
     const mesh=new T.InstancedMesh(project(device(kind,kind==='flipper'?world.devices[ids[0]].len:0),1.3),mat,ids.length);
     mesh.name=kind;mesh.frustumCulled=false;root.add(mesh);groups.push({mesh,kind,ids});

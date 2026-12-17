@@ -332,3 +332,9 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 - `pinball.js` staví neonovou desku, brány, noční město, mantinely a model pálky. Značení pevných terčů v materiálu stolu vychází z poloh (±18, 42) a (0, 62).
 - `playground.js` zachovává kruhové čepy a přizpůsobuje modely sklonu stolu po natočení. Obě pálky sdílejí geometrii stejné délky. Výstraha používá čas závodu, periodu a fázi z fyziky. Kolize a načasování švihu zůstaly stejné.
 - Test ověřuje délku ramene a jeho výšku před švihem i během něj, tři barvy signalizace a výšku osmi oblouků. Na Mesa prošly všechny tři kvality. Ve stejném záběru z (0, −56) při vysoké kvalitě vzrostl počet volání z 89 na 96 a počet trojúhelníků z 308 726 na 336 618. Chromium pro Playwright chybí, výkon na Lenovu zbývá změřit.
+
+## 0.65.0 – Zmrzlinový pohár
+
+- `sundae.js` staví kornouty, makronky, šlehačku, oblouky a zavěšenou třešeň. Oblouky spojují původní sloupy na kružnici o poloměru 32 m. Věnec je samostatná animovaná síť. Průjezd kontroluje paprsek ze středu 3 m nad povrchem, nad modelem koruny.
+- Tři varianty materiálu zvýrazňují mramorovanou zmrzlinu, zpomalující prstenec a kluzký okraj. Hranice povrchů a kolize zůstaly beze změny. V `playground.js` mění vertex shader velikost krystalu podle hloubky ve výřezu konkrétního hráče. Sběr předmětů se nemění.
+- V pohledu z (0, 94) k zápornému Z na vysoké kvalitě v 1920 × 1080 zůstalo 81 volání a počet trojúhelníků vzrostl z 376 414 na 497 510. Všechny kvality vykresleny na Mesa. Chromium pro Playwright chybí, na Lenovu zbývá ověřit plynulost.

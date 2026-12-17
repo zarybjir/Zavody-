@@ -1,5 +1,9 @@
 // Barevné profily a rozpočet stínů, nezávislé na Three.js.
 export const ATM = {
+  'zmrzlinovy-pohar': {
+    horizon:0x9fe5fa,zenith:0x3e70df,cloudTop:0xfff4e3,cloudBottom:0xb1a3e4,
+    glow:0xffdfa9,ground:0xde978e,hemi:1.04,sun:1.94,near:104,far:420
+  },
   'zelatinovy-flipr': {
     horizon:0x572581,zenith:0x120c44,cloudTop:0x9963ce,cloudBottom:0x342162,
     glow:0xe245b2,ground:0x604294,hemi:1.04,sun:1.64,near:100,far:480

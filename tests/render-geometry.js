@@ -151,6 +151,16 @@ for(const def of ARENAS)for(const quality of ['low','medium','high']){
     assert.ok(hoops.every(n=>Math.abs(n.position.y-plan.base(67,n.position.z+.44)-1.7)<.001));
     disposeVisual(parts);
   }
+  if(def.id==='zmrzlinovy-pohar'){
+    const ring=root.getObjectByName('Věnec poháru'),angle=ring.rotation.y;
+    root.userData.animate({arena:A,time:4},[]);
+    assert.notEqual(angle,ring.rotation.y);
+    root.updateMatrixWorld(true);
+    const ray=new THREE.Raycaster(new THREE.Vector3(0,plan.base(0,0)+3,0),new THREE.Vector3(0,1,0));
+    const hit=ray.intersectObject(root,true)[0];
+    assert.ok(hit&&hit.distance>7,'volný prostor nad korunou');
+    assert.ok(surfaces.has('dílna/cocoa')&&surfaces.has('dílna/wafer'));
+  }
   if(def.id==='dortova-pevnost'){
     // Uprostřed každého průjezdu musí být oblouk a dost místa pro auto i kameru.
     root.updateMatrixWorld(true);
