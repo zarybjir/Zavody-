@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.57.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.58.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,14 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Modely arén ve verzi 0.58.0
+
+Stavby v arénách mají nové modely. Perníkové domky ve vesničce mají sedlové střechy, polevu na okapech, okna s okenicemi,
+dveře s obloukem a komíny. Bašty Dortové pevnosti jsou dortové věže s nárožními věžičkami, cimbuřím a okny,
+uprostřed stojí patrový dort na sloupech z cukrových holí. Hradby vesničky mají cimbuří a nárožní věže, kašna je patrový dort.
+Plochy polevy, drobků a šlehačky mají hladké okraje, plošiny lemuje stékající poleva. Flipper má chromované zábradlí,
+světelné šipky a zdobenou zadní desku, pohár šlehačkový věnec a oplatkové trubičky.
 
 ## Arény ve verzi 0.57.0
 
