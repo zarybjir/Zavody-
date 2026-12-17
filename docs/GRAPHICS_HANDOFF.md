@@ -326,3 +326,9 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 - Modely bran, zahrad, kleneb, znaků a vnějších hradeb staví `castle.js`. Brány spojují zídky v místních souřadnicích (−6, 72) a (6, 78). Při úpravě plánu pevnosti přeměřit také jejich polohy a cesty.
 - Dlažba a trávník se míchají přímo na terénu. Textura trávy 512 × 512 se se stálým seedem vytvoří jen jednou. Kolize a povrchy v simulaci zůstaly stejné.
 - `tests/render-geometry.js` ověřuje výšku osmi průjezdů paprskem od povrchu vzhůru na všech třech kvalitách. Ověřeno vykreslení na Mesa. Chromium pro Playwright chybí, plynulost na Lenovu zbývá změřit.
+
+## 0.64.0 – Želatinový flipper
+
+- `pinball.js` staví neonovou desku, brány, noční město, mantinely a model pálky. Značení pevných terčů v materiálu stolu vychází z poloh (±18, 42) a (0, 62).
+- `playground.js` zachovává kruhové čepy a přizpůsobuje modely sklonu stolu po natočení. Obě pálky sdílejí geometrii stejné délky. Výstraha používá čas závodu, periodu a fázi z fyziky. Kolize a načasování švihu zůstaly stejné.
+- Test ověřuje délku ramene a jeho výšku před švihem i během něj, tři barvy signalizace a výšku osmi oblouků. Na Mesa prošly všechny tři kvality. Ve stejném záběru z (0, −56) při vysoké kvalitě vzrostl počet volání z 89 na 96 a počet trojúhelníků z 308 726 na 336 618. Chromium pro Playwright chybí, výkon na Lenovu zbývá změřit.

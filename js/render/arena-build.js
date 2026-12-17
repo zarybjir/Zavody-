@@ -1,3 +1,4 @@
+import {pinballHall,railModel,playfield} from './pinball.js';
 import {courtyard,gardens,keepDetails,vault} from './castle.js';
 import {villageLights,fountainFlow} from './village.js';
 // ---------- Model arény z plánu stavebnice (js/sim/plan.js) ----------
@@ -15,7 +16,7 @@ const tau=Math.PI*2;
 // barevné ladění arén: podlaha, desky, akcenty, materiály (vzory z workshop-surfaces)
 const THEME={
   'dortova-pevnost':{floor:0xffffff,mound:0xffffff,deck:0xf6b56a,trim:0xd8295a,accent:0xffb52b,wall:0x8a4a2a,floorKind:'cobble',deckKind:'ginger',sky:'dortova-pevnost'},
-  'zelatinovy-flipr':{floor:0x6f4fc9,mound:0x7a5ad6,deck:0x3ce0ff,trim:0xff2f8f,accent:0xffd23a,wall:0x2b1d55,floorKind:'jelly',deckKind:'panel',sky:'cukrova-vata'},
+  'zelatinovy-flipr':{floor:0x20134f,mound:0x352169,deck:0x3ce0ff,trim:0xff2f8f,accent:0xffd23a,wall:0x2b1d55,floorKind:'jelly',deckKind:'panel',sky:'zelatinovy-flipr'},
   'pernikova-vesnicka':{floor:0xe9d2b4,mound:0xe9d2b4,deck:0xc98a52,trim:0xffffff,accent:0xe84a5f,wall:0x9b5a33,floorKind:'cobble',deckKind:'ginger',sky:'pernikova-vesnicka'},
   'zmrzlinovy-pohar':{floor:0xfff1e6,mound:0xffc6dc,deck:0xe7b36a,trim:0xff6fa8,accent:0x7be0d0,wall:0xd9a05b,floorKind:'sponge',deckKind:'wafer',sky:'cukrova-hora'},
 };
@@ -61,6 +62,7 @@ export function buildArena(world,quality){
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));
     g.computeVertexNormals();
     const m=new T.Mesh(project(g,9),finishMaterial(th.floorKind,quality,id==='dortova-pevnost'?0:.12));m.receiveShadow=true;root.add(m);
+    if(id==='zelatinovy-flipr')playfield(m.material);
     if(id==='dortova-pevnost')courtyard(m.material,quality);
     // podstavec pod okrajem, ať aréna nevisí
     if(L.r)shop('base').add(new T.CylinderGeometry(L.r+6,L.r-4,30,96,1,true),th.wall,0,H(L.r-1,0)-15.2,0);
@@ -120,7 +122,9 @@ export function buildArena(world,quality){
     }else if(q.warp){
       const s=shop('trim');
       const y=H(q.x,q.z);
-      s.add(new T.TorusGeometry(Math.min(q.w,q.d)/2,.6,8,32).rotateX(Math.PI/2),th.accent,q.x,y+.3,q.z);
+      const hoop=new T.TorusGeometry(Math.min(q.w,q.d)/2,.6,8,32).rotateX(Math.PI/2);
+      hoop.rotateX(-Math.atan(H(q.x,q.z+1)-y));
+      s.add(hoop,th.accent,q.x,y+.3,q.z);
     }
   }
   // ---------- desky a rampy ----------
@@ -188,10 +192,7 @@ export function buildArena(world,quality){
     }else if(p.kind==='slab'){
       cakeWall(shop,frame(p.x,g0,p.z,p.a),p.w,p.d,p.h,low);
     }else if(p.kind==='sling'||p.kind==='rail'){
-      const s=shop('trim'),sling=p.kind==='sling';
-      s.add(new T.BoxGeometry(p.w,p.h,p.d).rotateY(p.a),sling?th.trim:th.wall,p.x,g0+p.h/2,p.z);
-      s.add(new T.BoxGeometry(p.w+.4,.35,p.d+.4).rotateY(p.a),sling?0xffffff:th.accent,p.x,g0+p.h+.15,p.z);
-      if(sling)shop('glow').add(new T.BoxGeometry(p.w+.2,.3,p.d*.8).rotateY(p.a),0x7affff,p.x,g0+p.h*.55,p.z);
+      railModel(shop,p,H);
     }else if(p.kind==='houses'){
       // Blok má vlastní hranice pro ořez kamery. Drobné části tak
       // nevstupují do průchodu stínů, pokud jsou mimo jeho objem.
@@ -239,12 +240,15 @@ export function buildArena(world,quality){
       for(let i=0;i<n;i++){
         const u=-len/2+(i+.5)*len/n,x=ax+(rot?0:u),z=az+(rot?u:0),y=H(x,z);
         t.add(new T.BoxGeometry(5.4,2.2,1.4).rotateY(rot),i%2?th.trim:0xffffff,x,y+1,z);
-        if(i%4===0){drum(shop('wall'),x,y,z,1.2,5,th.wall,1,10);shop('glow').add(new T.SphereGeometry(1,10,8),th.accent,x,y+5.6,z);}
+        if(i%4===0&&!(id==='zelatinovy-flipr'&&z< -110&&Math.abs(x)<28)){drum(shop('wall'),x,y,z,1.2,5,th.wall,1,10);shop('glow').add(new T.SphereGeometry(1,10,8),th.accent,x,y+5.6,z);}
       }
     }
   }
   // ---------- dominanty ----------
-  const extra=DOMINANT[id];if(extra)extra({P,th,shop,drum,H,root,flags,quality});
+  const extra=DOMINANT[id];if(extra){
+    const animate=extra({P,th,shop,drum,H,root,flags,quality});
+    if(animate)movers.push(animate);
+  }
   for(const [x,y,z] of flags)shop('trim').add(new T.CylinderGeometry(.12,.12,4,6),0xffffff,x,y-1,z);   // stožáry vlajek
   if(id==='pernikova-vesnicka'){
     villageLights(P,shop,low);
@@ -336,40 +340,7 @@ const DOMINANT={
     tier(22.4,14.4,3);tier(25.4,10.5,4.6);tier(30,7,4.2);
     turret(shop,frame(0,34.2,0),3.6,6,th.trim,0xffd23a,low,flags);
   },
-  // zadní deska flipperu: vysoký rám se svítícími obrazci, nad horními drahami
-  'zelatinovy-flipr'({P,th,shop,H,quality}){
-    const t=shop('trim'),gl=shop('glow'),z=P.limit.d/2+6,y=H(0,P.limit.d/2);
-    t.add(new T.BoxGeometry(150,46,4),0x231544,0,y+20,z);
-    t.add(new T.BoxGeometry(154,3,6),th.accent,0,y+44,z);t.add(new T.BoxGeometry(154,3,6),th.accent,0,y-2,z);
-    for(let i=0;i<7;i++){
-      const x=-60+i*20;
-      gl.add(new T.CircleGeometry(6.5,24).rotateY(Math.PI),[0xff2f8f,0x3ce0ff,0xffd23a,0x7be08a][i%4],x,y+22+8*Math.sin(i),z-2.1);
-      gl.add(new T.RingGeometry(7.2,8,24).rotateY(Math.PI),0xffffff,x,y+22+8*Math.sin(i),z-2.1);
-    }
-    for(const s of [-1,1])t.add(new T.CylinderGeometry(3,3,52,16),th.trim,s*77,y+20,z);
-    const W=P.limit.w,D=P.limit.d,low=quality==='low';
-    // chromované zábradlí kolem stolu na sloupcích
-    const rail=(x0,z0,x1,z1)=>{const len=Math.hypot(x1-x0,z1-z0),a=Math.atan2(x1-x0,z1-z0),mx=(x0+x1)/2,mz=(z0+z1)/2,
-      g=new T.CylinderGeometry(.35,.35,len,8).rotateX(Math.PI/2).rotateY(a);t.add(g,0xdfe6ff,mx,H(mx,mz)+2.6,mz);};
-    for(const s of [-1,1]){rail(s*(W/2+.9),-D/2,s*(W/2+.9),D/2);}rail(-W/2,-D/2-.9,W/2,-D/2-.9);
-    for(let z=-D/2;z<=D/2;z+=12)for(const s of [-1,1])t.add(new T.CylinderGeometry(.25,.25,2.6,6),0xdfe6ff,s*(W/2+.9),H(0,z)+1.3,z);
-    // světelné šipky na desce stolu (ukazují k drahám a ke kanálu)
-    for(const [x,z,a,c] of [[-24,40,0,0xff2f8f],[0,52,0,0xffd23a],[24,40,0,0x3ce0ff],[-44,-10,.35,0x7be08a],[44,-10,-.35,0x7be08a],[67,-60,0,0xffd23a],[67,-30,0,0xffd23a],[67,0,0,0xffd23a]]){
-      const g=new T.CircleGeometry(2.6,3).rotateZ(Math.PI/2).rotateX(-Math.PI/2).rotateY(a);
-      gl.add(g,c,x,H(x,z)+.06,z);
-    }
-    // světla po obvodu zadní desky a lízátka na ní
-    for(let i=0;i<(low?14:30);i++){const x=-72+i*144/((low?14:30)-1);gl.add(new T.SphereGeometry(.7,8,6),[0xffd23a,0xff2f8f,0x3ce0ff][i%3],x,y+42.5,z-2.3);gl.add(new T.SphereGeometry(.7,8,6),[0x3ce0ff,0xffd23a,0xff2f8f][i%3],x,y-.5,z-2.3);}
-    for(const [x,r,c] of [[-45,9,0xff6fa8],[45,9,0x7be0d0],[0,12,0xffd23a]]){
-      for(let k=0;k<4;k++)gl.add(new T.RingGeometry(r*(k+.3)/4.4,r*(k+.8)/4.4,24).rotateY(Math.PI),k%2?0xffffff:c,x,y+24,z-2.2);
-      t.add(new T.BoxGeometry(1.2,14,.4),0xffffff,x,y+24-r-7,z-2.3);
-    }
-    // zástěra mezi pálkami a kryt kanálu
-    t.add(new T.BoxGeometry(W,3,6),0x231544,0,H(0,-D/2)+1,-D/2-2);
-    for(const s of [-1,1])t.add(gableish(),0xff2f8f,s*18,H(0,-D/2)+2.6,-D/2-2);
-    function gableish(){return new T.ConeGeometry(4,2.4,3).rotateZ(Math.PI/2).rotateY(Math.PI/2);}
-
-  },
+  'zelatinovy-flipr':pinballHall,
   // kostel s věží v parku a brány v hradbách
   'pernikova-vesnicka'({P,shop,drum,th,flags,quality}){
     const low=quality==='low',H2=P.limit.w/2;

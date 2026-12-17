@@ -1,10 +1,10 @@
 {
-  "build": 90,
-  "version": "0.63.0",
+  "build": 91,
+  "version": "0.64.0",
   "date": "2026-12-17",
   "notes": [
-    "Čtyři zahradní brány s třešněmi, stromy a květinami v Dortové pevnosti",
-    "Klenby s lucernami, souvislé hradby a barevně odlišené bašty",
-    "Dlážděné cesty přes rozkvetlý trávník k hlavní věži"
+    "Želatinový flipper s neonovými branami, nočním městem a světelnou odpalovací dráhou",
+    "Nové pálky se žlutou výstrahou půl sekundy před švihem",
+    "Mantinely i pálky sledují sklon stolu a odrážeče při nárazu rozsvítí prstenec"
   ]
 }

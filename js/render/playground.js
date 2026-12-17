@@ -1,9 +1,10 @@
+import {paddle,followTable,signals} from './pinball.js';
 import {project,finishMaterial} from './workshop-surfaces.js';
 import * as T from 'three';
 import {workshop} from './workshop.js';
 
-function device(kind){
-  const {add,ring,egg,box,finish}=workshop(true);
+function device(kind,len){
+  const w=workshop(true),{add,ring,egg,box,finish}=w;
   const gold=0xffbc28,white=0xfff6d8,ink=0x291949,pink=0xff206b,cyan=0x28ebff;
   const drum=(r,y,h,c)=>add(new T.CylinderGeometry(r,r,h,24),c,0,y,0);
   if(kind==='spring'){
@@ -26,10 +27,7 @@ function device(kind){
     egg(gold,0,2.1,0,.85,.39,.85);
     ring(cyan,0,2.11,0,.85,.055,'y');
   }else if(kind==='flipper'){
-    // pálka: délka 1 podél +x od čepu, zaoblená guma, zlatý čep
-    add(new T.BoxGeometry(1,.9,1).translate(.5,.45,0).scale(1,1,1),white,0,0,0);
-    add(new T.CylinderGeometry(.5,.5,1.0,16),pink,0,.5,0);
-    add(new T.BoxGeometry(1,.25,1.15).translate(.5,.95,0),pink,0,0,0);
+    paddle(w,len);
   }else{
     add(new T.OctahedronGeometry(1.13).scale(.85,1.42,.85),cyan,0,0,0);
     ring(gold,0,0,0,1.04,.086,'y');
@@ -41,15 +39,19 @@ function device(kind){
 // Jedno vykreslení na druh pro celou scénu i při rozdělené obrazovce.
 export function machines(world,quality){
   const root=new T.Group(),groups=[],pose=new T.Object3D();
+  const table=world.track.def.id==='zelatinovy-flipr';
+  const base=table&&world.arena.plan.base,slope=table?base(0,1)-base(0,0):0;
+  const light=table?signals(root,world.devices.length,slope):null;
   for(const kind of ['spring','bumper','flipper','gem']){
     const ids=kind==='gem'?(world.arena?.gems||[]).map((_,i)=>i):world.devices.map((o,i)=>o.kind===kind?i:-1).filter(i=>i>=0);
     if(!ids.length)continue;
     const mat=finishMaterial('metal',quality,kind==='gem'?.86:.5);
     mat.emissive.set(kind==='gem'?0x0b6978:0x10041a);
-    const mesh=new T.InstancedMesh(project(device(kind),1.3),mat,ids.length);
-    mesh.frustumCulled=false;root.add(mesh);groups.push({mesh,kind,ids});
+    const mesh=new T.InstancedMesh(project(device(kind,kind==='flipper'?world.devices[ids[0]].len:0),1.3),mat,ids.length);
+    mesh.name=kind;mesh.frustumCulled=false;root.add(mesh);groups.push({mesh,kind,ids});
   }
   root.userData.update=w=>{
+    light?.(w);
     for(const {mesh,kind,ids} of groups){
       mesh.visible=kind!=='gem'||w.arena.mode==='gems';
       if(!mesh.visible)continue;
@@ -63,13 +65,15 @@ export function machines(world,quality){
           pose.rotation.y=w.time*2+id;pose.scale.setScalar(p.value===3?1.55:1);
         }else if(kind==='flipper'){
           const dir=-p.side,ax=dir*Math.cos(p.angle),az=Math.sin(p.angle);
-          pose.rotation.y=Math.atan2(-az,ax);pose.scale.set(p.len,1.2,3.2);
+          pose.rotation.y=Math.atan2(-az,ax);pose.scale.setScalar(1);
         }else{
           const kick=Math.sin(Math.PI*p.pulse/(kind==='spring'?.4:.34));
           pose.scale.set(p.r,kind==='spring'?.78+kick*1.6:(w.arena?1:.62)*(1-kick*.3),p.r);
           if(kind==='bumper')pose.rotation.y=w.time*2;
         }
-        pose.updateMatrix();mesh.setMatrixAt(n++,pose.matrix);
+        pose.updateMatrix();
+        if(table&&kind!=='gem')followTable(pose.matrix,slope);
+        mesh.setMatrixAt(n++,pose.matrix);
       }
       mesh.count=n;mesh.instanceMatrix.needsUpdate=true;
     }

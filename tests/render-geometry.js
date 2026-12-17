@@ -1,3 +1,5 @@
+import {machines} from '../js/render/playground.js';
+import {advanceDevices} from '../js/sim/playground.js';
 import {longCourse} from '../js/sim/long-course.js';
 // node --experimental-loader ./tests/three-loader.js tests/render-geometry.js
 // Reálné Three.js, CPU konstrukce scén s chybějícími modely. Není to WebGL test.
@@ -128,6 +130,26 @@ for(const def of ARENAS)for(const quality of ['low','medium','high']){
       assert.ok(Math.abs(after[k])<=30 && after[k+1]>6);
     }
     if(steam)assert.equal(steam.material.uniforms.uTime.value,3.1);
+  }
+  if(def.id==='zelatinovy-flipr'){
+    const devices=plan.devices(),w={devices,arena:A,track:{def},race:{t:1},time:4};
+    const parts=machines(w,quality),lights=parts.getObjectByName('Signalizace');
+    const bat=parts.getObjectByName('flipper'),p=devices.find(d=>d.kind==='flipper');
+    const update=t=>{
+      w.race.t=t;w.time=t+3;advanceDevices(devices,t,0);parts.userData.update(w);
+      const mat=new THREE.Matrix4();bat.getMatrixAt(0,mat);
+      const tip=new THREE.Vector3(p.len,0,0).applyMatrix4(mat);
+      assert.ok(Math.abs(tip.y-plan.base(tip.x,tip.z))<.001,'pálka sleduje sklon stolu');
+      assert.ok(Math.abs(Math.hypot(tip.x-p.x,tip.z-p.z)-p.len)<.001);
+      const c=new THREE.Color();lights.getColorAt(devices.indexOf(p),c);return c.getHex();
+    };
+    assert.equal(update(1),0x44faff);
+    assert.equal(update(p.period-.29),0xffcd46);
+    assert.equal(update(p.period+.15),0xfffada);
+    const hoops=root.children.filter(n=>n.name==='Odpalovací oblouk');
+    assert.equal(hoops.length,8);
+    assert.ok(hoops.every(n=>Math.abs(n.position.y-plan.base(67,n.position.z+.44)-1.7)<.001));
+    disposeVisual(parts);
   }
   if(def.id==='dortova-pevnost'){
     // Uprostřed každého průjezdu musí být oblouk a dost místa pro auto i kameru.

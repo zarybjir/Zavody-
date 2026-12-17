@@ -1,5 +1,9 @@
 // Barevné profily a rozpočet stínů, nezávislé na Three.js.
 export const ATM = {
+  'zelatinovy-flipr': {
+    horizon:0x572581,zenith:0x120c44,cloudTop:0x9963ce,cloudBottom:0x342162,
+    glow:0xe245b2,ground:0x604294,hemi:1.04,sun:1.64,near:100,far:480
+  },
   'dortova-pevnost': {
     horizon:0x9fe0fa,zenith:0x2959c3,cloudTop:0xfff9ec,cloudBottom:0x9fa7e5,
     glow:0xffd883,ground:0xc28478,hemi:1.04,sun:2.08,near:80,far:340
