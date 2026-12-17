@@ -115,6 +115,21 @@ for(const def of ARENAS)for(const quality of ['low','medium','high']){
     assert.equal(!!m.normalMap,quality!=='low');
   });
   assert.ok(surfaces.size>=3,def.id+' povrchy');
+  if(def.id==='pernikova-vesnicka'){
+    const shops=root.children.filter(n=>n.name==='Výlohy'),lit=root.children.filter(n=>n.name==='Okna');
+    assert.equal(shops.length,plan.blocks.filter(p=>p.kind==='houses').length);
+    assert.ok(shops.length>0);
+    assert.equal(lit.length,shops.length);
+    assert.ok(lit.every(m=>m.material.isMeshBasicMaterial&&m.geometry.attributes.position.count>0));
+    const drops=root.getObjectByName('Kapky');
+    if(quality==='low')assert.equal(drops,undefined);
+    else{
+      const before=drops.instanceMatrix.array.slice();
+      root.userData.animate({arena:A,time:4},[]);
+      assert.ok(drops.instanceMatrix.array.every(Number.isFinite));
+      assert.notDeepEqual(drops.instanceMatrix.array,before);
+    }
+  }
   assert.ok(meshes<60,def.id+' sítí '+meshes);
   disposeVisual(root);
   console.log(def.name,quality,meshes+' sítí, '+Math.round(tris/1000)+' tis. trojúhelníků OK');

@@ -1,3 +1,4 @@
+import {villageLights,fountainFlow} from './village.js';
 // ---------- Model arény z plánu stavebnice (js/sim/plan.js) ----------
 // Terén, zóny povrchu, desky a rampy, stavby podle druhu, ohrada a dominanty jednotlivých arén.
 // Statické díly se slévají do několika sítí podle materiálu (dílna), opakované do instancí.
@@ -14,7 +15,7 @@ const tau=Math.PI*2;
 const THEME={
   'dortova-pevnost':{floor:0xf0c38c,mound:0xffe0b0,deck:0xf6b56a,trim:0xd8295a,accent:0xffb52b,wall:0x8a4a2a,floorKind:'sponge',deckKind:'ginger',sky:'piskotova-louka'},
   'zelatinovy-flipr':{floor:0x6f4fc9,mound:0x7a5ad6,deck:0x3ce0ff,trim:0xff2f8f,accent:0xffd23a,wall:0x2b1d55,floorKind:'jelly',deckKind:'panel',sky:'cukrova-vata'},
-  'pernikova-vesnicka':{floor:0xe9d2b4,mound:0xe9d2b4,deck:0xc98a52,trim:0xffffff,accent:0xe84a5f,wall:0x9b5a33,floorKind:'cobble',deckKind:'ginger',sky:'pernikove-mestecko'},
+  'pernikova-vesnicka':{floor:0xe9d2b4,mound:0xe9d2b4,deck:0xc98a52,trim:0xffffff,accent:0xe84a5f,wall:0x9b5a33,floorKind:'cobble',deckKind:'ginger',sky:'pernikova-vesnicka'},
   'zmrzlinovy-pohar':{floor:0xfff1e6,mound:0xffc6dc,deck:0xe7b36a,trim:0xff6fa8,accent:0x7be0d0,wall:0xd9a05b,floorKind:'sponge',deckKind:'wafer',sky:'cukrova-hora'},
 };
 export const arenaSky=id=>THEME[id]?.sky||'cokoladova-spirala';
@@ -23,7 +24,7 @@ const SURF_COL=[null,0x9fe3ff,0xb07a45,0xc9762c,0xfff6ea];
 export function buildArena(world,quality){
   const A=world.arena,P=A.plan,id=world.track.def.id,th=THEME[id],low=quality==='low',rnd=mulberry32(91);
   const root=new T.Group();
-  const shops={};
+  const shops={},streets=[];
   const shop=k=>shops[k]||(shops[k]=workshop(true));
   const H=(x,z)=>P.base?P.base(x,z):0;
   const L=P.limit,R=L.r||Math.hypot(L.w,L.d)/2;
@@ -38,6 +39,16 @@ export function buildArena(world,quality){
       const y=H(x,z);pos.push(x,y,z);
       const q=P.zoneAt(x,z);c.copy(base).lerp(hill,Math.min(1,y/10));
       if(q?.flow||q?.spin)c.multiplyScalar(.72);   // povrchy a jamka mají vlastní hladké plochy (níže)
+      if(id==='pernikova-vesnicka'){
+        // Zastínění při patách domů a teplá záře z výloh na dlažbě.
+        let near=40;
+        for(const p of P.blocks)if(p.kind==='houses'){
+          near=Math.min(near,Math.hypot(Math.max(0,Math.abs(x-p.x)-p.w/2),Math.max(0,Math.abs(z-p.z)-p.d/2)));
+        }
+        const light=Math.exp(-.072*(near-2.7)**2)*(.62+.25*Math.cos(x*.57)*Math.cos(z*.57));
+        c.multiplyScalar(.57+.32*Math.min(near/7,1));
+        c.r+=light*.67;c.g+=light*.25;c.b+=light*.04;
+      }
       col.push(c.r,c.g,c.b);
     };
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
@@ -62,6 +73,23 @@ export function buildArena(world,quality){
     g.computeVertexNormals();
     const glaze=q.surf===1,m=new T.MeshPhongMaterial({color:col,shininess:glaze?120:12,specular:glaze?0xffffff:0x222222,transparent:glaze,opacity:glaze?.82:1,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:!glaze});
     if(!glaze&&!q.warp){m.map=finishMaterial(q.surf===2?'sponge':'jelly',quality,.1).map;}
+    if(glaze&&id==='pernikova-vesnicka'){
+      m.opacity=.73;
+      m.onBeforeCompile=shader=>{
+        shader.fragmentShader='varying vec3 vStreet;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+          float u=abs(vStreet.x-33.)/8.;
+          float v=vStreet.z;
+          float edge=smoothstep(.72,1.,u);
+          float seam=1.-smoothstep(.028,.12,abs(fract(v*.18)-.5));
+          float reflection=sin(v*3.+sin(v*7.)*.6+u*3.);
+          outgoingLight*=vec3(.39,.66,.85)+.12*reflection;
+          outgoingLight+=vec3(.91,.42,.13)*pow(u,3.)*(.54+.33*sin(v*.58)+.13*reflection);
+          outgoingLight+=vec3(.35,.8,.93)*edge*(seam*.4+.31);
+          outgoingLight+=vec3(.58,.8,.9)*(1.-smoothstep(.003,.012,abs(u-.95)));
+          #include <opaque_fragment>`);
+        shader.vertexShader='varying vec3 vStreet;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvStreet=position;');
+      };
+    }
     const mesh=new T.Mesh(g,m);mesh.receiveShadow=true;root.add(mesh);
     if(q.shape!=='rect'){   // lem z polevy na okrajích kruhových zón
       for(const r of [q.r0,q.r1])if(r>1)shop('trim').add(new T.TorusGeometry(r,.35,5,low?48:120).rotateX(Math.PI/2),glaze?0xffffff:0xf6d7a3,q.x||0,H((q.x||0)+r,q.z||0)+.1,q.z||0);
@@ -162,6 +190,11 @@ export function buildArena(world,quality){
       s.add(new T.BoxGeometry(p.w+.4,.35,p.d+.4).rotateY(p.a),sling?0xffffff:th.accent,p.x,g0+p.h+.15,p.z);
       if(sling)shop('glow').add(new T.BoxGeometry(p.w+.2,.3,p.d*.8).rotateY(p.a),0x7affff,p.x,g0+p.h*.55,p.z);
     }else if(p.kind==='houses'){
+      // Blok má vlastní hranice pro ořez kamery. Drobné části tak
+      // nevstupují do průchodu stínů, pokud jsou mimo jeho objem.
+      const batch={};
+      const facade=k=>batch[k]||(batch[k]=workshop(true));
+      streets.push(batch);
       // blok domů po obvodu (uvnitř dvůr); dveře vedou ven z bloku
       const nu=Math.max(1,Math.round(p.w/11)),nv=Math.max(1,Math.round(p.d/11)),du=p.w/nu,dv=p.d/nv;
       for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
@@ -170,7 +203,11 @@ export function buildArena(world,quality){
         // natočení domu: dveře směrem k nejbližšímu okraji bloku
         const eu=p.w/2-Math.abs(u),ev=p.d/2-Math.abs(v),side=ev<=eu?(v>0?0:Math.PI):(u>0?Math.PI/2:-Math.PI/2);
         const [x,z]=local(p,u,v),turned=Math.abs(Math.sin(side))>.5;
-        gingerHouse(shop,frame(x,g0,z,(p.a||0)+side),(turned?dv:du)-1.4,(turned?du:dv)-1.4,p.h-1.5+3*rnd(),1,rnd,low);
+        const faces=[];
+        for(const [k,outer] of [j===nv-1,i===nu-1,j===0,i===0].entries()){
+          if(outer)faces.push((k-Math.round(side/(Math.PI/2))+4)%4);
+        }
+        gingerHouse(facade,frame(x,g0,z,(p.a||0)+side),(turned?dv:du)-1.4,(turned?du:dv)-1.4,p.h-1.5+3*rnd(),faces,rnd,low);
       }
     }else if(p.kind==='tree'){
       candyTree(shop,frame(p.x,g0,p.z,rnd()*tau),p.h-2.5,[0xff6fa8,0x7be08a,0xffc233,0xb48cff][Math.floor(rnd()*4)],low);
@@ -206,8 +243,29 @@ export function buildArena(world,quality){
   // ---------- dominanty ----------
   const extra=DOMINANT[id];if(extra)extra({P,th,shop,drum,H,root,flags,quality});
   for(const [x,y,z] of flags)shop('trim').add(new T.CylinderGeometry(.12,.12,4,6),0xffffff,x,y-1,z);   // stožáry vlajek
+  if(id==='pernikova-vesnicka'){
+    villageLights(P,shop,low);
+    const flow=fountainFlow(root,shop,quality);
+    if(flow)movers.push(flow);
+  }
   // ---------- složení sítí ----------
-  const mat={base:['ginger',.1],deck:[th.deckKind,.18],wall:['brick',.05],trim:['panel',.3],house:['ginger',.08],roof:['wafer',.22],cake:['sponge',.12],fluff:['jelly',.28],wafer:['wafer',.2]};
+  const mat={paint:['metal',.14],base:['ginger',.1],deck:[th.deckKind,.18],wall:['brick',.05],trim:['panel',.3],house:['ginger',.08],roof:['wafer',.22],cake:['sponge',.12],fluff:['jelly',.28],wafer:['wafer',.2]};
+  // Jednotlivé materiály fasád slučujeme do čtyř vrstev na blok.
+  for(const batch of streets){
+    const detail=workshop(true);
+    for(const key of ['paint','trim','cake']){
+      if(!batch[key])continue;
+      const g=batch[key].finish();detail.add(g,null,0,0,0);
+    }
+    const decor=piece(detail,'metal',quality,3,.14);
+    decor.name='Výlohy';decor.castShadow=false;root.add(decor);
+    const glow=new T.Mesh(batch.glow.finish(),new T.MeshBasicMaterial({vertexColors:true}));
+    glow.name='Okna';root.add(glow);
+    const shell=piece(batch.house,'ginger',quality,3.5,.07);
+    shell.name='Perník';root.add(shell);
+    const roof=piece(batch.roof,'wafer',quality,3.5,.22);
+    roof.name='Střechy';root.add(roof);
+  }
   for(const [k,s] of Object.entries(shops)){
     if(k==='glow'){root.add(new T.Mesh(s.finish(),new T.MeshBasicMaterial({vertexColors:true})));continue;}
     if(k==='water'){root.add(new T.Mesh(s.finish(),new T.MeshPhongMaterial({vertexColors:true,transparent:true,opacity:.72,shininess:90,specular:0xffffff,depthWrite:false})));continue;}
@@ -314,12 +372,12 @@ const DOMINANT={
     for(const [x,z,a,len] of [[0,H2+.6,0,P.limit.w+2.4],[0,-H2-.6,0,P.limit.w+2.4],[H2+.6,0,Math.PI/2,P.limit.d],[-H2-.6,0,Math.PI/2,P.limit.d]])
       parapet(shop,frame(x,6,z,a),len,low);
     for(const sx of [-1,1])for(const sz of [-1,1])turret(shop,frame(sx*(H2+5.5),0,sz*(H2+5.5)),5.5,19,th.accent,0xffffff,low,flags);   // za ohradou: nepřekáží
-    const w=shop('house'),t=shop('trim'),gl=shop('glow');
+    const w=shop('house'),t=shop('trim');
     w.add(new T.BoxGeometry(14,14,22),0xd9a066,-66,7,66+0);
     t.add(new T.ConeGeometry(13,9,4).rotateY(Math.PI/4).scale(1,1,1.5),0x7a3b24,-66,18.5,66);
     w.add(new T.BoxGeometry(8,30,8),0xc98a52,-66,15,52);
     t.add(new T.ConeGeometry(6.5,14,4).rotateY(Math.PI/4),th.accent,-66,37,52);
-    gl.add(new T.CircleGeometry(2.6,20),0xfff2c0,-66,24,47.9);
+
     t.add(new T.SphereGeometry(1,10,8),0xffd23a,-66,44.5,52);
   },
   // pohár: sklo zvenku, noha, kopeček s třešní, posypka na stěně

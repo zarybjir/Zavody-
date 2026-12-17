@@ -306,3 +306,10 @@ a v označených tunelech. Led používá stylizovaný odlesk oblohy, bez dalš�
 Porovnány záběry z Mesa na stejných místech dlouhých tratí. Cukrová hora 1820 m,
 Piškotová louka 120 m a Perníkové městečko 348 m. Na Lenovu ověřit plynulost hlavně
 na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwright chybělo.
+
+## 0.61.0 – Perníková vesnička
+
+- `shopfront.js` staví výlohy a odděluje rámy od svítících tabulek. `arena-build.js` slučuje fasády do čtyř sítí na blok, aby Three.js mohl vynechat bloky mimo záběr.
+- `village.js` přidává řetězy světel a vodu. Kapky používají jednu instancovanou síť, nízká kvalita ponechává jen pevné proudy. Polohu domů i kolize dál určuje původní plán.
+- Ve srovnávacím záběru z (33, 0, 47) směrem k zápornému Z na vysoké kvalitě v 1920 × 1080 klesl počet trojúhelníků z 802 530 na 737 466, počet volání vzrostl z 69 na 108. Jde o jeden snímek přes Mesa. Na Legion Go S zbývá změřit plynulost včetně rozdělené obrazovky.
+- Test geometrie kontroluje počet výloh a okenních sítí i pohyb kapek. V tomto prostředí chyběl Chromium pro Playwright.

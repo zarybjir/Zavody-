@@ -1,5 +1,9 @@
 // Barevné profily a rozpočet stínů, nezávislé na Three.js.
 export const ATM = {
+  'pernikova-vesnicka': {
+    twilight:true,horizon:0xff9d75,zenith:0x37236d,cloudTop:0xffbc91,cloudBottom:0x8e5985,
+    glow:0xffb541,ground:0xa65669,hemi:.91,sun:1.75,near:55,far:355
+  },
   'cokoladova-spirala': {
     twilight:true, horizon:0xff916b, zenith:0x241777, cloudTop:0xffbad4, cloudBottom:0x613398,
     glow:0xffb451, ground:0x975bae, hemi:.95, sun:2.48, near:42, far:430

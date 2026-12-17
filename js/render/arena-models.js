@@ -1,3 +1,4 @@
+import {shopfront} from './shopfront.js';
 // ---------- Modely staveb v arénách ----------
 // Každý model se skládá do dílen podle materiálu (shop(k) → workshop), takže celá aréna má jen několik sítí.
 // Díly se kreslí v místních osách stavby (u doprava, v dopředu, y nahoru) a frame() je převede do světa.
@@ -30,10 +31,11 @@ const cyl=(r,h,n=12,top=r)=>new T.CylinderGeometry(top,r,h,n);
 const egg=(rx,ry,rz,n=8)=>new T.SphereGeometry(1,n,Math.max(4,n>>1)).scale(rx,ry,rz);
 
 // ---------- perníkový domek ----------
-// w × d půdorys (u × v), h výška zdí, door = strana s dveřmi (+1 přední v>0, −1 zadní), rnd = náhoda (0–1)
-export function gingerHouse(S,F,w,d,h,door,rnd,low){
+// w × d půdorys (u × v), h výška zdí, faces = strany do ulice, rnd = náhoda (0–1)
+export function gingerHouse(S,F,w,d,h,faces,rnd,low){
   const wall=PAL.ginger[Math.floor(rnd()*PAL.ginger.length)],roofC=PAL.roof[Math.floor(rnd()*PAL.roof.length)];
-  const along=d>=w;   // hřeben podél delší strany
+  const seed=Math.floor(rnd()*997);
+  const along=w<d||w===d&&seed%4!==0;   // hřeben podél delší strany
   const R=Math.min(w,d)*(.42+.12*rnd());
   F.put(S('house'),new T.BoxGeometry(w,h,d),wall,0,h/2,0);
   F.put(S('trim'),new T.BoxGeometry(w+.5,.6,d+.5),0x7a4428,0,.3,0);   // sokl
@@ -48,47 +50,38 @@ export function gingerHouse(S,F,w,d,h,door,rnd,low){
     for(let i=0;i<n;i++){const t=(i+.5)/n-.5,du=rot?0:t*len,dv=rot?t*len:0;F.put(S('trim'),egg(.2,.34+.25*((i*7)%3)/3,.2,low?5:6),PAL.icing,u+du,h-.25,v+dv);}
   };
   if(along){for(const s of [-1,1])eave(rd,s*rw/2,0,true);}else{for(const s of [-1,1])eave(rd,0,s*rw/2,false);}
+  // Střešní lemování a pruhy polevy podél šikmých hran štítu.
+  const roofFrame=frame(F.x,F.y,F.z,F.a+(along?0:Math.PI/2));
+  for(const a of [-1,1])for(const b of [-1,1]){
+    const pitch=Math.atan2(R,rw/2),len=Math.hypot(R,rw/2);
+    roofFrame.put(S('paint'),new T.BoxGeometry(len+.22,.31,.29).rotateZ(-a*pitch),PAL.icing,a*rw/4,h+R/2,b*rd/2);
+  }
+  if(!low)for(const side of [-1,1]){
+    for(let i=1;i<=4;i++){
+      const t=i/5;
+      roofFrame.put(S('paint'),new T.BoxGeometry(.21,.18,rd+.1),i===4?PAL.cream:roofC,side*rw*t/2,h+R*(1-t),0);
+    }
+  }
   // hřeben: želé bonbony
   const nr=low?2:4;
   for(let i=0;i<nr;i++){const t=(i+.5)/nr-.5,L=(along?d:w)*.8;F.put(S('trim'),egg(.45,.4,.45,low?6:8),PAL.candy[(i+Math.floor(rnd()*6))%6],along?0:t*L,h+R+.1,along?t*L:0);}
   // štíty s kulatým okénkem
   for(const s of [-1,1]){
-    const [gu,gv]=along?[0,s*(d/2+.06)]:[s*(w/2+.06),0];
+    const [gu,gv]=along?[0,s*(d/2+ov+.06)]:[s*(w/2+ov+.06),0];
+    if(!faces.includes(along?(s>0?0:2):(s>0?1:3)))continue;
     const g=new T.CircleGeometry(R*.28,low?10:16);g.rotateY(along?(s>0?0:Math.PI):s*Math.PI/2);
     F.put(S('glow'),g,PAL.glow,gu,h+R*.38,gv);
+    for(const rot of [0,Math.PI/2]){
+      const mullion=new T.BoxGeometry(.116,R*.56,.13).rotateZ(rot).rotateY(along?0:Math.PI/2);
+      F.put(S('paint'),mullion,0x79383a,gu+(along?0:s*.08),h+R*.38,gv+(along?s*.08:0));
+    }
     const ring=new T.TorusGeometry(R*.3,.12,5,low?10:16);ring.rotateY(along?0:Math.PI/2);F.put(S('trim'),ring,PAL.icing,gu,h+R*.38,gv);
   }
-  // okna: rám, sklo, příčky, okenice; na každé straně podle délky
-  const win=(u,v,face)=>{   // face = úhel normály stěny
-    const g=new T.PlaneGeometry(1.25,1.55);g.rotateY(face);F.put(S('glow'),g,PAL.glow,u,h*.6,v);
-    const fr=new T.BoxGeometry(1.6,1.9,.16);fr.rotateY(face);F.put(S('trim'),fr,PAL.icing,u-Math.sin(face)*.02,h*.6,v-Math.cos(face)*.02);
-    if(!low){
-      const a=new T.BoxGeometry(.11,1.55,.2);a.rotateY(face);F.put(S('trim'),a,PAL.icing,u+Math.sin(face)*.05,h*.6,v+Math.cos(face)*.05);
-      const b=new T.BoxGeometry(1.25,.11,.2);b.rotateY(face);F.put(S('trim'),b,PAL.icing,u+Math.sin(face)*.05,h*.6,v+Math.cos(face)*.05);
-      for(const s of [-1,1]){const sh=new T.BoxGeometry(.55,1.7,.12);sh.rotateY(face);const ox=Math.cos(face)*s*1.12,oz=-Math.sin(face)*s*1.12;F.put(S('trim'),sh,roofC,u+ox,h*.6,v+oz);}
-    }
-    // poleva pod oknem
-    const sill=new T.BoxGeometry(1.9,.22,.45);sill.rotateY(face);F.put(S('trim'),sill,PAL.icing,u+Math.sin(face)*.1,h*.6-1.05,v+Math.cos(face)*.1);
-  };
-  for(const s of [-1,1]){
-    const face=s>0?0:Math.PI;   // stěny v = ±d/2
-    const n=Math.max(1,Math.floor(w/4.2));
-    for(let i=0;i<n;i++){const u=(i+.5)/n*w-w/2;if(s===door&&n>1&&i===Math.floor(n/2))continue;win(u,s*(d/2+.09),face);}
-    const m=Math.max(1,Math.floor(d/4.6));
-    for(let i=0;i<m;i++){const v=(i+.5)/m*d-d/2;win(s*(w/2+.09),v,s*Math.PI/2);}
-  }
-  // dveře s obloukem, rámem z polevy a sloupky z cukrové hole
-  {
-    const face=door>0?0:Math.PI,v=door*(d/2+.08),du=0;
-    const dg=new T.BoxGeometry(1.5,2.4,.2);dg.rotateY(face);F.put(S('roof'),dg,PAL.choco,du,1.2+.3,v);
-    const arch=new T.CylinderGeometry(.75,.75,.2,low?8:14,1,false,0,Math.PI);arch.rotateX(Math.PI/2).rotateZ(Math.PI/2).rotateY(face+Math.PI/2);
-    F.put(S('roof'),arch,PAL.choco,du,2.7,v);
-    const fr=new T.TorusGeometry(.85,.13,5,low?8:14,Math.PI);fr.rotateY(face);F.put(S('trim'),fr,PAL.icing,du,2.7,v+door*.05);
-    for(const s of [-1,1]){
-      F.put(S('trim'),cyl(.16,2.7,low?6:8),PAL.icing,du+s*1.05,1.35+.3,v+door*.25);
-      if(!low)for(let k=0;k<4;k++)F.put(S('trim'),cyl(.18,.22,8),PAL.jam,du+s*1.05,.55+k*.62,v+door*.25);
-    }
-    F.put(S('trim'),egg(.16,.16,.16,6),PAL.gold,du+.45,1.4,v+door*.15);
+  // Detailní fasády pouze do ulice, bez výloh skrytých mezi sousedy.
+  for(const side of faces){
+    const length=side%2?d:w,offset=side%2?w:d,ang=side*Math.PI/2;
+    const [x,y,z]=F.p(Math.sin(ang)*offset/2,0,Math.cos(ang)*offset/2);
+    shopfront(S,frame(x,y,z,F.a+ang),length,h,seed+side,low);
   }
   // komín
   if(rnd()>.35){
