@@ -276,9 +276,9 @@ SfSurface sfEvaluate(vec3 wp, vec3 wn, float fw) {
         vec2 e = sfIceEdges((sfRot2 * p + warp) / 3.75);
         float d = e.x * 3.75;
         float aa = min(0.12, fw * 0.72);
-        float crack = sfDisc(d, 0.019, 0.009 + aa) * sfBand(fw, 0.17);
+        float crack = sfDisc(d, 0.031, 0.013 + aa) * sfBand(fw, 0.17);
         float halo = (1.0 - smoothstep(0.012, 0.145 + aa, d)) * edgeBand;
-        float vein = crack * (0.68 + 0.32 * frost);
+        float vein = crack * (1.15 + 0.45 * frost);
         s.tint *= vec3(1.0) + halo * vec3(-0.14, 0.018, 0.10)
                 + vein * vec3(0.38, 0.46, 0.50) + (e.y - 0.17) * 0.055 * edgeBand;
         s.height -= 0.008 * crack + 0.0035 * halo;
@@ -404,9 +404,15 @@ vec2 sfCloudPos = (vSfPosition.xz - vSfPosition.y*vec2(.8,.45))*.023;
 float sfCloud = smoothstep(-.54,.24,sfNoise(sfCloudPos)+.25*sfNoise(sfRot*sfCloudPos*2.7));
 outgoingLight *= mix(vec3(.54,.65,.84),vec3(1.02),sfCloud);
 #ifdef SF_ICE
-    outgoingLight *= vec3(.68,.85,1.);
-    float sfIceBand = smoothstep(.7,1.,sfNoise(sfCloudPos*4.));
-    outgoingLight += vec3(.13,.21,.23)*sfIceBand;
+    // Chladná hloubka pod ledem a odlesk světlých mraků podle směru pohledu.
+    vec3 sfRay=reflect(-sfEye,normalize(sfN-sfGrad*.46));
+    vec2 sfRaft=sfRay.xz/max(.16,sfRay.y+.12);
+    float sfSkyPatch=smoothstep(-.4,.46,sfNoise(sfRaft*2.7)+.33*sfNoise(sfRaft*6.));
+    float sfPocket=sfNoise(sfCloudPos*7.)+.36*sfNoise(sfCloudPos*23.);
+    vec3 sfIceDeep=mix(vec3(.27,.58,.89),vec3(.69,1.05,1.1),smoothstep(-.8,.72,sfPocket));
+    outgoingLight*=sfIceDeep;
+    outgoingLight+=mix(vec3(.035,.075,.16),vec3(.44,.67,.78),sfSkyPatch)*(.17+.52*sfFresnel);
+    outgoingLight+=vec3(.12,.21,.23)*smoothstep(.59,.98,sfPocket);
 #endif
 // A restrained hemispherical reflection substitute for the clear coatings.
 // Referencing indirect illumination prevents an emissive appearance in shade.

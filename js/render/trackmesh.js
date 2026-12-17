@@ -1,3 +1,4 @@
+import {routeLights} from './route-lights.js';
 import {buildCourseLandmarks} from './course-landmarks.js';
 import { patisserie } from './patisserie.js';
 import { glazeRoad } from './glaze.js';
@@ -593,7 +594,7 @@ export function buildTrack(track, quality, tex = {}) {
   const lane = new Float32Array(road.pos.length);
   lane.set(lanes);
   rm.geometry.setAttribute('lane',new THREE.BufferAttribute(lane,3));
-  glazeRoad(roadMat,track.id === 'cokoladova-spirala');
+  glazeRoad(roadMat,track.id);
   const side2 = (q, texture, profile) => { if(q.pos.length) group.add(q.mesh(surfaceMaterial(profile,quality,{...opts,map:texture||null}))); };
   side2(ginger,tex.cookie,'cookie');side2(waffle,tex.waffle,'waffle');
   const maps=[tex.road,tex.ice,tex.ground,tex.lake,tex.cream];
@@ -657,6 +658,7 @@ export function buildTrack(track, quality, tex = {}) {
       if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(MG[t.name], outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.userData.shared=true;o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); }
     }
   }
+  routeLights(group,track,quality);
   buildCourseLandmarks(group,track,quality);
   return group;
 }

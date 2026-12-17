@@ -19,9 +19,19 @@ export function glazeBody(mat) {
 
 // Příčná poloha -1 až 1, délka v metrech, varianta úseku. Kreslí se
 // přímo do materiálu silnice, takže proužky neblikají ani z dálky.
-export function glazeRoad(mat, twilight) {
+// Barvy cukrové obruby podle prostředí. Ve středu zůstává volný výhled na předměty.
+const glaze={
+  'cukrova-hora':[.035,.47,.86],'cokoladova-sopka':[1,.24,.028],
+  'piskotova-louka':[.018,.55,.31],'cukrova-vata':[.52,.23,.94],
+  'pernikove-mestecko':[.64,.045,.086],'bonbonove-mesto':[.035,.46,.88],
+  'cokoladovy-kanon':[.88,.27,.055],'karamelove-terasy':[.72,.085,.29],
+  'malinovy-motyl':[.89,.025,.32]
+};
+export function glazeRoad(mat, id) {
+  const twilight=id==='cokoladova-spirala';
+  const trimColor=glaze[id]||[.94,.048,.17];
   const compile = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-  mat.customProgramCacheKey = () => key + '|icing-1-' + twilight;
+  mat.customProgramCacheKey = () => key + '|icing-2-' + id;
   mat.onBeforeCompile = function(shader,renderer) {
     compile.call(this,shader,renderer);
     shader.vertexShader = 'attribute vec3 lane; varying vec3 vLane;\n' +
@@ -35,7 +45,7 @@ export function glazeRoad(mat, twilight) {
       if(vLane.z>.5) {
         bool cave = vLane.z>1.5;
         vec3 trim = cave ? ${twilight?'vec3(.02,1.,1.)':'vec3(1.,.48,.06)'} :
-          ${twilight?'vec3(1.,.21,.055)':'vec3(.94,.048,.17)'};
+          ${twilight?'vec3(1.,.21,.055)':'vec3('+trimColor.join(',')+')'};
         float edge = smoothstep(.79-aa,.79+aa,sideDist);
         float enamel = smoothstep(.84-aa,.84+aa,sideDist);
         float wave = abs(fract(s/5.-sideDist*.6)-.5);
@@ -48,7 +58,14 @@ export function glazeRoad(mat, twilight) {
         float bead = abs(fract(s/8.)-.5)*8.+abs(sideDist-.735)*12.;
         float gem = 1.-smoothstep(.27,.29+ds,bead);
         outgoingLight *= 1.-.52*pow(sideDist,4.);
-        outgoingLight = mix(outgoingLight,border*.84,edge*blur);
+        // Lesklá hrana, stužka z tmavé polevy a drobné zlaté vložky.
+        float inset=1.-smoothstep(.006,.009+aa,abs(sideDist-.754));
+        float highlight=1.-smoothstep(.006,.02+aa,abs(sideDist-.88));
+        float recess=1.-smoothstep(.009,.058+aa,abs(sideDist-.78));
+        outgoingLight*=1.-.39*recess*blur;
+        outgoingLight=mix(outgoingLight,vec3(.36,.135,.045),inset*blur*.76);
+        outgoingLight = mix(outgoingLight,border*(.79+highlight*.32),edge*blur);
+        outgoingLight+=vec3(.86,.43,.09)*pin*blur*.45;
         outgoingLight += (lamp*.28 + pin*1.35 + gem*.95)*trim*blur;
         ${twilight ? `
         if(!cave && s>180. && s<1040. && abs(s-952.)>20.) {

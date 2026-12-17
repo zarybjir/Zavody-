@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.59.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.60.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,15 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Krajina a světlo ve verzi 0.60.0
+
+Každý okruh má vlastní siluetu vzdálené krajiny. Na Cukrové hoře přibyly zasněžené
+jedle a krystalové lampy podél ledových mostů. Střední a vysoká kvalita přidávají
+sněžení a odlesky na ledu. Na Piškotové louce a v Malinovém motýlu poletují
+okvětní lístky. Drobné efekty se při snížení detailů automaticky omezí.
+V Perníkovém městečku a Bonbónovém městě spojují protější domy girlandy se světly.
+Poloha vozovek, překážek a kolize zůstávají stejné.
 
 ## Střelecké balónkové režimy ve verzi 0.59.0
 

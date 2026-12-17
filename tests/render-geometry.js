@@ -53,6 +53,28 @@ for(const id of ids.filter(id=>!requested.length||requested.includes(id))){
   camera.position.set(t.main.px[0],t.main.py[0]+4,t.main.pz[0]-7);camera.lookAt(t.main.px[0],t.main.py[0],t.main.pz[0]);camera.updateMatrixWorld();
   road.userData.flow?.(1.7);decor.userData.animate({time:1.7,tick:204,humans:0,karts:[{ground:false}]},[],true);
   decor.userData.cull(camera,0);decor.userData.cull(camera,2);decor.userData.cull(camera,0);
+  // Záměna měřítka a semínka šumu dříve kreslila místo hor hladký válec.
+  const skyline=decor.getObjectByName('Hřebeny');
+  assert.ok(skyline&&skyline.position.equals(camera.position));
+  assert.equal(skyline.material.depthWrite,false);
+  const pos=skyline.geometry.attributes.position, bands=quality==='low'?5:10;
+  let min=Infinity,max=0;
+  for(let j=bands;j<pos.count/2;j+=bands+1){
+    const y=pos.getY(j);
+    min=Math.min(min,y);max=Math.max(max,y);
+  }
+  assert.ok(max-min>.035,id+' plochý obzor');
+  const petals=decor.children.find(o=>o.geometry?.isInstancedBufferGeometry&&o.geometry.attributes.seed);
+  if(['cukrova-hora','malinovy-motyl','piskotova-louka'].includes(id)){
+    assert.equal(!!petals,quality!=='low');
+    if(petals){
+      decor.userData.animate({time:2,tick:240,humans:0,karts:[{ground:false}]},[],true);
+      decor.userData.cull(camera,0,{prog:0});
+      assert.ok(petals.visible);
+      decor.userData.cull(camera,2,{prog:0});
+      assert.ok(!petals.visible);
+    }
+  }
   let meshes=0, lanes=0;
   for(const root of [road,decor,sky])root.traverse(n=>{
    if(!n.isMesh)return;meshes++;

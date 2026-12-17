@@ -1,11 +1,11 @@
 {
-  "build": 86,
-  "version": "0.59.0",
+  "build": 87,
+  "version": "0.60.0",
   "date": "2026-12-17",
   "notes": [
-    "Balónková liga a Na vyřazení jsou střelecké: náraz balónky nebere, balónek sebere jen střela nebo past",
-    "Po aréně leží dárky (obnovují se po 5 s): klubíčko (1 nebo 3 náboje), šlehačka jako past, lízátkový štít",
-    "Lízátko v ruce zachytí zásah, použitý štít na 7 s srazí soupeře dotykem",
-    "Soupeři jezdí pro dárky, drží odstup a střílejí; HUD ukazuje cestu k dárku a minimapa dárky"
+    "Vlastní panoramata a barevné lemy závodních tratí",
+    "Cukrová hora se zasněženými jedlemi, lampami, sněžením a odlesky na ledu",
+    "Rozkvetlé sady, poletující lístky a stíny stromů",
+    "Světelné girlandy nad ulicemi Perníkového městečka a Bonbónového města"
   ]
 }

@@ -1,3 +1,5 @@
+import {breeze} from './breeze.js';
+import {ridges} from './ridges.js';
 // ---------- Dekorace krajiny: bonbony, pusinky, košíčky, zmrzliny, lízátka, želé kopečky, balóny a hory na obzoru ----------
 // Drobné kusy (do půl metru) leží hned u trati a jsou jen na pohled. Střední a velké kusy (od 6 a 10 m od okraje
 // silnice) jsou pevné: jejich seznam počítá simulace (sim/scenery.js) a tady se jen kreslí. Rozmístění je dané hashem polohy, takže je vždy stejné; hustotu řídí
@@ -88,7 +90,9 @@ export function buildDecor(track, quality) {
   const meadow = track.id === 'piskotova-louka';
   const style = landscapeModels(G,MATS,track,quality);
   const rideAnchors=chooseRides(track,low), reserved=new Set(rideAnchors);
-  if (style.garden) meadowModels(G, MATS, low);
+  const alpine=track.id==='cukrova-hora';
+  const blossom=meadow||track.id==='malinovy-motyl'||track.id==='pernikove-mestecko';
+  if (style.garden||alpine) meadowModels(G, MATS, low,alpine?'fir':blossom?'bloom':'fruit');
   // (tools/blender/krajina.py); díly modelu se spojí do jedné sítě, barva instance platí jen pro díly k zabarvení
   if(!low){ G.mLolly=swirlPop(); MATS.mLolly=tintMat(true,'candy'); }
   const MH = {};
@@ -152,10 +156,10 @@ export function buildDecor(track, quality) {
   for (const o of items) {
     const { x, y, z, s, ix, iz } = o, h = (k) => hash(ix, iz, o.salt + k), yaw = h(7) * 6.28, col = tint(ix, iz, 6);
     const shadow = (r) => { if (!low) put('shadow', x, y + (o.k === 'cake' ? 0.08 : 0.06), z, 0, r, 1, 0x000000); };
-    if (style.garden && o.k === 'lolly' && h(12) < (meadow?.78:.30+.55*noise(x,z,52,84))) {
+    if ((style.garden||alpine) && o.k === 'lolly' && h(12) < (alpine?.93:meadow?.88:.30+.55*noise(x,z,52,84))) {
       const grove = noise(x,z,62,85);
       shadow(s*.64);
-      put('orchard',x,y,z,yaw,s,s,style.trees[grove<.33?0:grove<.66?1:2]);
+      put('orchard',x,y,z,yaw,s,s,alpine?(grove<.53?0x30798e:0x195776):style.trees[grove<.33?0:grove<.66?1:2]);
     } else if (o.k === 'cake' && (reserved.has(o)||h(12)<style.ratio)) {
       const variant=h(8)<.5?0:1;
       shadow(s*1.05);
@@ -207,6 +211,9 @@ export function buildDecor(track, quality) {
     for (let i = 0; i < 3; i++) put('ball', x + (h(4 + i) - 0.5) * s * 1.6, track.lakeY - s * 0.25 + h(7 + i) * s * 0.15, z + (h(10 + i) - 0.5) * s * 1.6, 0, s * (0.7 + 0.5 * h(13 + i)), s * 0.5, TH.puffs[Math.floor(h(16 + i) * TH.puffs.length)], true);
   });
   themedHorizon(root,half,style,low,track.id);
+  const skyline=ridges(track.id,quality);root.add(skyline);
+  const wind=breeze(root,track,quality);
+  let windTime=null;
   const animateLandmarks = buildLandmarks(root, track, low);
   const animateLiving=buildLiving(root,track,quality,rideAnchors);
   buildTerraceDecor(root,track);
@@ -216,6 +223,7 @@ export function buildDecor(track, quality) {
   const animateBig = BIG[track.id] ? BIG[track.id](root, track, quality) : () => {};
   const trail = sugarTrail(root, low), floating = [];
   root.userData.animate = (world, cars, enabled) => {
+    windTime=enabled?world.time:null;
     const t = clock.value = enabled ? world.time : 0;
     for (const mesh of floating) mesh.position.set(3*Math.sin(t*.32), 1.4*Math.sin(t*.78), 1.8*Math.sin(t*.47));
     animateLandmarks(t);animateLiving(t);animateMotyl(t, world.karts[0] ? world.karts[0].dist : NaN);animateBig(t);animateOrloj(world.time); // kritické signály i při vypnutém ambientFx
@@ -237,6 +245,9 @@ export function buildDecor(track, quality) {
     m.computeBoundingSphere(); root.add(m); count += m.count;
     if(t.far&&(t.kind==='ball'||t.kind==='balloon')){floating.push(m);m.boundingSphere.radius+=4;}
     const bk = base(t.kind);
+    if(hi&&!t.far&&['orchard','mLolly','cupBase','cupTop','stick','head'].includes(bk)){
+      m.castShadow=true;m.receiveShadow=true;
+    }
     if (!t.far && far[bk]) list.push({m,c:m.boundingSphere.center,radius:m.boundingSphere.radius,range:far[bk],small:['flower','bean','tuft','drop','kiss','mCookies','shadow'].includes(bk)});
     // Drahé modely na okraji záběru filtrujeme i uvnitř dlaždice.
     let batch;
@@ -262,9 +273,11 @@ export function buildDecor(track, quality) {
   root.userData.count = count;
   // před vykreslením každého výřezu: vzdálené dlaždice drobných a středních kusů se nekreslí
   const frustum = new THREE.Frustum();
-  root.userData.cull = (camera,level=0) => {
+  root.userData.cull = (camera,level=0,kart) => {
+    wind?.(windTime,kart,level);
     const budget=detailBudget(level);
     const p = camera.position;
+    skyline.position.copy(p);skyline.scale.setScalar(camera.far*.83);
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for(const t of list)t.m.visible=Math.hypot(t.c.x-p.x,t.c.z-p.z)<t.radius+t.range*(t.outline?budget.outline:t.small?budget.small:1);

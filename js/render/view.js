@@ -293,7 +293,7 @@ export class View {
         cc.update(this.world.karts[lead],this.karts[lead].g.position,this.karts[lead].yaw,track,T,dt,false);
       }else cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i]);
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
-      this.decor.userData.cull(cc.cam,this.detailLevel);
+      this.decor.userData.cull(cc.cam,this.detailLevel,k);
       this.trackMesh.userData.houseLOD?.(cc.cam,this.detailLevel);
       this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(this.track.id === 'cokoladova-spirala' ? V.set(64, 52, -62) : V.set(64, 68, 34));   // světlo (a stíny) sleduje auto výřezu
       this.cover?.update(ambientFx ? this.world.time : 0, cc.cam);

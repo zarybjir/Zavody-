@@ -293,3 +293,16 @@ zkontrolovat spáry na válcích, přechody po hranách a odlesky v pohybu.
 Kontrola přes Mesa zahrnula tři kvality Čokoládovny, obě původní arény a lanovku na Cukrové hoře.
 Na Lenovu zbývá změřit čas prvního načtení, stíny ve čtyřech výřezech a výkon při průjezdu kolem kotlů.
 Chromium pro test Playwrightu nebylo dostupné.
+
+## 0.60.0 · build 87 · 17. 12. 2026
+
+Základem je 0.59.0 včetně pěti arén a střeleckých režimů. Úpravy jsou ve vykreslování tratí.
+Modul js/render/ridges.js staví ze dvou pásů jednu síť za terénem, při každém výřezu ji
+vycentruje cull. Vzor záměrně nemá kolize ani paralaxu blízkých objektů. Při kontrole
+sledovat spoj obou konců panoramatu a přechod do mlhy. Sníh a lístky v breeze.js používají
+jeden instancovaný průchod, vypínají se při nízké kvalitě, při poklesu detailů na úroveň 2
+a v označených tunelech. Led používá stylizovaný odlesk oblohy, bez dalšího průchodu scény.
+
+Porovnány záběry z Mesa na stejných místech dlouhých tratí. Cukrová hora 1820 m,
+Piškotová louka 120 m a Perníkové městečko 348 m. Na Lenovu ověřit plynulost hlavně
+na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwright chybělo.
