@@ -1,6 +1,5 @@
-import {blocks,decks} from '../sim/factory.js';
-import { LIMIT,target } from '../sim/arena.js';
-import { waypoint } from '../sim/factory.js';
+import { target, bounds } from '../sim/arena.js';
+import { toLocal } from '../sim/plan.js';
 // ---------- HUD: pořadí, kolo, čas, minimapa, hlášení uprostřed obrazovky, řádek s rychlostí ----------
 // Při hře více hráčů má každý výřez obrazovky vlastní panel; minimapa je společná.
 // Čte stav světa a závodu, nic do nich nezapisuje. Texty se do stránky zapisují jen při změně.
@@ -41,7 +40,7 @@ export class Hud {
     this.map.className = n === 1 ? '' : n === 3 ? 'mid q4' : n === 2 ? (rects[1].x > 0 ? 'midb' : 'midl') : 'mid';
     const m = world.track.main; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (const r of world.track.ribs) if (r === m || r.kind === 'branch') for (let i = 0; i < r.n; i++) { x0 = Math.min(x0, r.px[i]); x1 = Math.max(x1, r.px[i]); z0 = Math.min(z0, r.pz[i]); z1 = Math.max(z1, r.pz[i]); }
-    this.box = world.arena?[-LIMIT,LIMIT,-LIMIT,LIMIT]:[x0, x1, z0, z1]; this.size = 0; this.resize();
+    this.box = world.arena?bounds(world.arena.plan):[x0, x1, z0, z1]; this.size = 0; this.resize();
   }
   // velikost minimapy podle okna; podklad (trať) se kreslí jednou do zvláštního plátna
   resize() {
@@ -57,17 +56,18 @@ export class Hud {
     g.clearRect(0, 0, px, px); g.lineJoin = g.lineCap = 'round';
     if(this.world.arena){
       this.dot=px*.035;
-      for(const [r,color] of [[LIMIT,'#351b4cd9'],[80,'#714565'],[37,'#a85d72'],[16,'#fdac54']]){
-        g.beginPath();g.arc(this.ox,this.oz,r*sc,0,Math.PI*2);g.fillStyle=color;g.fill();
-        g.strokeStyle='#ffedcd';g.lineWidth=px*.012;g.stroke();
+      const P=this.world.arena.plan,L=P.limit;
+      // podklad: ohrada, zóny, desky (světlejší výš), překážky
+      g.fillStyle='#3a2147e6';g.beginPath();if(L.r)g.arc(this.ox,this.oz,L.r*sc,0,Math.PI*2);else g.rect(this.ox-L.w/2*sc,this.oz-L.d/2*sc,L.w*sc,L.d*sc);g.fill();
+      g.strokeStyle='#ffedcd';g.lineWidth=px*.012;g.stroke();
+      const rect=(p,color)=>{g.save();g.translate(this.ox+p.x*sc,this.oz+p.z*sc);g.rotate(-(p.a||0));g.fillStyle=color;g.fillRect(-p.w/2*sc,-p.d/2*sc,p.w*sc,p.d*sc);g.restore();};
+      for(const q of P.zones){
+        const color=q.warp?'#120818':q.flow||q.spin?'#5b3d7a':q.surf===1?'#8fd8ff88':q.surf===2?'#b98a5588':q.surf===4?'#fff3e088':'#ffffff22';
+        if(q.shape==='rect')rect(q,color);
+        else{g.beginPath();g.arc(this.ox+(q.x||0)*sc,this.oz+(q.z||0)*sc,q.r1*sc,0,Math.PI*2);if(q.r0)g.arc(this.ox+(q.x||0)*sc,this.oz+(q.z||0)*sc,q.r0*sc,0,Math.PI*2,true);g.fillStyle=color;g.fill('evenodd');}
       }
-      if(this.world.arena.factory){
-        g.fillStyle='#372034';g.beginPath();g.arc(this.ox,this.oz,LIMIT*sc,0,Math.PI*2);g.fill();
-        for(const p of [...blocks,...decks]){
-          g.fillStyle=p.h?'#bb634a':p.y>10?'#ffba3d':p.sz?'#99efe8':'#138b99';
-          g.fillRect(this.ox+(p.x-p.w/2)*sc,this.oz+(p.z-p.d/2)*sc,p.w*sc,p.d*sc);
-        }
-      }
+      for(const p of P.decks)rect(p,p.sx||p.sz?'#99efe8':p.y>12?'#ffba3d':'#13a1a9');
+      for(const p of P.blocks)rect(p,p.kind==='tree'?'#5fbf6a':p.kind==='sling'?'#ff4f9a':'#bb634a');
       return;
     }
     // mezera v pásu (skok) se nekreslí
@@ -105,9 +105,9 @@ export class Hud {
         const A=w.arena,c=P.race.children,king=A.mode==='king';
         const gems=A.mode==='gems',o0=target(w,k);
         // v Čokoládovně ukazuje šipka cestu (rampy, mosty), ne vzdušnou čarou
-        const o=o0&&A.factory&&Math.abs(o0.y-k.y)>3?waypoint(k,o0):o0;
+        const o=o0&&Math.abs(o0.y-k.y)>3?A.plan.waypoint(k,o0):o0;
         const dir=o?Math.round((Math.atan2(o.x-k.x,o.z-k.z)-k.yaw)*4/Math.PI):0;
-        const floor=A.factory?(k.y>15?'2. patro · ':k.y>5?'1. patro · ':'Přízemí · '):'';
+        const lift=k.y-(A.plan.base?A.plan.base(k.x,k.z):0),floor=A.plan.decks.length?(k.y>15&&lift>3?'2. patro · ':lift>3?'1. patro · ':'Přízemí · '):'';
         const arrow=o?['↑','↖','←','↙','↓','↘','→','↗'][(dir+16)%8]+' '+Math.round(Math.hypot(o0.x-k.x,o0.z-k.z))+' m'+(o!==o0?(o0.y>k.y?' · rampa nahoru':' · dolů'):''):'';
         this.set(c[2],king?k.heldTime.toFixed(1)+' s':gems?k.score+' ♦':k.lives+' 🎈');
         this.set(c[3],Math.ceil(A.seconds-Math.max(0,R.t))+' s');

@@ -87,6 +87,7 @@ function start(replay = false) {
   if (FREE && ARGS.has('s')) place(world.karts[0], world.track, +ARGS.get('s') || 0, +ARGS.get('d') || 0);   // start jinde na trati (ladění)
   if (AUTO && !FREE && ARGS.has('cesta')) world.ai[0].only = ARGS.get('cesta').split(',');   // ladění: sledovaný jezdec bere jen tyto souběžné cesty
   const rects = splitRects(cfg.humans, cfg.split);
+  diag.hidden = rects.length > 1;   // štítek verze by při více hráčích zakrýval HUD prvního výřezu
   if (view) view.bind(world, rects); else { view = new View(renderer, world, quality); view.bind(world, rects); }
   hud.bind(world, cup ? 'GP '+(cup.round+1)+'/3' : replay ? 'záznam' : '', rects);
   Sound.bind(world, replay || !AUTO ? rects.length : 1);
@@ -185,7 +186,7 @@ function battle(){
     option('opp'),option('diff'),option('cls'),lobbyRow(battle),backHome()
   ],'','E / LB · výpad každých 2,4 s. Modré pružiny tě vystřelí, růžové bubny tě odrazí.');
   menu.preview=()=>'<div class="rules"><b>'+MODES[modes[modeIndex]]+'</b> · '+rules[modes[modeIndex]]+'<br>'+
-    (ARENAS[fieldIndex].factory?'Čokoládovna · 4 rampy, ochoz a dva horní mosty. '+(modes[modeIndex]==='king'?'Koruna leží na prostředním ochozu.':modes[modeIndex]==='gems'?'Na mostech jsou další trojbodové krystaly.':'Z ochozu můžeš seskočit soupeři do cesty.'):ARENAS[fieldIndex].pinball?'Otevřená plocha a 15 pohyblivých bubnů.':'Tři výšky a průjezd pod věží.')+' Sólo má alespoň jednoho soupeře.</div>';
+    ARENAS[fieldIndex].name+' · '+ARENAS[fieldIndex].info+(modes[modeIndex]==='king'?' Korunu najdeš podle šipky.':'')+' Sólo má alespoň jednoho soupeře.</div>';
   menu.render();
 }
 // co ukazuje výstavní scéna: při výběru závodu auto a zvířátko z nastavení, u výsledků první tři na stupních vítězů; jinak null.
@@ -287,6 +288,7 @@ Input.init(); Sound.init(); applySettings();
 await Assets.load(renderer, quality);   // textury, obloha a modely; co chybí, nahradí tvary a barvy z kódu
 // volná jízda: změna rychlostní třídy za jízdy o krok (kříž na ovladači) nebo přímo na číslo (klávesy 1–4)
 if (FREE) Input.onClass = (step, abs) => { world.setClass(abs !== undefined ? abs : world.cls + step); Settings.set('cls', CLASSES[world.cls].id); };
+if (ARGS.has('arena')) { fieldIndex = Math.max(0, ARENAS.findIndex((d) => d.id === ARGS.get('arena'))); arena = ARGS.get('rezim') || 'gems'; }   // ladění: rovnou aréna (s hned=1)
 start();
 if (!FREE && !AUTO && !ARGS.has('hned')) openStart();   // hra začíná výběrem závodu (parametr hned=1 ho přeskočí)
 const devTick = ARGS.has('dev') ? (await import('./ui/dev.js')).initDev(() => world) : null;
@@ -333,7 +335,7 @@ function frame(now) {
   for (const { ev, dev } of Input.menu()) {
     if (app.state === 'race') { if (ev === 'pause') openPause(); }
     else if (menu.id === 'lobby' && lobbyEvent(ev, dev)) { Sound.play('ok'); continue; }
-    else if (ev === 'pause' || ev === 'back') { const it = menu.items[menu.items.length - 1]; if (menu.id === 'pause') resume(); else if(menu.id==='results')openStart(); else if (it && it.label === 'Zpět') it.act(); }
+    else if (ev === 'pause' || ev === 'back') { const it = menu.items[menu.items.length - 1]; if (menu.id === 'pause') resume(); else if(menu.id==='results'){ if(!(cup&&!cup.final))openStart(); } else if (it && it.label === 'Zpět') it.act(); }   // v Grand Prix B výsledky nezavře (pohár by se ztratil)
     else { menu.event(ev); Sound.play(ev === 'ok' ? 'ok' : 'move'); }
   }
   // odpojený ovladač hráče závod pozastaví (jednou; po připojení se dá pokračovat)

@@ -4,8 +4,8 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.56.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
-závody až osmi aut a arény. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
+Verze 0.57.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
 - [Plán vývoje](docs/PLAN.md) – milníky, poučení z Hokeje, agenti, nástroje
@@ -13,6 +13,20 @@ závody až osmi aut a arény. Na dlouhých tratích se za kolo ujede 2,35 až 2
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Arény ve verzi 0.57.0
+
+V nabídce **Aréna** je pět map. Každá je rozdělená na části se stavbami, kolem kterých se dá objet smyčka,
+utéct nebo soupeře přepadnout seshora.
+
+- **Čokoládovna** – rampy na ochoz v 10 m a mosty ve 20 m. Kolem budovy jede pás, který auta unáší proti směru hodin. Zdi mají uprostřed průjezd, v rozích jsou zídky skladů.
+- **Dortová pevnost** – kopec s věží uprostřed, čtyři bašty s ochozem v 7 m a nájezdem, zahrady se zídkami z dortových plátů a příkop z polevy, na které auto klouže.
+- **Želatinový flipper** – nakloněný stůl: do kopce se jede pomaleji, z kopce rychleji. Dole jsou dvě pálky, které auto vystřelí do stolu, nad nimi silné odrážeče, nahoře tři dráhy s krystaly. Kdo zajede do jamky mezi pálkami, vynoří se v odpalovacím kanálu vpravo, který ho vyveze nahoru.
+- **Perníková vesnička** (nová) – ulice mezi bloky perníkových domů, dva průjezdy pod střechou, náměstí s kašnou a šlehačkou, park s drobky, ulička s polevou a hradby v 6 m se čtyřmi nájezdy.
+- **Zmrzlinový pohár** (nový) – mísa, jejíž stěna stoupá do 18 m: ze stěny se jede rychle dolů, na dně je kopeček zmrzliny s třešní. Tři oplatkové skokánky s pružinou vystřelí auto přes střed, na dně brzdí roztátá zmrzlina, okraj je z polevy.
+
+Svahy v arénách mění rychlost, z hrany rampy se letí. Korunu v Králi arény sebere jen náraz (ne pouhý dotyk) a nový král
+je pak 2,6 s chráněný. Při shodě skóre mají auta stejné místo. V Grand Prix tlačítko B na výsledcích pohár neukončí.
 
 ## Opravy arén a předmětů ve verzi 0.56.0
 

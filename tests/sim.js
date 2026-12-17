@@ -1174,7 +1174,8 @@ test('Čokoládová spirála: dvě výškové úrovně, zkratka a tunel', async 
   }
 });
 
-import { FORT, height, LIMIT, PINBALL } from '../js/sim/arena.js';
+import { FORT, LIMIT, PINBALL, ARENAS, VILLAGE, BOWL, planOf } from '../js/sim/arena.js';
+import { fortHeight as height } from '../js/sim/arenas.js';
 import { Cup, CUPS } from '../js/sim/cup.js';
 
 test('Grand Prix: všechny poháry mají tři tratě, body přibývají jen jednou',async()=>{
@@ -1211,13 +1212,14 @@ test('aréna: převzetí koruny a přesné přidělení času',()=>{
   for(let i=0;i<361;i++)w.step();
   ok(w.arena.owner===0 && a.heldTime===STEP);
   b.x=0;b.z=2;w.step();ok(w.arena.owner===0);
-  w.arena.lock=0;b.z=2;w.step();ok(w.arena.owner===1);
+  w.arena.lock=0;b.z=2;w.step();ok(w.arena.owner===0,'dotyk bez nárazu korunu nesebere');
+  w.arena.lock=0;Object.assign(a,{x:0,z:0,vx:0,vz:0});Object.assign(b,{x:0,z:2.6,vz:-12,vx:0});w.step();ok(w.arena.owner===1,'náraz korunu sebere');
   b.z=30;
   while(w.race.phase!=='done')w.step();
   ok(w.race.order[0]===1 && Math.abs(a.heldTime+b.heldTime-90)<1e-6);
 });
 test('aréna: 1 až 4 hráči, oba režimy s počítačovými soupeři a tři výšky',()=>{
-  ok(height(0)===10 && height(32)===5 && height(55)===0);
+  ok(height(0,0)===10 && height(32,0)===5 && height(55,0)===0);
   for(const arena of ['balloons','king'])for(let n=1;n<=4;n++){
     const w=new World(FORT,8,T,1,{race:true,arena,ai:8-n});
     for(let i=0;i<n;i++)Object.assign(w.ctl[i],{gas:1,steer:i*.2});
@@ -1304,8 +1306,8 @@ test('pružiny na závodních tratích skutečně zvednou auto a umožní doskok
   }
 });
 test('aréna: pružina vystřelí auto nad buben, dopad a odražení na zemi',()=>{
-  const w=new World(PINBALL,2,T,1,{race:true,arena:'blitz'});
-  const k=w.karts[0],p=w.devices[0],b=w.devices.find(o=>o.kind==='bumper');
+  const w=new World(FORT,2,T,1,{race:true,arena:'blitz'});
+  const k=w.karts[0],p=w.devices.find(o=>o.kind==='spring'&&o.y===0),b=w.devices.find(o=>o.kind==='bumper');
   run(w,3);
   Object.assign(k,{x:p.x,z:p.z,vx:0,vz:21,yaw:0});
   w.ctl[0].gas=1;w.step();
@@ -1328,9 +1330,10 @@ test('aréna: liga pokračuje po vyřazení a vrátí jezdce se třemi balónky'
 test('aréna: krystaly mají obnovu, soupeři umí skórovat na obou mapách',()=>{
   for(const def of [FORT,PINBALL]){
     const w=new World(def,4,T,1,{race:true,arena:'gems',ai:3}),k=w.karts[0];
-    k.x=k.z=0;run(w,4);ok(k.score===3);
+    const g=w.arena.gems.filter(o=>!w.arena.plan.flowAt(o.x,o.z)).sort((a,b)=>b.value-a.value)[0];
+    run(w,2.9);Object.assign(k,{x:g.x,z:g.z,y:g.y,vx:0,vz:0});run(w,1.1);ok(k.score>=g.value,def.id+' '+k.score);
     while(w.race.phase!=='done')w.step();
-    ok(k.score>3 && w.karts.slice(1).every(o=>o.score>0));
+    ok(k.score>=g.value && w.karts.slice(1).every(o=>o.score>0),def.id+' '+k.score);
     ok(w.karts[w.race.order[0]].score===Math.max(...w.karts.map(o=>o.score)));
   }
 });
@@ -1385,7 +1388,7 @@ test('čokoládovna: podjezd, výjezd, pád a pevná stěna',()=>{
   run(w,5.6,(k,c)=>c.gas=1);near(a.y,10,'výjezd');
   Object.assign(a,{x:0,y:10,z:9,yaw:0,vz:20,vx:0});
   run(w,.2);ok(!a.ground&&a.y>7,'pád');run(w,1);near(a.y,0,'dopad');
-  Object.assign(a,{x:0,z:64,vz:40,yaw:0});run(w,.25);ok(a.z<66,'zeď');
+  Object.assign(a,{x:10,z:64,vz:40,yaw:0});run(w,.25);ok(a.z<66,'zeď');
 });
 test('čokoládovna: boti dojedou na horní mosty a bojují o korunu',()=>{
   for(const arena of ['gems','king']){
@@ -1444,4 +1447,42 @@ test('předměty: želé gumy nezrychlí terén, trojité turbo se sčítá',()=
   const speedOn=(grip)=>{const w=flatWorld({point:{surf:'crumbs'}});const k=w.karts[0];k.gripT=grip?99:0;run(w,6,(k,c)=>{c.gas=1;k.gripT=grip?99:0;});return Math.hypot(k.vx,k.vz);};
   const a=speedOn(false),b=speedOn(true);
   ok(a<25&&Math.abs(a-b)<0.5,'drobky bez gum '+a.toFixed(1)+', s gumami '+b.toFixed(1));
+});
+
+test('arény: všech pět map a čtyři režimy skončí, nikdo nepropadne ani se dlouho nezasekne',()=>{
+  ok(ARENAS.length===5);
+  for(const def of ARENAS)for(const arena of ['balloons','blitz','king','gems']){
+    const w=new World(def,8,T,1,{race:true,arena,ai:7,seed:4}),P=w.arena.plan,L=P.limit;
+    Object.assign(w.ctl[0],{gas:1,steer:.3});
+    const stuck=new Array(8).fill(0);let worst=0;
+    run(w,124,null,()=>{   // odpočet 3 s + nejvýš 120 s zápasu
+      w.karts.forEach((k,j)=>{
+        if(k.out)return;
+        const sp=Math.hypot(k.x-k.px,k.z-k.pz)*120;stuck[j]=sp<2&&w.race.phase==='race'&&j>0?stuck[j]+STEP:0;worst=Math.max(worst,stuck[j]);
+        ok(Number.isFinite(k.y)&&k.y>(P.base?P.base(k.x,k.z):0)-.5,def.id+' pod podlahou');
+        ok(L.r?Math.hypot(k.x,k.z)<L.r:Math.abs(k.x)<L.w/2&&Math.abs(k.z)<L.d/2,def.id+' mimo arénu');
+      });
+    });
+    ok(w.race.phase==='done',def.id+' '+arena+' nekončí');
+    ok(worst<6,def.id+' '+arena+' zaseknutí '+worst.toFixed(1)+' s');
+  }
+});
+test('arény: soupeři najdou cestu na patra (rampy, ochozy, hradby)',()=>{
+  for(const [def,need] of [[ARENAS[0],9.5],[FORT,6.5],[VILLAGE,5.5],[PINBALL,14],[BOWL,10]]){
+    const w=new World(def,8,T,1,{race:true,arena:'gems',ai:8,seed:2});let top=0;
+    run(w,60,null,()=>{for(const k of w.karts)top=Math.max(top,k.y);});
+    ok(top>=need,def.id+' nejvýš '+top.toFixed(1));
+    ok(w.karts.every(k=>k.score>0),def.id+' někdo nic nesebral');
+  }
+});
+test('arény: pás posouvá auto, jamka ve flipperu přenese auto do kanálu, pálka vystřelí',()=>{
+  const f=new World(ARENAS[0],2,T,1,{race:true,arena:'gems',ai:0}),k=f.karts[0];
+  run(f,3);Object.assign(k,{x:30,z:-108,vx:0,vz:0,yaw:Math.PI/2});const z0=k.z;run(f,1);
+  ok(Math.hypot(k.x-30,k.z-z0)>5,'pás '+k.x.toFixed(1)+','+k.z.toFixed(1));
+  const p=new World(PINBALL,2,T,1,{race:true,arena:'gems',ai:0}),q=p.karts[0];
+  run(p,3);Object.assign(q,{x:0,z:-107,vx:0,vz:0});p.step();
+  ok(q.x>60&&q.immune>0,'jamka');
+  const fl=p.devices.find(o=>o.kind==='flipper');let up=false;
+  for(let i=0;i<400&&!up;i++){const tip=fl.len*.5,dir=-fl.side;Object.assign(q,{x:fl.x+dir*tip*Math.cos(fl.angle),z:fl.z+tip*Math.sin(fl.angle),vx:0,vz:0,ground:true,flipT:0});p.step();up=q.vz>15;}
+  ok(up,'pálka');
 });

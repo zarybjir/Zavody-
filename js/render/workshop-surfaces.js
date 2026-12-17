@@ -13,7 +13,7 @@ function texture(data,n){
 }
 function pattern(kind){
   if(cache.has(kind))return cache.get(kind);
-  const n=kind==='deck'||kind==='floor'?512:256;
+  const n=kind==='deck'||kind==='floor'||kind==='cobble'?512:256;
   const rgb=new Uint8Array(n*n*4),relief=new Float32Array(n*n),rand=mulberry32(748);
   const sin=Math.sin,cos=Math.cos,abs=Math.abs;
   for(let j=0;j<n;j++){
@@ -31,6 +31,23 @@ function pattern(kind){
         const joint=sat((edge-.018)*19);
         h=joint*.35+cloud*.036;
         l=(.45+.43*joint+.09*sin(row*5+Math.floor(u*2+row*.5)%2*7))+.13*grain+.075*cloud;
+      }else if(kind==='wafer'){   // oplatka: mřížka čtverečků s hranami
+        const x=fract(u*6),y=fract(v*6),e=Math.min(x,1-x,y,1-y);
+        h=sat((e-.06)*9)*.3+.02*cloud;l=.62+.3*sat((e-.05)*8)+.06*grain+.05*cloud;
+      }else if(kind==='ginger'){   // perník: pórovitý povrch s polevovými tečkami
+        const x=fract(u*5),y=fract(v*5+.5*Math.floor(u*5)),dot=Math.hypot(x-.5,y-.5);
+        const pore=sat((.5+.5*sin(tau*(u*23+v*17)+cloud*3))-.82)*3;
+        h=.05*cloud-.06*pore+(dot<.09?.25*(1-dot/.09):0);l=.78+.1*cloud-.12*pore+.06*grain+(dot<.09?.28:0);
+      }else if(kind==='cobble'){   // dlažba z cukrových kostek
+        const row=Math.floor(v*6),x=fract(u*4+row*.37),y=fract(v*6);
+        const e=Math.min(Math.min(x,1-x)*1.5,Math.min(y,1-y));
+        h=sat((e-.03)*12)*.32+.03*cloud;l=.55+.35*sat((e-.03)*10)+.08*sin(row*7+Math.floor(u*4+row*.37)*3)+.07*grain;
+      }else if(kind==='jelly'){   // želé: měkké bubliny a pruhy
+        const b1=Math.hypot(fract(u*3+.3*sin(tau*v))-.5,fract(v*3)-.5),b2=Math.hypot(fract(u*7+.5)-.5,fract(v*7+.2*cos(tau*u))-.5);
+        h=.12*sat(.35-b1)*3+.05*sat(.22-b2)*4+.02*cloud;l=.82+.12*cloud+.1*sat(.3-b1)*3+.04*grain;
+      }else if(kind==='sponge'){   // piškot a krém: drobné póry
+        const pore=sat((.5+.5*sin(tau*(u*31+v*13)+2*cloud)*cos(tau*(v*27-u*9)))-.78)*4;
+        h=.04*cloud-.08*pore;l=.86+.06*cloud-.16*pore+.05*grain;
       }else if(kind==='floor'){
         const x=fract(4*u),y=fract(4*v),dx=abs(x-.5),dy=abs(y-.5);
         const edge=Math.min(.5-dx,.5-dy,(.855-dx-dy)*.707);

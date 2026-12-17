@@ -1,7 +1,8 @@
 import {buildFactory} from './factory.js';
-import {decks,inside,level} from '../sim/factory.js';
+import {inside,level} from '../sim/plan.js';
 import { machines } from './playground.js';
-import { buildFort, balloons } from './fort.js';
+import { balloons } from './fort.js';
+import { buildArena, arenaSky } from './arena-build.js';
 import { racer, tyre, trim, cakeKart, steeringGear, brakeStrip } from './racers.js';
 import { glazeBody } from './glaze.js';
 // ---------- Vykreslení: scéna, auta, kamera za autem ----------
@@ -141,18 +142,18 @@ class ChaseCam {
     }
     this.pull = free < this.pull ? damp(this.pull, free, 14, dt) : damp(this.pull, free, 3, dt);
     if (this.pull < 0.995) { cx = pos.x + (cx - pos.x) * this.pull; cz = pos.z + (cz - pos.z) * this.pull; }
-    if(track.def.factory){
+    if(track.plan){
       // Paprsek od hlavy řidiče nesmí projít stropem ani přilehlou rampou.
       cy=pos.y+6.6;
       for(let j=0;j<=16;j++){
         const t=j/16,x=lerp(pos.x,cx,t),z=lerp(pos.z,cz,t);
-        for(const p of decks)if(inside(p,x,z,.45)){
+        for(const p of track.plan.decks)if(inside(p,x,z,.45)){
           const h=level(p,x,z);
           if(h>pos.y+3&&h<cy+2.1)cy=Math.max(pos.y+2.3,h-2.1);
         }
       }
     }
-    track.ground(cx, track.def.factory?pos.y+.5:cy+3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem
+    track.ground(cx, track.plan?pos.y+.5:cy+3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem
     this.cam.position.set(cx, cy, cz);
     this.cam.lookAt(pos.x + sx * 7, lerp(this.y, pos.y, 0.5) + 1.3, pos.z + sz * 7);
     this.fov = damp(this.fov, 62 + 18 * clamp((sp - 12) / 32, 0, 1) + boost * 7, 4, dt);   // širší záběr ve vyšší rychlosti
@@ -183,10 +184,10 @@ export class View {
     if (world.track !== this.track) {   // jiná trať: geometrie trati a dekorace se postaví znovu
       for(const o of [this.trackMesh,this.decor])disposeVisual(o);
       if(this.cover){this.scene.remove(this.cover.group);this.cover.group.userData.dispose?.();}
-      this.track = world.track; this.trackMesh = world.arena ? new THREE.Group() : buildTrack(world.track, this.quality, Assets.tex); this.decor = world.arena?.factory ? buildFactory(this.quality) : world.arena ? buildFort(world.arena.pin,Assets.tex.road,this.quality) : buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
+      this.track = world.track; this.trackMesh = world.arena ? new THREE.Group() : buildTrack(world.track, this.quality, Assets.tex); this.decor = world.arena?.factory ? buildFactory(world.arena.plan,this.quality) : world.arena ? buildArena(world,this.quality) : buildDecor(world.track, this.quality); this.scene.add(this.trackMesh, this.decor);
       this.machines=machines(world,this.quality);this.trackMesh.add(this.machines);
       this.cover = world.arena ? null : buildCover(world.track, this.quality); if(this.cover) this.scene.add(this.cover.group);
-      const TH=themeOf(world.track), atm=atmosphereOf(world.arena?.factory?'cokoladova-spirala':world.track.id,this.quality);
+      const TH=themeOf(world.track), atm=atmosphereOf(world.arena?(world.arena.factory?'cokoladova-spirala':arenaSky(world.track.def.id)):world.track.id,this.quality);
       this.scene.background.set(atm.horizon);this.scene.fog.color.set(atm.horizon);
       this.scene.fog.near=atm.near;this.scene.fog.far=atm.far;
       setSkyPalette(this.skyDome,atm);this.sun.color.set(TH.sun);this.sun.intensity=atm.sun;

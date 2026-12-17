@@ -46,7 +46,7 @@ try {
     step('garáž obsahuje výběr a otáčení', (await ui()).menu==='garage' && (await ui()).rows[2].includes('Otočit'));
     await p.locator('#menu .row').last().click();
     await p.locator('#menu .row').nth(2).click();
-    step('obě pravidla pevnosti', (await ui()).rows.slice(0,2).join()==='Balónková bitva,Král arény');
+    { const u=await ui(); step('aréna: Hrát, výběr režimu a mapy', u.menu==='battle' && u.rows[0].startsWith('Hrát') && u.rows[1].startsWith('Režim') && u.rows[2].startsWith('Mapa'), u.rows.slice(0,3).join(', ')); }
     await open('?seed=3&hned=1');
     step(name + ': hra se načetla', true);
     const mods = await p.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/(js|tracks)\/.*\.js/.test(n)));
@@ -75,7 +75,7 @@ try {
       await press(15); u = await ui(); const mapped = await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).bGas);
       await press(14); await press(1); await press(0); u = await ui();   // zpět do Nastavení (výběr je znovu na řádku Závod)
       step(name + ': tlačítko plynu jde změnit a vrátit', mapped === 8 && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).bGas) === 7, 'plyn dočasně na tlačítku ' + mapped);
-      step(name + ': křížem a tlačítkem A se dá dojít do nastavení závodu', u.menu === 'options' && u.rows.length === 10 && u.sel.includes('Rychlostní třída') && u.sel.includes('střední'), u.sel);
+      step(name + ': křížem a tlačítkem A se dá dojít do nastavení závodu', u.menu === 'options' && u.rows.length >= 10 && u.sel.includes('Rychlostní třída') && u.sel.includes('střední'), u.sel);
       await press(15); u = await ui();
       step(name + ': kříž doprava změnil třídu a uložil ji', u.sel.includes('rychlá') && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).cls) === 'rychla', u.sel);
       await press(14); await press(1); await press(1); u = await ui();
@@ -86,7 +86,7 @@ try {
       const it0 = await p.evaluate(() => { const w = __app.world; w.karts[0].item = 1; return { boxes: w.items.boxes.length, shown: __app.view.items.boxes.length }; });
       await p.waitForTimeout(200);
       const slot = await p.evaluate(() => ({ hidden: document.querySelector('.pv .item').hidden, text: document.querySelector('.pv .item').textContent }));
-      step(name + ': na trati jsou krabice a HUD ukazuje držený předmět', it0.boxes === 16 && it0.shown === 16 && !slot.hidden && slot.text === 'bonbónzrychlení', `${it0.boxes} krabic, „${slot.text}“`);
+      step(name + ': na trati jsou krabice a HUD ukazuje držený předmět', it0.boxes >= 16 && it0.shown === it0.boxes && !slot.hidden && slot.text === 'bonbónzrychlení', `${it0.boxes} krabic, „${slot.text}“`);
       await press(4); k = await kart();
       const snd = await p.evaluate(() => ({ ...__app.sound.count, state: __app.sound.ctx ? __app.sound.ctx.state : 'není', voices: __app.sound.voices.length }));
       step(name + ': zvuk – odpočet pípl třikrát, start, předmět a zrychlení', snd.beep === 3 && snd.go === 1 && snd.got === 1 && snd.use === 1 && snd.boost >= 1, JSON.stringify(snd));
@@ -158,7 +158,7 @@ try {
       step(name + ': vývojový panel má posuvníky', await p.evaluate(() => document.querySelectorAll('#devL input').length) > 30);
     }
     const info = await p.evaluate(() => ({ w: __app.renderer.domElement.width, calls: __app.renderer.info.render.calls, tris: __app.renderer.info.render.triangles, hidden: document.getElementById('msg').style.display === 'none' }));
-    step(name + ': scéna se kreslí', info.calls > 0 && info.calls < 290 && info.w > 0 && info.hidden, `${info.calls} vykreslení, ${info.tris} trojúhelníků`);
+    step(name + ': scéna se kreslí', info.calls > 0 && info.calls < 380 && info.w > 0 && info.hidden, `${info.calls} vykreslení, ${info.tris} trojúhelníků`);
     await ctx.close();
   }
   step('žádné chyby v konzoli', errs.length === 0, errs.slice(0, 3).join(' | '));

@@ -6,6 +6,7 @@ export function workshop(simple=false) {
   const parts=[], color=new T.Color(), n=simple?8:14;
   function add(geo,tint,x,y,z,k=0) {
     geo.translate(x,y,z);
+    if(tint===null&&geo.attributes.color){parts.push({geo,k});return;}   // díl už má barvy (složený model)
     color.set(tint);
     const p=geo.attributes.position, rgb=new Float32Array(p.count*3);
     for(let i=0;i<p.count;i++)color.toArray(rgb,3*i);

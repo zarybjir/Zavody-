@@ -5,10 +5,22 @@ export function spring(x,y,z,r=3.6){
 export function bumper(x,y,z,dx,dz,rate,phase,r=2.1){
   return {x,y,z,x0:x,z0:z,dx,dz,rate,phase,r,kind:'bumper',pulse:0};
 }
+// Pálka flipperu: tyč délky len z čepu (x, z) směrem do středu stolu (side = −1 vlevo, 1 vpravo).
+// Každých period sekund se švihne nahoru; kdo na ní v tu chvíli stojí, odletí do stolu.
+export function flipper(x,z,len,side,period,phase){
+  return {x,y:0,z,x0:x,z0:z,len,side,period,phase,r:len/2,kind:'flipper',pulse:0,angle:0,flick:0};
+}
 export function advanceDevices(list,time,dt){
   for(const p of list){
     p.pulse=Math.max(0,p.pulse-dt);
     if(p.kind==='spring')continue;
+    if(p.kind==='flipper'){
+      const u=((time+p.phase)%p.period+p.period)%p.period;
+      p.flick=u<.28?1:0;   // švih trvá 0,28 s
+      const lift=u<.12?u/.12:u<.28?1:u<.6?1-(u-.28)/.32:0;
+      p.angle=-.5+lift*.95;   // klid: konec dolů ke středu, švih: konec nahoru
+      continue;
+    }
     const u=Math.sin(time*p.rate+p.phase);
     p.x=p.x0+p.dx*u;p.z=p.z0+p.dz*u;
   }
@@ -16,9 +28,19 @@ export function advanceDevices(list,time,dt){
 export function interact(list,k,dt,arena=false){
   k.springT=Math.max(0,(k.springT||0)-dt);
   k.bumpT=Math.max(0,(k.bumpT||0)-dt);
+  k.flipT=Math.max(0,(k.flipT||0)-dt);
   if(k.out || k.resT>0)return;
   for(const p of list){
     const dx=k.x-p.x,dz=k.z-p.z,d2=dx*dx+dz*dz;
+    if(p.kind==='flipper'){
+      if(!p.flick||!k.ground||k.flipT>0)continue;
+      // místní souřadnice tyče: u podél tyče od čepu ke středu stolu, v kolmo
+      const dir=-p.side,ca=Math.cos(p.angle),sa=Math.sin(p.angle);
+      const ax=dir*ca,az=sa,u=dx*ax+dz*az,v=-dx*az+dz*ax;
+      if(u<-1||u>p.len+1||Math.abs(v)>3.2)continue;
+      k.vz+=26+8*u/p.len;k.vx+=-dir*6;k.vy=9;k.ground=false;k.flipT=.8;k.boostT=Math.max(k.boostT||0,.4);p.pulse=.3;k.hitV=12;
+      continue;
+    }
     if(p.kind==='spring'){
       if(!k.ground || k.springT || d2>p.r*p.r || Math.abs(k.y-p.y)>1.45 || Math.abs(k.vf)<3)continue;
       k.vy=arena?18:14;k.ground=false;k.airT=0;k.glide=false;k.trick=false;

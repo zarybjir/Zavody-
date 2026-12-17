@@ -25,6 +25,11 @@ function device(kind){
     for(let j=0;j<12;j++)add(new T.BoxGeometry(.22,.82,.075).rotateZ(.45).translate(0,1,.929).rotateY(j*Math.PI/6),white,0,0,0);
     egg(gold,0,2.1,0,.85,.39,.85);
     ring(cyan,0,2.11,0,.85,.055,'y');
+  }else if(kind==='flipper'){
+    // pálka: délka 1 podél +x od čepu, zaoblená guma, zlatý čep
+    add(new T.BoxGeometry(1,.9,1).translate(.5,.45,0).scale(1,1,1),white,0,0,0);
+    add(new T.CylinderGeometry(.5,.5,1.0,16),pink,0,.5,0);
+    add(new T.BoxGeometry(1,.25,1.15).translate(.5,.95,0),pink,0,0,0);
   }else{
     add(new T.OctahedronGeometry(1.13).scale(.85,1.42,.85),cyan,0,0,0);
     ring(gold,0,0,0,1.04,.086,'y');
@@ -36,7 +41,7 @@ function device(kind){
 // Jedno vykreslení na druh pro celou scénu i při rozdělené obrazovce.
 export function machines(world,quality){
   const root=new T.Group(),groups=[],pose=new T.Object3D();
-  for(const kind of ['spring','bumper','gem']){
+  for(const kind of ['spring','bumper','flipper','gem']){
     const ids=kind==='gem'?(world.arena?.gems||[]).map((_,i)=>i):world.devices.map((o,i)=>o.kind===kind?i:-1).filter(i=>i>=0);
     if(!ids.length)continue;
     const mat=finishMaterial('metal',quality,kind==='gem'?.86:.5);
@@ -56,6 +61,9 @@ export function machines(world,quality){
         if(kind==='gem'){
           pose.position.y+=2.2+.29*Math.sin(w.time*3+id);
           pose.rotation.y=w.time*2+id;pose.scale.setScalar(p.value===3?1.55:1);
+        }else if(kind==='flipper'){
+          const dir=-p.side,ax=dir*Math.cos(p.angle),az=Math.sin(p.angle);
+          pose.rotation.y=Math.atan2(-az,ax);pose.scale.set(p.len,1.2,3.2);
         }else{
           const kick=Math.sin(Math.PI*p.pulse/(kind==='spring'?.4:.34));
           pose.scale.set(p.r,kind==='spring'?.78+kick*1.6:(w.arena?1:.62)*(1-kick*.3),p.r);

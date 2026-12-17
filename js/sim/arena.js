@@ -1,102 +1,77 @@
-import {factoryLayout,factoryFloor,factoryWalls,waypoint} from './factory.js';
-// Čtyři režimy arén sdílejí pevný krok, ovládání a nárazy.
-import { spring,bumper,advanceDevices,interact } from './playground.js';
+// ---------- Arény: čtyři režimy nad společnou stavebnicí (js/sim/plan.js) ----------
+// Arény sdílejí pevný krok, ovládání a nárazy. Každá má plán: patra, rampy, zdi, zóny povrchu, pásy a navigaci botů.
+import { factorySpec } from './factory.js';
+import { fortSpec, pinballSpec, villageSpec, bowlSpec } from './arenas.js';
+import { makePlan } from './plan.js';
+import { advanceDevices,interact } from './playground.js';
+import { SURF } from './tune.js';
 import { STEP } from '../core/loop.js';
 import { angDiff, clamp, TAU } from '../core/util.js';
 
-export const FORT={id:'dortova-pevnost',name:'Dortová pevnost',main:{closed:true,
-  points:Array.from({length:16},(_,i)=>({p:[52*Math.sin(i*TAU/16),0,52*Math.cos(i*TAU/16)],w:18}))}};
-export const PILLARS=[-1,1].flatMap(a=>[-1,1].map(b=>[a*10,b*10]));
-export const LIMIT=124;
+// Track potřebuje hlavní pás; aréna ho nepoužívá (jen kvůli startu a minimapě).
+const RING={closed:true,points:Array.from({length:16},(_,i)=>({p:[52*Math.sin(i*TAU/16),0,52*Math.cos(i*TAU/16)],w:18}))};
+const arena=(id,name,spec,info)=>({id,name,main:RING,arena:true,spec,info});
+export const FACTORY=arena('cokoladovna','Čokoládovna',factorySpec,'4 rampy na ochoz, dva horní mosty, kolem budovy pás, který unáší auta.');
+export const FORT=arena('dortova-pevnost','Dortová pevnost',fortSpec,'Kopec s věží, čtyři bašty s ochozem a nájezdem, zahrady a příkop z polevy.');
+export const PINBALL=arena('zelatinovy-flipr','Želatinový flipper',pinballSpec,'Nakloněný stůl: pálky vystřelí auto, odrážeče, dráhy, jamka a odpalovací kanál.');
+export const VILLAGE=arena('pernikova-vesnicka','Perníková vesnička',villageSpec,'Ulice mezi domy, průjezdy pod střechou, náměstí s kašnou a hradby s nájezdy.');
+export const BOWL=arena('zmrzlinovy-pohar','Zmrzlinový pohár',bowlSpec,'Mísa: ze stěny se jede rychle dolů, oplatkové skokánky přes kopeček zmrzliny.');
+export const ARENAS=[FACTORY,FORT,PINBALL,VILLAGE,BOWL];
+export const LIMIT=124;   // poloměr kruhových arén (minimapa a starší kód)
 export const HIT_V=12, IMMUNE=3.5;   // nejmenší rychlost sblížení pro zásah (m/s) a ochrana po zásahu (s)
-export const PINBALL={...FORT,id:'zelatinovy-flipr',name:'Želatinový flipper',pinball:true};
-export const FACTORY={...FORT,id:'cokoladovna',name:'Čokoládovna',factory:true};
-export const ARENAS=[FACTORY,FORT,PINBALL];
+export const SLOPE_G=26, KING_V=7;   // vliv svahu na rychlost; nejmenší rychlost nárazu, která sebere korunu   // vliv svahu na rychlost (m/s na jednotku sklonu)
 export const MODES={blitz:'Balónková liga',king:'Král arény',gems:'Lov krystalů',balloons:'Na vyřazení'};
-export function layout(pin){
-  const devices=[],gems=[];
-  const ring=(n,r,offset,fn)=>{
-    for(let i=0;i<n;i++){
-      const a=i*TAU/n+offset;
-      fn(r*Math.sin(a),r*Math.cos(a),a,i);
-    }
-  };
-  ring(pin?8:6,80,.22,(x,z)=>devices.push(spring(x,0,z,4.4)));
-  ring(pin?4:6,32,0,(x,z)=>devices.push(spring(x,pin?0:5,z,3.2)));
-  ring(pin?10:6,59,0,(x,z,a,i)=>devices.push(bumper(x,0,z,11*Math.cos(a),-11*Math.sin(a),1.25,i,3)));
-  if(pin)ring(5,19,.4,(x,z,a,i)=>devices.push(bumper(x,0,z,7*Math.cos(a),-7*Math.sin(a),1.6,i,2.4)));
-  for(const [n,r] of [[12,99],[10,70],[6,33],[1,0]])ring(n,r,.53,(x,z)=>gems.push({x,z,y:pin?0:height(r),value:r?1:3,wait:0}));
-  return {devices,gems};
+const plans=new Map();
+export function planOf(def){
+  if(!plans.has(def.id))plans.set(def.id,makePlan(def.spec()));
+  return plans.get(def.id);
 }
-export function height(r){
-  return 5*clamp((50-r)/13,0,1)+5*clamp((28-r)/12,0,1);
-}
-function surface(x,y,z,up,out){
-  if(this.pinball)return Object.assign(out,{y:0,nx:0,ny:1,nz:0,surf:0});
-  const r=Math.hypot(x,z), slope=(height(r-.1)-height(r+.1))*5;
-  const ny=1/Math.hypot(1,slope), scale=slope*ny/(r||1);
-  Object.assign(out,{y:height(r),nx:x*scale,ny,nz:z*scale,surf:0});
-  return out;
-}
-function walls(k,T){
-  function push(x,z,r,inside){
-    const dx=k.x-x,dz=k.z-z,d=Math.hypot(dx,dz),sign=inside?-1:1;
-    const pen=(r-d)*sign+T.radius;
-    if(pen<=0)return;
-    const nx=d?sign*dx/d:1,nz=d?sign*dz/d:0;
-    k.x+=nx*pen;k.z+=nz*pen;
-    const v=Math.min(0,k.vx*nx+k.vz*nz);
-    k.vx-=1.4*v*nx;k.vz-=1.4*v*nz;
-  }
-  push(0,0,LIMIT,true);
-  if(this.def.factory)factoryWalls(k,T.radius);
-  else if(!this.pinball)for(const [x,z] of PILLARS)push(x,z,2.2,false);
+// rozměr arény pro minimapu a kameru: [x0, x1, z0, z1]
+export function bounds(P){
+  const L=P.limit;return L.r?[-L.r,L.r,-L.r,L.r]:[-L.w/2,L.w/2,-L.d/2,L.d/2];
 }
 function settle(w,k){
-  w.track.walls(k,{radius:1.16});
+  const P=w.arena.plan;
+  P.walls(k,1.16);
   const y=k.y;
-  if(w.arena.factory){
-    w.track.ground(k.x,k.ground?y:Math.max(k.py,y),k.z,k.ground?.6:0,k);
-    if(k.ground&&y-k.y>.65){k.ground=false;k.vy=0;}
-  }else w.track.ground(k.x,0,k.z,0,k);
+  P.floor(k.x,k.ground?y:Math.max(k.py,y),k.z,k.ground?.6:0,k);
+  if(k.ground&&y-k.y>.65){k.ground=false;k.vy=k.gvy||0;k.y=y;return;}   // sjel z hrany: letí dál rychlostí, kterou stoupal
   if(!k.ground && (y>k.y || k.vy>0)){k.y=y;return;}
   if(!k.ground)k.landV=Math.max(0,-k.vy);
+  if(k.ground)k.gvy=clamp((k.y-y)/STEP,-30,30);
   k.ground=true;k.vy=0;
 }
-const FACTORY_SPAWN=[[48,105],[-102,30],[-48,-105],[102,-30],[-48,105],[102,30],[48,-105],[-102,-30]];
-function spawn(w,k,a){
-  const r=w.arena.factory?109:w.arena.pin?105:94;
-  Object.assign(k,{y:0,way:null,blocked:0,backoff:0,x:r*Math.sin(a),z:r*Math.cos(a),yaw:a+Math.PI,ground:true,
-    lives:3,vx:0,vz:0,vy:0,vf:0,recoil:0,boostT:0,spinT:0,out:false,reload:0,flash:0,retreatT:0,aimT:0});
-  if(w.arena.factory){
-    // Všichni startují v přízemí: čtyři rohy u stěn a čtyři boční výklenky. Místo se střídá podle semínka.
-    const slot=FACTORY_SPAWN[(k.id+w.arena.shift)%FACTORY_SPAWN.length];
-    Object.assign(k,{x:slot[0],z:slot[1],y:0,yaw:Math.atan2(-slot[0],-slot[1])});
-  }
-  settle(w,k);k.px=k.x;k.py=k.y;k.pz=k.z;k.pyaw=k.yaw;
+function spawn(w,k){
+  const P=w.arena.plan,list=P.spawns,slot=list[(k.id+w.arena.shift+(k.lifeN||0)*3)%list.length];
+  const [x,z]=slot;
+  Object.assign(k,{way:null,blocked:0,backoff:0,x,z,yaw:Math.atan2(-x,-z),ground:true,
+    lives:3,vx:0,vz:0,vy:0,vf:0,recoil:0,boostT:0,spinT:0,out:false,reload:0,flash:0,retreatT:0,aimT:0,gvy:0,flipT:0});
+  P.floor(x,-1e3,z,0,k);k.y=Math.max(k.y,P.base?P.base(x,z):0);
+  k.px=k.x;k.py=k.y;k.pz=k.z;k.pyaw=k.yaw;
 }
 export function enterArena(w,mode){
-  const R=w.race;
-  const pin=!!w.track.def.pinball,factory=!!w.track.def.factory;
+  const R=w.race,def=w.track.def,P=planOf(def);
   const seed=w.opts.seed||1;
-  w.arena={mode,pin,factory,owner:-1,shift:seed%8,turn:(seed*.618034%1)*TAU,seconds:mode==='balloons'?120:90,lock:0,...(factory?factoryLayout():layout(pin))};
+  w.arena={mode,plan:P,factory:def===FACTORY,owner:-1,shift:seed%8,seconds:mode==='balloons'?120:90,lock:0,
+    gems:P.gems(),devices:P.devices(),crown:P.crown};
   w.devices=w.arena.devices;
-  w.track.pinball=pin;w.track.isArena=true;
-  w.track.ground=factory?factoryFloor:surface;w.track.walls=walls;
+  w.track.isArena=true;w.track.plan=P;
+  w.track.ground=(x,y,z,up,out)=>P.floor(x,y,z,up,out);
+  w.track.walls=(k,T)=>{P.walls(k,T.radius);return 0;};
   advanceDevices(w.devices,0,0);
   w.karts.forEach((k,i)=>{
-    Object.assign(k,{hits:0,heldTime:0,immune:0,reload:0,outTime:0,score:0,respawn:0,flash:0});
-    spawn(w,k,TAU*i/w.karts.length+.17+w.arena.turn);
+    Object.assign(k,{hits:0,heldTime:0,immune:0,reload:0,outTime:0,score:0,respawn:0,flash:0,lifeN:0});
+    spawn(w,k);
     R.info[i].pos=i+1;
   });
 }
 export function target(w,k,skip=-1){
   const A=w.arena;
-  if(A.mode==='king')return A.owner===k.id?null:A.owner<0?{x:0,y:A.factory?10:0,z:0}:w.karts[A.owner];
+  if(A.mode==='king')return A.owner===k.id?null:A.owner<0?A.crown:w.karts[A.owner];
   let best=Infinity,chosen=null;
   for(const o of A.mode==='gems'?A.gems:w.karts){
     if(o===k||o.out||o.wait>0||(o.id===skip&&o.id!==undefined))continue;
-    const d=Math.hypot(o.x-k.x,o.z-k.z,A.factory?1.6*(o.y-k.y):0)/(o.value||1)+(o.immune>0?24:0);
+    const d=Math.hypot(o.x-k.x,o.z-k.z,1.6*(o.y-k.y))/(o.value||1)+(o.immune>0?24:0);
     if(d<best){best=d;chosen=o;}
   }
   return chosen;
@@ -133,9 +108,9 @@ function bot(w,k,c){
   if(k.retreatT>0&&o){
     const a=Math.atan2(k.x-o.x,k.z-o.z)+(k.id%2?.5:-.5);
     x=o.x+26*Math.sin(a);z=o.z+26*Math.cos(a);y=k.y;
-    if(Math.hypot(x,z)>LIMIT-14){x*=.6;z*=.6;}
+    const B=bounds(A.plan);x=clamp(x,B[0]*.8,B[1]*.8);z=clamp(z,B[2]*.8,B[3]*.8);
   }
-  if(A.factory){
+  {
     c.brake=0;
     // Když se dvojice točí na místě nebo jezdec tlačí do zdi, získá
     // couvnutím prostor pro nový rozjezd. Různé intervaly rozbijí symetrii.
@@ -145,27 +120,22 @@ function bot(w,k,c){
       k.backoff-=STEP;k.way=null;c.gas=0;c.brake=1;c.item=c.drift=false;
       c.steer=k.id%2?.62:-.62;return;
     }
-    if(!k.way||(w.tick+k.id*3)%18===0)k.way=waypoint(k,{x,y,z});
+    if(!k.way||(w.tick+k.id*3)%18===0)k.way=A.plan.waypoint(k,{x,y,z});
     x=k.way.x;z=k.way.z;
   }
   let dir=Math.atan2(x-k.x,z-k.z);
-  if(!A.pin&&!A.factory)for(const [px,pz] of PILLARS){
-    const d=Math.hypot(px-k.x,pz-k.z),a=Math.atan2(px-k.x,pz-k.z);
-    const diff=angDiff(a,dir);
-    if(d<13 && Math.abs(diff)<Math.asin(Math.min(1,4.4/d)))dir=a+(diff<0?-1:1)*1.32;
-  }
   const err=angDiff(k.yaw,dir);
   c.steer=clamp(-err*2,-1,1);
   c.gas=Math.abs(err)>1.1?.13:.62+.34*skill;
   c.drift=Math.abs(err)>.58;
-  if(A.factory&&Math.abs(err)>.58)c.gas=Math.abs(err)>1.2?0:.46;
-  const direct=!A.factory||k.way.i===undefined;   // v Čokoládovně jen na přímé cestě (ne k rampě)
+  if(Math.abs(err)>.58)c.gas=Math.abs(err)>1.2?.08:.46;
+  const direct=k.way.i===undefined;   // výpad jen na přímé cestě k cíli (ne cestou k rampě)
   c.item=!k.retreatT&&direct&&Math.abs(err)<.3&&dist<26&&(duel?dist>5:true);
 }
 function drive(w,k,c){
   if(k.out){
     if(w.arena.mode==='blitz' && (k.respawn-=STEP)<=0){
-      spawn(w,k,k.id*2.39+k.outTime);k.immune=2;
+      k.lifeN++;spawn(w,k);k.immune=2;
     }
     return;
   }
@@ -182,11 +152,20 @@ function drive(w,k,c){
   k.steer=c.steer;k.drift=c.drift?Math.sign(c.steer):0;
   k.yaw-=c.steer*STEP*(c.drift?3.75:2.48)*(k.spinT?.2:1);
   const gas=k.autoGas&&!c.brake?1:c.gas;
-  const speed=k.spinT?0:k.boostT?48:c.brake>.1?-14*c.brake:gas*(26+w.cls*2)*(w.arena.owner===k.id?.85:1);
-  const f=1-Math.exp(-STEP*(k.bumpT?1.7:k.recoil?2:k.boostT?13:c.drift?4.6:7));
-  k.vx+=(Math.sin(k.yaw)*speed-k.vx)*f;k.vz+=(Math.cos(k.yaw)*speed-k.vz)*f;
+  const S=SURF[k.ground?k.surf||0:0];
+  const speed=k.spinT?0:k.boostT?48:c.brake>.1?-14*c.brake:gas*(26+w.cls*2)*(w.arena.owner===k.id?.85:1)*S.speed;
+  const f=1-Math.exp(-STEP*(k.bumpT||k.flipT?1.7:k.recoil?2:k.boostT?13:c.drift?4.6:7)*(k.ground?Math.max(.3,S.grip):.12));
+  // svah: z kopce rychleji, do kopce pomaleji (normála povrchu míří z kopce)
+  const gx=k.ground?SLOPE_G*(k.nx||0):0,gz=k.ground?SLOPE_G*(k.nz||0):0;
+  k.vx+=(Math.sin(k.yaw)*speed+gx-k.vx)*f;k.vz+=(Math.cos(k.yaw)*speed+gz-k.vz)*f;
   k.vf=k.vx*Math.sin(k.yaw)+k.vz*Math.cos(k.yaw);
   k.x+=k.vx*STEP;k.z+=k.vz*STEP;
+  const P=w.arena.plan;
+  if(k.ground&&(k.deck??-1)<0){   // zóna na zemi: pás posouvá auto, jamka ho přenese jinam
+    const q=P.zoneAt(k.x,k.z);
+    if(q?.warp){Object.assign(k,{x:q.warp[0],z:q.warp[1],vx:0,vz:0,way:null});P.floor(k.x,-1e3,k.z,0,k);k.immune=Math.max(k.immune,1.5);k.flash=.5;}
+    else{const fl=P.flowAt(k.x,k.z);if(fl){k.x+=fl[0]*STEP;k.z+=fl[1]*STEP;}}
+  }
   if(!k.ground){k.vy-=32*STEP;k.y+=k.vy*STEP;}
   settle(w,k);
   interact(w.devices,k,STEP,true);
@@ -202,8 +181,8 @@ function contact(w,a,b){
   a.hitV=b.hitV=impulse;
   if(impulse>4){a.recoil=b.recoil=.27;a.vx-=nx*8;a.vz-=nz*8;b.vx+=nx*8;b.vz+=nz*8;}
   if(A.mode==='king'){
-    if(A.lock<=0 && (A.owner===a.id||A.owner===b.id)){
-      A.owner=A.owner===a.id?b.id:a.id;A.lock=1.65;
+    if(A.lock<=0 && (A.owner===a.id||A.owner===b.id) && va+vb>KING_V){   // korunu sebere jen opravdový náraz
+      A.owner=A.owner===a.id?b.id:a.id;A.lock=2.6;
     }
   }else if(A.mode!=='gems' && va+vb>HIT_V){
     const advantage=va-vb+((a.boostT>0)-(b.boostT>0))*24;
@@ -231,20 +210,22 @@ export function arenaStep(w){
         k.score+=o.value;o.wait=o.value===3?12:6;k.flash=.55;
       }
     }
-    if(A.mode==='king'&&A.owner<0&&k.ground&&(!A.factory||Math.abs(k.y-10)<1)&&Math.hypot(k.x,k.z)<4){A.owner=k.id;A.lock=1.65;}
+    if(A.mode==='king'&&A.owner<0&&k.ground&&Math.abs(k.y-A.crown.y)<1.5&&Math.hypot(k.x-A.crown.x,k.z-A.crown.z)<4){A.owner=k.id;A.lock=1.65;}
     if(A.owner===k.id)k.heldTime+=STEP;
   }
-  R.order.sort((i,j)=>{
+  const cmp=(i,j)=>{
     const a=K[i],b=K[j];
     if(A.mode==='gems')return b.score-a.score;
     if(A.mode==='blitz')return b.hits-a.hits||b.lives-a.lives;
     return A.mode==='king'?b.heldTime-a.heldTime:b.lives-a.lives||b.outTime-a.outTime||b.hits-a.hits;
-  });
+  };
+  R.order.sort(cmp);
   // Na vyřazení končí posledním autem, nebo když vypadnou všichni hráči (nemusí pak dlouho jen přihlížet).
   const humansOut=w.humans>0&&w.humans<K.length&&K.slice(0,w.humans).every(k=>k.out);
   const done=R.t>=A.seconds||(A.mode==='balloons' && (K.filter(k=>!k.out).length<=1||humansOut));
+  // při shodě dělené místo (na začátku jsou všichni první, ne předposlední)
   R.order.forEach((i,j)=>{
-    const r=R.info[i];r.pos=j+1;
+    const r=R.info[i];r.pos=j&&!cmp(R.order[j-1],i)?R.info[R.order[j-1]].pos:j+1;
     if(done)Object.assign(r,{place:r.pos,fin:true,time:R.t});
   });
   if(done){R.phase='done';R.finished=K.length;}

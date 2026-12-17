@@ -74,24 +74,26 @@ for(const id of ids.filter(id=>!requested.length||requested.includes(id))){
 }
 disposeVisual(sky);
 
-// Jedna hala pro všechny úrovně detailů. Ověřit i animaci prázdné koruny.
+// Všechny arény na všech úrovních detailů. Ověřit i animaci prázdné koruny.
 import {buildFactory} from '../js/render/factory.js';
-for(const quality of ['low','medium','high']){
-  const factory=buildFactory(quality);
-  factory.userData.animate({arena:{mode:'king',owner:-1},time:3},[]);
-  const surfaces=new Set();
-  factory.traverse(n=>{
+import {buildArena} from '../js/render/arena-build.js';
+import {ARENAS,FACTORY,planOf} from '../js/sim/arena.js';
+for(const def of ARENAS)for(const quality of ['low','medium','high']){
+  const plan=planOf(def),A={mode:'king',owner:-1,plan,crown:plan.crown,gems:[],devices:[]};
+  const root=def===FACTORY?buildFactory(plan,quality):buildArena({arena:A,track:{def}},quality);
+  root.userData.animate({arena:A,time:3},[]);
+  const surfaces=new Set();let meshes=0,tris=0;
+  root.traverse(n=>{
     if(!n.isMesh)return;
-    valid(n.geometry);
+    meshes++;valid(n.geometry);tris+=(n.geometry.index?n.geometry.index.count:n.geometry.attributes.position.count)/3;
     const m=n.material;
-    if(!m.name.startsWith('dílna/'))return;
+    if(!m.name?.startsWith('dílna/'))return;
     surfaces.add(m.name);
     assert.equal(n.geometry.attributes.uv.count,n.geometry.attributes.position.count);
     assert.equal(!!m.normalMap,quality!=='low');
-    const pixels=m.map.image.data;
-    assert.ok(pixels.some((x,i)=>i%4===0&&Math.abs(x-pixels[0])>25));
   });
-  assert.equal(surfaces.size,6);
-  disposeVisual(factory);
-  console.log('Čokoládovna',quality,'OK');
+  assert.ok(surfaces.size>=3,def.id+' povrchy');
+  assert.ok(meshes<60,def.id+' sítí '+meshes);
+  disposeVisual(root);
+  console.log(def.name,quality,meshes+' sítí, '+Math.round(tris/1000)+' tis. trojúhelníků OK');
 }

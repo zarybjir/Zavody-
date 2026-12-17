@@ -1,13 +1,13 @@
 import {piece} from './workshop-surfaces.js';
 import * as T from 'three';
 import {workshop} from './workshop.js';
-import {blocks,decks} from '../sim/factory.js';
 import {LIMIT} from '../sim/arena.js';
 import {crown} from './fort.js';
 
 const dark=0x392136,cocoa=0x763729,copper=0xbf592f,gold=0xffb543,milk=0xffe6af,
   mint=0x36dcca,teal=0x146370,red=0xc33145,glass=0xffd484,tau=Math.PI*2;
-export function buildFactory(quality='high'){
+export function buildFactory(plan,quality='high'){
+  const {blocks,decks}=plan;
   const root=new T.Group(),parts=workshop(true),road=workshop(true),floor=workshop(true);
   const metal=workshop(true),stream=workshop(true),choc=workshop(true),brick=workshop(true),lights=workshop(true);
   const pick=c=>c===gold||c===copper||c===teal?metal:c===cocoa?choc:parts;
@@ -217,6 +217,18 @@ export function buildFactory(quality='high'){
   root.add(pour,tiles,piece(road,'deck',quality,4,.065),piece(parts,'panel',quality,3,.14),
     piece(metal,'metal',quality,3.2,.72),piece(brick,'brick',quality,3.8,0),
     piece(choc,'cocoa',quality,5,.46),glow,shadeMesh);
+  // pás kolem budovy: šipky ujíždějí po směru unášení
+  const belts=[];
+  for(const q of plan.zones||[])if(q.spin){
+    const s=workshop(true),n=Math.round(tau*(q.r0+q.r1)/2/9);
+    s.add(new T.RingGeometry(q.r0,q.r1,128,1).rotateX(-Math.PI/2),0x5a3328,0,.03,0);
+    for(let i=0;i<n;i++)for(const r of [q.r0+4,(q.r0+q.r1)/2,q.r1-4]){
+      const a=i*tau/n,g=new T.ConeGeometry(1.1,2.2,3).rotateX(Math.PI/2).scale(1,.12,1).rotateY(a+Math.PI/2);
+      s.add(g,0xffd27a,r*Math.sin(a),.12,r*Math.cos(a));
+    }
+    const belt=new T.Mesh(s.finish(),new T.MeshLambertMaterial({vertexColors:true}));root.add(belt);
+    belts.push([belt,q.spin/((q.r0+q.r1)/2)]);
+  }
   const prize=crown();root.add(prize);
   root.userData.animate=(w,cars)=>{
     const A=w.arena;
@@ -228,6 +240,7 @@ export function buildFactory(quality='high'){
     }
     for(const t of mat.userData.ownedTextures)t.offset.y=w.time*1.24%1;
     gears.forEach((g,i)=>g.rotation.z=w.time*(i%2?.8:-.8));
+    for(const [b,om] of belts)b.rotation.y=w.time*om;
   };
   root.userData.cull=()=>{};
   return root;
