@@ -109,11 +109,16 @@ function buildKart(look, car = look.id % 2, hero = true) {
   // držený předmět jako model (bez modelů zůstává barevná kulička)
   held.userData.kids=HELD.map(n=>{const g=n&&itemGeo(n);if(!g)return null;const c=new THREE.Mesh(g,itemMat());c.userData.shared=true;c.visible=false;c.scale.setScalar(n==='p-slehacka'?.26:.44);held.add(c);return c;});
   held.position.y=held.userData.kids.some(Boolean)?2.8:2.05;
+  // trojité turbo: model podle zbývajících nábojů
+  held.userData.troj=[null,'trojka1','trojka2'].map(n=>{if(!n)return null;const c=new THREE.Mesh(itemGeo(n),itemMat());c.userData.shared=true;c.visible=false;c.scale.setScalar(.44);held.add(c);return c;});
+  // magnet: zlatý prstenec kolem auta, želé gumy: zelená záře pod koly
+  const magnet=new THREE.Mesh(new THREE.TorusGeometry(1.9,.07,6,40),new THREE.MeshBasicMaterial({color:0xffc24a,transparent:true,opacity:.8,depthWrite:false}));magnet.rotation.x=-Math.PI/2;magnet.position.y=.6;magnet.visible=false;g.add(magnet);
+  const grip=new THREE.Mesh(new THREE.CircleGeometry(1.7,28),new THREE.MeshBasicMaterial({color:0x48de83,transparent:true,opacity:.45,depthWrite:false}));grip.rotation.x=-Math.PI/2;grip.position.y=.06;grip.scale.set(1,1.5,1);grip.visible=false;g.add(grip);
   const wave=new THREE.Mesh(new THREE.RingGeometry(.925,1,44),new THREE.MeshBasicMaterial({side:THREE.DoubleSide,color:0x42fafe,depthWrite:false,transparent:true}));
   wave.rotation.x=-Math.PI/2;wave.position.y=.35;wave.visible=false;g.add(wave);
   const shadow=softKartShadow();
   g.scale.setScalar(KART_SCALE);
-  return { g, body, drv, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, wave, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
+  return { g, body, drv, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, wave, magnet, grip, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
 }
 
 // ---------- kamera za autem ----------
@@ -250,9 +255,11 @@ export class View {
       m.drv.position.y=m.seatPivot+(ambientFx?pose.driverBob:0);
       m.body.rotation.y = k.spinT > 0 ? (1 - k.spinT) * Math.PI * 4 : 0;   // po zásahu se auto dvakrát otočí
       m.bubble.visible = k.blockT > 0 || (k.shield > 0 && (k.shield > 1.5 || this.world.tick % 16 < 10));   // před koncem štít bliká
+      m.magnet.visible=k.magnetT>0&&(k.magnetT>1.5||this.world.tick%16<10);if(m.magnet.visible){m.magnet.rotation.z=this.world.tick/12;m.magnet.scale.setScalar(1+.08*Math.sin(this.world.tick/6));}
+      m.grip.visible=k.gripT>0&&(k.gripT>1.5||this.world.tick%16<10);
       m.wave.visible=k.waveT>0;
       if(m.wave.visible){m.wave.scale.setScalar(12*(1-k.waveT/.48)/KART_SCALE);m.wave.material.opacity=k.waveT*2;}
-      m.held.visible = k.item > 0 || k.itemT > 0; if (m.held.visible) { const it = k.item || 1 + (this.world.tick >> 3) % (HELD.length-1), kids = m.held.userData.kids; kids?.forEach((c,j)=>{if(c)c.visible=j===it;});m.held.material.visible=!kids?.[it];m.held.material.color.set(ITEM_COL[it]??0xffffff);m.held.rotation.y=this.world.tick/40; }
+      m.held.visible = k.item > 0 || k.itemT > 0; if (m.held.visible) { const it = k.item || 1 + (this.world.tick >> 3) % (HELD.length-1), kids = m.held.userData.kids; const ch=it===6&&k.item===6?k.charges||3:3,tr=m.held.userData.troj;kids?.forEach((c,j)=>{if(c)c.visible=j===it&&!(j===6&&ch<3&&tr?.[ch]);});tr?.forEach((c,j)=>{if(c)c.visible=it===6&&j===ch;});m.held.material.visible=!kids?.[it];m.held.material.color.set(ITEM_COL[it]??0xffffff);m.held.rotation.y=this.world.tick/40; }
       m.spin = (m.spin + k.vf * dt / 0.395) % (2*Math.PI);
       for (const s of m.stars) { const ph = (s.userData.ph + this.world.tick / 60) % 1, on = ambientFx && Math.abs(k.vf)>8 && (k.boostT>0 || k.drift!==0); s.visible = on; if (on) { s.position.set(s.userData.sx + Math.sin(ph * 9 + s.userData.ph * 20) * 0.12, 0.42 + ph * 0.5 + Math.sin(ph * 13) * 0.08, -1.1 - ph * 1.6); s.scale.setScalar((1 - ph) * (k.boostT > 0 ? 1.8 : 1)); s.rotation.set(ph * 6, ph * 9, 0); } }
       for(const w of m.wheels){

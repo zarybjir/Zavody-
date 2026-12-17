@@ -14,8 +14,9 @@ function candyBonus(name){
       box(0xe62855,.44*side,.17,0,.32,.37,.31);
       box(0x85eaff,.44*side,.46,0,.32,.22,.31);
     }
-  }else if(name==='trojka'){
-    for(let i=0;i<3;i++){
+  }else if(name.startsWith('trojka')){
+    const n=+(name[6]||3);   // trojka1, trojka2: zbývající náboje
+    for(let i=0;i<n;i++){
       const a=i*2*Math.PI/3;
       egg([0xff7730,0xffcf24,0xff428a][i],.38*Math.sin(a),.38*Math.cos(a),0,.32,.32,.32);
     }
@@ -33,7 +34,7 @@ function candyBonus(name){
 const cache = new Map();
 export function itemGeo(name, tint = 0xffffff) {
   const key = name + ':' + tint; if (cache.has(key)) return cache.get(key);
-  if(['magnet','trojka','vlna','gumy'].includes(name)){const geo=candyBonus(name);cache.set(key,geo);return geo;}
+  if(['magnet','trojka','trojka1','trojka2','vlna','gumy'].includes(name)){const geo=candyBonus(name);cache.set(key,geo);return geo;}
   const parts = modelParts(name), g = parts ? mergeParts(parts, tint) : null; cache.set(key, g); return g;
 }
 let shared = null;
