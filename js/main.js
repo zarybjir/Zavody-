@@ -1,3 +1,4 @@
+import { longCourse } from './sim/long-course.js';
 import { ARENAS, MODES } from './sim/arena.js';
 import { Cup, CUPS } from './sim/cup.js';
 // ---------- Start hry ----------
@@ -75,8 +76,10 @@ function start(replay = false) {
     Object.assign(cfg,cup.roster);
   }
   if(arena){cfg.n=Math.max(2,cfg.n);cfg.items=0;cfg.fish=false;}
-  const trackDef = arena ? ARENAS[fieldIndex] : cup ? TRACKS[cup.track] : TRACKS[replay ? last.cfg.track : ARGS.get('trat') || S.trat] || zkusebni;
-  const track = world && world.track.id === trackDef.id ? world.track : undefined;   // stejná trať se staví jen jednou
+  if(!replay)cfg.course=cup?.course??S.course;
+  const baseTrack = arena ? ARENAS[fieldIndex] : cup ? TRACKS[cup.track] : TRACKS[replay ? last.cfg.track : ARGS.get('trat') || S.trat] || zkusebni;
+  const trackDef = arena || cfg.course==='classic' ? baseTrack : longCourse(baseTrack);
+  const track = world && world.track.def === trackDef ? world.track : undefined;   // stejná trať se staví jen jednou
   world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, drivers: cfg.drivers } : { track, drivers: cfg.drivers, assist: cfg.assist, autoGas: cfg.autoGas, easyTurn: cfg.easyTurn, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
     arena, record: !arena && !cup && !replay, replay: replay ? last.rec : null });
   world.karts.forEach((k, i) => { k.car = cfg.cars ? cfg.cars[i] : k.look; });   // korba auta (jen vzhled)
@@ -143,10 +146,13 @@ function openStart(){
 }
 function quick(){
   menu.open('quick','Rychlý závod',[
-    {label:'Spustit závod',act:()=>start()},option('trat'),option('cls'),option('laps'),
+    {label:'Spustit závod',act:()=>start()},option('trat'),option('course'),option('cls'),option('diff'),option('laps'),
     option('opp'),lobbyRow(quick),assistRow(quick),backHome()
   ]);
-  menu.preview=()=>previewRoute(TRACKS[Settings.data.trat]);
+  menu.preview=()=>{
+    const def=TRACKS[Settings.data.trat],long=longCourse(def),e=long.extension,full=Settings.data.course==='long';
+    return previewRoute(full?long:def)+'<div class="rules">'+(full?e.name:'Původní okruh')+' · '+((full?e.length:e.oldLength)/1000).toFixed(2).replace('.',',')+' km</div>';
+  };
   menu.render();
 }
 function garage(){
@@ -157,9 +163,9 @@ function garage(){
 }
 function championship(){
   menu.open('cup','Grand Prix',[
-    {label:'Odstartovat pohár',act:()=>{cup=new Cup(cupIndex);start();}},
+    {label:'Odstartovat pohár',act:()=>{cup=new Cup(cupIndex);cup.course=Settings.data.course;start();}},
     {label:'Pohár',value:()=>CUPS[cupIndex].name,step:d=>{cupIndex=(cupIndex+d+CUPS.length)%CUPS.length;}},
-    option('cls'),option('laps'),option('opp'),lobbyRow(championship),backHome()
+    option('course'),option('cls'),option('diff'),option('laps'),option('opp'),lobbyRow(championship),backHome()
   ],'','Body za umístění · 15 / 12 / 10 / 8 / 6 / 4 / 2 / 1');
   menu.preview=()=>'<div class="itinerary">'+CUPS[cupIndex].tracks.map((id,i)=>'<span>'+(i+1)+'. '+NAMES[id]+'</span>').join('')+'</div>';
   menu.render();

@@ -1,11 +1,11 @@
 {
-  "build": 79,
-  "version": "0.52.0",
-  "date": "2026-12-16",
+  "build": 80,
+  "version": "0.53.0",
+  "date": "2026-12-17",
   "notes": [
-    "Větší Dortová pevnost a nová aréna Želatinový flipper",
-    "Balónková liga s návraty do hry a Lov krystalů",
-    "Vystřelovací pružiny a pohyblivé bubny v arénách a na šesti tratích",
-    "Širší doskoky, pohyblivý volant a brzdové světlo Dortíku"
+    "Všech 11 tratí má novou dlouhou variantu, původní zůstávají na výběr",
+    "Ledovcové serpentiny, dvojitá osmička, nadzemní vlak a další nové úseky",
+    "Rychlejší soupeři na těžkou obtížnost lépe volí stopu a využívají zrychlovací pásy",
+    "Čtyři nové bonusy – magnet, trojité turbo, cukrová vlna a želé gumy"
   ]
 }

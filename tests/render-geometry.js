@@ -1,3 +1,4 @@
+import {longCourse} from '../js/sim/long-course.js';
 // node --experimental-loader ./tests/three-loader.js tests/render-geometry.js
 // Reálné Three.js, CPU konstrukce scén s chybějícími modely. Není to WebGL test.
 import assert from 'node:assert/strict';
@@ -45,7 +46,7 @@ const requested=process.argv.slice(2);
 Assets.models={};Assets.tex={};
 const camera=new THREE.PerspectiveCamera(65,1.6,.3,900),scene=new THREE.Scene(),sky=makeSky(scene);
 for(const id of ids.filter(id=>!requested.length||requested.includes(id))){
- const {default:def}=await import('../tracks/'+id+'.js'),t=new Track(def);
+ const {default:def}=await import('../tracks/'+id+'.js');for(const t of [new Track(def),new Track(longCourse(def))]){
  for(const quality of ['low','medium','high']){
   const road=buildTrack(t,quality,{}),decor=buildDecor(t,quality);
   setSkyPalette(sky,atmosphereOf(id,quality));
@@ -69,5 +70,6 @@ for(const id of ids.filter(id=>!requested.length||requested.includes(id))){
   assert.equal(lanes,1);assert.ok(meshes>0);disposeVisual(road);disposeVisual(decor);
   console.log(id,quality,meshes+' sítí OK (bez GLB/WebGL)');
  }
+}
 }
 disposeVisual(sky);

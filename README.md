@@ -4,10 +4,8 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.52.0 je prototyp závodu s prvními podklady (modely autíček a osmi jezdců, textury, obloha, ikony, nahrané zvuky): závod na kola proti sedmi počítačovým soupeřům
-na zkušebním okruhu, čtyři rychlostní třídy a objekty na trati. Trať je otevřená a široká – místo plotů ji vymezuje
-terén, sráz a jezero – a na čtyřech místech se dá jet jinudy. Riskantní zkratky mají skok: přes mezeru v lávce
-a plachtění přes propast.
+Verze 0.53.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+závody až osmi aut a arény. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
 - [Plán vývoje](docs/PLAN.md) – milníky, poučení z Hokeje, agenti, nástroje
@@ -15,6 +13,16 @@ a plachtění přes propast.
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Delší závody ve verzi 0.53.0
+
+V Rychlém závodě a Grand Prix si vyber **Varianta trati → Dlouhá** (výchozí) nebo **Původní**.
+Před startem rychlého závodu uvidíš plán a délku kola. Na Cukrové hoře čekají ledové serpentiny
+pod lanovkou, v Bonbónovém městě nadzemní vlak a v Malinovém motýlu dvojitá osmička.
+Na nových úsecích přibyly i řady krabic a rybiček.
+
+Pro nejtěžší závod nastav **Obtížnost soupeřů → těžká**. Nejlepší jezdci si najíždějí do zatáček,
+míří na zrychlovací pásy a mají až o 12 % větší zrychlení a o 9,5 % vyšší maximální rychlost oproti základu třídy.
 
 ## Arény a pružiny ve verzi 0.52.0
 
@@ -227,15 +235,19 @@ i na hlavní trati: zrychlovací pás těsně u hrany srázu na římse a na ná
 
 ### Předměty
 
-Na trati stojí čtyři řady dárkových krabic. Auto, které nic nedrží, krabici sebere a po krátkém losování dostane
-jeden předmět (ukazuje se vpravo nahoře a jako barevná kulička nad jezdcem). Krabice se za chvíli obnoví.
+Na trati stojí řady dárkových krabic. Auto, které nic nedrží, krabici sebere a po krátkém losování dostane
+jeden předmět (ukazuje se vpravo nahoře a jako model nad jezdcem). Krabice se za chvíli obnoví.
 
 | Předmět | Účinek |
 |---|---|
-| **bonbón** | zrychlení na 1,5 s |
+| **bonbón** | zrychlení na 2,2 s |
 | **šlehačka** | položí se za auto; kdo do ní najede, roztočí se |
 | **klubíčko** | kutálí se rovně vpřed (při pohledu dozadu vzad), odráží se od stěn; koho zasáhne, roztočí se |
 | **lízátkový štít** | 8 s chrání před jedním zásahem |
+| **magnet** | 10 s sbírá krabice a rybičky do 10 m |
+| **trojité turbo** | tři samostatná zrychlení po 1,35 s, každé na jeden stisk |
+| **cukrová vlna** | odstraní pasti a střely a zasáhne nechráněné soupeře do 12 m |
+| **želé gumy** | na 8 s zlepší přilnavost i na ledu a karamelu |
 
 Zásah auto na 1 s roztočí (neřídí a nepřidává) a zpomalí; další 2 s je pak nezranitelné. V čele se losuje hlavně
 šlehačka a štít, daleko vzadu bonbón a klubíčko. Posledních 60 m před cílem už auto zasáhnout nejde. Soupeři

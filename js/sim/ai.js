@@ -83,14 +83,15 @@ export function autoDrive(k, track, c, T = TUNE, props = null) {
 
 // ---------- soupeř v závodě ----------
 // obtížnost z nastavení → skill; jednotliví soupeři se kolem ní rozloží (viz World)
-export const SKILL = { lehka: 0.25, stredni: 0.55, tezka: 0.85 };
+export const SKILL = { lehka: 0.25, stredni: 0.55, tezka: 1 };
 // skill 0–1: rychlost v zatáčkách, maximální rychlost, ochota jet zkratkou. lane = oblíbená boční poloha.
 export function makeDriver(seed, skill) {
   const rnd = mulberry32(seed);
   // only = jména odboček, které jezdec vždy bere (ostatní nikdy); null = rozhoduje se náhodně podle obtížnosti
-  return { skill, rnd, lane: (rnd() - 0.5) * 0.7, laneT: 0, branch: null, on: false, decided: -1, only: null, stuckT: 0, offT: 0, top: 0.84 + 0.16 * skill,
+  const expert=clamp((skill-.75)*4,0,1);
+  return { skill, expert, rnd, lane: (rnd() - 0.5) * 0.7, laneT: 0, branch: null, on: false, decided: -1, only: null, stuckT: 0, offT: 0, top: 0.84 + 0.16 * skill + .095*expert,
     // smyk: drift = směr právě jetého smyku, driftK = jak moc jezdec smyku věří (0 = nedriftuje; slabší jezdci jen brzdí)
-    drift: 0, driftT: 0, driftK: skill < 0.35 ? 0 : lerp(0.4, 0.62, skill) };
+    drift: 0, driftT: 0, driftK: skill < 0.35 ? 0 : lerp(0.4, 0.62, skill)+.08*expert };
 }
 
 export function aiDrive(world, i) {
@@ -127,6 +128,19 @@ export function aiDrive(world, i) {
     pathAt(track, br, sb + look, 0, A);
   }
   else {
+    if(D.expert && k.rib===0 && hw>=8){
+      // Na výjezdu ze zatáčky hledej další pás. V oblouku mířit na vnitřní stopu.
+      const turn=angDiff(m.at(k.prog+look*.5,0,A).yaw,m.at(k.prog+look*1.6,0,B).yaw);
+      let line=clamp(-turn*5,-edge*.48,edge*.48);
+      let closest=look+22;
+      for(const pad of track.pads){
+        if(pad.rib!==0 || Math.abs(pad.d)>edge || k.boostT>.6)continue;
+        const ds=(pad.s0+2-k.prog+m.len)%m.len;
+        if(ds<closest && Math.abs(turn)<.48){closest=ds;line=pad.d;}
+      }
+      for(const p of world.devices)if(p.kind==='bumper' && Math.hypot(p.x-k.x,p.z-k.z)<38 && line>0)line=-1;
+      aim=lerp(aim,line,D.expert);
+    }
     const [d, near] = dodge(k, track, T, world.props, world.karts, look, aim, world.items.ents, lerp(0.45, 0.97, D.skill)); aim = d; if (near < 1e9) look = clamp(near, 6, look);
     m.at(k.prog + look, aim, A);
   }
@@ -137,7 +151,7 @@ export function aiDrive(world, i) {
   const turn = Math.min(T.turnHigh, turnRate(T, sp));
   c.steer = clamp(-err * 2.2 * T.turnHigh / turn, -1, 1);
   // na úzké cestě bez zábradlí jede jezdec opatrněji
-  const grip = lerp(0.95, 1.5, D.skill);
+  const grip = lerp(0.95, 1.5, D.skill)+D.expert*.08;
   // smykem jezdí jen na pevném povrchu hlavní trati, kde je na něj místo (aspoň 16 m šířky, i kus před autem);
   // na souběžných cestách, při nájezdu na ně a před zúžením (ulička, tunel) jen brzdí
   // a ne se zrychlením z mini-turba (to raději ubrzdí)
@@ -153,7 +167,7 @@ export function aiDrive(world, i) {
     allow = Math.min(allow, Math.sqrt(land * land + 1.4 * T.brake * Math.max(0, br.gap0 - sb)));
   }
   const slow = sp > allow || (sp > 16 && Math.abs(err) > 0.7);
-  c.gas = slow || sp > allow - 1.5 ? 0 : 1; c.brake = sp > allow ? 1 : 0; c.drift = false;
+  c.gas = slow || sp > allow - 1.5 + D.expert*1.2 ? 0 : 1; c.brake = sp > allow ? 1 : 0; c.drift = false;
   // smyk: zatáčku, na kterou běžné zatáčení v té rychlosti nestačí, projede jezdec smykem (viz T.turnFade)
   const base = br ? sb : k.prog, la = sp * 0.3;
   const bend = angDiff(pathAt(track, br, base + la - 5, 0, B).yaw, pathAt(track, br, base + la + 5, 0, B).yaw) / 10;   // křivost kus před autem, záporná = doprava
@@ -175,8 +189,12 @@ export function aiDrive(world, i) {
   if (k.glide) c.brake = 0;   // při plachtění brzda znamená strmé klesání: jezdec jen řídí k místu přistání
   // uvíznutí (o překážku, mimo trať): po chvíli se jezdec nechá vrátit na trať
   const racing = !world.race || world.race.phase !== 'count';
+  // Auto se může točit po nárazu ve smyčce, i když tachometr ukazuje rychlost.
+  if(!racing || k.resT>0 || D.farthest===undefined || k.dist>D.farthest+4){
+    D.farthest=k.dist;D.noProgress=0;
+  }else D.noProgress+=dt;
   D.stuckT = racing && sp < 2 && k.resT <= 0 ? D.stuckT + dt : 0;
   D.offT = k.ground && k.rib < 0 ? D.offT + dt : 0;
-  c.rescue = D.stuckT > 2.5 || D.offT > 6; if (c.rescue) { D.stuckT = 0; D.offT = 0; }
+  c.rescue = D.stuckT > 2.5 || D.offT > 4 || D.noProgress>5; if (c.rescue) { D.stuckT = 0; D.offT = 0; }
   return c;
 }

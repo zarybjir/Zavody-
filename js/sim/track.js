@@ -202,6 +202,21 @@ export class Track {
     }
     let min = Infinity;
     for (let v = 0; v < h.length; v++) { h[v] = lerp(h[v], tg[v], w[v]); if (h[v] < min) min = h[v]; }
+    // Křížení nových viaduktů: terén pod vozovkou nesmí přikrýt spodní patro.
+    if(this.def.extension)for(const r of this.ribs){
+      if(r.ramp)continue;
+      for(let i=0;i<r.segs;i++){
+        if(r.gap[i])continue;
+        const radius=r.hw[i]+cell,dx0=r.px[i]+size/2,dz0=r.pz[i]+size/2;
+        for(let z=Math.ceil((dz0-radius)/cell);z<=(dz0+radius)/cell;z++)
+          for(let x=Math.ceil((dx0-radius)/cell);x<=(dx0+radius)/cell;x++){
+            const dx=x*cell-dx0,dz=z*cell-dz0;
+            if(Math.abs(dx*r.tx[i]+dz*r.tz[i])>2.6 || x<0 || x>res || z<0 || z>res)continue;
+            const y=r.py[i]+r.ry[i]*(dx*r.rx[i]+dz*r.rz[i])-.35;
+            h[z*n+x]=Math.min(h[z*n+x],y);
+          }
+      }
+    }
     this.killY = min - 30;
   }
 

@@ -80,6 +80,7 @@ export class Hud {
       const k = w.karts[i], lv = mtLevel(k, TUNE);
       this.set(P.line, `${Math.round(Math.hypot(k.vx, k.vy, k.vz) * 3.6)} km/h` + (k.drift ? '  drift ' + '●'.repeat(lv) + '○'.repeat(3 - lv) : '') + (k.boostT > 0 ? '  zrychlení' : '') + (k.glide ? '  plachtění · brzda = klesání' : '') + (k.fish ? '  rybičky ' + k.fish : '')
         + (k.ground && k.surf ? '  ' + SURF[k.surf].name : '') + (R ? '' : '  ·  třída ' + CLASSES[w.cls].name));
+      if(k.gripT>0||k.magnetT>0)this.set(P.line,P.line.textContent+(k.gripT>0?' · gumy '+Math.ceil(k.gripT)+' s':'')+(k.magnetT>0?' · magnet '+Math.ceil(k.magnetT)+' s':''));
       let big = '';
       if (R) {
         const r = R.info[i], c = P.race.children;
@@ -106,9 +107,9 @@ export class Hud {
       }
       this.set(P.big, menu ? '' : big);
       // držený předmět (při losování se střídají barvy)
-      const it = k.itemT > 0 ? -1 : k.item, roll = it < 0 ? 1 + (w.tick >> 3) % 4 : 0;
-      if (it !== P.it || roll) {
-        P.it = it; P.item.hidden = !it; this.set(P.item.children[1], it > 0 ? ITEM[it].name : '…'); this.set(P.item.children[2], it > 0 ? ITEM[it].hint : '');
+      const it = k.itemT > 0 ? -1 : k.item, roll = it < 0 ? 1 + (w.tick >> 3) % (ITEM.length-1) : 0;
+      if (it !== P.it || roll || it===6) {
+        P.it = it; P.item.hidden = !it; this.set(P.item.children[1], it > 0 ? ITEM[it].name+(it===6?' ×'+(k.charges||3):'') : '…'); this.set(P.item.children[2], it > 0 ? ITEM[it].hint : '');
         // ikona předmětu, když je načtená; jinak (a při losování) barevné kolečko
         const icon = it > 0 ? Assets.ui[ITEM[it].id] : it < 0 ? Assets.ui[ITEM[roll].id] : null, st = P.item.children[0].style;
         if (it) { st.background = icon ? `center / contain no-repeat url("${icon}")` : hex(ITEM_COL[it > 0 ? it : roll]); st.borderColor = icon ? 'transparent' : '#fff'; st.borderRadius = icon ? '0' : '50%'; }

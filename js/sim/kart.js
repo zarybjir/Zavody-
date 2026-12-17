@@ -26,6 +26,7 @@ export function makeKart(id) {
     hopT: 0, landV: 0, hitV: 0,          // pro vykreslení a zvuk: poskok, tvrdost dopadu, náraz do stěny
     wtx: 0, wtz: 1,                      // směr stěny, o kterou se auto naposledy opřelo (po směru pásu)
     spd: 1, acc: 1,                      // násobek max. rychlosti a zrychlení (rychlostní třída, později i vlastnosti auta)
+    magnetT:0,gripT:0,waveT:0,charges:0,
     item: 0, itemT: 0, itemAge: 0, useHeld: false,   // držený předmět (index do ITEM v items.js), losování (s), jak dlouho ho drží
     fish: 0,                                         // sebrané rybičky (každá přidá 1 % nejvyšší rychlosti; viz items.js)
     shield: 0, spinT: 0, safeT: 0, hits: 0, blockT: 0,          // štít (s), roztočení po zásahu (s), nezranitelnost (s), počet zásahů
@@ -117,7 +118,7 @@ function onCourse(k, track, ms, T) {
 // ---------- na zemi ----------
 function groundStep(k, c, track, T, dt,mechanism) {
   if (c.brake > 0.5) k.boostT = 0;   // brzda zrychlení ukončí (před zatáčkou je potřeba umět zpomalit)
-  const S = SURF[k.surf], boost = k.boostT > 0;
+  const S = k.gripT>0 ? SURF[0] : SURF[k.surf], boost = k.boostT > 0;
   // strmý svah (cukrová hora): od sklonu T.steep auto ztrácí tah i přilnavost a klouže dolů; st = 1 běžný povrch, 0 strmý
   const st = clamp((k.ny - T.steep + 0.1) / 0.1, 0, 1);
   // osy auta v rovině povrchu: f vpřed, r vpravo (f × n)
@@ -157,7 +158,7 @@ function groundStep(k, c, track, T, dt,mechanism) {
 
   // přilnavost: boční rychlost se tlumí, část ztracené rychlosti se vrací do směru jízdy
   const sp0 = Math.hypot(vf, vr);
-  vr *= Math.exp(-(k.drift ? T.driftGrip : T.grip) * S.grip * lerp(0.1, 1, st) * dt);
+  vr *= Math.exp(-(k.drift ? T.driftGrip : T.grip) * S.grip * (k.gripT>0?1.38:1) * lerp(0.1, 1, st) * dt);
   vf += (vf < 0 ? -1 : 1) * (sp0 - Math.hypot(vf, vr)) * T.keep;
   // Rotující deska působí tangenciálně; po opuštění desky efekt zaniká.
   if(mechanism?.kind==='rotor'){vf+=(mechanism.ax*fx+mechanism.az*fz)*dt;vr+=(mechanism.ax*rx+mechanism.az*rz)*dt;}

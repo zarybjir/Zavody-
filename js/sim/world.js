@@ -61,6 +61,7 @@ export class World {
         aiDrive(this, i);
         const band = ref > -1e8 ? 1 + Math.max(-1, Math.min(1, (ref - k.dist) / 100)) * 0.06 * this.catchup : 1;
         k.spd = C.speed * this.ai[i].top * band;
+        k.acc = C.accel * (1 + this.ai[i].expert*.12);
       } else {
         if (this.replay) unpack(this.replay[this.tick * n + i] | 0, c);
         // vstupy hráče se zaokrouhlují, aby je šlo uložit do záznamu a přehrát se stejným výsledkem

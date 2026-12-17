@@ -2,21 +2,46 @@
 // Čte world.items (js/sim/items.js). Krabice a rybičky mají pevný počet; pasti a střely vznikají a zanikají, jejich sítě se
 // vytvářejí podle potřeby a po zániku se odstraní.
 import * as THREE from 'three';
+import { workshop } from './workshop.js';
 import { roundBox } from './propsmesh.js';
 import { modelParts, mergeParts } from './merge.js';
+
+function candyBonus(name){
+  const {add,egg,ring,box,finish}=workshop(true);
+  if(name==='magnet'){
+    add(new THREE.TorusGeometry(.44,.16,7,18,Math.PI).rotateZ(Math.PI),0xec2550,0,0,0);
+    for(const side of [-1,1]){
+      box(0xe62855,.44*side,.17,0,.32,.37,.31);
+      box(0x85eaff,.44*side,.46,0,.32,.22,.31);
+    }
+  }else if(name==='trojka'){
+    for(let i=0;i<3;i++){
+      const a=i*2*Math.PI/3;
+      egg([0xff7730,0xffcf24,0xff428a][i],.38*Math.sin(a),.38*Math.cos(a),0,.32,.32,.32);
+    }
+  }else if(name==='vlna'){
+    for(let i=1;i<=3;i++)ring(0x2eeef8,0,.35*(2-i),0,.23*i,.074,'y');
+    egg(0xffffff,0,0,0,.25,.25,.25);
+  }else{
+    ring(0x48de83,0,0,0,.46,.217);
+    ring(0xffed96,0,0,.16,.37,.058);
+  }
+  return finish();
+}
 
 // síť modelu předmětu (tools/blender/predmety.py), případně zabarvená; sdílí se mezi závody a neruší se. Bez modelu null.
 const cache = new Map();
 export function itemGeo(name, tint = 0xffffff) {
   const key = name + ':' + tint; if (cache.has(key)) return cache.get(key);
+  if(['magnet','trojka','vlna','gumy'].includes(name)){const geo=candyBonus(name);cache.set(key,geo);return geo;}
   const parts = modelParts(name), g = parts ? mergeParts(parts, tint) : null; cache.set(key, g); return g;
 }
 let shared = null;
 export const itemMat = () => shared || (shared = Object.assign(new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x555555, shininess: 50 }), { userData: { keep: true } }));
-export const HELD = [null, 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit'];   // model drženého předmětu (index jako ITEM)
+export const HELD = [null, 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit','magnet','trojka','vlna','gumy'];   // model drženého předmětu (index jako ITEM)
 const BOX_COL = [0xff7fb4, 0x7fd6ff, 0xffd447, 0x9be08a];
 
-export const ITEM_COL = [0, 0xff5fa2, 0xffffff, 0x8f6bff, 0x4fd6ff];   // barva předmětu (index jako ITEM): bonbón, šlehačka, klubíčko, štít
+export const ITEM_COL = [0, 0xff5fa2, 0xffffff, 0x8f6bff, 0x4fd6ff,0xe02947,0xffa41b,0x2eeef8,0x48de83];   // barva předmětu (index jako ITEM): bonbón, šlehačka, klubíčko, štít
 
 export class ItemsView {
   constructor(scene, world) {

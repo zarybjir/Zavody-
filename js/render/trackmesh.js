@@ -1,3 +1,4 @@
+import {buildCourseLandmarks} from './course-landmarks.js';
 import { patisserie } from './patisserie.js';
 import { glazeRoad } from './glaze.js';
 // ---------- Geometrie trati pro vykreslení ----------
@@ -317,6 +318,13 @@ export function buildTrack(track, quality, tex = {}) {
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const lanes = [];
+  const pastry={
+    'bonbonove-mesto':0xf4afba,'cokoladova-sopka':0xbc7158,'cokoladova-spirala':0xc4765b,
+    'cokoladovy-kanon':0xd38c60,'cukrova-hora':0xabc9ed,'cukrova-vata':0xe1b4ef,
+    'karamelove-terasy':0xe79a4d,'malinovy-motyl':0xf18a9a,'pernikove-mestecko':0xd69050,
+    'piskotova-louka':0xffce73,'zkusebni':0xf2bc82
+  }[track.id]||0xecad66;
+  const extension=track.def.extension;
   const road = new Quads(), plain = Array.from({length:5},()=>new Quads()), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
   const grotto = track.id === 'zkusebni' || track.id === 'cokoladova-spirala';
   const shell = new Quads(), lights = new Quads();
@@ -415,7 +423,7 @@ export function buildTrack(track, quality, tex = {}) {
         let offset = road.col.length-18;
         for (const shade of [left,right,right,left,right,left]) {
           const inCave = grotto && r.deco[i] === DECO.tunnel;
-          C.set(inCave ? 0x583865 : track.id === 'cokoladova-spirala' ? 0xc4765b : 0xecad66).multiplyScalar(shade*(stripe ? .98 : 1));
+          C.set(inCave ? 0x583865 : extension && s0>=extension.a && s0<extension.b ? pastry : track.id === 'cokoladova-spirala' ? 0xc4765b : 0xecad66).multiplyScalar(shade*(stripe ? .98 : 1));
           C.toArray(road.col,offset);
           offset+=3;
         }
@@ -649,5 +657,6 @@ export function buildTrack(track, quality, tex = {}) {
       if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(MG[t.name], outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.userData.shared=true;o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); }
     }
   }
+  buildCourseLandmarks(group,track);
   return group;
 }

@@ -14,7 +14,12 @@ export const ITEM = [null,
   { id: 'bonbon', name: 'bonbón', w: [2, 6], hint: 'zrychlení' },            // w = váha při losování: [v čele, daleko vzadu]
   { id: 'slehacka', name: 'šlehačka', w: [4, 1], hint: 'past za auto' },
   { id: 'klubicko', name: 'klubíčko', w: [1.5, 4], hint: 'samo najde auto před tebou' },
-  { id: 'stit', name: 'lízátkový štít', w: [4, 1.5], hint: 'chrání i v ruce · stiskem srazíš soupeře dotykem' }];
+  { id: 'stit', name: 'lízátkový štít', w: [4, 1.5], hint: 'chrání i v ruce · stiskem srazíš soupeře dotykem' },
+  { id:'magnet', name:'magnet', w:[1.5,2], hint:'10 s sbírá krabice a rybičky do 10 m' },
+  { id:'trojka', name:'trojité turbo', w:[.7,4], hint:'tři samostatná zrychlení' },
+  { id:'vlna', name:'cukrová vlna', w:[1.7,2], hint:'odstraní pasti a zasáhne soupeře do 12 m' },
+  { id:'gumy', name:'želé gumy', w:[1.5,2.4], hint:'8 s přilnavosti i v karamelu a na ledu' }
+];
 export const FREQ = [0, 8, 2, 0.7];   // doba obnovy krabice (s) podle nastavení četnosti: vypnuto, málo, běžně, hodně
 export const ROLL = 1, BOOST = 2.2, SHIELD = 8, SPIN = 1, SAFE = 2;   // losování, zrychlení bonbónem, štít, roztočení, nezranitelnost po něm (s)
 export const FISH_FADE = 10;   // sebrané rybičky časem mizí: jedna za tolik sekund (je důvod sbírat je pořád)
@@ -61,11 +66,23 @@ export class Items {
   }
 
   // použití drženého předmětu; back = hráč se dívá dozadu (klubíčko letí vzad)
-  use(k, back) {
+  use(k, back, world) {
     const it = k.item, fx = Math.sin(k.yaw), fz = Math.cos(k.yaw); if (!it) return;
     k.item = 0; this.stat.used++;
     if (it === 1) k.boostT = Math.max(k.boostT, BOOST);
     else if (it === 4) k.shield = SHIELD;
+    else if (it === 5) k.magnetT=10;
+    else if (it === 6) {
+      k.boostT=Math.max(k.boostT,1.35);
+      k.charges=(k.charges||3)-1;
+      if(k.charges>0){k.item=6;k.itemAge=0;}
+    } else if (it === 7) {
+      k.waveT=.48;
+      const close=o=>Math.abs(k.y-o.y)<3 && Math.hypot(o.x-k.x,o.z-k.z)<12;
+      this.ents=this.ents.filter(e=>!close(e));
+      for(const o of world.karts)if(o!==k && o.resT<=0 && close(o))this.hit(o,world.race);
+    }
+    else if (it === 8) k.gripT=8;
     else {
       const dir = it === 3 && !back ? 1 : -1, sp = Math.hypot(k.vx, k.vz), v = it === 2 ? 0 : dir > 0 ? Math.max(32, sp + 14) : 22;
       const e = { id: this.nextId++, s: NaN, d: 0, type: it === 2 ? 'pud' : 'ball', x: k.x + fx * dir * 2.6, y: k.y, z: k.z + fz * dir * 2.6, vx: fx * dir * v, vz: fz * dir * v, sp: v, life: it === 2 ? PUD_LIFE : BALL_LIFE, owner: k.id, arm: 0.6, bounces: 0 };
@@ -85,22 +102,25 @@ export class Items {
     for (let i = 0; i < K.length; i++) {
       const k = K[i], c = world.ctl[i];
       if (k.spinT > 0) k.spinT -= dt; if (k.safeT > 0) k.safeT -= dt; if (k.shield > 0) k.shield -= dt;
+      if(k.waveT>0)k.waveT-=dt;
+      if(k.gripT>0)k.gripT-=dt;
+      if(k.magnetT>0)k.magnetT-=dt;
       if (k.itemT > 0 && (k.itemT -= dt) <= 0) { k.item = pickItem(this.rnd(), clamp((lead - k.dist) / GAP, 0, 1)); k.itemAge = 0; }
       if (k.fish > 0) { k.fishT = (k.fishT || 0) + dt; if (k.fishT >= FISH_FADE) { k.fish--; k.fishT = 0; } } else k.fishT = 0;
       if (k.resT > 0) continue;
       if (k.fish < FISH_MAX) for (const f of this.fish) {
-        if (f.t > 0 || Math.abs(f.y - k.y) > 2 || Math.hypot(f.x - k.x, f.z - k.z) > 1.6) continue;
+        if (f.t > 0 || Math.abs(f.y - k.y) > 2 || Math.hypot(f.x - k.x, f.z - k.z) > (k.magnetT>0?10:1.6)) continue;
         f.t = FISH_BACK; k.fish++; this.stat.fish++; if (k.fish >= FISH_MAX) break;
       }
       // krabice: sebere ji auto, které nic nedrží ani nelosuje
       if (!k.item && !(k.itemT > 0)) for (const b of this.boxes) {
-        if (b.t > 0 || Math.abs(b.y - k.y) > 2 || Math.hypot(b.x - k.x, b.z - k.z) > BOX_R) continue;
+        if (b.t > 0 || Math.abs(b.y - k.y) > 2 || Math.hypot(b.x - k.x, b.z - k.z) > (k.magnetT>0?10:BOX_R)) continue;
         b.t = this.respawn; k.itemT = ROLL; this.stat.picked++; break;
       }
       // použití: hráč stiskem (ne držením), počítač podle pravidel
       const want = world.auto[i] ? aiUse(world, this, i, dt) : !!c.item && !k.useHeld;
       k.useHeld = !!c.item;
-      if (want && k.item && !(k.spinT > 0)) this.use(k, !world.auto[i] && !!c.back);
+      if (want && k.item && !(k.spinT > 0)) this.use(k, !world.auto[i] && !!c.back,world);
     }
     // aktivní štít: první soupeř, kterého se auto dotkne, se roztočí a štít tím končí
     for (const k of K) {
@@ -148,9 +168,12 @@ function aiUse(world, items, i, dt) {
   const K = world.karts, k = K[i], D = world.ai[i];
   if (!k.item) return false;
   k.itemAge = (k.itemAge || 0) + dt;
-  if (k.itemAge < lerp(2.5, 0.7, D.skill)) return false;
+  if (k.itemAge < lerp(2.5, 0.7, D.skill)-D.expert*.42) return false;
   const calm = k.ground && !k.drift && Math.abs(k.steer) < 0.25;
-  if (k.item === 1) return calm && k.rib === 0 && k.boostT <= 0;
+  if(k.item===5)return !(k.magnetT>0);
+  if(k.item===8)return !(k.gripT>0) && (k.surf!==0 || k.drift || k.itemAge>3);
+  if(k.item===7)return K.some(o=>o!==k && !o.resT && Math.abs(o.y-k.y)<3 && Math.hypot(o.x-k.x,o.z-k.z)<11) || k.itemAge>10;
+  if (k.item === 1 || k.item===6) return calm && k.rib === 0 && k.boostT <= 0;
   if (k.item === 2) { for (const o of K) { const d = k.dist - o.dist; if (o !== k && d > 3 && d < 14) return true; } return k.itemAge > 12; }
   if (k.item === 3) {
     for (const o of K) {

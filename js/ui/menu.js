@@ -51,6 +51,7 @@ export function previewRoute(track){
   const a=Math.min(...x),b=Math.min(...z),w=Math.max(...x)-a,h=Math.max(...z)-b;
   const path=pts.map(p=>p[0]+','+p[2]).join(' ');
   return `<svg class="route" viewBox="${a-30} ${b-30} ${w+60} ${h+60}" aria-label="${track.name}">
+  ${(track.branches||[]).map(b=>'<polyline points="'+b.points.map(o=>o.p[0]+','+o.p[2]).join(' ')+'" fill="none" stroke="#55f2ed" stroke-width="8" stroke-dasharray="14 8"/>').join('')}
   <polygon points="${path}" fill="none" stroke="#ffe8b7" stroke-width="14" stroke-linejoin="round"/>
   <circle cx="${x[0]}" cy="${z[0]}" r="19" fill="#ff457e" stroke="white" stroke-width="7"/></svg>`;
 }

@@ -914,11 +914,11 @@ function itemWorld(n = 2, opts = {}) {
 const stepN = (w, secs, each) => { for (let i = 0, n = Math.round(secs / STEP); i < n; i++) { if (each) each(i); w.step(); } };
 
 test('předměty: losování dává v čele hlavně obranu, vzadu hlavně zrychlení a střelu', () => {
-  const count = (g) => { const c = [0, 0, 0, 0, 0]; for (let i = 0; i < 2000; i++) c[pickItem((i + 0.5) / 2000, g)]++; return c; };
+  const count = (g) => { const c = Array(ITEM.length).fill(0); for (let i = 0; i < 2000; i++) c[pickItem((i + 0.5) / 2000, g)]++; return c; };
   const front = count(0), back = count(1);
-  ok(ITEM.length === 5 && front[0] === 0 && back[0] === 0, 'losuje se jen ze čtyř předmětů');
-  ok(front[2] + front[4] > 1200 && front[1] < 500, 'v čele převažuje šlehačka a štít: ' + front.join(','));
-  ok(back[1] + back[3] > 1500 && back[1] > back[2] * 3, 'vzadu převažuje bonbón a klubíčko: ' + back.join(','));
+  ok(ITEM.length === 9 && front[0] === 0 && back[0] === 0 && front.slice(1).every((n,i)=>n>0 && back[i+1]>0), 'všech osm předmětů lze získat');
+  ok(front[2] + front[4] + front[7] > 1050 && front[1] < 500, 'v čele převažují obranné předměty: ' + front.join(','));
+  ok(back[1] + back[3] + back[6] > 1150 && back[1] > back[2] * 3, 'vzadu převažují turba a klubíčko: ' + back.join(','));
   ok(new World(zkusebni, 2).items.boxes.length === 0 && FREQ[0] === 0, 'bez nastavení četnosti na trati krabice nejsou');
 });
 
@@ -930,7 +930,7 @@ test('předměty: auto sebere krabici, po losování drží předmět a krabice 
   place(k, w.track, 235 - 12, 0); k.x = b.x - Math.sin(k.yaw) * 12; k.z = b.z - Math.cos(k.yaw) * 12;
   let got = -1; stepN(w, 2.5, (i) => { w.ctl[0].gas = 1; if (got < 0 && k.itemT > 0) got = i; });
   ok(got >= 0 && b.t > 0, 'krabice byla sebrána a zmizela'); ok(I.stat.picked === 1, 'sebrána jedna krabice');
-  stepN(w, ROLL); ok(k.item >= 1 && k.item <= 4 && !(k.itemT > 0), 'po losování auto drží předmět: ' + k.item);
+  stepN(w, ROLL); ok(k.item >= 1 && k.item < ITEM.length && !(k.itemT > 0), 'po losování auto drží předmět: ' + k.item);
   ok(b.t <= 0, 'krabice se po dvou sekundách obnovila');
   // auto s předmětem další krabici nesebere
   const t0 = I.stat.picked; k.x = b.x; k.z = b.z; k.y = b.y; w.step(); ok(I.stat.picked === t0 && b.t <= 0, 'auto s předmětem krabici nechá');
@@ -1332,5 +1332,45 @@ test('aréna: krystaly mají obnovu, soupeři umí skórovat na obou mapách',()
     while(w.race.phase!=='done')w.step();
     ok(k.score>3 && w.karts.slice(1).every(o=>o.score>0));
     ok(w.karts[w.race.order[0]].score===Math.max(...w.karts.map(o=>o.score)));
+  }
+});
+
+import {longCourse} from '../js/sim/long-course.js';
+import {SKILL} from '../js/sim/ai.js';
+test('dlouhé tratě: délka, výška terénu, odbočky a zachování původní verze',async()=>{
+  for(const id of SCHEMA.find(o=>o.key==='trat').opts){
+    const orig=(await import('../tracks/'+id+'.js')).default;
+    const before=JSON.stringify(orig),def=longCourse(orig),t=new Track(def),m=t.main;
+    ok(m.len>def.extension.oldLength*1.4 && m.len>2300,id+' nedostatečná délka');
+    ok(before===JSON.stringify(orig)&&longCourse(def)===def,id+' změna originálu');
+    for(const r of t.branches)ok(r.ms1>r.ms0 && r.ms1-r.ms0<r.len+350,id+' odbočka '+r.name);
+    for(let i=0;i<m.segs;i++){
+      if(m.gap[i])continue;
+      const p=m.at(m.s[i],0,{});
+      ok(t.terrainH(p.x,p.z)<p.y+.15,id+' terén na '+m.s[i]);
+      ok(Math.max(Math.abs(p.x),Math.abs(p.z))+m.hw[i]<t.size/2,id+' mimo svět');
+    }
+    for(const o of def.objects)if(!o.rib&&o.s!==undefined)ok(o.s<m.len,id+' objekt za cílem');
+  }
+});
+test('předměty: magnet, trojité turbo, cukrová vlna a želé gumy',()=>{
+  const w=itemWorld(3),[a,b,c]=w.karts;
+  place(a,w.track,20);place(b,w.track,28);place(c,w.track,49);
+  const use=it=>{a.item=it;w.items.use(a,false,w);};
+  use(5);w.items.fish.push({x:a.x+7,y:a.y,z:a.z,t:0});w.step();ok(a.fish===1);
+  use(6);ok(a.item===6 && a.charges===2);use(6);ok(a.charges===1);use(6);ok(!a.item&&a.boostT>1);
+  use(7);ok(b.spinT>0&&!c.spinT&&a.waveT>0);
+  use(8);ok(a.gripT===8);stepN(w,11);ok(a.gripT<=0&&a.magnetT<=0&&a.waveT<=0);
+});
+test('soupeři: nejtěžší nastavení zvládá nové okruhy a zrychluje proti střednímu',async()=>{
+  for(const id of ['zkusebni','bonbonove-mesto','piskotova-louka']){
+    const def=longCourse((await import('../tracks/'+id+'.js')).default);
+    const lap=skill=>{
+      const w=new World(def,3,T,1,{race:true,ai:3,laps:1,seed:53,skill,catchup:false});
+      for(let i=0;i<160/STEP&&w.race.phase!=='done';i++)w.step();
+      ok(w.race.phase==='done',id+' nedokončeno');
+      return Math.min(...w.race.info.map(o=>o.time));
+    };
+    ok(lap(SKILL.tezka)<lap(SKILL.stredni),id+' obtížnost');
   }
 });

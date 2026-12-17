@@ -41,7 +41,8 @@ export const PLAY_SECTIONS={
   'pernikove-mestecko':220,'malinovy-motyl':245
 };
 export function raceDevices(track){
-  const s=PLAY_SECTIONS[track.id],m=track.main;
+  const at=PLAY_SECTIONS[track.id],m=track.main;
+  const s=at && track.def.extension ? track.def.extension.shift(at) : at;
   if(!s)return [];
   const side=m.hw[m.index(s)]*.56,a=m.at(s,side,{}),b=m.at(s+14,m.hw[m.index(s+14)]*.58,{});
   const c=m.at(s+14,m.hw[m.index(s+14)]*.58+1.5,{});
