@@ -7,7 +7,7 @@ import { TUNE, SURF } from './tune.js';
 import { turnRate } from './kart.js';
 import {orlojBranchAllowed} from './orloj.js';
 
-const A = {}, B = {};
+const A = {}, B = {}, G = {};
 const DRIFT_V = 1.45;  // nejvyšší rychlost, ve které jezdec zatáčku smykem ještě jede (násobek rychlosti dětské třídy); rychlejší přibrzdí
 const FADE_K = 0.8;   // rezerva jezdce v zatáčkách, kde zatáčení slábne (šířku trati tam plně nevyužije)
 
@@ -47,24 +47,35 @@ function pathGrip(track, br, s) {
   const r = br && s < br.len ? br : track.main, ss = r === br ? Math.max(0, s) : br ? br.ms1 + (s - br.len) : s;
   return Math.max(GRIP_FLOOR, SURF[r.surf[r.index(ss)]].grip);
 }
+// sráz bez okraje: úsek bez obrubníku i zdi, vedle kterého není terén (most, lávka, římsa, násep); mezera pro skok ne
+const bare = (r, i) => !r.eL[i] && !r.eR[i] && (r.bridge[i] || r.drop[i]) && !r.gap[i];
+const NARROW = 10;   // úzká cesta: polovina šířky menší než tolik metrů
+const CARE = 0.85;   // na úzké cestě nad srázem jede jezdec nejvýš na tuto část přilnavosti (na šířku trati nespoléhá)
+// úzká cesta nad srázem bez okraje; na kluzkém povrchu (poleva) jezdec zpomaluje už kvůli přilnavosti (pathGrip)
+function pathRisky(track, br, s) {
+  const r = br && s < br.len ? br : track.main, ss = r === br ? Math.max(0, s) : br ? br.ms1 + (s - br.len) : s, i = r.index(ss);
+  return bare(r, i) && r.hw[i] < NARROW && Math.max(GRIP_FLOOR, SURF[r.surf[i]].grip) >= 0.5;
+}
 
 // rychlost, kterou snesou zatáčky v brzdné vzdálenosti, přepočtená na teď; grip = jak blízko k mezi jezdec jede;
-// base = poloha auta na trase (viz pathAt)
-function cornerSpeed(track, br, base, T, sp, grip, drift = 0) {
+// base = poloha auta na trase (viz pathAt); care = na úzké cestě nad srázem jet opatrně (soupeři v závodě)
+function cornerSpeed(track, br, base, T, sp, grip, drift = 0, care = false) {
   let allow = 1e9;
   for (let ds = 4, reach = sp * sp / (2 * T.brake) + 20; ds < reach; ds += 6) {
     const y0 = pathAt(track, br, base + ds - 5, 0, A).yaw, y1 = pathAt(track, br, base + ds + 5, 0, A).yaw, curv = Math.abs(angDiff(y0, y1)) / 10;
     // šířka trati dovolí širší stopu, než je poloměr středu; na kluzkém povrchu auto zatáčku tak rychle neprojede
+    // na úzké cestě nad srázem jede jezdec s rezervou: šířku nevyužije, smyk nejede a zatáčku nedobrzďuje až v ní
+    const ex = care && pathRisky(track, br, base + ds), g = ex ? Math.min(grip, CARE) : grip;
     let vc = 1e9;
     if (curv > 1e-3) {
-      vc = grip * T.turnHigh / curv;
+      vc = g * T.turnHigh / curv;
       if (vc > T.vMax) {   // nad rychlostí dětské třídy zatáčení slábne; jezdec, který umí smyk, zatáčku projede rychleji
-        vc = Math.pow(grip * FADE_K * T.turnHigh * Math.pow(T.vMax, T.turnFade) / curv, 1 / (1 + T.turnFade));
-        if (drift > 0) vc = Math.max(vc, clamp(drift * T.driftMax / curv, T.vMax, T.vMax * DRIFT_V));
+        vc = Math.pow(g * FADE_K * T.turnHigh * Math.pow(T.vMax, T.turnFade) / curv, 1 / (1 + T.turnFade));
+        if (drift > 0 && !ex) vc = Math.max(vc, clamp(drift * T.driftMax / curv, T.vMax, T.vMax * DRIFT_V));
       }
       vc *= Math.sqrt(pathGrip(track, br, base + ds));
     }
-    allow = Math.min(allow, Math.sqrt(vc * vc + 1.4 * T.brake * ds));
+    allow = Math.min(allow, Math.sqrt(vc * vc + 1.4 * T.brake * (ex ? ds - 2 : ds)));
   }
   return allow;
 }
@@ -120,8 +131,17 @@ export function aiDrive(world, i) {
     sb = along(track, br, k.prog);
     if (k.ground && k.rib === br.id) D.on = true;
     // konec jízdy po odbočce: projel ji, minul její začátek, nebo z ní spadl (návrat na trať, jízda po hlavní trati)
-    let off = 1e9; for (let o = -12; o <= 12; o += 6) { br.at(clamp(sb + o, 0, br.len), 0, B); off = Math.min(off, Math.hypot(k.x - B.x, k.z - B.z)); }
-    if (sb > br.len + 5 || (sb > 30 && sb < br.len - 10 && k.ground && k.rib !== br.id && off > br.hw[br.index(clamp(sb, 0, br.len))] + 8) || (D.on && k.resT > 0)) br = D.branch = null;
+    // nad srázem: ze silnice vedle cesty se na ni nedá vyjet o schod výš ani přejet přes mezeru (nájezd minul nebo z ní
+    // sjel), jezdec pak jede dál po silnici, na které je
+    const bi = br.index(clamp(sb, 0, br.len)), ex = sb > 15 && sb < br.len - 10 && bare(br, bi) && k.ground && k.rib !== br.id;
+    let off = 1e9, nx = 0, ny = 0, nz = 0;
+    for (let o = -12; o <= 12; o += ex ? 2 : 6) { br.at(clamp(sb + o, 0, br.len), 0, B); const e = Math.hypot(k.x - B.x, k.z - B.z); if (e < off) { off = e; nx = B.x; ny = B.y; nz = B.z; } }
+    let cut = false;
+    if (ex) {
+      cut = ny - k.y > T.stepUp;
+      if (off > br.hw[bi]) for (let f = 0.1; f < 1 && !cut; f += 0.1) { track.ground(lerp(k.x, nx, f), k.y + 0.5, lerp(k.z, nz, f), T.stepUp, G); cut = G.rib < 0 && G.y < Math.min(k.y, ny) - 1; }
+    }
+    if (sb > br.len + 5 || cut || (sb > 30 && sb < br.len - 10 && k.ground && k.rib !== br.id && off > br.hw[bi] + 8) || (D.on && k.resT > 0)) br = D.branch = null;
   }
   if (br) {
     // úzká cesta bez zábradlí; za mezerou (let a dojezd po hlavní trati) už ne
@@ -140,7 +160,7 @@ export function aiDrive(world, i) {
         const ds=(pad.s0+2-k.prog+m.len)%m.len;
         if(ds<closest && Math.abs(turn)<.48){closest=ds;line=pad.d;}
       }
-      for(const p of world.devices)if(p.kind==='bumper' && Math.hypot(p.x-k.x,p.z-k.z)<38 && line>0)line=-1;
+      for(const p of world.devices)if(p.kind==='bumper' && Math.hypot(p.x-k.x,p.z-k.z)<38 && line*p.d>0)line=-Math.sign(p.d);   // buben objede druhou stranou
       aim=lerp(aim,line,D.expert);
     }
     const [d, near] = dodge(k, track, T, world.props, world.karts, look, aim, world.items.ents, lerp(0.45, 0.97, D.skill)); aim = d; if (near < 1e9) look = clamp(near, 6, look);
@@ -158,14 +178,14 @@ export function aiDrive(world, i) {
   // na souběžných cestách, při nájezdu na ně a před zúžením (ulička, tunel) jen brzdí
   // a ne se zrychlením z mini-turba (to raději ubrzdí)
   const canDrift = D.driftK > 0 && !br && hw >= 8 && (SURF[k.surf].grip >= 0.8 || k.gripT > 0) && k.rib === 0 && !(k.boostT > 0 && !k.drift);
-  let allow = cornerSpeed(track, br, br ? sb : k.prog, T, sp, grip, canDrift ? D.driftK : 0) * (narrow ? 0.95 : 1);
+  let allow = cornerSpeed(track, br, br ? sb : k.prog, T, sp, grip, canDrift ? D.driftK : 0, true) * (narrow ? 0.95 : 1);
   if (br && sb < 15 && sp > 6) {   // nájezd na odbočku: auto se musí stihnout stočit do jejího směru, na kluzké pomaleji
     const need = Math.abs(angDiff(Math.atan2(k.vx, k.vz), pathAt(track, br, 12, 0, B).yaw));
     if (need > 0.05) allow = Math.min(allow, grip * turn * Math.max(12, 12 - sb) / need * Math.sqrt(pathGrip(track, br, 12)) * 0.6);
   }
   if (br && br.gap0 >= 0 && sb < br.gap1) {
     // skok: ve vzduchu se brzdit nedá, takže rychlost pro zatáčky za dopadem musí mít jezdec už při odrazu
-    const land = cornerSpeed(track, br, br.gap1, T, sp, grip);
+    const land = cornerSpeed(track, br, br.gap1, T, sp, grip, 0, true);
     allow = Math.min(allow, Math.sqrt(land * land + 1.4 * T.brake * Math.max(0, br.gap0 - sb)));
   }
   const slow = sp > allow || (sp > 16 && Math.abs(err) > 0.7);

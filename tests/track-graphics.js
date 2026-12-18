@@ -14,7 +14,9 @@ for(const id of ids){
  assert.ok(sites.every(s=>s.points.every(p=>t.scenery.dAt(p[0],p[2])>15)),id+' kaskády');
  assert.ok(rides.every(o=>t.scenery.dAt(o.x,o.z)>=o.s+25),id+' atrakce');
  assert.ok(air.every(o=>t.scenery.dAt(o.x,o.z)>=15),id+' letící efekty');
- if(theme.lakeTex&&t.lakeY!==null)assert.ok(sites.length>0&&low.length>0,id+' má čokoládové jezero');
+ // kaskády u jezera musí vzniknout, pokud je jezero dost daleko od silnic (u Piškotové louky vede od verze 0.40 cesta těsně kolem jezírka)
+ const half=t.size/2,room=t.lakeY!==null&&Array.from({length:Math.floor((t.size-32)/4)**2},(_,i)=>{const n=Math.floor((t.size-32)/4),x=-half+16+(i%n)*4,z=-half+16+Math.floor(i/n)*4;return t.terrainH(x,z)<t.lakeY-.9&&t.scenery.dAt(x,z)>15;}).some(Boolean);
+ if(theme.lakeTex&&room)assert.ok(sites.length>0&&low.length>0,id+' má čokoládové jezero');
  assert.ok(sites.length<=4&&low.length<=2,id+' rozpočet kaskád');
  assert.equal(rides.length,2,id+' kotvy atrakcí');
  console.log(id,sites.length+'/'+low.length+' kaskád',rides.length+' atrakcí',air.length+' letících efektů');
