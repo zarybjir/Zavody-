@@ -1700,3 +1700,66 @@ test('aréna: třídy 24–34 m/s, citlivé zatáčení a asistence odkloní aut
     ok(b<a*.5,def.id+' u zdi '+a.toFixed(1)+' s, s asistencí '+b.toFixed(1)+' s');
   }
 });
+
+test('kontakt: plynulý přenos rychlosti bez přidané energie a bočního brzdění',async()=>{
+  const {bumpPair}=await import('../js/sim/contact.js');
+  const pair=v=>{
+    const a=flatWorld().karts[0],b={...a};
+    a.vx=v;a.vz=b.vz=25;
+    bumpPair(a,b,1,0,v,.58);
+    near(a.vx+b.vx,v,'přenos hybnosti');
+    near(a.vz,25,'souběžná rychlost');
+    ok(a.vx**2+b.vx**2<=v*v+.00001,'náraz přidal energii');
+    if(v>4)ok(a.kickSide<0 && b.kickSide>0 && a.contactKind==='kart','směr kontaktu');
+    return b.vx;
+  };
+  near(pair(0),0,'souběžná jízda');
+  ok(pair(4.66)-pair(4.64)<.03,'skok v síle nárazu');
+  ok(pair(20)>pair(10),'silnější náraz');
+});
+
+test('kontakt: škrtnutí o zeď zachová drift a stojící auto po ráně z boku uhne',()=>{
+  const w=flatWorld({point:{w:20,L:'wall',R:'wall'}}),k=w.karts[0];
+  Object.assign(k,{x:10-T.radius-.005,vx:7,vz:25,yaw:.27,drift:1,charge:.6});
+  w.ctl[0].drift=true;w.step();
+  ok(k.drift && k.charge>.6 && k.vz>24 && k.kickSide<0 && k.contactKind==='wall','škrtnutí o zeď');
+  const v=flatWorld(),a=v.karts[0];a.vx=9;
+  run(v,.3);between(a.x,.4,1,'boční posun');near(a.vz,0,'bez tahu vpřed');
+});
+
+test('závětří: držení za autem a výjezd do strany, brzda i náraz ruší přípravu',async()=>{
+  const {flatTrack}=await import('./lib.js');
+  for(const stop of ['výjezd','brzda','náraz','jiné patro']){
+    const w=new World(flatTrack(),2,T,0,{race:true}),[k,o]=w.karts;
+    w.race.phase='race';w.race.t=1;
+    place(k,w.track,200);place(o,w.track,209);
+    k.vz=o.vz=23;w.ctl[0].gas=w.ctl[1].gas=1;
+    run(w,.75);
+    ok(k.draft===1 && k.boostT<=0,'připraveno bez automatického turba');
+    if(stop==='brzda')w.ctl[0].brake=1;
+    if(stop==='náraz')k.contactT=.14;
+    if(stop==='jiné patro'){o.y+=8;o.ground=false;}
+    w.ctl[0].steer=1;
+    run(w,.34);
+    if(stop==='výjezd')ok(k.boostT>0 && k.draftWait>1,'výjezd nedal turbo');
+    else ok(k.draft<.4 && !(k.boostT>0),stop+' nesmí spustit turbo');
+  }
+});
+
+test('kontakt: stejný náraz nehraje znovu a karoserie se nakloní podle strany',async()=>{
+  const {Sound}=await import('../js/audio/sound.js');
+  const {poseTarget}=await import('../js/render/kart-motion.js');
+  const {bumpPair,slideWall,fadeHit}=await import('../js/sim/contact.js');
+  const w=flatWorld(),a=w.karts[0],b={...a};
+  const sound={...Sound,world:w,n:1,count:{},prev:[]};
+  sound.frame(true);
+  a.vx=12;bumpPair(a,b,1,0,12,T.kartBounce);
+  const tilt=k=>poseTarget(k,0,STEP,T.vMax,0).roll;
+  ok(tilt(a)*tilt(b)<0,'opačné náklony');
+  sound.frame(true);sound.frame(true);
+  ok(sound.count.bump===1 && !sound.count.wall,'jeden zvuk nárazníku');
+  for(let i=0;i<30;i++)fadeHit(a,STEP);
+  a.vx=15;slideWall(a,-1,0,15,T);
+  sound.frame(true);
+  ok(sound.count.wall===1,'jiný zvuk při nárazu do zdi');
+});

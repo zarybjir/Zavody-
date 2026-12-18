@@ -106,6 +106,9 @@ export const Sound = {
     else if (name === 'block') { T(1200, 1200, 0.08, 'sine', 0.3); T(1600, 800, 0.25, 'sine', 0.25, 0.06); }
     else if (name === 'fish') T(1300, 1700, 0.09, 'sine', 0.2);
     else if (name === 'land') T(140, 50, 0.16, 'sine', 0.4);
+    else if (name === 'bump') { T(156,54,.105,'sine',.42); T(360,125,.05,'triangle',.17); }
+    else if (name === 'tap') T(215,92,.07,'triangle',.16);
+    else if (name === 'draft') { T(740,880,.09,'sine',.12); T(1109,1320,.11,'sine',.12,.07); }
     else if (name === 'wall') T(180, 60, 0.12, 'square', 0.25);
     else if (name === 'lap') { T(660, 660, 0.12, 'triangle', 0.25); T(880, 880, 0.12, 'triangle', 0.25, 0.12); T(1100, 1100, 0.25, 'triangle', 0.25, 0.24); }
     else if (name === 'finish') { [523, 659, 784, 1047].forEach((f, i) => T(f, f, i === 3 ? 0.6 : 0.16, 'triangle', 0.28, i * 0.16)); }
@@ -132,7 +135,7 @@ export const Sound = {
     }
     for (let i = 0; i < w.karts.length; i++) {
       const k = w.karts[i], me = i < this.n, p = this.prev[i], info = R ? R.info[i] : null;
-      const now = { itemT: k.itemT > 0, item: k.item, spin: k.spinT > 0, shield: k.shield > 0, fish: k.fish, boost: k.boostT > 0, ground: k.ground, res: k.resT > 0, laps: info ? info.laps : 0, fin: info ? info.fin : false, hitV: k.hitV };
+      const now = { itemT: k.itemT > 0, item: k.item, spin: k.spinT > 0, shield: k.shield > 0, fish: k.fish, boost: k.boostT > 0, ground: k.ground, res: k.resT > 0, laps: info ? info.laps : 0, fin: info ? info.fin : false, hitV: k.hitV, contact:k.contactId, ready:k.draft>=1 };
       if (p && me && running) {
         if (now.itemT && !p.itemT) this.play('box');
         if (now.item && !p.item) this.play('got');
@@ -142,7 +145,9 @@ export const Sound = {
         if (now.fish > p.fish) this.play('fish');
         if (now.boost && !p.boost) this.play('boost');
         if (now.ground && !p.ground && k.landV > 4) this.play('land');
-        if (now.hitV > 5 && now.hitV > p.hitV + 2) this.play('wall');
+        if (now.ready && !p.ready) this.play('draft');
+        if (now.contact!==p.contact && k.contactT>0) this.play(k.lastImpact<4?'tap':k.contactKind==='kart'?'bump':'wall');
+        else if (!k.contactT && now.hitV>5 && now.hitV>p.hitV+2) this.play('wall');
         if (now.res && !p.res) this.play('rescue');
         if (now.fin && !p.fin) { this.play('finish'); this.voice(k.look); this.sample('hudba-cil', 0.5); } else if (now.laps > p.laps) this.play('lap');
       }

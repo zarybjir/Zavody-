@@ -1,3 +1,4 @@
+import { slideWall } from './contact.js';
 // ---------- Stavebnice arén: patra, rampy, zdi, zóny povrchu a navigace botů ----------
 // Jeden plán čte fyzika, navigace botů, minimapa i model. Souřadnice jsou v metrech, y nahoru.
 //   deck  { x, z, w, d, y, sx, sz, a, surf }  pojízdná deska w × d se středem ve výšce y. sx, sz = sklon v místních osách
@@ -66,7 +67,17 @@ export function makePlan(spec){
   };
 
   // kruh (auto) proti natočenému obdélníku včetně zaoblených rohů a vytlačení zevnitř
-  function repel(k,p,r,bounce=1.22){
+  function reflect(k,nx,nz,bounce,T){
+    const v=-(k.vx*nx+k.vz*nz);
+    if(v<=0)return;
+    // Střely zachovávají původní odrazy, pružinové mantinely flipperu přidávají energii.
+    if(T && bounce<=2)slideWall(k,nx,nz,v,T);
+    else {
+      k.vx+=bounce*v*nx;k.vz+=bounce*v*nz;
+      if(v>(k.hitV||0))k.hitV=v;
+    }
+  }
+  function repel(k,p,r,T){
     const [u0,v0]=toLocal(p,k.x,k.z),a=Math.abs(u0)-p.w/2,b=Math.abs(v0)-p.d/2;
     if(a>=r||b>=r)return false;
     const d=Math.hypot(Math.max(0,a),Math.max(0,b));
@@ -75,27 +86,24 @@ export function makePlan(spec){
     const pen=r-(d||Math.max(a,b));
     // místní normála → světová
     const c=Math.cos(p.a),s=Math.sin(p.a),nx=nu*c+nv*s,nz=-nu*s+nv*c;
-    const v=Math.min(0,k.vx*nx+k.vz*nz);
     k.x+=nx*pen;k.z+=nz*pen;
-    k.vx-=bounce*v*nx;k.vz-=bounce*v*nz;
-    if(-v>(k.hitV||0))k.hitV=-v;
+    reflect(k,nx,nz,p.bounce||1.22,T);
     return true;
   }
-  P.walls=function(k,r){
+  P.walls=function(k,r,T){
     const L=P.limit;
     if(L.r){
       const d=Math.hypot(k.x,k.z),pen=d+r-L.r;
-      if(pen>0){const nx=-k.x/d,nz=-k.z/d;k.x+=nx*pen;k.z+=nz*pen;const v=Math.min(0,k.vx*nx+k.vz*nz);k.vx-=1.4*v*nx;k.vz-=1.4*v*nz;}
+      if(pen>0){const nx=-k.x/d,nz=-k.z/d;k.x+=nx*pen;k.z+=nz*pen;reflect(k,nx,nz,1.4,T);}
     }else{
-      for(const [key,half,vk] of [['x',L.w/2,'vx'],['z',L.d/2,'vz']]){
-        if(k[key]>half-r){k[key]=half-r;if(k[vk]>0)k[vk]*=-.4;}
-        if(k[key]<-half+r){k[key]=-half+r;if(k[vk]<0)k[vk]*=-.4;}
-      }
+      const x=L.w/2-r,z=L.d/2-r;
+      if(Math.abs(k.x)>x){const side=Math.sign(k.x);k.x=x*side;reflect(k,-side,0,1.4,T);}
+      if(Math.abs(k.z)>z){const side=Math.sign(k.z);k.z=z*side;reflect(k,0,-side,1.4,T);}
     }
     const g=baseH(k.x,k.z);
-    for(const p of P.blocks)if(k.y<g+p.h&&k.y+1.6>g+p.y0)repel(k,p,r,p.bounce||1.22);
+    for(const p of P.blocks)if(k.y<g+p.h&&k.y+1.6>g+p.y0)repel(k,p,r,T);
     // Pod spodními nájezdy není průjezd. Boční vjezd nesmí auto přenést nahoru.
-    for(const p of ramps)if(inside(p,k.x,k.z,r)&&level(p,k.x,k.z)>k.y+.6&&p.y-Math.abs(p.sx*p.w/2+p.sz*p.d/2)<k.y+2.6)repel(k,p,r);
+    for(const p of ramps)if(inside(p,k.x,k.z,r)&&level(p,k.x,k.z)>k.y+.6&&p.y-Math.abs(p.sx*p.w/2+p.sz*p.d/2)<k.y+2.6)repel(k,p,r,T);
   };
 
   // ---------- navigace ----------

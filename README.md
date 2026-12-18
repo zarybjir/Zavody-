@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.68.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.69.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,12 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Souboje na trati ve verzi 0.69.0
+
+- **Závětří.** Na rovince drž plyn a jeď těsně za soupeřem. Za 0,65 s modré proudnice zezlátnou a ozve se dvojtón. Vyboč do strany pro půlsekundové turbo. Brzdění, náraz a skok přípravu přeruší. Platí také pro počítačové jezdce.
+- **Souboje.** Lehký kontakt bokem auta tolik nerozhodí. Silnější náraz se projeví krátkým skluzem a náklonem podle směru rány. Při škrtnutí o zeď jde udržet drift.
+- **Arény.** Síla odrazu mezi auty roste plynule. Pružinové mantinely ve flipperu dál vystřelují auta.
 
 ## Nabídka a údaje při jízdě ve verzi 0.68.0
 

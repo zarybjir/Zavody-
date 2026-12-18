@@ -291,7 +291,29 @@ export class View {
       if(m.wave.visible){m.wave.scale.setScalar(12*(1-k.waveT/.48)/KART_SCALE);m.wave.material.opacity=k.waveT*2;}
       m.held.visible = k.item > 0 || k.itemT > 0; if (m.held.visible) { const it = k.item || 1 + (this.world.tick >> 3) % (HELD.length-1), kids = m.held.userData.kids; const ch=it===6&&k.item===6?k.charges||3:3,tr=m.held.userData.troj;kids?.forEach((c,j)=>{if(c)c.visible=j===it&&!(j===6&&ch<3&&tr?.[ch]);});tr?.forEach((c,j)=>{if(c)c.visible=it===6&&j===ch;});m.held.material.visible=!kids?.[it];m.held.material.color.set(ITEM_COL[it]??0xffffff);m.held.rotation.y=this.world.tick/40; }
       m.spin = (m.spin + k.vf * dt / 0.395) % (2*Math.PI);
-      for (const s of m.stars) { const ph = (s.userData.ph + this.world.tick / 60) % 1, on = ambientFx && Math.abs(k.vf)>8 && (k.boostT>0 || k.drift!==0); s.visible = on; if (on) { s.position.set(s.userData.sx + Math.sin(ph * 9 + s.userData.ph * 20) * 0.12, 0.42 + ph * 0.5 + Math.sin(ph * 13) * 0.08, -1.1 - ph * 1.6); s.scale.setScalar((1 - ph) * (k.boostT > 0 ? 1.8 : 1)); s.rotation.set(ph * 6, ph * 9, 0); } }
+      // Stejných šest jisker pro náraz, závětří i výfuk. Náraz vychází z místa kontaktu.
+      for (const s of m.stars) {
+        const seed=s.userData.ph, ph=(seed+this.world.tick/60)%1;
+        s.visible=k.draft>0 || (ambientFx && (k.contactT>0 || Math.abs(k.vf)>8 && (k.boostT>0 || k.drift!==0)));
+        if(!s.visible)continue;
+        if(k.contactT>0){
+          const u=1-k.contactT/.18, power=Math.min(1,k.lastImpact/12),fan=(seed-.42)*u*1.6;
+          s.position.set(k.contactX*(.93+u*.36)+fan,.42+u*(1+seed)*power-u*u*.5,k.contactZ-u*(.6+seed));
+          s.scale.setScalar((1-u)*(.6+power));
+          s.material.color.setHex(seed<.5?0xffffff:k.contactKind==='wall'?0xffa52f:0xffe566);
+        }else if(k.draft>0){
+          s.position.set(Math.sign(s.userData.sx)*(1.02+ph*.28),.38+seed*.8,1.3-ph*3.1);
+          s.scale.set(.32,.32,(1+k.draft*6)*Math.sin(ph*Math.PI));
+          s.material.color.setHex(k.draft>=1?0xffdc58:0x98faff);
+          s.rotation.set(0,0,0);
+          continue;
+        }else{
+          s.position.set(s.userData.sx+Math.sin(ph*9+seed*20)*.12,.42+ph*.5+Math.sin(ph*13)*.08,-1.1-ph*1.6);
+          s.scale.setScalar((1-ph)*(k.boostT>0?1.8:1));
+          s.material.color.setHex(s.userData.sx>0?0xffffff:0xffb8e6);
+        }
+        s.rotation.set(ph*6,ph*9,0);
+      }
       for(const w of m.wheels){
         w.w.rotation.x=m.spin;
         w.piv.rotation.y=damp(w.piv.rotation.y,w.front?-k.steer*.43:0,16,dt);

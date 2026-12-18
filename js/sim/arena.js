@@ -1,3 +1,4 @@
+import { bumpPair, fadeHit } from './contact.js';
 import {brakeSpeed} from './kart.js';
 // ---------- Arény: čtyři režimy nad společnou stavebnicí (js/sim/plan.js) ----------
 // Arény sdílejí pevný krok, ovládání a nárazy. Každá má plán: patra, rampy, zdi, zóny povrchu, pásy a navigaci botů.
@@ -115,7 +116,7 @@ export function bounds(P){
 }
 function settle(w,k){
   const P=w.arena.plan;
-  P.walls(k,1.16);
+  P.walls(k,1.16,w.T);
   const y=k.y;
   P.floor(k.x,k.ground?y:Math.max(k.py,y),k.z,k.ground?.6:0,k);
   if(k.ground&&y-k.y>.65){k.ground=false;k.vy=k.gvy||0;k.y=y;return;}   // sjel z hrany: letí dál rychlostí, kterou stoupal
@@ -128,7 +129,7 @@ function spawn(w,k){
   const P=w.arena.plan,list=P.spawns,slot=list[(k.id+w.arena.shift+(k.lifeN||0)*3)%list.length];
   const [x,z]=slot;
   Object.assign(k,{way:null,blocked:0,backoff:0,x,z,yaw:Math.atan2(-x,-z),ground:true,
-    lives:3,vx:0,vz:0,vy:0,vf:0,recoil:0,boostT:0,spinT:0,out:false,reload:0,flash:0,retreatT:0,aimT:0,gvy:0,flipT:0});
+    contactT:0,kickSide:0,kickLong:0,hitV:0,lives:3,vx:0,vz:0,vy:0,vf:0,recoil:0,boostT:0,spinT:0,out:false,reload:0,flash:0,retreatT:0,aimT:0,gvy:0,flipT:0});
   P.floor(x,-1e3,z,0,k);k.y=Math.max(k.y,P.base?P.base(x,z):0);
   k.px=k.x;k.py=k.y;k.pz=k.z;k.pyaw=k.yaw;
 }
@@ -271,7 +272,7 @@ function drive(w,k,c){
     if(k.easyTurn)steer=clamp(steer/EASY_TURN,-1,1);
     if(k.assist)steer=clamp(steer+avoid(w,k),-1,1);
   }
-  k.px=k.x;k.py=k.y;k.pz=k.z;k.pyaw=k.yaw;k.hitV=0;
+  k.px=k.x;k.py=k.y;k.pz=k.z;k.pyaw=k.yaw;fadeHit(k,STEP);
   for(const key of ['recoil','reload','immune','flash','boostT','spinT'])k[key]=Math.max(0,k[key]-STEP);
   k.landV*=.95;
   if(c.item&&!k.reload&&!k.spinT&&!(SHOOT(w.arena.mode)&&(k.item||k.itemT>0||k.useHeld))){k.boostT=.52;k.reload=2.4;
@@ -324,10 +325,9 @@ function contact(w,a,b){
   const nx=d?dx/d:1,nz=d?dz/d:0,p=(2.65-d)*.5;
   a.x-=nx*p;a.z-=nz*p;b.x+=nx*p;b.z+=nz*p;
   const va=nx*a.vx+nz*a.vz,vb=-nx*b.vx-nz*b.vz;
-  const impulse=Math.max(0,va+vb)*.86;
-  a.vx-=nx*impulse;a.vz-=nz*impulse;b.vx+=nx*impulse;b.vz+=nz*impulse;
-  a.hitV=b.hitV=impulse;
-  if(impulse>4){a.recoil=b.recoil=.27;a.vx-=nx*8;a.vz-=nz*8;b.vx+=nx*8;b.vz+=nz*8;}
+  const impulse=bumpPair(a,b,nx,nz,va+vb,.58);
+  const duration=Math.min(.22,impulse*.014);
+  a.recoil=Math.max(a.recoil,duration);b.recoil=Math.max(b.recoil,duration);
   if(A.mode==='king'){
     if(A.lock<=0 && (A.owner===a.id||A.owner===b.id) && va+vb>KING_V){   // korunu sebere jen opravdový náraz
       A.owner=A.owner===a.id?b.id:a.id;A.lock=2.6;

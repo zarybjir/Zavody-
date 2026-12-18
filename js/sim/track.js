@@ -1,3 +1,4 @@
+import { slideWall } from './contact.js';
 // ---------- Trať: pásy silnice, terén, dotazy na povrch ----------
 // Svět pro simulaci tvoří analytické vrstvy (viz docs/NAVRH.md, oddíl 2): pásy vzniklé z křivek, výšková mapa
 // terénu a jednoduché spouště. Stejná data používá vykreslování, takže hráč vidí to, s čím simulace počítá.
@@ -359,8 +360,7 @@ export class Track {
           const push = Math.min(0.15, dep), vo = -(k.vx * wx + k.vz * wz);
           k.x += wx * push; k.z += wz * push;
           if (vo > 0) {
-            const sp = Math.hypot(k.vx, k.vz) || 1, f = 1 - T.wallFric * Math.min(1, vo / sp);
-            k.vx = (k.vx + wx * vo * (1 + T.wallBounce)) * f; k.vz = (k.vz + wz * vo * (1 + T.wallBounce)) * f;
+            slideWall(k,wx,wz,vo,T);
             if (vo > hit) { hit = vo; k.wtx = wz; k.wtz = -wx; }
           }
         }
@@ -378,8 +378,11 @@ export class Track {
       const nrm = inside ? -side : side, wx = L.rhx * nrm, wz = L.rhz * nrm, vo = -(k.vx * wx + k.vz * wz);
       if (vo > 0) {
         // zábradlí asistenta je měkké: auto po něm sklouzne bez odrazu, skoro bez ztráty rychlosti a bez hlášení nárazu
-        const sp = Math.hypot(k.vx, k.vz) || 1, f = 1 - (real ? T.wallFric : 0.02) * Math.min(1, vo / sp), bn = real ? T.wallBounce : 0;
-        k.vx = (k.vx + wx * vo * (1 + bn)) * f; k.vz = (k.vz + wz * vo * (1 + bn)) * f;
+        if(real)slideWall(k,wx,wz,vo,T);
+        else {
+          const f=1-.02*Math.min(1,vo/(Math.hypot(k.vx,k.vz)||1));
+          k.vx=(k.vx+wx*vo)*f;k.vz=(k.vz+wz*vo)*f;
+        }
         if (real && vo > hit) { hit = vo; k.wtx = L.rhz; k.wtz = -L.rhx; }
       }
     }
@@ -411,8 +414,7 @@ export class Track {
       const d = Math.sqrt(d2) || 1e-6, wx = dx / d, wz = dz / d, vo = -(k.vx * wx + k.vz * wz);
       k.x = o.x + wx * rr; k.z = o.z + wz * rr;
       if (vo > 0) {
-        const sp = Math.hypot(k.vx, k.vz) || 1, f = 1 - T.wallFric * Math.min(1, vo / sp);
-        k.vx = (k.vx + wx * vo * (1 + T.wallBounce)) * f; k.vz = (k.vz + wz * vo * (1 + T.wallBounce)) * f;
+        slideWall(k,wx,wz,vo,T);
         if (vo > hit) { hit = vo; k.wtx = wz; k.wtz = -wx; }
       }
     }

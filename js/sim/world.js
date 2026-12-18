@@ -1,3 +1,4 @@
+import { bumpPair, draft } from './contact.js';
 import {raceDevices,advanceDevices,interact} from './playground.js';
 import { enterArena, arenaStep } from './arena.js';
 // ---------- Svět: trať, auta, objekty, soupeři a závod; jeden krok simulace ----------
@@ -76,7 +77,8 @@ export class World {
       if(this.devices.length)interact(this.devices,k,STEP);
       if (k.resT > r0) this.freeSpot(k);
     }
-    if (live) { this.collideKarts(); this.items.step(this, STEP); }
+    if (live) { this.collideKarts(); this.items.step(this, STEP);
+      if(this.race)for(let i=0;i<n;i++)draft(this.karts[i],this.karts,this.ctl[i],STEP); }
     this.tick++;
     this.props.step(this.karts, this.T, this.tick * STEP, STEP);
     if (this.race) this.race.update(STEP);
@@ -105,11 +107,7 @@ export class World {
       // průchod přenáší náraz, korekce polohy už energii nepřidává.
       a.x -= nx * pen; a.z -= nz * pen; b.x += nx * pen; b.z += nz * pen;
       const vn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
-      if (vn < 0) {
-        const j2 = -(1 + T.kartBounce) * vn / 2;
-        a.vx -= nx * j2; a.vz -= nz * j2; b.vx += nx * j2; b.vz += nz * j2;
-        a.hitV = Math.max(a.hitV, j2); b.hitV = Math.max(b.hitV, j2);
-      }
+      bumpPair(a,b,nx,nz,-vn,T.kartBounce);
       const ax=a.x,az=a.z,bx=b.x,bz=b.z;
       a.hitV=Math.max(a.hitV,this.track.walls(a,T)||0);
       b.hitV=Math.max(b.hitV,this.track.walls(b,T)||0);

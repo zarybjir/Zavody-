@@ -349,3 +349,10 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 
 - Rozměry panelu v index.html čte stageInfo v js/main.js pro posun 3D kamery. Při změnách zachovat stejnou hranici pro orientaci na výšku v CSS a v kódu kamery. Pohyb v seznamu je stejný pro místní verzi s ukončením hry a pro web.
 - js/ui/hud.js skládá spodní řádek pro každý výřez samostatně. Prázdný řádek skryje CSS. Volná jízda zachovává rychloměr, arény používají vlastní navigaci a pokyny k předmětům.
+
+## 0.69.0 – Kontakty a závětří
+
+- V js/sim/contact.js počítá bumpPair impuls podél spojnice aut. slideWall tlumí rychlost podél stěny podle úhlu. V aréně používá funkci jen fyzika aut, střely a speciální mantinely mají vlastní odraz. Virtuální zábradlí asistence nespouští kontakt.
+- kickSide a kickLong popisují směr rány vzhledem ke karoserii. contactId umožňuje ozvučit událost jen jednou, contactT drží efekt 0,18 s přes několik kroků simulace. Pohyb karoserie a záblesk na straně zásahu se počítají bez otřesu kamery.
+- Závětří v závodě vyžaduje stejnou větev silnice, podobný směr, rychlost obou aut alespoň 14 m/s, odstup 2,5 až 14 m a boční rozdíl do 1,65 m. Při vybočení se započítá i boční rychlost. Po 0,52 s turba lze další připravovat až po doběhnutí dvousekundové prodlevy měřené od aktivace.
+- Vykreslení využívá stávajících šest jisker hráče. Proudnice závětří jsou herní ukazatel, zůstávají i při vypnuté posypce. Náraz, závětří a turbo ověřeny v simulaci a na Mesa. Playwright zde nemá Chromium.
