@@ -94,7 +94,8 @@ export class Hud {
         const status = [];
         if (!R) status.push(Math.round(Math.hypot(k.vx,k.vy,k.vz)*3.6)+' km/h');
         if (k.drift) status.push('drift '+'●'.repeat(lv)+'○'.repeat(3-lv));
-        if (k.boostT>0) status.push('zrychlení');
+        if (k.passT>0) status.push('Čisté předjetí');
+        else if (k.boostT>0) status.push('zrychlení');
         if (k.glide) status.push('plachtění · brzda = klesání');
         if (k.fish) status.push('rybičky '+k.fish);
         if (k.ground && k.surf) status.push(SURF[k.surf].name);

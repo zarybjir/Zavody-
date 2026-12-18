@@ -1,3 +1,4 @@
+import { CARSPEC } from './cars.js';
 import { fadeHit } from './contact.js';
 // ---------- Jízdní model auta ----------
 // Auto je bod s natočením (viz docs/NAVRH.md, oddíl 1). Směr vpřed = (sin yaw, 0, cos yaw), kladné řízení = doprava
@@ -26,6 +27,7 @@ export function makeKart(id) {
     glide: false, gramp: false,          // plachtění (od odrazu z plachtící rampy do dopadu); gramp = pod autem je plachtící rampa
     hopT: 0, landV: 0, hitV: 0,          // pro vykreslení a zvuk: poskok, tvrdost dopadu, náraz do stěny
     kickSide:0,kickLong:0,contactT:0,contactId:0,contactKind:null,lastImpact:0,contactX:0,contactZ:0,
+    spec:CARSPEC[0],passWait:0,passT:0,passes:[],touch:false,
     draft:0,draftWait:0,draftId:-1,
     wtx: 0, wtz: 1,                      // směr stěny, o kterou se auto naposledy opřelo (po směru pásu)
     spd: 1, acc: 1,                      // násobek max. rychlosti a zrychlení (rychlostní třída, později i vlastnosti auta)
@@ -48,6 +50,7 @@ export const mtLevel = (k, T) => (k.charge >= T.mt3 ? 3 : k.charge >= T.mt2 ? 2 
 export function place(k, track, s, d = 0) {
   track.main.at(s, d, Q);
   Object.assign(k, { x: Q.x, y: Q.y, z: Q.z, yaw: Q.yaw, vx: 0, vy: 0, vz: 0, vf: 0, vr: 0, ground: true, airT: 0, drift: 0, charge: 0, boostT: 0, trick: false, glide: false, gramp: false, steer: 0 });
+  k.passes.fill(0);k.passT=0;k.touch=false;
   k.hitV=k.kickSide=k.kickLong=k.contactT=k.draft=k.draftWait=0;k.draftId=-1;
   k.prog = k.safe = track.main.closed ? ((s % track.len) + track.len) % track.len : clamp(s, 0, track.len);
   track.ground(k.x, k.y + 0.5, k.z, 1, Q); k.y = Q.y; k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.d = Q.d; k.ms = Q.ms;
@@ -144,7 +147,7 @@ function groundStep(k, c, track, T, dt,mechanism) {
   if (c.brake > 0 && !boost) {
     vf = brakeSpeed(vf,c.brake,S.grip,T,dt);
   } else if (gas > 0) {
-    if (vf < vmax) vf += (boost ? T.boostAccel : 1) * T.accel * k.acc * st * gas * (1 - vf / vmax) * dt;
+    if (vf < vmax) vf += (boost ? T.boostAccel : 1) * T.accel * k.acc * k.spec.launch * st * gas * (1 - vf / vmax) * dt;
   } else vf *= Math.exp(-T.coast * dt);
   if (vf > vmax) vf = vmax + (vf - vmax) * Math.exp(-T.over * dt);
   if(mechanism?.force){const dot=fx*mechanism.tx+fz*mechanism.tz;vf+=mechanism.force*dot*dt;vf=clamp(vf,-T.vRev,Math.max(vmax,Math.abs(k.vf)));}
@@ -167,7 +170,7 @@ function groundStep(k, c, track, T, dt,mechanism) {
 
   // přilnavost: boční rychlost se tlumí, část ztracené rychlosti se vrací do směru jízdy
   const sp0 = Math.hypot(vf, vr);
-  vr *= Math.exp(-(k.drift ? T.driftGrip : T.grip) * (1-.55*Math.abs(k.kickSide)) * S.grip * (k.gripT>0?1.38:1) * lerp(0.1, 1, st) * dt);
+  vr *= Math.exp(-(k.drift ? T.driftGrip : T.grip) * k.spec.grip * (1-.55*Math.abs(k.kickSide)) * S.grip * (k.gripT>0?1.38:1) * lerp(0.1, 1, st) * dt);
   // Boční náraz do stojícího auta nesmí fungovat jako plyn. Při brzdění
   // se energie smyku nevrací do pohonu a auto může opravdu zastavit.
   const roll=clamp(Math.abs(vf)/5,0,1)*(1-clamp(c.brake,0,1));
@@ -178,7 +181,7 @@ function groundStep(k, c, track, T, dt,mechanism) {
   const w = k.drift
     ? k.drift * lerp(T.driftMin, T.driftMax, (k.steer * k.drift + 1) / 2)
     : k.steer * (k.easyTurn ? Math.max(turnRate(T, Math.abs(vf)), T.easyTurn) : turnRate(T, Math.abs(vf))) * clamp(Math.abs(vf) / T.turnMin, 0, 1) * (vf < 0 ? -1 : 1);
-  k.yaw -= w * dt;
+  k.yaw -= w * k.spec.turn * dt;
 
   let vx = fx * vf + rx * vr, vy = fy * vf + ry * vr, vz = fz * vf + rz * vr;
   const x1 = k.x + vx * dt, z1 = k.z + vz * dt;

@@ -282,7 +282,7 @@ function drive(w,k,c){
       if(Math.abs(diff)<.4)k.yaw+=diff*.8;
     }}
   k.steer=steer;k.drift=c.drift?Math.sign(steer):0;
-  k.yaw-=steer*STEP*(c.drift?3.75:2.48)*(k.spinT?.2:1);
+  k.yaw-=steer*k.spec.turn*STEP*(c.drift?3.75:2.48)*(k.spinT?.2:1);
   const gas=k.autoGas&&!c.brake?1:c.gas;
   const S=SURF[k.ground?k.surf||0:0];
   if(c.brake>.5)k.boostT=0;
@@ -290,7 +290,7 @@ function drive(w,k,c){
   const braking=!k.spinT&&!k.boostT&&c.brake>0;
   const coast=!k.spinT&&!k.boostT&&!braking&&!gas;
   const speed=k.spinT?0:k.boostT?48:gas*(24+w.cls*10/3)*(w.arena.owner===k.id?.85:1)*S.speed;   // třída: 24–34 m/s
-  const f=1-Math.exp(-STEP*(k.bumpT||k.flipT?1.7:k.recoil?2:k.boostT?13:c.drift?4.6:7)*(k.ground?Math.max(.3,S.grip):.12));
+  const f=1-Math.exp(-STEP*(k.bumpT||k.flipT?1.7:k.recoil?2:k.boostT?13:c.drift?4.6*k.spec.grip:7*k.spec.launch)*(k.ground?Math.max(.3,S.grip):.12));
   // svah: z kopce rychleji, do kopce pomaleji (normála povrchu míří z kopce)
   const gx=k.ground?SLOPE_G*(k.nx||0):0,gz=k.ground?SLOPE_G*(k.nz||0):0;
   // Boční skluz se tlumí samostatně. Brzda ani puštění plynu nesmějí

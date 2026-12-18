@@ -6,7 +6,7 @@ import {longCourse} from '../js/sim/long-course.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {racer,trim,tyre,cakeKart,steeringGear,brakeStrip} from '../js/render/racers.js';
-import {LOOK,CARS,buildKart} from '../js/render/view.js';
+import {LOOK,CARS,buildKart,ChaseCam} from '../js/render/view.js';
 import {patisserie} from '../js/render/patisserie.js';
 import {Track} from '../js/sim/track.js';
 import {Assets,makeSky,setSkyPalette} from '../js/render/assets.js';
@@ -14,6 +14,23 @@ import {buildTrack} from '../js/render/trackmesh.js';
 import {buildDecor} from '../js/render/decor.js';
 import {atmosphereOf} from '../js/render/atmosphere-data.js';
 import {disposeVisual} from '../js/render/dispose.js';
+// Nezávislé výřezy, náhled do driftu, doskok a vypnutí dynamiky.
+{
+  const road={walls(){},ground(x,y,z,up,out){out.y=0;}};
+  const pos=new THREE.Vector3(),a=new ChaseCam(),b=new ChaseCam();
+  const k={ground:true,airT:0,vx:0,vz:24,vf:24,boostT:0,drift:1};
+  const step=(cam,dynamic=true)=>cam.update(k,pos,0,road,{},1/60,false,dynamic);
+  for(let i=0;i<60;i++){step(a);step(b,false);}
+  assert.ok(a.sweep>.95 && b.sweep===0);
+  assert.ok(a.cam.getWorldDirection(new THREE.Vector3()).x<-.05);
+  const height=a.cam.position.y,fov=a.fov;
+  Object.assign(k,{ground:false,airT:.45,drift:0,boostT:.4});
+  for(let i=0;i<60;i++){step(a);step(b,false);}
+  assert.ok(a.cam.position.y>height+.8 && a.fov>fov+8);
+  assert.ok(Math.abs(b.fov-70)<.01 && b.lift===0);
+  assert.ok(a.cam.projectionMatrix.elements.every(Number.isFinite));
+  console.log('Kamera: drift, skok, zrychlení a pevný záběr OK');
+}
 // Rozměry se vztahují k lokálním souřadnicím před škálováním celé motokáry.
 function valid(g) {
   for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite));

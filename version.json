@@ -1,10 +1,11 @@
 {
-  "build": 97,
-  "version": "0.69.0",
+  "build": 98,
+  "version": "0.70.0",
   "date": "2026-12-18",
   "notes": [
-    "Drž se za soupeřem a po zezlátnutí proudnic vyboč pro krátké turbo",
-    "Plynulejší odrazy mezi auty a skluz podél zdi při škrtnutí",
-    "Boční náraz rozhoupá auto, zvuk odliší dotek, střet aut a náraz do zdi"
+    "Krátké turbo za těsné předjetí bez kontaktu",
+    "Každé auto má vlastní hmotnost, rozjezd, přilnavost a zatáčení",
+    "Kamera sleduje drift, doskok a zrychlení",
+    "Vibrace na podporovaných ovladačích, samostatné vypínače kamery a vibrací"
   ]
 }

@@ -72,7 +72,7 @@ try {
       await press(13); await press(13); await press(13); await press(13); await press(0); u = await ui();
       step(name + ': Nastavení má kategorie', u.menu === 'settings' && u.rows.join() === 'Závod,Grafika,Zvuk,Ovladač,Dotyk,Zpět', u.rows.join(', '));
       await press(13); await press(13); await press(13); await press(0); u = await ui();
-      step(name + ': nastavení ovladače ukazuje tlačítka', u.menu === 'pad' && u.rows.length === 11 && u.sel.includes('Plyn') && u.sel.includes('RT'), u.sel);
+      step(name + ': nastavení ovladače ukazuje tlačítka', u.menu === 'pad' && u.rows.length === 12 && u.rows.some(s=>s.includes("Vibrace")) && u.sel.includes('Plyn') && u.sel.includes('RT'), u.sel);
       await press(15); u = await ui(); const mapped = await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).bGas);
       await press(14); await press(1); u = await ui();   // zpět do Nastavení: výběr zůstal na řádku Ovladač
       step(name + ': po návratu z podnabídky zůstane vybraný řádek', u.menu === 'settings' && u.sel === 'Ovladač', u.sel);

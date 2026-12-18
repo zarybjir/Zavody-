@@ -1,3 +1,5 @@
+import { Rumble } from './input/rumble.js';
+import { CARSPEC } from './sim/cars.js';
 import { longCourse } from './sim/long-course.js';
 import { ARENAS, MODES } from './sim/arena.js';
 import { Cup, CUPS } from './sim/cup.js';
@@ -80,9 +82,8 @@ function start(replay = false) {
   const baseTrack = arena ? ARENAS[fieldIndex] : cup ? TRACKS[cup.track] : TRACKS[replay ? last.cfg.track : ARGS.get('trat') || S.trat] || zkusebni;
   const trackDef = arena || cfg.course==='classic' ? baseTrack : longCourse(baseTrack);
   const track = world && world.track.def === trackDef ? world.track : undefined;   // stejná trať se staví jen jednou
-  world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, drivers: cfg.drivers } : { track, drivers: cfg.drivers, assist: cfg.assist, autoGas: cfg.autoGas, easyTurn: cfg.easyTurn, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
+  world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, cars: cfg.cars, drivers: cfg.drivers } : { track, cars: cfg.cars, drivers: cfg.drivers, assist: cfg.assist, autoGas: cfg.autoGas, easyTurn: cfg.easyTurn, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
     arena, record: !arena && !cup && !replay, replay: replay ? last.rec : null });
-  world.karts.forEach((k, i) => { k.car = cfg.cars ? cfg.cars[i] : k.look; });   // korba auta (jen vzhled)
   if (!replay) { cfg.track = trackDef.id; last = { cfg, rec: world.rec }; }
   if (FREE && ARGS.has('s')) place(world.karts[0], world.track, +ARGS.get('s') || 0, +ARGS.get('d') || 0);   // start jinde na trati (ladění)
   if (AUTO && !FREE && ARGS.has('cesta')) world.ai[0].only = ARGS.get('cesta').split(',');   // ladění: sledovaný jezdec bere jen tyto souběžné cesty
@@ -114,7 +115,7 @@ function option(key) {
 // obrazovka nastavení jedné kategorie; řádky se berou ze schématu
 const CATS = [['hra', 'Závod', 'options', 'Změny platí od nového závodu.'], ['grafika', 'Grafika', 'gfx', 'Kvalita grafiky se projeví po novém načtení hry. Dynamické rozlišení snižuje ostrost obrazu, když hra neběží plynule.'],
   ['zvuk', 'Zvuk', 'sound', 'Motor a efekty se tvoří přímo ve hře; hudba zatím není.'],
-  ['pad', 'Ovladač', 'pad', 'Platí pro ovladače se standardním rozložením a pro všechny hráče. Menu se vždy ovládá křížem nebo páčkou, A, B a START.'], ['dotyk', 'Dotyk', 'touch', '']];
+  ['pad', 'Ovladač', 'pad', 'Vibrace vyžadují podporu ovladače i prohlížeče. Mapování platí pro všechny hráče. Menu se vždy ovládá křížem nebo páčkou, A, B a START.'], ['dotyk', 'Dotyk', 'touch', '']];
 function openCat(cat, back) {
   const [, title, id, note] = CATS.find((c) => c[0] === cat);
   menu.open(id, 'Nastavení – ' + title, [...SCHEMA.filter((s) => s.cat === cat && !(s.type === 'pick' && s.opts.length < 2)).map((s) => option(s.key)),   // volba s jedinou možností se neukazuje
@@ -160,7 +161,9 @@ function garage(){
   angle=0;
   menu.open('garage','Garáž',[option('drv'),option('car'),
     {label:'Otočit',value:()=>angle+'°',step:d=>{angle=(angle+d*30+360)%360;}},
-    backHome()],'','Auto se otáčí samo. Šipkami můžeš změnit úhel. Volba platí pro hru jednoho hráče.');
+    backHome()],'','Volba platí pro hru jednoho hráče.');
+  menu.preview=()=>'<div class="rules">'+CARSPEC[Settings.data.car].note+'</div>';
+  menu.render();
 }
 function championship(){
   menu.open('cup','Grand Prix',[
@@ -293,6 +296,9 @@ function lobbyEvent(ev, dev) {
   menu.extra.innerHTML = lobbyTable(); return true;
 }
 
+const rumble=new Rumble();
+addEventListener('blur',()=>rumble.stop());
+document.addEventListener('visibilitychange',()=>rumble.stop());
 Input.init(); Sound.init(); applySettings();
 await Assets.load(renderer, quality);   // textury, obloha a modely; co chybí, nahradí tvary a barvy z kódu
 // volná jízda: změna rychlostní třídy za jízdy o krok (kříž na ovladači) nebo přímo na číslo (klávesy 1–4)
@@ -377,6 +383,10 @@ function frame(now) {
     }
   }
   Sound.frame(running && !menu.isOpen && !fast);
+  if(Settings.data.rumble && running && !menu.isOpen && !fast && !AUTO && !app.replay && document.hasFocus())
+    rumble.frame(Input.pads(),players,Input.last,world,now);
+  else rumble.stop();
+  view.actionCam=Settings.data.actionCam;
   view.show = stageInfo();
   prepareFrame();
   view.frame(loop.alpha, running ? dt : 0, Settings.data.ambientFx);

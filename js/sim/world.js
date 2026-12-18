@@ -1,4 +1,5 @@
-import { bumpPair, draft } from './contact.js';
+import { CARSPEC } from './cars.js';
+import { bumpPair, draft, cleanPasses } from './contact.js';
 import {raceDevices,advanceDevices,interact} from './playground.js';
 import { enterArena, arenaStep } from './arena.js';
 // ---------- Svět: trať, auta, objekty, soupeři a závod; jeden krok simulace ----------
@@ -25,7 +26,11 @@ export class World {
     this.track = opts.track || new Track(trackDef); this.T = T; this.tick = 0; this.karts = []; this.opts = opts;
     const s0 = this.track.main.closed ? 0 : 8 + 6 * ((count - 1) >> 1);   // otevřená trať nemá nic před startem, rošt stojí za ním
     for (let i = 0; i < count; i++) {
-      const k = makeKart(i); this.karts.push(k); k.look = opts.drivers ? opts.drivers[i] : i % DRIVERS.length; k.name = DRIVERS[k.look]; k.assist = !!(opts.assist && opts.assist[i]); k.autoGas = !!(opts.autoGas && opts.autoGas[i]); k.easyTurn = !!(opts.easyTurn && opts.easyTurn[i]);   // look = index jezdce (jméno, vzhled)
+      const k = makeKart(i);
+      k.car=opts.cars?.[i]??0;
+      k.spec=CARSPEC[k.car]||CARSPEC[0];
+      k.passes=new Uint8Array(count);
+      this.karts.push(k); k.look = opts.drivers ? opts.drivers[i] : i % DRIVERS.length; k.name = DRIVERS[k.look]; k.assist = !!(opts.assist && opts.assist[i]); k.autoGas = !!(opts.autoGas && opts.autoGas[i]); k.easyTurn = !!(opts.easyTurn && opts.easyTurn[i]);   // look = index jezdce (jméno, vzhled)
       const slot = opts.race ? count - 1 - i : i;   // v závodě stojí hráč vzadu, soupeři před ním
       const s = s0 - 8 - 6 * (slot >> 1); place(k, this.track, s, slot % 2 ? 2.5 : -2.5); k.dist = s - s0;   // startovní rošt po dvojicích
     }
@@ -72,16 +77,21 @@ export class World {
       if (!this.auto[i] && k.autoGas && !(c.brake > 0)) c.gas = 1;   // asistence: automatický plyn (brzda ho přeruší); do záznamu jde vstup hráče, při přehrání se doplní stejně
       if (k.spinT > 0) { c.gas = 0; c.steer = 0; c.drift = false; }   // po zásahu se auto točí: neřídí a nepřidává
       if (!live) { k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw; continue; }   // při odpočtu auta stojí
+      k.touch=false;
       const r0 = k.resT;
       stepKart(k, c, this.track, this.T, STEP,orlojEffect(this.orloj,this.track,k,this.time));
       if(this.devices.length)interact(this.devices,k,STEP);
       if (k.resT > r0) this.freeSpot(k);
     }
-    if (live) { this.collideKarts(); this.items.step(this, STEP);
-      if(this.race)for(let i=0;i<n;i++)draft(this.karts[i],this.karts,this.ctl[i],STEP); }
+    if (live) {
+      this.collideKarts();
+      this.items.step(this, STEP);
+      if(this.race)for(let i=0;i<n;i++)draft(this.karts[i],this.karts,this.ctl[i],STEP);
+    }
     this.tick++;
     this.props.step(this.karts, this.T, this.tick * STEP, STEP);
     if (this.race) this.race.update(STEP);
+    if(live && this.race && n>1)cleanPasses(this,STEP);
   }
 
   // po návratu na trať: auto se postaví do šířky tam, kde nestojí objekt ani jiné auto
@@ -107,6 +117,7 @@ export class World {
       // průchod přenáší náraz, korekce polohy už energii nepřidává.
       a.x -= nx * pen; a.z -= nz * pen; b.x += nx * pen; b.z += nz * pen;
       const vn = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
+      a.touch=b.touch=true;
       bumpPair(a,b,nx,nz,-vn,T.kartBounce);
       const ax=a.x,az=a.z,bx=b.x,bz=b.z;
       a.hitV=Math.max(a.hitV,this.track.walls(a,T)||0);

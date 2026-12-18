@@ -356,3 +356,10 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 - kickSide a kickLong popisují směr rány vzhledem ke karoserii. contactId umožňuje ozvučit událost jen jednou, contactT drží efekt 0,18 s přes několik kroků simulace. Pohyb karoserie a záblesk na straně zásahu se počítají bez otřesu kamery.
 - Závětří v závodě vyžaduje stejnou větev silnice, podobný směr, rychlost obou aut alespoň 14 m/s, odstup 2,5 až 14 m a boční rozdíl do 1,65 m. Při vybočení se započítá i boční rychlost. Po 0,52 s turba lze další připravovat až po doběhnutí dvousekundové prodlevy měřené od aktivace.
 - Vykreslení využívá stávajících šest jisker hráče. Proudnice závětří jsou herní ukazatel, zůstávají i při vypnuté posypce. Náraz, závětří a turbo ověřeny v simulaci a na Mesa. Playwright zde nemá Chromium.
+
+## 0.70.0 (build 98) – kamera, auta a souboje
+
+- `js/sim/cars.js` drží parametry šesti aut v pořadí garáže. World přebírá volbu přes `opts.cars`. Při změnách parametrů ověř i přehrání závodu se smíšenými auty a přenos nárazu v aréně.
+- `cleanPasses` v `js/sim/contact.js` sleduje dvojice po aktualizaci pořadí. Při míjení je mezera nejvýše 0,95 m. Kontakt nebo brzdění předjíždějícího pokus zruší. Odměna prodlouží turbo až o 0,28 s do limitu 0,65 s a zachová případné delší turbo.
+- `ChaseCam` v `js/render/view.js` reaguje na drift, let a zrychlení. Přepínač `actionCam` je v grafice. Test kamery je v `tests/render-geometry.js`.
+- `js/input/rumble.js` používá dual-rumble, pokud ho prohlížeč a ovladač podporují. Přepínač `rumble` je v nastavení ovladače. Testy používají simulované ovladače. Na Legion Go S zbývá posoudit intenzitu vibrací.

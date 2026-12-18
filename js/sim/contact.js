@@ -22,10 +22,12 @@ function impact(k,nx,nz,v,kind){
 // Lehký dotyk má malý odraz, vyšší rychlost přidá pružnost plynule.
 export function bumpPair(a,b,nx,nz,closing,bounce){
   if(closing<=0)return 0;
-  const e=bounce*Math.min(1,closing/12),j=(1+e)*closing*.5;
-  a.vx-=nx*j;a.vz-=nz*j;b.vx+=nx*j;b.vz+=nz*j;
-  impact(a,-nx,-nz,j,'kart');impact(b,nx,nz,j,'kart');
-  return j;
+  const e=bounce*Math.min(1,closing/12),delta=(1+e)*closing;
+  const ma=a.spec.mass,mb=b.spec.mass;
+  const ja=delta*mb/(ma+mb),jb=delta*ma/(ma+mb);
+  a.vx-=nx*ja;a.vz-=nz*ja;b.vx+=nx*jb;b.vz+=nz*jb;
+  impact(a,-nx,-nz,ja,'kart');impact(b,nx,nz,jb,'kart');
+  return delta*.5;
 }
 
 // Ztráta podél zdi roste s druhou mocninou úhlu dopadu (sin²).
@@ -35,7 +37,7 @@ export function slideWall(k,nx,nz,v,T){
   const out=v*T.wallBounce*Math.min(1,v/14);
   k.vx=(k.vx+nx*v)*keep+nx*out;
   k.vz=(k.vz+nz*v)*keep+nz*out;
-  if(k.yaw!==undefined)impact(k,nx,nz,v,'wall');
+  if(k.spec){k.touch=true;impact(k,nx,nz,v,'wall');}
 }
 
 // V závětří konkrétního auta se připraví výjezd do strany.
@@ -68,4 +70,38 @@ export function draft(k,karts,c,dt){
     }
   }
   k.draft=0;k.draftId=-1;
+}
+
+// Čisté předjetí vyžaduje průjezd těsně vedle soupeře a dokončení celým autem.
+// Každá dvojice má vlastní stav. Pořadí na trati navíc ověřujeme polohou ve světě.
+export function cleanPasses(w,dt){
+  const K=w.karts,I=w.race.info;
+  for(let i=0;i<K.length;i++){
+    const k=K[i];
+    k.passT=Math.max(0,k.passT-dt);
+    k.passWait=Math.max(0,k.passWait-dt);
+    for(let j=0;j<K.length;j++){
+      if(i===j)continue;
+      const o=K[j],gap=o.dist-k.dist;
+      if(k.passWait || w.ctl[i].brake>0 || gap>9 || gap< -5 || I[i].fin || I[j].fin ||
+         k.touch || o.touch || k.contactT || o.contactT || k.resT>0 || o.resT>0 ||
+         k.spinT>0 || o.spinT>0 || !k.ground || !o.ground || k.rib<0 || k.rib!==o.rib ||
+         k.vf<14 || o.vf<10 || Math.abs(k.y-o.y)>1.8 || Math.cos(k.yaw-o.yaw)<.85){
+        k.passes[j]=0;continue;
+      }
+      const dx=o.x-k.x,dz=o.z-k.z,s=Math.sin(o.yaw),c=Math.cos(o.yaw);
+      const ahead=dx*s+dz*c,side=Math.abs(dx*c-dz*s);
+      if(side>5 || Math.abs(ahead-gap)>3){k.passes[j]=0;continue;}
+      if(gap>2.5 && ahead>2.5){k.passes[j]=1;continue;}
+      if(!k.passes[j])continue;
+      if(Math.abs(ahead)<.5){
+        if(side>2*w.T.kartR+.95){k.passes[j]=0;continue;}
+        k.passes[j]=2;
+      }
+      if(k.passes[j]===2 && gap< -2.5 && ahead< -2.5){
+        k.passes.fill(0);k.passWait=4;k.passT=.85;
+        k.boostT=Math.max(k.boostT,Math.min(.65,Math.max(0,k.boostT)+.28));
+      }
+    }
+  }
 }

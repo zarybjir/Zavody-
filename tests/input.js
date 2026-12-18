@@ -63,3 +63,23 @@ test('vstup: tlačítko výpadu podle zařízení hráče (jeden hráč podle na
     ok(Input.itemKey('pad:0') === 'Y' && any('–') === 'E / Y', 'přemapované tlačítko předmětu');
   } finally { Input.last = last; Input.map = map; }
 });
+
+test('vibrace: jen správný ovladač, povrch, drift, náraz a zastavení',async()=>{
+  const {Rumble}=await import('../js/input/rumble.js');
+  const rumble=new Rumble(),events=[];
+  const pads=[0,1].map(index=>({index,vibrationActuator:{
+    playEffect(type,opts){events.push({index,type,...opts});},reset(){events.push('stop');}
+  }}));
+  const k={ground:true,vf:26,surf:0,contactId:0},w={auto:[false],karts:[k]};
+  const tick=t=>rumble.frame(pads,[{dev:'pad:1'}],'ovladač 0',w,t);
+  tick(0);ok(!events.length,'rovina');
+  k.surf=2;tick(1);tick(10);ok(events.length===1 && events[0].index===1,'povrch');
+  k.drift=1;tick(90);ok(events[1].weakMagnitude>events[0].weakMagnitude,'drift');
+  k.contactId=1;k.contactT=.14;k.lastImpact=18;tick(100);tick(110);
+  ok(events.length===3 && events[2].strongMagnitude>.8,'jediný silný náraz');
+  rumble.stop();ok(events.at(-1)==='stop','pauza');
+  rumble.frame(pads,[{dev:'any'}],'klávesa KeyW',w,230);ok(events.length===4,'klávesnice');
+  pads[0].vibrationActuator.playEffect=()=>{throw Error('nepodporováno');};
+  rumble.frame(pads,[{dev:'any'}],'ovladač 0',w,300);
+  rumble.frame([{index:0}],[{dev:'pad:0'}],'',w,400);
+});

@@ -568,10 +568,10 @@ test('závod: stejné zadání dá stejný výsledek, jiné semínko jiný', () 
 });
 
 test('závod: záznam vstupů hráče se přehraje se stejným výsledkem', () => {
-  const a = raceWorld(4, 1, { ai: 3, laps: 1, record: true });
+  const a = raceWorld(4, 1, { ai: 3, cars:[1,3,4,5], laps: 1, record: true });
   for (let i = 0; i < 40 / STEP; i++) { const c = a.ctl[0]; autoDrive(a.karts[0], a.track, c, a.T, a.props); c.steer += 0.123 * Math.sin(i * 0.01); c.drift = i % 700 < 60; a.step(); }
   ok(a.rec.length === a.tick * 4 && a.karts[0].dist > 300, 'záznam má mít jeden údaj na auto a krok a hráč má ujet kus trati');
-  const b = raceWorld(4, 1, { ai: 3, laps: 1, replay: a.rec });
+  const b = raceWorld(4, 1, { ai: 3, cars:[1,3,4,5], laps: 1, replay: a.rec });
   for (let i = 0; i < a.tick; i++) b.step();
   ok(a.karts.every((k, i) => k.x === b.karts[i].x && k.z === b.karts[i].z && k.yaw === b.karts[i].yaw && k.dist === b.karts[i].dist), 'přehrání záznamu skončilo jinde než původní jízda');
   const c = { steer: -0.5, gas: 1, brake: 0.2, drift: true, rescue: false }, v = pack({ steer: -64 / 127, gas: 1, brake: 3 / 15, drift: true, rescue: false });
@@ -1762,4 +1762,41 @@ test('kontakt: stejný náraz nehraje znovu a karoserie se nakloní podle strany
   a.vx=15;slideWall(a,-1,0,15,T);
   sound.frame(true);
   ok(sound.count.wall===1,'jiný zvuk při nárazu do zdi');
+});
+
+test('auta: hmotnost, rozjezd a řízení odpovídají garáži',async()=>{
+  const {flatTrack}=await import('./lib.js');
+  const {bumpPair}=await import('../js/sim/contact.js');
+  const {CARSPEC}=await import('../js/sim/cars.js');
+  near(CARSPEC.length,SCHEMA.find(s=>s.key==='car').names.length,'počet aut');
+  const w=new World(flatTrack(),2,T,0,{cars:[1,3]}),[a,b]=w.karts;
+  a.vx=10;bumpPair(a,b,1,0,10,.3);
+  near(a.vx*a.spec.mass+b.vx*b.spec.mass,10*a.spec.mass,'hybnost');
+  ok(10-a.vx>b.vx,'lehčí auto víc ustoupí');
+  place(a,w.track,50,-7);place(b,w.track,50,7);
+  for(const c of w.ctl)c.gas=1;
+  run(w,1);ok(a.vf>b.vf,'rozjezd');
+  for(const c of w.ctl)c.steer=.5;
+  run(w,.25);ok(Math.abs(a.yaw)>Math.abs(b.yaw),'obratnost');
+});
+
+test('čisté předjetí: bonus až po dokončení, bez dotyku a bez širokého objetí',async()=>{
+  const {flatTrack}=await import('./lib.js');
+  for(const [side,brake] of [[2.85,0],[2.1,0],[4.2,0],[2.85,.1]]){
+    const w=new World(flatTrack(),2,T,1,{race:true}),[k,o]=w.karts;
+    w.race.phase='race';w.race.t=2;
+    place(k,w.track,201,side);place(o,w.track,207,0);
+    k.dist=201;o.dist=207;k.vz=32;o.vz=16;
+    w.ctl[0].gas=1;w.ctl[0].brake=brake;w.ctl[1].gas=.25;
+    let earned=false,contact=false;
+    run(w,1.3,null,()=>{
+      contact ||= k.touch;
+      if(k.passT>0 && !earned){
+        ok(k.dist-o.dist>2.5 && k.boostT>.25 && !contact,'bonus až po čistém předjetí');
+        earned=true;
+      }
+    });
+    ok(earned===(side===2.85 && !brake),'boční rozestup '+side);
+    if(side===2.1)ok(contact,'skutečný kontakt');
+  }
 });

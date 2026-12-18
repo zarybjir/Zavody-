@@ -139,17 +139,27 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
 // ---------- kamera za autem ----------
 // Sleduje směr pohybu (ne natočení auta), takže je v driftu vidět úhel smyku.
 const PROBE = { x: 0, y: 0, z: 0, vx: 0, vz: 0, assist: false, wtx: 0, wtz: 0 }, CAM_T = { radius: 0.7, wallFric: 0, wallBounce: 0, wallH: 1 };
-class ChaseCam {
+export class ChaseCam {
   constructor() { this.cam = new THREE.PerspectiveCamera(62, 1, 0.3, 900); this.yaw = null; this.y = 0; this.fov = 62; this.pull = 1; }
-  update(k, pos, yaw, track, T, dt, back) {
+  update(k, pos, yaw, track, T, dt, back, dynamic=true) {
     const sp = Math.hypot(k.vx, k.vz);
     const want = track.isArena ? yaw : sp > 3 && k.vf > 0 ? Math.atan2(k.vx, k.vz) : yaw;
-    if (this.yaw === null) { this.yaw = want; this.y = pos.y; }
+    if (this.yaw === null) {
+      this.yaw=want;this.y=pos.y;this.sweep=this.lift=this.surge=0;this.speed=sp;
+    }
+    // Při driftu ukázat vnitřek zatáčky. Ve vzduchu rozšířit pohled na doskok.
+    const action=dynamic && !back && !track.isArena;
+    const accel=dt>0?clamp((sp-this.speed)/dt,0,20):0;
+    this.speed=sp;
+    this.sweep=damp(this.sweep,action?k.drift*clamp(sp/23,0,1):0,6,dt);
+    this.lift=damp(this.lift,action && !k.ground?clamp(k.airT*3,0,1):0,6,dt);
+    this.surge=damp(this.surge,action?Math.max(accel/20,k.boostT>0?1:0):0,7,dt);
     this.yaw += angDiff(this.yaw, want) * (1 - Math.exp((track.isArena?-12:-5) * dt));
     this.y = damp(this.y, pos.y, k.ground ? 10 : 4, dt);
-    const dir = back ? this.yaw + Math.PI : this.yaw, sx = Math.sin(dir), sz = Math.cos(dir), boost = k.boostT > 0 ? 1 : 0;
-    const dist = 6.3 + boost * 0.8 - 1.2 * clamp((sp - 26) / 22, 0, 1);   // ve vyšších třídách je kamera blíž a níž, rychlost je víc znát
-    let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 3.9 - 0.5 * clamp((sp - 26) / 22, 0, 1);   // kamera je nad autem, aby přes něj byla vidět trať
+    const dir = back ? this.yaw + Math.PI : this.yaw, sx = Math.sin(dir), sz = Math.cos(dir);
+    const pace = dynamic?clamp((sp-26)/22,0,1):0;
+    const dist = 6.3 + this.surge*.74 + this.lift*.85 - 1.2*pace;   // ve vyšších třídách je kamera blíž a níž, rychlost je víc znát
+    let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 3.9 - .5*pace + this.lift*.95;   // kamera je nad autem, aby přes něj byla vidět trať
     if(track.isArena){
       cx-=sx*5;cz-=sz*5;cy=pos.y+9.4;
     }
@@ -175,8 +185,9 @@ class ChaseCam {
     }
     track.ground(cx, track.plan?pos.y+.5:cy+3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem
     this.cam.position.set(cx, cy, cz);
-    this.cam.lookAt(pos.x + sx * 7, lerp(this.y, pos.y, 0.5) + 1.3, pos.z + sz * 7);
-    this.fov = damp(this.fov, 62 + 18 * clamp((sp - 12) / 32, 0, 1) + boost * 7, 4, dt);   // širší záběr ve vyšší rychlosti
+    const look=7+this.lift*3,side=back?0:this.sweep*1.6;
+    this.cam.lookAt(pos.x+sx*look-sz*side,lerp(this.y,pos.y,.5)+1.3-this.lift*.85,pos.z+sz*look+sx*side);
+    this.fov = damp(this.fov, dynamic ? 62+18*clamp((sp-12)/32,0,1)+this.surge*7+this.lift*3 : 70, 4, dt);   // širší záběr ve vyšší rychlosti
     this.cam.fov = fitFov(this.fov, this.cam.aspect); this.cam.updateProjectionMatrix();
   }
 }
@@ -361,8 +372,8 @@ export class View {
       cc.cam.aspect = w / Math.max(1, h);
       if(k.out && this.world.arena.mode!=='blitz'){
         const lead=this.world.race.order[0];
-        cc.update(this.world.karts[lead],this.karts[lead].g.position,this.karts[lead].yaw,track,T,dt,false);
-      }else cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i]);
+        cc.update(this.world.karts[lead],this.karts[lead].g.position,this.karts[lead].yaw,track,T,dt,false,this.actionCam);
+      }else cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i],this.actionCam);
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
       this.decor.userData.cull(cc.cam,this.detailLevel,k);
       this.trackMesh.userData.houseLOD?.(cc.cam,this.detailLevel);
