@@ -1,7 +1,7 @@
 import { target, bounds, SHOOT } from '../sim/arena.js';
 import { toLocal } from '../sim/plan.js';
 // nápověda k předmětům v aréně (střelecké režimy)
-const ARENA_HINT={2:'past za auto',3:'střela sama najde soupeře před tebou',4:'v ruce chrání · stiskem štít, dotykem srazíš soupeře'};
+const ARENA_HINT={2:'past za auto',3:'střela letí rovně · míř na soupeře',4:'v ruce chrání · stiskem štít, dotykem srazíš soupeře'};
 // ---------- HUD: pořadí, kolo, čas, minimapa, hlášení uprostřed obrazovky, řádek s rychlostí ----------
 // Při hře více hráčů má každý výřez obrazovky vlastní panel; minimapa je společná.
 // Čte stav světa a závodu, nic do nich nezapisuje. Texty se do stránky zapisují jen při změně.

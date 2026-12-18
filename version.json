@@ -1,11 +1,10 @@
 {
-  "build": 94,
-  "version": "0.67.0",
+  "build": 95,
+  "version": "0.67.1",
   "date": "2026-12-18",
   "notes": [
-    "Dlouhé tratě bez ostrých zlomů v místech napojení na původní okruh (9 míst, auta se tam už nezasekávají)",
-    "Soupeři nepadají ze zkratky přes oplatku ani z lávek do jezera; buben stojí na druhé straně silnice než pružina",
-    "Grand Prix ukáže výsledky hned po dojetí, v pauze arény a poháru je Nastavení, nabídky si pamatují výběr",
-    "V aréně funguje citlivé zatáčení a asistence u zdí, třída mění rychlost; nápověda tlačítka podle zařízení; efekty magnetu a gum"
+    "Klubíčko v arénách už není naváděné: letí rovně a odráží se od zdí",
+    "Při výstřelu se směr přimíří nejvýš o 8° k soupeři před autem, aby šlo trefit",
+    "Soupeři míří na místo, kam soupeř dojede, a střílejí jen s ním v zaměřovacím kuželu"
   ]
 }

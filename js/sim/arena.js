@@ -25,7 +25,19 @@ export const MODES={blitz:'Balónková liga',king:'Král arény',gems:'Lov kryst
 // Balónkové režimy jsou střelecké: balónek sebere jen střela nebo past z dárku, náraz ne (jen se auta odrazí).
 export const SHOOT=m=>m==='blitz'||m==='balloons';
 export const GIFT_BACK=5, BALL_V=40, BALL_LIFE=3.4, SHIELD_T=7;   // obnova dárku (s), rychlost a život klubíčka, štít (s)
-const GIFT_R=2.7, BALL_TURN=3.1, BALL_SEE=70, BALL_CONE=1.2, PUD_LIFE=18, Q={};
+const GIFT_R=2.7, PUD_LIFE=18, Q={};
+export const AIM=.14;   // klubíčko v aréně není naváděné: jen při výstřelu se směr natočí nejvýš o AIM (rad, asi 8°) k soupeři
+// oprava směru výstřelu: k místu, kde soupeř bude, až k němu klubíčko doletí (jen soupeř v úzkém kuželu před autem)
+export function aimFix(w,k,v){
+  let best=null,bd=AIM;   // null = nikdo v kuželu
+  for(const o of w.karts){
+    if(o===k||o.out||Math.abs(o.y-k.y)>3.5)continue;
+    const d=Math.hypot(o.x-k.x,o.z-k.z);if(d<2||d>70)continue;
+    const t=d/v,diff=angDiff(k.yaw,Math.atan2(o.x+o.vx*t-k.x,o.z+o.vz*t-k.z));
+    if(Math.abs(diff)<bd){bd=Math.abs(diff);best=diff;}
+  }
+  return best;
+}
 // los z dárku: klubíčko (1 nebo 3 náboje), šlehačka (past za auto), lízátkový štít
 function giftRoll(A){
   const r=A.rnd();
@@ -46,8 +58,8 @@ function useItem(w,k){
   const A=w.arena,E=w.items.ents,it=k.item,fx=Math.sin(k.yaw),fz=Math.cos(k.yaw);
   if(!it)return;
   if(it===3){
-    const v=BALL_V+Math.max(0,k.vf);
-    E.push({id:A.nextId++,type:'ball',x:k.x+fx*2.6,y:k.y,z:k.z+fz*2.6,vx:fx*v,vz:fz*v,vy:0,sp:v,life:BALL_LIFE,owner:k.id,arm:.3,bounces:0,s:NaN,d:0});
+    const v=BALL_V+Math.max(0,k.vf),a=k.yaw+(aimFix(w,k,v)??0),ax=Math.sin(a),az=Math.cos(a);   // letí rovně, jen malé přimíření
+    E.push({id:A.nextId++,type:'ball',x:k.x+ax*2.6,y:k.y,z:k.z+az*2.6,vx:ax*v,vz:az*v,vy:0,sp:v,life:BALL_LIFE,owner:k.id,arm:.3,bounces:0,s:NaN,d:0});
     k.charges=(k.charges||1)-1;if(k.charges<=0){k.item=0;k.charges=0;}
   }else if(it===2){
     E.push({id:A.nextId++,type:'pud',x:k.x-fx*3,y:k.y,z:k.z-fz*3,vx:0,vz:0,vy:0,sp:0,life:PUD_LIFE,owner:k.id,arm:.8,bounces:0,s:NaN,d:0});
@@ -76,14 +88,7 @@ function shootStep(w){
     const e=I.ents[n];let gone=(e.life-=STEP)<=0;
     if(e.arm>0)e.arm-=STEP;
     if(!gone&&e.type==='ball'){
-      // navádění na nejbližší auto před střelou
-      let tx=0,tz=0,best=BALL_SEE;const ang=Math.atan2(e.vx,e.vz);
-      for(const o of K){
-        if(o.id===e.owner||o.out||o.immune>0||Math.abs(o.y-e.y)>3.5)continue;
-        const dx=o.x-e.x,dz=o.z-e.z,d=Math.hypot(dx,dz);
-        if(d<best&&Math.abs(angDiff(ang,Math.atan2(dx,dz)))<BALL_CONE){best=d;tx=dx;tz=dz;}
-      }
-      if(tx||tz){const a=ang+clamp(angDiff(ang,Math.atan2(tx,tz)),-BALL_TURN*STEP,BALL_TURN*STEP);e.vx=Math.sin(a)*e.sp;e.vz=Math.cos(a)*e.sp;}
+      // klubíčko letí rovně (bez navádění), odráží se od zdí
       e.x+=e.vx*STEP;e.z+=e.vz*STEP;
       const vx0=e.vx,vz0=e.vz;P.walls(e,.6);
       if(Math.abs(vx0-e.vx)+Math.abs(vz0-e.vz)>1){e.bounces++;const l=Math.hypot(e.vx,e.vz)||1;e.vx*=e.sp/l;e.vz*=e.sp/l;}
@@ -181,7 +186,8 @@ function bot(w,k,c){
   }else{
     o=target(w,k,k.ignoreT>0?k.ignore:-1);
     if(o){
-      const lead=.16+.16*skill;
+      // se střelou míří tam, kde soupeř bude, až k němu klubíčko doletí
+      const lead=SHOOT(A.mode)&&k.item===3&&o.lives!==undefined?Math.hypot(o.x-k.x,o.z-k.z)/(BALL_V+Math.max(0,k.vf)):.16+.16*skill;
       y=o.y;x=o.x+(o.vx||0)*lead;z=o.z+(o.vz||0)*lead;
     }
   }
@@ -199,8 +205,8 @@ function bot(w,k,c){
   // se střelou drží odstup vždycky – do soupeře nenajíždí
   if(duel&&!k.retreatT&&(armed?dist<13:dist<9&&Math.abs(angDiff(k.yaw,Math.atan2(x-k.x,z-k.z)))>.75))k.retreatT=.8+.4*D.rnd();
   if(shoot&&k.item){   // rozhodnutí o předmětu
-    const aim=o?Math.abs(angDiff(k.yaw,Math.atan2(o.x-k.x,o.z-k.z))):9;
-    if(k.item===3&&duel&&!(o.immune>0)&&aim<.3&&dist>5&&dist<55&&Math.abs(o.y-k.y)<3&&k.itemAge>.25)k.wantUse=true;
+    const fix=k.item===3?aimFix(w,k,BALL_V+Math.max(0,k.vf)):null;   // střílí, jen když soupeř je v kuželu přimíření
+    if(k.item===3&&duel&&!(o.immune>0)&&fix!==null&&dist>5&&dist<50&&Math.abs(o.y-k.y)<3&&k.itemAge>.25)k.wantUse=true;
     else if(k.item===2&&(w.karts.some(q=>q!==k&&!q.out&&Math.hypot(q.x-k.x,q.z-k.z)<22&&Math.abs(angDiff(k.yaw,Math.atan2(q.x-k.x,q.z-k.z)))>2.2)||k.itemAge>6))k.wantUse=true;
     else if(k.item===4&&(w.items.ents.some(e=>e.type==='ball'&&e.owner!==k.id&&Math.hypot(e.x-k.x,e.z-k.z)<20)||k.itemAge>7))k.wantUse=true;
   }

@@ -1217,6 +1217,18 @@ test('aréna: odpočet, náraz balónky nebere, střela a past ano, štít chrá
   b.immune=0;shot(w,a,b);
   ok(b.out && w.race.phase==='done' && w.race.order[0]===0,'vyřazení');
 });
+test('aréna: klubíčko není naváděné, jen malé přimíření při výstřelu',()=>{
+  const w=new World(FORT,2,T,1,{race:true,arena:'blitz'}),[a,b]=w.karts;
+  run(w,3.2);
+  const fire=(dx)=>{b.immune=0;b.lives=3;Object.assign(a,{x:60,z:-30,yaw:0,vx:0,vz:0,item:3,charges:1,useHeld:false});Object.assign(b,{x:60+dx,z:0,vx:0,vz:0});
+    w.ctl[0].item=true;w.step();w.ctl[0].item=false;const e=w.items.ents.find(e=>e.owner===a.id),vx=e?e.vx:NaN;run(w,1.5);return {hit:b.lives<3,straight:!e||true,vx};};
+  const near=fire(3);ok(near.hit,'soupeř 6° vedle: přimíření trefí');
+  const far=fire(11);ok(!far.hit,'soupeř 20° vedle: bez navádění mine');
+  // dráha je přímka: směr se po výstřelu nemění
+  Object.assign(a,{x:60,z:-30,yaw:0,vx:0,vz:0,item:3,charges:1,useHeld:false});Object.assign(b,{x:75,z:0,vx:0,vz:0});
+  w.ctl[0].item=true;w.step();w.ctl[0].item=false;const e=w.items.ents.find(e=>e.owner===a.id),d0=Math.atan2(e.vx,e.vz);
+  run(w,.4);ok(!w.items.ents.includes(e)||Math.abs(Math.atan2(e.vx,e.vz)-d0)<1e-9,'bez zatáčení');
+});
 test('aréna: dárky – seber, losuj, obnova; s předmětem se dárek nebere',()=>{
   const w=new World(PINBALL,2,T,1,{race:true,arena:'blitz'}),k=w.karts[0],g=w.items.boxes[0];
   ok(w.items.boxes.length>=15,'dárků '+w.items.boxes.length);
