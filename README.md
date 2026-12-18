@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.66.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.67.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,18 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Opravy závodů ve verzi 0.67.0
+
+Dlouhé varianty tratí se napojují na původní okruh plynulým obloukem (dřív tam byly vlásenky užší než silnice
+a auta se na nich zasekávala). Soupeři jezdí opatrněji po úzkých cestách nad srázem a nepadají ze zkratky přes
+oplatku ani z lávek do jezera. Buben na trati stojí na druhé straně silnice než pružina, takže jsou to dvě různé volby.
+
+Grand Prix ukáže výsledky hned po dojetí, body poháru se připíšou po dojetí všech aut. V pauze arény a Grand Prix
+je Nastavení a nabídky si po návratu pamatují vybraný řádek. V aréně platí citlivé zatáčení a držení na trati
+(auto se odkloní od zdi), rychlostní třída mění rychlost z 24 na 34 m/s. Nápověda tlačítka předmětu ukazuje
+LB u ovladače a E u klávesnice. Magnet má kolem auta zlatý prstenec, želé gumy zelenou záři pod koly
+a model trojitého turba ukazuje zbývající náboje. Kola, krabice s předměty a rybičky se kreslí v instancích (méně vykreslení).
 
 ## Auta a brzdy ve verzi 0.66.0
 

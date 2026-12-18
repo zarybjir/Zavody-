@@ -1,11 +1,11 @@
 {
-  "build": 93,
-  "version": "0.66.0",
+  "build": 94,
+  "version": "0.67.0",
   "date": "2026-12-18",
   "notes": [
-    "Plynulé brzdění podle stisku spouště a přilnavosti na okruzích i v arénách",
-    "Delší dojezd po puštění plynu v arénách",
-    "Nové disky, vzorek pneumatik, dvojité výfuky a funkční brzdová světla",
-    "Upravené posazení jezdců a pohyb hlavy v zatáčkách a při brzdění"
+    "Dlouhé tratě bez ostrých zlomů v místech napojení na původní okruh (9 míst, auta se tam už nezasekávají)",
+    "Soupeři nepadají ze zkratky přes oplatku ani z lávek do jezera; buben stojí na druhé straně silnice než pružina",
+    "Grand Prix ukáže výsledky hned po dojetí, v pauze arény a poháru je Nastavení, nabídky si pamatují výběr",
+    "V aréně funguje citlivé zatáčení a asistence u zdí, třída mění rychlost; nápověda tlačítka podle zařízení; efekty magnetu a gum"
   ]
 }
