@@ -1,3 +1,5 @@
+import {battleView,crumble} from './battle.js';
+import {gear} from '../sim/weapons.js';
 import {buildFactory} from './factory.js';
 import {inside,level} from '../sim/plan.js';
 import { machines } from './playground.js';
@@ -212,6 +214,10 @@ export class View {
   // rects = výřezy obrazovky (viz layout.js); výřez i sleduje auto i
   bind(world, rects = splitRects(1)) {
     this.world = world; this.rects = rects;
+    this.crumble?.restore();this.crumble=null;
+    disposeVisual(this.battle);
+    this.battle=world.arena?battleView(world,this.quality):null;
+    if(this.battle)this.scene.add(this.battle);
     if (world.track !== this.track) {   // jiná trať: geometrie trati a dekorace se postaví znovu
       for(const o of [this.trackMesh,this.decor])disposeVisual(o);
       if(this.cover){this.scene.remove(this.cover.group);this.cover.group.userData.dispose?.();}
@@ -229,6 +235,7 @@ export class View {
       if(shadow.mapSize.x!==b.size){shadow.map?.dispose();shadow.map=null;shadow.mapSize.set(b.size,b.size);}
       const c=shadow.camera;c.left=c.bottom=-b.radius;c.right=c.top=b.radius;c.updateProjectionMatrix();
     }
+    if(world.arena?.mode==='last')this.crumble=crumble(this.decor,world.arena);
     while (this.cams.length < rects.length) this.cams.push(new ChaseCam());
     this.cams.length = rects.length;
     for(const c of this.cams){c.yaw=null;c.pull=1;} this.backs = rects.map(() => false);
@@ -282,6 +289,12 @@ export class View {
       m.body.rotation.z=m.roll;m.body.rotation.x=m.pitch;
       m.body.position.y=damp(m.body.position.y,pose.bob,13,dt);
       m.body.scale.y=1-m.suspension;
+      if(this.world.arena){
+        const squash=clamp(k.hitV/28,0,1)*.15;
+        m.body.scale.x=1-squash*Math.abs(k.kickSide);
+        m.body.scale.z=1-squash*Math.abs(k.kickLong);
+        m.body.scale.y+=squash*.42;
+      }
       if(m.steering){
         m.steering.rotation.z=damp(m.steering.rotation.z,-k.steer*.34,14,dt);
       }
@@ -300,7 +313,7 @@ export class View {
       m.grip.visible=k.gripT>0&&(k.gripT>1.5||this.world.tick%16<10);
       m.wave.visible=k.waveT>0;
       if(m.wave.visible){m.wave.scale.setScalar(12*(1-k.waveT/.48)/KART_SCALE);m.wave.material.opacity=k.waveT*2;}
-      m.held.visible = k.item > 0 || k.itemT > 0; if (m.held.visible) { const it = k.item || 1 + (this.world.tick >> 3) % (HELD.length-1), kids = m.held.userData.kids; const ch=it===6&&k.item===6?k.charges||3:3,tr=m.held.userData.troj;kids?.forEach((c,j)=>{if(c)c.visible=j===it&&!(j===6&&ch<3&&tr?.[ch]);});tr?.forEach((c,j)=>{if(c)c.visible=it===6&&j===ch;});m.held.material.visible=!kids?.[it];m.held.material.color.set(ITEM_COL[it]??0xffffff);m.held.rotation.y=this.world.tick/40; }
+      m.held.visible = k.item > 0 || k.itemT > 0; if (m.held.visible) { const extra=this.world.arena&&gear[k.item],it = extra?99:k.item || 1 + (this.world.tick >> 3) % (HELD.length-1), kids = m.held.userData.kids; const ch=it===6&&k.item===6?k.charges||3:3,tr=m.held.userData.troj;kids?.forEach((c,j)=>{if(c)c.visible=j===it&&!(j===6&&ch<3&&tr?.[ch]);});tr?.forEach((c,j)=>{if(c)c.visible=it===6&&j===ch;});m.held.material.visible=!kids?.[it];m.held.material.color.set(extra?extra[2]:ITEM_COL[it]??0xffffff);m.held.rotation.y=this.world.tick/40; }
       m.spin = (m.spin + k.vf * dt / 0.395) % (2*Math.PI);
       // Stejných šest jisker pro náraz, závětří i výfuk. Náraz vychází z místa kontaktu.
       for (const s of m.stars) {
@@ -342,7 +355,8 @@ export class View {
       m.shadow.material.opacity=(this.shadows?.72:.82)*clamp(1-(y-Q.y)*.085,.10,1);
       if(this.world.arena){
         m.balloons?.forEach((b,j)=>{b.visible=j<k.lives;});
-        m.g.visible=!k.out;m.shadow.visible=!k.out;
+        m.g.visible=!k.out;m.shadow.visible=!k.out&&!(k.falling>0);
+        if(k.falling>0)m.g.visible=k.falling>.56;
         m.bubble.visible=k.immune>0||k.shield>0;
       }
       m.yaw = yaw;
@@ -359,6 +373,8 @@ export class View {
         mesh.instanceMatrix.needsUpdate=true;
       }
     }
+    this.battle?.userData.update(dt);
+    this.crumble?.update();
     this.machines.userData.update(this.world);
     this.decor.userData.animate(this.world, this.karts, ambientFx);
     this.trackMesh.userData.flow?.(ambientFx ? this.world.time : 0);
@@ -371,7 +387,7 @@ export class View {
       const cc = this.cams[i], k = this.world.karts[i], m = this.karts[i], w = Math.round(r.w * this.w), h = Math.round(r.h * this.h), x = Math.round(r.x * this.w), y = this.h - Math.round(r.y * this.h) - h;
       cc.cam.aspect = w / Math.max(1, h);
       if(k.out && this.world.arena.mode!=='blitz'){
-        const lead=this.world.race.order[0];
+        const lead=this.world.race.order.find(id=>!this.world.karts[id].out)??this.world.race.order[0];
         cc.update(this.world.karts[lead],this.karts[lead].g.position,this.karts[lead].yaw,track,T,dt,false,this.actionCam);
       }else cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i],this.actionCam);
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);

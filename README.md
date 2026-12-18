@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.70.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.71.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,26 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Arény ve verzi 0.71.0
+
+V nabídce **Arény** najdeš devět režimů na pěti mapách. Výchozí je Demolice v Čokoládovně.
+
+| Nový režim | Jak vyhrát |
+|---|---|
+| Demolice | Zvyšuj soupeřům poškození. Čím vyšší procento, tím dál odlétne auto při dalším nárazu. Za červeným okrajem ztratíš život. Při shodě životů rozhodují vyhození a pak nižší poškození. |
+| Horká brambora | Nárazem předej bombu. Po předání ji nelze 1,25 s vrátit. Každý výbuch sebere držiteli jeden ze dvou životů. |
+| Král kopce | Drž se na zemi nejblíž středu zlatého kruhu. Za 15 s se kruh přesune. |
+| Loupež | Dovez až osm sladkostí najednou do zlatého trezoru. Tvrdý náraz vysype polovinu nákladu. |
+| Poslední přeživší | Zůstaň uvnitř červeného kruhu. Za hranicí máš na návrat nejvýše dvě sekundy. Pád přes rozpadlý okraj tě vyřadí ihned. |
+
+**Souboje.** Tlačítko předmětu (výchozí LB nebo E) aktivuje zbraň, s prázdnou rukou spustí výpad. S driftem a vychýlením do strany provedeš místo toho úhyb, při kterém se dá vyhnout střele nebo soupeře vystrčit. Další výpad je po úhybu připravený za 1,6 s.
+
+V Balónkové lize a Na vyřazení najdeš také magnet přitahující soupeře, přísavku pro rychlé přitažení k cíli, odrazovou vlnu, ledovou střelu, průraznou koblihu a bombu s dvousekundovou roznětkou. Dvojzásah, zásah odrazem střely nebo zásah ve vzduchu přidá krátké turbo.
+
+**Mapy.** V Čokoládovně počkej na výtah u vrat, vystoupá až k mostu ve 20 m. Na ochozu hlídej lisy. V pevnosti proraz oplatku, vyjeď po padacím mostě nebo se vystřel z děla. Ve flipperu odpálíš pálku tlačítkem předmětu, brány přidávají turbo a ve sběracích režimech dva body či sladkosti. Ve vesničce najedeš na střechy nad průjezdy a u náměstí potkáš vlak. V poháru hlídej propadající se led, trysky a otáčivé plošiny.
+
+Zvukový odpočet posledních pěti sekund doprovodí český hlas, pokud ho prohlížeč nabízí místně. Hlasitost závisí na nastavení efektů.
 
 ## Jízda ve verzi 0.70.0
 

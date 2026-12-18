@@ -1,11 +1,11 @@
 {
-  "build": 98,
-  "version": "0.70.0",
+  "build": 99,
+  "version": "0.71.0",
   "date": "2026-12-18",
   "notes": [
-    "Krátké turbo za těsné předjetí bez kontaktu",
-    "Každé auto má vlastní hmotnost, rozjezd, přilnavost a zatáčení",
-    "Kamera sleduje drift, doskok a zrychlení",
-    "Vibrace na podporovaných ovladačích, samostatné vypínače kamery a vibrací"
+    "Demolice, Horká brambora, Král kopce, Loupež a Poslední přeživší",
+    "Výtahy a lisy, děla, vlak, ledové trysky a ovladatelné pálky",
+    "Boční výpad, šest nových předmětů a turbo za povedené zásahy",
+    "Boti sledují cíle režimu, nové efekty a zvukové odpočítávání"
   ]
 }

@@ -44,7 +44,7 @@ export const Sound = {
 
   // nový závod: motor a smyk pro n hráčů (auta 0…n−1)
   bind(world, n) {
-    this.world = world; this.n = n; this.prev = world.karts.map(() => null); this.lastT = world.race ? world.race.t : 0; this.first = true;
+    this.fuseTick=-1;this.world = world; this.n = n; this.prev = world.karts.map(() => null); this.lastT = world.race ? world.race.t : 0; this.first = true;
     if (!this.ctx) return;
     for (const v of this.voices) { for (const o of [v.o1, v.o2, v.ns, v.lfo]) o.stop(); v.out.disconnect(); }
     const c = this.ctx;
@@ -123,6 +123,29 @@ export const Sound = {
     const w = this.world; if (!w) return;
     const c = this.ctx, live = !!c && c.state === 'running', R = w.race, T = w.T;
     this.on = live;
+    if(running&&w.arena&&R.t>0){
+      const A=w.arena,left=Math.ceil(A.seconds-R.t);
+      if(left>0&&left<=5&&left!==Math.ceil(A.seconds-this.lastT)){
+        this.tone(650,920,.14);
+        // Hlášky zůstanou v zařízení. Bez českého hlasu běží jen zvukový signál.
+        const synth=globalThis.speechSynthesis;
+        if(live&&this.vol*this.volFx>0&&synth&&!synth.speaking&&globalThis.SpeechSynthesisUtterance){
+          const voice=synth.getVoices().find(v=>v.localService&&/^cs/i.test(v.lang));
+          if(voice){
+            const line=new SpeechSynthesisUtterance(['','Jedna','Dva','Tři','Čtyři','Pět sekund'][left]);
+            line.voice=voice;line.lang=voice.lang;line.rate=1.25;line.volume=this.vol*this.volFx;synth.speak(line);
+          }
+        }
+      }
+      if(A.mode==='potato'){
+        const tick=Math.ceil(A.fuse*2);
+        if(tick!==this.fuseTick&&tick<=8)this.tone(900,1250,.09);
+        this.fuseTick=tick;
+      }
+      if(A.fx?.some(e=>e.r>=5&&R.t-e.t>this.lastT&&e.t<.15)){
+        this.tone(128,28,.32,'triangle',.55);this.tone(540,74,.14,'sawtooth',.09);
+      }
+    }
     // odpočet a start
     if (R) {
       // pípnutí při každé celé sekundě odpočtu (i na jeho začátku) a vyšší tón při startu

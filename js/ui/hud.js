@@ -1,3 +1,4 @@
+import {gear} from '../sim/weapons.js';
 import { target, bounds, SHOOT } from '../sim/arena.js';
 import { toLocal } from '../sim/plan.js';
 // nápověda k předmětům v aréně (střelecké režimy)
@@ -118,37 +119,59 @@ export class Hud {
       if(w.arena){
         const A=w.arena,c=P.race.children,king=A.mode==='king';
         const gems=A.mode==='gems',o0=target(w,k);
+        const status={
+          heist:[k.score+' ♦','Náklad '+k.cargo+'/8'+(o0===A.bank?' · Trezor':'')],
+          potato:[k.lives+' ♥',(A.bomb===i?'Předej! ':'Ujeď! ')+A.fuse.toFixed(1)+' s'],
+          smash:[k.lives+' ♥',k.damage+' % · '+k.hits+' KO'],
+          last:[k.lives+' ♥','Přežij'],
+          hill:[k.heldTime.toFixed(1)+' s',(A.controller===i?'Držíš zónu':A.challenged?'Boj o zónu':'Zóna')+' · '+Math.ceil(15-Math.max(0,R.t)%15)+' s']
+        }[A.mode];
         // v Čokoládovně ukazuje šipka cestu (rampy, mosty), ne vzdušnou čarou
         const o=o0&&Math.abs(o0.y-k.y)>3?A.plan.waypoint(k,o0):o0;
         const dir=o?Math.round((Math.atan2(o.x-k.x,o.z-k.z)-k.yaw)*4/Math.PI):0;
         const lift=k.y-(A.plan.base?A.plan.base(k.x,k.z):0),floor=A.plan.decks.length?(k.y>15&&lift>3?'2. patro · ':lift>3?'1. patro · ':'Přízemí · '):'';
         const arrow=o?['↑','↖','←','↙','↓','↘','→','↗'][(dir+16)%8]+' '+Math.round(Math.hypot(o0.x-k.x,o0.z-k.z))+' m'+(o!==o0?(o0.y>k.y?' · rampa nahoru':' · dolů'):''):'';
-        this.set(c[2],king?k.heldTime.toFixed(1)+' s':gems?k.score+' ♦':k.lives+' 🎈');
+        this.set(c[2],status?status[0]:king?k.heldTime.toFixed(1)+' s':gems?k.score+' ♦':k.lives+' 🎈');
         this.set(c[3],Math.ceil(A.seconds-Math.max(0,R.t))+' s');
-        this.set(c[4],(np>1?'H'+(i+1)+' ':'')+(king?(A.owner===i?'Koruna!':A.owner<0?'Střed':w.karts[A.owner].name):gems?'Lov krystalů':'Zásahy '+k.hits));
+        this.set(c[4],(np>1?'H'+(i+1)+' ':'')+(status?status[1]:king?(A.owner===i?'Koruna!':A.owner<0?'Střed':w.karts[A.owner].name):gems?'Lov krystalů':'Zásahy '+k.hits));
         const key=Input.itemKey(this.devs[i]||'any');
         const act=SHOOT(A.mode)?(k.shield>0?'Štít '+Math.ceil(k.shield)+' s · najeď do soupeře':k.item?'Použij: '+key:k.itemT>0?'Losuji…':'Jeď pro dárek'):(k.reload?'Výpad za '+k.reload.toFixed(1)+' s':'Výpad · '+key);
-        this.set(P.line,k.out?(k.respawn>0&&A.mode==='blitz'?'Nový start':'Sleduješ vedoucí auto'):floor+arrow+'  '+act);
-        if(k.out)big=A.mode==='blitz'?'Návrat za '+Math.ceil(k.respawn):'Vyřazen';
+        this.set(P.line,k.out?(k.respawn>0&&(A.mode==='blitz'||k.lives)?'Nový start':'Sleduješ vedoucí auto'):floor+arrow+'  '+act);
+        if(k.out)big=(A.mode==='blitz'||k.lives)?'Návrat za '+Math.ceil(k.respawn):'Vyřazen';
+        else if(k.falling>0)big='Propad!';
+        else if(k.exposure>0)big=A.mode==='last'?'Vrať se! '+(2-k.exposure).toFixed(1):'Za hranou!';
+        else if(k.msgT>0)big=k.msg;
+        else if(A.mode==='potato'&&A.bomb===i&&A.fuse<3)big='Bomba '+A.fuse.toFixed(1);
         else if(k.spinT>0)big='Zásah!';
+        else if(k.slowIce>0)big='Led!';
         else if(k.flash>0)big=gems?'Krystal!':'+1 zásah';
       }
       this.set(P.big, menu ? '' : big);
       // držený předmět (při losování se střídají barvy)
       const it = k.itemT > 0 ? -1 : k.item, roll = it < 0 ? 1 + (w.tick >> 3) % (ITEM.length-1) : 0;
       if (it !== P.it || roll || it===6 || (w.arena && P.ch!==k.charges)) {
+        const extra=w.arena&&gear[it];
         P.ch=k.charges;
-        P.it = it; P.item.hidden = !it; this.set(P.item.children[1], it > 0 ? ITEM[it].name+(it===6?' ×'+(k.charges||3):w.arena&&k.charges>1?' ×'+k.charges:'') : '…'); this.set(P.item.children[2], it > 0 ? (w.arena?ARENA_HINT[it]:ITEM[it].hint) : '');
+        P.it = it; P.item.hidden = !it; this.set(P.item.children[1], extra?extra[0]:it > 0 ? ITEM[it].name+(it===6?' ×'+(k.charges||3):w.arena&&k.charges>1?' ×'+k.charges:'') : '…'); this.set(P.item.children[2], extra?extra[1]:it > 0 ? (w.arena?ARENA_HINT[it]:ITEM[it].hint) : '');
         // ikona předmětu, když je načtená; jinak (a při losování) barevné kolečko
-        const icon = it > 0 ? Assets.ui[ITEM[it].id] : it < 0 ? Assets.ui[ITEM[roll].id] : null, st = P.item.children[0].style;
-        if (it) { st.background = icon ? `center / contain no-repeat url("${icon}")` : hex(ITEM_COL[it > 0 ? it : roll]); st.borderColor = icon ? 'transparent' : '#fff'; st.borderRadius = icon ? '0' : '50%'; }
+        const icon = extra?null:it > 0 ? Assets.ui[ITEM[it].id] : it < 0 ? Assets.ui[ITEM[roll].id] : null, st = P.item.children[0].style;
+        if (it) { st.background = icon ? `center / contain no-repeat url("${icon}")` : hex(extra?extra[2]:ITEM_COL[it > 0 ? it : roll]); st.borderColor = icon ? 'transparent' : '#fff'; st.borderRadius = icon ? '0' : '50%'; }
       }
     });
     // minimapa: soupeři malé tečky, hráči větší s bílým okrajem a nahoře
     this.resize();
     const g = this.map.getContext('2d'), px = this.size; g.clearRect(0, 0, px, px); g.drawImage(this.base, 0, 0);
     if(w.arena){
-      const dots=w.arena.mode==='gems'?w.arena.gems:SHOOT(w.arena.mode)?w.items.boxes.filter(b=>b.t<=0):w.devices;
+      const A=w.arena,goal=A.mode==='hill'?A.zone:A.mode==='heist'?A.bank:null;
+      if(goal){
+        g.beginPath();g.arc(this.ox+goal.x*this.sc,this.oz+goal.z*this.sc,this.sc*(A.mode==='hill'?12:8),0,Math.PI*2);
+        g.strokeStyle='#ffda44';g.lineWidth=3;g.stroke();
+      }
+      if(A.mode==='last'||A.mode==='smash'){
+        g.beginPath();g.ellipse(this.ox,this.oz,A.rx*A.ring*this.sc,A.rz*A.ring*this.sc,0,0,Math.PI*2);
+        g.lineWidth=2;g.strokeStyle='#ff3049';g.stroke();
+      }
+      const dots=['gems','heist'].includes(A.mode)?w.arena.gems:SHOOT(w.arena.mode)?w.items.boxes.filter(b=>b.t<=0):w.devices;
       for(const p of dots){
         if(p.wait>0)continue;
         g.fillStyle=p.t!==undefined?'#ff9ecb':p.kind==='bumper'?'#ff5588':p.value===3?'#ffe046':'#44ffff';   // dárky růžově
@@ -158,6 +181,7 @@ export class Hud {
     for (let i = w.karts.length - 1; i >= 0; i--) {
       if(w.karts[i].out)continue;
       const o = w.karts[i], me = i < np, x = o.x * this.sc + this.ox, y = o.z * this.sc + this.oz, rad = this.dot * (me ? 1.5 : 1);
+      if(w.arena?.mode==='potato'&&w.arena.bomb===i){g.beginPath();g.arc(x,y,rad*2,0,Math.PI*2);g.fillStyle='#ff2637';g.fill();}
       if(w.arena?.owner===i){g.beginPath();g.arc(x,y,rad*1.72,0,Math.PI*2);g.fillStyle='#ffda28';g.fill();}
       g.beginPath(); g.arc(x, y, rad, 0, 6.2832); g.fillStyle = hex(LOOK[o.look].kart); g.fill(); g.lineWidth = px * (me ? 0.016 : 0.008); g.strokeStyle = me ? '#fff' : 'rgba(27,16,32,.9)'; g.stroke();
     }

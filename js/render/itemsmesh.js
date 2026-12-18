@@ -1,3 +1,4 @@
+import {gear} from '../sim/weapons.js';
 // ---------- Vykreslení předmětů: krabice na trati, pasti a střely ----------
 // Čte world.items (js/sim/items.js). Krabice a rybičky mají pevný počet; pasti a střely vznikají a zanikají, jejich sítě se
 // vytvářejí podle potřeby a po zániku se odstraní.
@@ -97,18 +98,28 @@ export class ItemsView {
     for (const e of this.items.ents) {
       let m = this.map.get(e);
       if (!m) {
-        if (e.type === 'pud' && this.mPud) m = new THREE.Mesh(this.mPud, itemMat());
+        if(gear[e.weapon]){
+          this.special??=new Map();
+          if(!this.special.has(e.weapon)){
+            const geo=e.weapon===9?new THREE.TorusGeometry(1.75,.65,9,24):e.weapon===8?new THREE.OctahedronGeometry(1.15):e.weapon===6?new THREE.CylinderGeometry(.3,1,.95,16):new THREE.IcosahedronGeometry(1,2);
+            this.special.set(e.weapon,[geo,new THREE.MeshPhongMaterial({color:gear[e.weapon][2],shininess:80})]);
+          }
+          m=new THREE.Mesh(...this.special.get(e.weapon));
+        }else if (e.type === 'pud' && this.mPud) m = new THREE.Mesh(this.mPud, itemMat());
         else if (e.type === 'ball' && this.mBall) m = new THREE.Mesh(this.mBall, itemMat());
         else if (e.type === 'pud') { m = new THREE.Group(); m.add(new THREE.Mesh(this.gPud, this.mats.pud)); for (const [y, r] of [[0.22, 1.5], [0.55, 1.05], [0.82, 0.62], [1.02, 0.3]]) { const top = new THREE.Mesh(this.gTop, this.mats.pud); top.position.y = y; top.scale.set(r, 0.55, r); m.add(top); } }   // šlehačka v patrech
         else m = new THREE.Mesh(this.gBall, this.mats.ball);
         this.scene.add(m); this.map.set(e, m);
       }
       m.position.set(e.x, e.y + (e.type === 'pud' ? (this.mPud ? 0 : 0.12) : 0.6), e.z);
-      if (e.type === 'ball') { m.rotation.x += dt * 12; m.rotation.z += dt * 5; }
+      if(e.weapon===9){m.rotation.y=Math.atan2(e.vx,e.vz)+Math.PI/2;m.rotation.z+=dt*8;m.position.y+=1.55;}
+      else if(e.type==='mine'){m.scale.setScalar(1+.22*Math.sin(20*e.life));m.position.y+=.36;}
+      else if (e.type === 'ball') { m.rotation.x += dt * 12; m.rotation.z += dt * 5; }
     }
     if (this.map.size > this.items.ents.length) for (const [e, m] of this.map) if (!this.items.ents.includes(e)) { m.removeFromParent(); this.map.delete(e); }
   }
   dispose() {
+    this.special?.forEach(([g,m])=>{g.dispose();m.dispose();});
     for (const g of this.boxes) g.removeFromParent(); for (const g of this.fish) g.removeFromParent(); for (const m of this.inst) { m.removeFromParent(); m.dispose(); } this.gFish.dispose(); this.gTail.dispose(); this.mats.fish.dispose(); for (const m of this.map.values()) m.removeFromParent(); this.map.clear();
     for (const g of [this.gBox, this.gRib, this.gBow, this.gEye, this.gPud, this.gTop, this.gBall]) g.dispose();
     for (const m of [...this.mats.box, this.mats.rib, this.mats.pud, this.mats.ball, this.mats.eye, this.mats.fin]) m.dispose();

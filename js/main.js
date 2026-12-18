@@ -1,3 +1,4 @@
+import { battles } from './sim/battle.js';
 import { Rumble } from './input/rumble.js';
 import { CARSPEC } from './sim/cars.js';
 import { longCourse } from './sim/long-course.js';
@@ -62,9 +63,9 @@ const app = window.__app = { renderer, loop, menu, sound: Sound, world: null, vi
 let players = [{ dev: 'any', drv: 0 }], nextPlayers = null, lobby = null;   // nextPlayers = null: jeden hráč s jezdcem z nastavení
 if (+ARGS.get('hraci') > 1) nextPlayers = ['kb', 'pad:0', 'pad:1', 'pad:2'].slice(0, Math.min(4, +ARGS.get('hraci'))).map((dev, drv) => ({ dev, drv }));   // ladění: klávesnice a první ovladače
 const lost = new Set();
-let fieldIndex=0,modeIndex=0;
+let fieldIndex=0,modeIndex=Object.keys(MODES).indexOf('smash');
 let cup=null, arena=null, cupIndex=0, angle=0;
-let world = null, view = null, seed = ARGS.has('seed') ? +ARGS.get('seed') || 1 : Date.now() % 1e6, last = null, finT = -1, tableT = 0;
+let world = null, view = null, seed = ARGS.has('seed') ? +ARGS.get('seed') || 1 : Date.now() % 1e6, last = null, finT = -1, endHold = 0, tableT = 0;
 
 // nový závod podle nastavení, nebo přehrání záznamu posledního závodu
 function start(replay = false) {
@@ -94,7 +95,7 @@ function start(replay = false) {
   Sound.bind(world, replay || !AUTO ? rects.length : 1);
   Touch.off = rects.length > 1; if (Touch.off) Touch.show(false);
   lost.clear();
-  loop.acc = 0; finT = -1; menu.close();
+  loop.acc = 0; finT = -1; endHold=0; menu.close();
   Object.assign(app, { world, view, state: 'race', replay });
 }
 
@@ -177,6 +178,7 @@ function championship(){
 function battle(){
   const modes=Object.keys(MODES);
   const rules={
+    ...Object.fromEntries(Object.entries(battles).map(([m,[,rule]])=>[m,rule])),
     blitz:'Za 90 s získej nejvíc zásahů. Seber dárek a vystřel klubíčko nebo polož past – náraz balónky nebere. Po ztrátě tří balónků se za 2 s vrátíš.',
     king:'Seber korunu uprostřed nebo dotykem držitele. Za 90 s ji drž nejdéle.',
     gems:'Sbírej krystaly po dobu 90 s. Velký uprostřed má cenu tří bodů.',
@@ -188,7 +190,7 @@ function battle(){
     {label:'Režim',value:()=>MODES[modes[modeIndex]],step:d=>{modeIndex=(modeIndex+d+modes.length)%modes.length;}},
     {label:'Mapa',value:()=>ARENAS[fieldIndex].name,step:d=>{fieldIndex=(fieldIndex+d+ARENAS.length)%ARENAS.length;}},
     option('opp'),option('diff'),option('cls'),lobbyRow(battle),backHome()
-  ],'',keys+' · předmět z dárku, bez něj výpad (každé 2,4 s). Modré pružiny tě vystřelí, růžové bubny tě odrazí.');
+  ],'',keys+' · předmět nebo výpad. S driftem a směrem uděláš boční úhyb. U pálek tímto tlačítkem odpálíš auto.');
   menu.preview=()=>'<div class="rules"><b>'+MODES[modes[modeIndex]]+'</b> · '+rules[modes[modeIndex]]+'<br>'+
     ARENAS[fieldIndex].name+' · '+ARENAS[fieldIndex].info+(modes[modeIndex]==='king'?' Korunu najdeš podle šipky.':'')+' Sólo má alespoň jednoho soupeře.</div>';
   menu.render();
@@ -240,11 +242,11 @@ function openResults() {
     cup?.finish(R);   // body poháru se připíšou až po dojetí všech aut; do té doby průběžné pořadí závodu (zbytek se dopočítá skrytě, viz frame)
     const wait=cup&&!cup.scored;
     const order=cup?cup.order:R.order;
-    const label=cup?'Body':arena==='king'?'Čas s korunou':arena==='gems'?'Krystaly':arena==='blitz'?'Zásahy':'Balónky / zásahy';
+    const label=cup?'Body':({hill:'Čas v zóně',heist:'Uloženo',smash:'Životy / vyhození',potato:'Životy',last:'Čas přežití'})[arena]??(arena==='king'?'Čas s korunou':arena==='gems'?'Krystaly':arena==='blitz'?'Zásahy':'Balónky / zásahy');
     const rows=order.map((i,j)=>{
       const k=world.karts[i];
-      const score=cup?cup.points[i]:arena==='king'?k.heldTime.toFixed(2)+' s':arena==='gems'?k.score:arena==='blitz'?k.hits:k.lives+' / '+k.hits;
-      return '<tr class="'+(i<world.humans?'me':'')+'"><td>'+(j+1)+'.</td><td>'+face(k.look)+k.name+
+      const score=cup?cup.points[i]:arena==='last'?(k.outTime||world.race.t).toFixed(1)+' s':arena==='potato'?k.lives:['king','hill'].includes(arena)?k.heldTime.toFixed(2)+' s':['heist','gems'].includes(arena)?k.score:arena==='blitz'?k.hits:k.lives+' / '+k.hits;
+      return '<tr class="'+(i<world.humans?'me':'')+'"><td>'+(cup?j+1:R.info[i].pos)+'.</td><td>'+face(k.look)+k.name+
         (i<world.humans?' · H'+(i+1):'')+'</td><td class="n">'+(cup?R.info[i].pos+'.':'')+'</td><td class="n">'+score+'</td></tr>';
     }).join('');
     const title=cup?(cup.final?cup.def.name:'Grand Prix · '+(cup.round+1)+'/3'):MODES[arena];
@@ -367,14 +369,15 @@ function frame(now) {
       if (live) Input.read(players[i] ? players[i].dev : 'any', ci);
       view.backs[i] = live && !!ci.back;
     });
-    for (let i = loop.advance(dt); i > 0; i--) { if (FREE && AUTO) autoDrive(k, world.track, c, world.T, world.props); world.step(); }   // jezdec řídí v každém kroku, jízda pak nezávisí na sn./s
+    for (let i = loop.advance(world.arena?.slow>0?dt*.46:dt); i > 0; i--) { if (FREE && AUTO) autoDrive(k, world.track, c, world.T, world.props); world.step(); }   // jezdec řídí v každém kroku, jízda pak nezávisí na sn./s
     // po dojetí hráče se za chvíli ukážou výsledky; tabulka se doplňuje, jak dojíždějí ostatní
     const R = world.race;
     if (R && R.info.slice(0, Math.max(1, world.humans)).every((r) => r.fin)) {
-      if (finT < 0) finT = R.t;
+      if (finT < 0){finT=R.t;endHold=world.arena?.slow>0?.55:0;}
       // všichni hráči jsou v cíli: po chvíli se ukážou výsledky (i v Grand Prix) a zbytek závodu se dopočítá zrychlenou simulací
       // (nejdéle 25 ms na snímek). Dopočítávání není vidět: výsledky zakrývají trať a stupně vítězů se ukážou až s konečným pořadím.
-      if (app.state === 'race' && (arena||R.t-finT>1.5)) openResults();
+      if(endHold>0)endHold=Math.max(0,endHold-dt);
+      else if (app.state === 'race' && (arena||R.t-finT>1.5)) openResults();
       if (app.state === 'results' && R.phase !== 'done') {
         fast = true; catchUp(25);
         if (menu.id === 'results') menu.extra.innerHTML = resultsTable();

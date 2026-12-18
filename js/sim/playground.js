@@ -15,7 +15,8 @@ export function advanceDevices(list,time,dt){
     p.pulse=Math.max(0,p.pulse-dt);
     if(p.kind==='spring')continue;
     if(p.kind==='flipper'){
-      const u=((time+p.phase)%p.period+p.period)%p.period;
+      p.manual=Math.max(0,(p.manual||0)-dt);
+      const u=p.manual?.48-p.manual:((time+p.phase)%p.period+p.period)%p.period;
       p.flick=u<.28?1:0;   // švih trvá 0,28 s
       const lift=u<.12?u/.12:u<.28?1:u<.6?1-(u-.28)/.32:0;
       p.angle=-.5+lift*.95;   // klid: konec dolů ke středu, švih: konec nahoru

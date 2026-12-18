@@ -43,7 +43,7 @@ export function machines(world,quality){
   const base=table&&world.arena.plan.base,slope=table?base(0,1)-base(0,0):0;
   const light=table?signals(root,world.devices.length,slope):null;
   for(const kind of ['spring','bumper','flipper','gem']){
-    const ids=kind==='gem'?(world.arena?.gems||[]).map((_,i)=>i):world.devices.map((o,i)=>o.kind===kind?i:-1).filter(i=>i>=0);
+    const ids=kind==='gem'?Array.from({length:world.arena?world.arena.plan.gems().length+64:0},(_,i)=>i):world.devices.map((o,i)=>o.kind===kind?i:-1).filter(i=>i>=0);
     if(!ids.length)continue;
     const mat=finishMaterial('metal',quality,kind==='gem'?.86:.5);
     // Krystal těsně u kamery nesmí zakrýt auto. Každý výřez má vlastní pohled.
@@ -66,12 +66,13 @@ export function machines(world,quality){
   root.userData.update=w=>{
     light?.(w);
     for(const {mesh,kind,ids} of groups){
-      mesh.visible=kind!=='gem'||w.arena.mode==='gems';
+      mesh.visible=kind!=='gem'||['gems','heist'].includes(w.arena.mode);
       if(!mesh.visible)continue;
       let n=0;
       for(const id of ids){
         const p=kind==='gem'?w.arena.gems[id]:w.devices[id];
-        if(p.wait>0)continue;
+        if(!p||p.wait>0)continue;
+        if(w.arena?.mode==='last'&&Math.hypot(p.x/w.arena.rx,p.z/w.arena.rz)>w.arena.ring+.22)continue;
         pose.position.set(p.x,p.y,p.z);pose.rotation.set(0,0,0);
         if(kind==='gem'){
           pose.position.y+=2.2+.29*Math.sin(w.time*3+id);

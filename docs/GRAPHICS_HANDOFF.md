@@ -363,3 +363,10 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 - `cleanPasses` v `js/sim/contact.js` sleduje dvojice po aktualizaci pořadí. Při míjení je mezera nejvýše 0,95 m. Kontakt nebo brzdění předjíždějícího pokus zruší. Odměna prodlouží turbo až o 0,28 s do limitu 0,65 s a zachová případné delší turbo.
 - `ChaseCam` v `js/render/view.js` reaguje na drift, let a zrychlení. Přepínač `actionCam` je v grafice. Test kamery je v `tests/render-geometry.js`.
 - `js/input/rumble.js` používá dual-rumble, pokud ho prohlížeč a ovladač podporují. Přepínač `rumble` je v nastavení ovladače. Testy používají simulované ovladače. Na Legion Go S zbývá posoudit intenzitu vibrací.
+
+## 0.71.0 (build 99) – arény
+
+- Pravidla a cíle nových režimů jsou v `js/sim/battle.js`. V `arena.js` se řeší vstup, pořadí a návraty. Demolice ponechává zbývající životy během návratu. Trezor v Čokoládovně je v přízemí, koruna zůstala na ochozu.
+- `js/sim/machinery.js` počítá polohy pohyblivých objektů v pevném kroku. Jejich stav je v konkrétním zápase, plán mapy se sdílí. `js/render/battle.js` vytváří modely s povrchy dílny, vyznačuje cíle a přidává materiálům scény efekt rozpadu. Při opakovaném použití stejné mapy musí View.bind nejprve obnovit původní shadery.
+- V arénách mají předměty 5 až 10 vlastní význam v `js/sim/weapons.js`. Nevkládat je do tabulky losování silničních závodů. Standardní střela i speciální projektily využívají odrazy od statické geometrie plánu. Pohyblivé stroje reagují na auta, dráhu střely neblokují.
+- Testy simulace zahrnují 25 kombinací nových režimů s osmi boty. `node --experimental-loader ./tests/three-loader.js tests/battle-view.js` ověřuje nové modely a ukazatele čtyř hráčů ve všech 45 kombinacích se simulovaným DOM. Na zařízení zkontrolovat ovládání úhybu, čitelnost menších výřezů, dostupnost českého hlasu a výkon.

@@ -1233,7 +1233,7 @@ test('aréna: dárky – seber, losuj, obnova; s předmětem se dárek nebere',(
   const w=new World(PINBALL,2,T,1,{race:true,arena:'blitz'}),k=w.karts[0],g=w.items.boxes[0];
   ok(w.items.boxes.length>=15,'dárků '+w.items.boxes.length);
   run(w,3);Object.assign(k,{x:g.x,z:g.z,y:g.y,vx:0,vz:0});w.step();
-  ok(g.t>0 && k.itemT>0,'sebráno');run(w,.7);ok([2,3,4].includes(k.item),'předmět '+k.item);
+  ok(g.t>0 && k.itemT>0,'sebráno');run(w,.7);ok([2,3,4,5,6,7,8,9,10].includes(k.item),'předmět '+k.item);
   const h=w.items.boxes[1];Object.assign(k,{x:h.x,z:h.z,y:h.y,vx:0,vz:0});w.step();ok(h.t<=0,'s předmětem se další nebere');
   run(w,5.1);ok(g.t<=0,'obnova');
 });
@@ -1798,5 +1798,78 @@ test('čisté předjetí: bonus až po dokončení, bez dotyku a bez širokého 
     });
     ok(earned===(side===2.85 && !brake),'boční rozestup '+side);
     if(side===2.1)ok(contact,'skutečný kontakt');
+  }
+});
+
+import { battles, battleHit, objectives, lose } from '../js/sim/battle.js';
+const arena71=(mode,map=FACTORY,n=2)=>{
+  const w=new World(map,n,T,1,{race:true,arena:mode,seed:1});
+  run(w,3);return w;
+};
+test('bitvy: předání bomby bez okamžitého vrácení a odpočet',()=>{
+  const w=arena71('potato'),[a,b]=w.karts,A=w.arena;
+  ok(A.bomb===1);
+  battleHit(w,a,b,1,0,20,0);battleHit(w,a,b,1,0,20,0);
+  ok(A.bomb===0);A.fuse=.001;w.step();
+  ok(a.lives===1&&b.lives===2&&A.bomb===1);
+});
+test('bitvy: demolice, silnější odhoz, návrat a poslední život',()=>{
+  const w=arena71('smash'),[a,b]=w.karts;
+  battleHit(w,a,b,1,0,21,0);const v=b.vx;
+  b.smashT=b.vx=0;a.boostT=.3;b.damage=100;
+  battleHit(w,a,b,1,0,21,0);ok(b.vx>2*v);
+  lose(w,b);run(w,1.4);ok(!b.out&&b.lives===2&&b.damage===0);
+  b.lives=1;lose(w,b);w.step();ok(w.race.phase==='done'&&w.race.order[0]===0);
+});
+test('bitvy: zóna mění polohu a při souboji čas získává nejbližší',()=>{
+  const w=arena71('hill'),A=w.arena,[a,b]=w.karts,o=A.zone;
+  for(const k of [a,b])Object.assign(k,{x:o.x+k.id*4,y:o.y,z:o.z});
+  objectives(w);ok(a.heldTime===STEP&&!b.heldTime);
+  w.race.t=15.1;objectives(w);ok(A.zone!==o);
+});
+test('bitvy: loupež vyžaduje uložení a náraz vysype náklad',()=>{
+  const w=arena71('heist'),[a,b]=w.karts,A=w.arena;
+  b.cargo=6;const count=A.gems.length;
+  battleHit(w,a,b,1,0,22,0);ok(b.cargo===3&&!b.score&&A.gems.length===count+3);
+  Object.assign(b,A.bank);objectives(w);ok(!b.cargo&&b.score===3);
+});
+test('bitvy: nebezpečí po opuštění kruhu, návrat a vyřazení',()=>{
+  const w=arena71('last'),k=w.karts[0];w.race.t=60;k.x=54;k.z=0;
+  objectives(w);ok(k.exposure>0);
+  k.x=k.z=0;objectives(w);ok(!k.exposure);
+  k.x=54;for(let i=0;i<241;i++)objectives(w);ok(k.out);
+});
+test('bitvy: výtah na 20 m, ruční pálka a boční úhyb',()=>{
+  const w=arena71('smash'),k=w.karts[0];
+  Object.assign(k,{x:0,z:-55,y:0});run(w,3.2);near(k.y,20,'výtah',.02);
+  Object.assign(w.ctl[0],{item:true,drift:true,steer:1});w.step();ok(k.dodge&&k.dash&&k.reload);
+  const f=arena71('gems',PINBALL);
+  Object.assign(f.karts[0],{x:-26,z:-94});f.ctl[0].item=true;f.step();f.step();
+  ok(f.devices.some(p=>p.manual&&p.flick));
+});
+test('bitvy: šest nových předmětů má účinek',()=>{
+  for(const item of [5,6,7,8,9,10]){
+    const w=arena71('blitz'),[a,b]=w.karts;
+    Object.assign(a,{x:0,z:30,yaw:0,item,charges:1});
+    Object.assign(b,{x:0,z:38});
+    w.ctl[0].item=true;w.step();w.ctl[0].item=false;
+    ok(!a.item,'použití '+item);
+    if(item===10)ok(b.lives===3);
+    run(w,item===10?2.1:.25);
+    ok(b.lives===2,'zásah '+item);
+    if(item===8)ok(b.slowIce>1);
+    if(item===6)ok(a.z>33,'přitažení '+a.z);
+  }
+});
+test('bitvy: pět nových režimů na všech mapách dokončí zápas s osmi boty',()=>{
+  for(const arena of Object.keys(battles))for(const d of ARENAS){
+    const w=new World(d,8,T,1,{race:true,arena,ai:8,seed:2});
+    for(let i=0;i<19000&&w.race.phase!=='done';i++)w.step();
+    const K=w.karts,tag=arena+' '+d.id;
+    ok(w.race.phase==='done'&&K.every(finite),tag);
+    if(arena==='hill')ok(K.some(k=>k.heldTime>1),tag);
+    if(arena==='heist')ok(K.some(k=>k.score>0),tag);
+    if(arena==='potato'||arena==='last')ok(K.some(k=>k.out),tag);
+    if(arena==='smash')ok(K.some(k=>k.lives<3),tag);
   }
 });
