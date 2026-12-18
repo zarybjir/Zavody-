@@ -3,7 +3,7 @@ import { STEP } from '../core/loop.js';
 import { clamp } from '../core/util.js';
 export const battles={
   smash:['Demolice','Nárazy zvyšují poškození a sílu odhození. Vytlač soupeře za červený okraj. Máš tři životy.'],
-  potato:['Horká brambora','Předej bombu nárazem dřív, než vybuchne. Každý výbuch stojí jeden ze dvou životů.'],
+  potato:['Horká brambora','S bombou jedeš o 5 % rychleji. Předej ji nárazem do výbuchu (15 až 12 s). Máš dva životy.'],
   hill:['Král kopce','Drž se nejblíž středu zlaté zóny. Každých 15 s se přesune. Vytlač ostatní ven.'],
   heist:['Loupež','Sbírej sladkosti a odvez je do zlatého trezoru. Tvrdým nárazem vyrazíš soupeři část nákladu.'],
   last:['Poslední přeživší','Červený okraj se uzavírá. Vrať se do dvou sekund, než spadneš do propasti. Máš jediný život.']
@@ -22,7 +22,7 @@ export function initBattle(w){
   if(A.mode==='heist')A.gems=A.gems.filter(g=>!near(g,bank,8));
   const sites=A.gems.filter(g=>g.value>=2);
   Object.assign(A,{fx:[],sites,bank,zone:sites[0],rx:L.r||L.w/2,rz:L.r||L.d/2,
-    ring:1.55,bomb:A.shift%w.karts.length,fuse:9,slow:0,round:0,challenged:false});
+    ring:1.55,bomb:A.shift%w.karts.length,fuse:15,grace:true,slow:0,round:0,challenged:false});
   if(A.mode==='potato')A.seconds=150;
   for(const k of w.karts)Object.assign(k,{cargo:0,damage:0,exposure:0,dash:0,dodge:0,slowIce:0,msgT:0,
     role:(k.id+A.shift)%4,smashT:0,lives:A.mode==='potato'?2:A.mode==='last'?1:3});
@@ -73,6 +73,8 @@ export function battleHit(w,a,b,nx,nz,va,vb){
   const [u,v,s]=va+(a.dash?12:0)>vb+(b.dash?12:0)?[a,b,1]:[b,a,-1];
   if(A.mode==='potato'&&A.lock<=0&&(A.bomb===a.id||A.bomb===b.id)){
     A.bomb=A.bomb===a.id?b.id:a.id;A.lock=1.25;
+    // Jedno prodloužení na bombu. Dvojice si ji nemůže přehazovat donekonečna.
+    if(A.grace&&A.fuse<3){A.fuse=3;A.grace=false;}
     notice(w.karts[A.bomb],'Máš bombu!');burst(A,v,0xff4545);
   }
   if(v.smashT>0||v.immune>0)return;
@@ -120,7 +122,7 @@ export function objectives(w){
     const k=K[A.bomb];lose(w,k);
     const live=K.filter(q=>!q.out&&q!==k);
     A.bomb=live[(++A.round+A.shift)%live.length]?.id??k.id;
-    A.fuse=Math.max(5,9-A.round*.55);A.lock=.8;
+    A.fuse=Math.max(12,15-A.round*.5);A.grace=true;A.lock=.8;
   }
   if(A.mode==='smash'||A.mode==='last'){
     const smash=A.mode==='smash';

@@ -27,6 +27,21 @@ export function makePlan(spec){
   const ramps=P.decks.filter(p=>p.sx||p.sz);
   const baseH=(x,z)=>P.base?P.base(x,z):0;
 
+  // Jediný seznam podpěr pro stavbu modelu, fyziku i navigaci. Ulička
+  // pod střechou je volná uprostřed, sloup končí pod povrchem ochozu.
+  const posts=P.supports=[];
+  if(spec.posts)for(const p of P.decks){
+    if(p.sx||p.sz)continue;
+    const n=Math.max(1,Math.round(Math.max(p.w,p.d)/14)),c=Math.cos(p.a),s=Math.sin(p.a);
+    p.posts=[];
+    for(let i=0;i<n;i++)for(const side of [-1,1]){
+      const t=(i+.5)/n-.5;
+      const u=p.w>p.d?t*p.w:side*(p.w/2-1.2),v=p.w>p.d?side*(p.d/2-1.2):t*p.d;
+      p.posts.push([u,v]);
+      posts.push({x:p.x+u*c+v*s,z:p.z-u*s+v*c,a:0,w:1.6,d:1.6,h:p.y-1});
+    }
+  }
+  const obstacles=[...P.blocks,...ramps,...posts];
   // povrch pod bodem: nejvyšší deska, která není výš než y + up; jinak souvislý terén
   P.floor=function(x,y,z,up,out){
     let h=baseH(x,z),deck=null;
@@ -90,6 +105,7 @@ export function makePlan(spec){
     reflect(k,nx,nz,p.bounce||1.22,T);
     return true;
   }
+  P.repel=repel;
   P.walls=function(k,r,T){
     const L=P.limit;
     if(L.r){
@@ -102,6 +118,16 @@ export function makePlan(spec){
     }
     const g=baseH(k.x,k.z);
     for(const p of P.blocks)if(k.y<g+p.h&&k.y+1.6>g+p.y0)repel(k,p,r,T);
+    for(const p of posts)if(k.y<p.h&&Math.abs(k.x-p.x)<r+.8&&Math.abs(k.z-p.z)<r+.8)repel(k,p,r,T);
+    // Při skoku zdola se auto odrazí od stropu. Přistání shora a
+    // průjezd po zemi řeší podlaha, včetně spojů ramp s ochozy.
+    if(k.vy>0&&!k.ground)for(const p of P.decks){
+      if(!inside(p,k.x,k.z))continue;
+      const ceiling=level(p,k.x,k.z)-2.6;
+      if(k.py<=ceiling&&k.y>ceiling){
+        k.hitV=Math.max(k.hitV||0,k.vy);k.vy*=-.24;k.y=ceiling;
+      }
+    }
     // Pod spodními nájezdy není průjezd. Boční vjezd nesmí auto přenést nahoru.
     for(const p of ramps)if(inside(p,k.x,k.z,r)&&level(p,k.x,k.z)>k.y+.6&&p.y-Math.abs(p.sx*p.w/2+p.sz*p.d/2)<k.y+2.6)repel(k,p,r,T);
   };
@@ -134,7 +160,8 @@ export function makePlan(spec){
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,2*(a.y-b.y));
   // volná přímka po zemi: úsečka nesmí protnout překážku ani rampu (rozšířenou o 1,6 m)
   function clear(a,b,m=1.6){
-    for(const p of [...P.blocks,...ramps]){
+    for(const p of obstacles){
+      if(Math.abs(a.x-p.x)>p.w+p.d+m&&Math.abs(b.x-p.x)>p.w+p.d+m&&(a.x-p.x)*(b.x-p.x)>0)continue;
       const [ua,va]=toLocal(p,a.x,a.z),[ub,vb]=toLocal(p,b.x,b.z);
       let lo=0,hi=1;
       for(const [s0,s1,half] of [[ua,ub,p.w/2+m],[va,vb,p.d/2+m]]){

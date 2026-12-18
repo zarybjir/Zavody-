@@ -1,5 +1,5 @@
 // Pouze Karamelové terasy: čitelné rozcestníky a karamelové pilíře pod lávkou.
-// Žádné kolize, nové průchody ani externí textury.
+// Kolizní data statických modelů generuje tools/solids.js.
 import * as THREE from 'three';
 const ROUTES={hraz:{label:'STAVIDLO',color:0xc38a39},stola:{label:'PÁS',color:0x5c9b8c},sesup:{label:'SKOK',color:0xa66594}};
 function signTexture(label,right){

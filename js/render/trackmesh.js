@@ -566,7 +566,7 @@ export function buildTrack(track, quality, tex = {}) {
   };
   // startovní čára: šachovnice přes celou šířku
   { const hw = m.hw[0], n = Math.max(4, Math.round(hw)); for (let row = 0; row < 2; row++) for (let c = 0; c < n; c++) deco.quad(pt(m, row * 0.9, -hw + c * 2 * hw / n, 0.04), pt(m, row * 0.9, -hw + (c + 1) * 2 * hw / n, 0.04), pt(m, row * 0.9 + 0.9, -hw + (c + 1) * 2 * hw / n, 0.04), pt(m, row * 0.9 + 0.9, -hw + c * 2 * hw / n, 0.04), (row + c) % 2 ? 0xffffff : 0x4a2c1c); }
-  // startovní brána: dva pruhované sloupy u okrajů a šachovnicový pás nad tratí (jen na pohled, sloupy stojí za okrajem)
+  // startovní brána: dva pruhované sloupy u okrajů a šachovnicový pás nad tratí (pevné sloupy za okrajem)
   if (MG.sloup && MG.pas) {
     const hw = m.hw[0] + 1.2, c = pt(m, 1.05, 0, 0), f = pt(m, 2.05, 0, 0), l = Math.hypot(f[0] - c[0], f[2] - c[2]) || 1, zx = -(f[0] - c[0]) / l, zz = -(f[2] - c[2]) / l;
     addInst('pas', basis(c, [zz * hw / 10, 0, -zx * hw / 10], [0, 1, 0], [zx, 0, zz]));

@@ -1,3 +1,4 @@
+import { solids } from './solids-data.js';
 import { slideWall } from './contact.js';
 // ---------- Trať: pásy silnice, terén, dotazy na povrch ----------
 // Svět pro simulaci tvoří analytické vrstvy (viz docs/NAVRH.md, oddíl 2): pásy vzniklé z křivek, výšková mapa
@@ -389,12 +390,37 @@ export class Track {
     return hit;
   }
 
+  // Stavby nejsou v seznamu pro vykreslení sladkostí. Sdílejí s nimi
+  // prostorovou mřížku, takže náklady dotazu nezávisí na velikosti mapy.
+  structures(){
+    const out=[],m=this.main;
+    if(this.def.scenery===false||this.def.arena)return out;
+    const data=solids[this.id+(this.def.extension?'+':'')]||[];
+    for(let i=0;i<data.length;i+=3){
+      const x=data[i]*1.25,z=data[i+1]*1.25,y=this.terrainH(x,z);
+      out.push({x,y,z,r:.67,top:y+data[i+2]});
+    }
+    for(const side of [-1,1]){
+      const p=m.at(1.05,side*(m.hw[0]+1.2),{});
+      out.push({...p,r:.47,top:p.y+6.2});
+      if(this.id!=='zkusebni')continue;
+      const a=m.bridge.indexOf(1),b=m.bridge.lastIndexOf(1);
+      if(a<0)continue;
+      for(const s of [m.s[a]+8,m.s[b]-12]){
+        const q=m.at(s,side*(m.hw[m.index(s)]+1.5),{});
+        out.push({x:q.x,z:q.z,y:this.terrainH(q.x,q.z),r:1.18,top:q.y+4.6});
+      }
+    }
+    return out;
+  }
+
   // Velké dekorace krajiny (sim/scenery.js); seznam se staví až při prvním použití.
   get scenery() {
     if (!this._scn) {
       let sc = SCN.get(this.def); if (sc) return this._scn = sc;
       sc = this._scn = buildScenery(this); SCN.set(this.def, sc); const g = sc.cells = new Map();
-      sc.items.forEach((o, n) => {
+      sc.solid=sc.items.concat(this.structures());
+      sc.solid.forEach((o, n) => {
         const m = o.r + 2;
         for (let cx = Math.floor((o.x - m) / CELL); cx <= Math.floor((o.x + m) / CELL); cx++) for (let cz = Math.floor((o.z - m) / CELL); cz <= Math.floor((o.z + m) / CELL); cz++) {
           const q = (cx + 2048) * 4096 + cz + 2048; let a = g.get(q); if (!a) g.set(q, a = []); a.push(n);
@@ -409,9 +435,11 @@ export class Track {
     const sc = this.scenery, cell = sc.cells.get(key(k.x, k.z)); if (!cell) return 0;
     let hit = 0;
     for (let c = 0; c < cell.length; c++) {
-      const o = sc.items[cell[c]], dx = k.x - o.x, dz = k.z - o.z, rr = o.r + T.radius, d2 = dx * dx + dz * dz;
+      const o = sc.solid[cell[c]], dx = k.x - o.x, dz = k.z - o.z, rr = o.r + T.radius, d2 = dx * dx + dz * dz;
       if (d2 >= rr * rr || k.y > o.top || k.y < o.y - 3) continue;
-      const d = Math.sqrt(d2) || 1e-6, wx = dx / d, wz = dz / d, vo = -(k.vx * wx + k.vz * wz);
+      const d=Math.sqrt(d2),speed=d?0:Math.hypot(k.vx,k.vz);
+      const wx=d?dx/d:speed?-k.vx/speed:1,wz=d?dz/d:speed?-k.vz/speed:0;
+      const vo=-(k.vx*wx+k.vz*wz);
       k.x = o.x + wx * rr; k.z = o.z + wz * rr;
       if (vo > 0) {
         slideWall(k,wx,wz,vo,T);

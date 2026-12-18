@@ -34,7 +34,7 @@ export function fortSpec(){
   });
   for(let i=0;i<16;i++){const a=i*TAU/16;nodes.push([96*Math.sin(a),96*Math.cos(a),0],[60*Math.sin(a),60*Math.cos(a),0]);}
   for(let i=0;i<8;i++){const a=i*TAU/8+.2;nodes.push([36*Math.sin(a),36*Math.cos(a),0],[18*Math.sin(a),18*Math.cos(a),0]);}
-  return {decks,blocks,nodes,chains,base:fortHeight,limit:{r:124},
+  return {posts:true,decks,blocks,nodes,chains,base:fortHeight,limit:{r:124},
     zones:[{shape:'ring',r0:101,r1:112,surf:1}],
     crown:{x:0,y:10,z:0},
     spawns:Array.from({length:8},(_,i)=>{const a=i*TAU/8+TAU/16;return [117*Math.sin(a),117*Math.cos(a)];}),   // mezi baštami
@@ -140,7 +140,7 @@ export function villageSpec(){
   zones.push({shape:'disc',x:0,z:0,r0:0,r1:15,surf:4});     // šlehačka kolem kašny
   for(const x of [-99,-33,33,99])for(const z of [-99,-33,33,99])nodes.push([x,z,0]);
   for(const v of [-90,0,90])nodes.push([0,v,0],[v,0,0]);
-  return {decks,blocks,nodes,chains,zones,limit:{w:TOWN,d:TOWN},
+  return {posts:true,decks,blocks,nodes,chains,zones,limit:{w:TOWN,d:TOWN},
     crown:{x:0,y:0,z:-16},
     spawns:[[-99,-99],[99,99],[99,-99],[-99,99],[0,-99],[0,99],[-99,0],[99,0]],
     gems(){

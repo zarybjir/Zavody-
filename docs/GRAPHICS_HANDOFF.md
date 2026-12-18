@@ -370,3 +370,9 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 - `js/sim/machinery.js` počítá polohy pohyblivých objektů v pevném kroku. Jejich stav je v konkrétním zápase, plán mapy se sdílí. `js/render/battle.js` vytváří modely s povrchy dílny, vyznačuje cíle a přidává materiálům scény efekt rozpadu. Při opakovaném použití stejné mapy musí View.bind nejprve obnovit původní shadery.
 - V arénách mají předměty 5 až 10 vlastní význam v `js/sim/weapons.js`. Nevkládat je do tabulky losování silničních závodů. Standardní střela i speciální projektily využívají odrazy od statické geometrie plánu. Pohyblivé stroje reagují na auta, dráhu střely neblokují.
 - Testy simulace zahrnují 25 kombinací nových režimů s osmi boty. `node --experimental-loader ./tests/three-loader.js tests/battle-view.js` ověřuje nové modely a ukazatele čtyř hráčů ve všech 45 kombinacích se simulovaným DOM. Na zařízení zkontrolovat ovládání úhybu, čitelnost menších výřezů, dostupnost českého hlasu a výkon.
+
+## 0.72.0 (build 100) – kolize modelů
+
+- Po změně dominant nebo tvaru trati obnovit data pomocí `node --experimental-loader ./tests/three-loader.js tools/solids.js`. Využívá přibalené Three.js a uloží řezy modelů u terénu do `js/sim/solids-data.js`. Hotová hra čte přímo data, obejde se bez instalace a generování. Klíče s + jsou dlouhé okruhy. Malé ozdoby, vzdálené kulisy a rostliny nemají samostatné pevné obrysy.
+- `Track.structures()` doplňuje sloupy bran a zkušebního mostu. `sc.solid` obsahuje i původní pevné dekorace. Vykreslování dekorací dál používá `sc.items`.
+- Sloupy v arénách sdílejí lokální polohu v `p.posts` a světový obrys v `P.supports`. `machineWalls` v `js/sim/machinery.js` odděluje reakci na pevný stroj od poškození. Platí také pro střely. Průjezdy pod mostem a jízdu po střeše testuje `node tests/run.js "oprava 72"`.

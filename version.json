@@ -1,11 +1,11 @@
 {
-  "build": 99,
-  "version": "0.71.0",
+  "build": 100,
+  "version": "0.72.0",
   "date": "2026-12-18",
   "notes": [
-    "Demolice, Horká brambora, Král kopce, Loupež a Poslední přeživší",
-    "Výtahy a lisy, děla, vlak, ledové trysky a ovladatelné pálky",
-    "Boční výpad, šest nových předmětů a turbo za povedené zásahy",
-    "Boti sledují cíle režimu, nové efekty a zvukové odpočítávání"
+    "Horká brambora má odpočet 15 až 12 sekund a držitel jede o 5 % rychleji",
+    "Jednou za bombu se při pozdním předání čas doplní na tři sekundy",
+    "Pevné podpěry, stropy a stroje v arénách, odrazy střel od překážek",
+    "Kolize s velkými stavbami a startovními branami na okruzích"
   ]
 }

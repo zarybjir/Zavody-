@@ -1220,11 +1220,12 @@ test('aréna: odpočet, náraz balónky nebere, střela a past ano, štít chrá
 test('aréna: klubíčko není naváděné, jen malé přimíření při výstřelu',()=>{
   const w=new World(FORT,2,T,1,{race:true,arena:'blitz'}),[a,b]=w.karts;
   run(w,3.2);
-  const fire=(dx)=>{b.immune=0;b.lives=3;Object.assign(a,{x:60,z:-30,yaw:0,vx:0,vz:0,item:3,charges:1,useHeld:false});Object.assign(b,{x:60+dx,z:0,vx:0,vz:0});
+  const fire=(dx)=>{w.items.ents.length=0;b.immune=0;b.lives=3;Object.assign(a,{x:60,z:-30,yaw:0,vx:0,vz:0,item:3,charges:1,useHeld:false});Object.assign(b,{x:60+dx,z:0,vx:0,vz:0});
     w.ctl[0].item=true;w.step();w.ctl[0].item=false;const e=w.items.ents.find(e=>e.owner===a.id),vx=e?e.vx:NaN;run(w,1.5);return {hit:b.lives<3,straight:!e||true,vx};};
   const near=fire(3);ok(near.hit,'soupeř 6° vedle: přimíření trefí');
   const far=fire(11);ok(!far.hit,'soupeř 20° vedle: bez navádění mine');
   // dráha je přímka: směr se po výstřelu nemění
+  w.items.ents.length=0; // předchozí střela se může vracet od podpěry
   Object.assign(a,{x:60,z:-30,yaw:0,vx:0,vz:0,item:3,charges:1,useHeld:false});Object.assign(b,{x:75,z:0,vx:0,vz:0});
   w.ctl[0].item=true;w.step();w.ctl[0].item=false;const e=w.items.ents.find(e=>e.owner===a.id),d0=Math.atan2(e.vx,e.vz);
   run(w,.4);ok(!w.items.ents.includes(e)||Math.abs(Math.atan2(e.vx,e.vz)-d0)<1e-9,'bez zatáčení');
@@ -1872,4 +1873,51 @@ test('bitvy: pět nových režimů na všech mapách dokončí zápas s osmi bot
     if(arena==='potato'||arena==='last')ok(K.some(k=>k.out),tag);
     if(arena==='smash')ok(K.some(k=>k.lives<3),tag);
   }
+});
+
+import {machineWalls} from '../js/sim/machinery.js';
+test('oprava 72: čas bomby, krátká ochrana před výbuchem a přesun pěti procent rychlosti',()=>{
+  const w=arena71('potato'),A=w.arena,[a,b]=w.karts;
+  near(A.fuse,15,'první odpočet');
+  for(const [i,k] of [a,b].entries()){
+    Object.assign(k,{x:i?12:-12,z:-50,y:0,yaw:0,vx:0,vz:0});
+    w.ctl[i].gas=1;
+  }
+  run(w,.6);near(b.vf/a.vf,1.05,'rychlost držitele',.001);
+  A.fuse=.2;b.vx=a.vx=0;
+  battleHit(w,a,b,1,0,20,0);
+  near(A.fuse,3,'čas na reakci');ok(A.bomb===0);
+  for(const k of [a,b])Object.assign(k,{vx:0,vz:0,recoil:0});
+  run(w,.5);near(a.vf/b.vf,1.05,'rychlost po předání',.001);
+  A.lock=0;A.fuse=.8;battleHit(w,a,b,1,0,20,0);
+  near(A.fuse,.8,'bez nekonečného prodlužování');
+  A.round=9;A.fuse=.001;w.step();near(A.fuse,12,'nejkratší odpočet');
+});
+test('oprava 72: podpěra, průjezd pod střechou a skok do stropu',()=>{
+  const P=planOf(VILLAGE);
+  const k={x:3,z:-66,y:0,vx:20,vz:0};
+  P.walls(k,1.16,T);ok(k.vx<=0&&k.x<2,'sloup');
+  Object.assign(k,{x:0,vx:0,vz:24});
+  P.walls(k,1.16,T);near(k.vz,24,'průjezd středem');
+  Object.assign(k,{x:3,y:9.3,vx:22});P.walls(k,1.16,T);near(k.vx,22,'jízda po střeše');
+  Object.assign(k,{x:0,y:7.6,py:7.3,vy:16,z:0});planOf(FACTORY).walls(k,1.16,T);
+  ok(k.vy<0&&k.y<=7.4,'strop ochozu');
+});
+test('oprava 72: ochrana před zásahem nedovolí projet strojem',()=>{
+  for(const [map,kind] of [[VILLAGE,'train'],[PINBALL,'ball'],[FACTORY,'door'],[FACTORY,'press']]){
+    const w=arena71('blitz',map),p=w.arena.moving.find(o=>o.kind===kind);
+    const k=w.karts[0];Object.assign(k,{x:p.x,z:p.z+.2,y:p.y,vx:0,vz:-18,immune:1,dodge:.1});
+    machineWalls(w,k,1.16,T);ok(Math.hypot(k.x-p.x,k.z-p.z)>1.5,kind);
+    ok(!k.spinT&&k.lives===3,'ochrana platí');
+  }
+});
+test('oprava 72: sloupy startovní brány a stěny staveb mají kolize i mimo jízdní pás',async()=>{
+  const t=new Track((await import('../tracks/pernikove-mestecko.js')).default);
+  const solids=t.structures();ok(solids.length>100);
+  for(const o of [solids[0],solids.at(-1)]){
+    const k={x:o.x,y:o.y,z:o.z,vx:30,vz:0};
+    t.bump(k,T);ok(Math.hypot(k.x-o.x,k.z-o.z)>.8,'vytlačení i ze středu');
+  }
+  const k=t.main.at(1.05,0,{});k.vx=k.vz=0;
+  const {x,z}=k;t.bump(k,T);near(k.x,x,'volný start');near(k.z,z,'volný start');
 });

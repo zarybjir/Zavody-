@@ -164,15 +164,10 @@ export function buildArena(world,quality){
       wedge.computeVertexNormals();g.add(wedge,th.wall,0,0,0);
     }else{
       // sloupy pod deskou
-      const n=Math.max(1,Math.round(Math.max(p.w,p.d)/14));
-      for(let i=0;i<n;i++){
-        const t=(i+.5)/n-.5,u=p.w>p.d?t*p.w:0,v=p.w>p.d?0:t*p.d;
-        for(const s of [-1,1]){
-          const uu=p.w>p.d?u:s*(p.w/2-1.2),vv=p.w>p.d?s*(p.d/2-1.2):v;
+      for(const [uu,vv] of p.posts||[]){
           g.add(new T.CylinderGeometry(.7,.9,p.y,10),0xfff6ea,uu,-p.y/2-.5,vv);   // sloup jako cukrová hůl
           for(let k=0;k<Math.floor(p.y/1.6);k++)g.add(new T.CylinderGeometry(.74,.78,.55,10).rotateZ(.25),th.trim,uu,-p.y+.5+k*1.6,vv);
           g.add(new T.SphereGeometry(.95,10,6).scale(1,.45,1),th.accent,uu,-1.2,vv);
-        }
       }
     }
     const geo=g.finish();geo.rotateY(p.a||0);geo.translate(p.x,p.y,p.z);

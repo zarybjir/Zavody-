@@ -1,5 +1,5 @@
 import { battles,initBattle,battleTarget,battleHit,objectives,knockout,burst,radius,distance } from './battle.js';
-import { machinesFor,advanceMachines,platform,touchMachines } from './machinery.js';
+import { machinesFor,advanceMachines,platform,touchMachines,machineWalls } from './machinery.js';
 import { blast,projectileHit,missile } from './weapons.js';
 import { bumpPair, fadeHit } from './contact.js';
 import {brakeSpeed} from './kart.js';
@@ -99,7 +99,7 @@ function shootStep(w){
     if(!gone&&e.type==='ball'){
       // klubíčko letí rovně (bez navádění), odráží se od zdí
       e.x+=e.vx*STEP;e.z+=e.vz*STEP;
-      const vx0=e.vx,vz0=e.vz;P.walls(e,.6);
+      const vx0=e.vx,vz0=e.vz;machineWalls(w,e,.6);P.walls(e,.6);
       if(Math.abs(vx0-e.vx)+Math.abs(vz0-e.vz)>1){e.bounces++;const l=Math.hypot(e.vx,e.vz)||1;e.vx*=e.sp/l;e.vz*=e.sp/l;}
       P.floor(e.x,e.y+1.1,e.z,0,Q);
       if(Q.y<e.y-1.2){e.vy-=32*STEP;e.y+=e.vy*STEP;if(e.y<=Q.y){e.y=Q.y;e.vy=0;}}   // spadlo z plošiny
@@ -128,6 +128,7 @@ export function bounds(P){
 }
 function settle(w,k){
   const P=w.arena.plan;
+  machineWalls(w,k,1.16,w.T);
   P.walls(k,1.16,w.T);
   const y=k.y;
   P.floor(k.x,k.ground?y:Math.max(k.py,y),k.z,k.ground?.6:0,k);
@@ -270,7 +271,7 @@ function bot(w,k,c){
 const PROBE={x:0,y:0,z:0,vx:0,vz:0,hitV:0},FLOOR={};
 export const EASY_TURN=.6;   // citlivé zatáčení: plné zatočení už při této výchylce páčky
 function avoid(w,k){
-  const P=w.arena.plan,look=Math.min(30,k.vf);
+  const P=w.arena.plan,look=Math.min(30,Math.max(k.vf,k.ground&&(w.ctl[k.id].gas>0||k.autoGas)?5:0));
   if(look<2)return 0;
   const fx=Math.sin(k.yaw),fz=Math.cos(k.yaw);
   let y=k.y;
@@ -280,6 +281,9 @@ function avoid(w,k){
     const nx=PROBE.x-x,nz=PROBE.z-z;
     if(!nx&&!nz)continue;
     const side=nz*fx-nx*fz;   // > 0: zeď odsouvá sondu doprava (kladné řízení = doprava)
+    // V koutě dvě překážky střídají normálu. Při popojíždění dokonči
+    // začaté vytočení, aby se řízení mezi nimi nepřeklápělo každý krok.
+    if(d<=3&&Math.abs(k.steer)>.4&&!w.ctl[k.id].steer)return Math.sign(k.steer)*.8;
     return (Math.abs(side)>1e-3?Math.sign(side):k.steer>=0?1:-1)*Math.min(.8,.2+.8*(1-d/look));
   }
   return 0;
@@ -339,7 +343,8 @@ function drive(w,k,c){
   const fx=Math.sin(k.yaw),fz=Math.cos(k.yaw),forward=k.vx*fx+k.vz*fz;
   const braking=!k.spinT&&!k.boostT&&c.brake>0;
   const coast=!k.spinT&&!k.boostT&&!braking&&!gas;
-  const speed=k.spinT?0:k.boostT?48:gas*(24+w.cls*10/3)*(w.arena.owner===k.id?.85:1)*S.speed;   // třída: 24–34 m/s
+  const carrier=w.arena.mode==='potato'&&w.arena.bomb===k.id;
+  const speed=(k.spinT?0:k.boostT?48:gas*(24+w.cls*10/3)*(w.arena.owner===k.id?.85:1)*S.speed)*(carrier?1.05:1);   // třída: 24–34 m/s
   const f=1-Math.exp(-STEP*(k.bumpT||k.flipT?1.7:k.recoil?2:k.boostT?13:c.drift?4.6*k.spec.grip:7*k.spec.launch)*(k.ground?Math.max(.3,S.grip):.12));
   // svah: z kopce rychleji, do kopce pomaleji (normála povrchu míří z kopce)
   const gx=k.ground?SLOPE_G*(k.nx||0):0,gz=k.ground?SLOPE_G*(k.nz||0):0;

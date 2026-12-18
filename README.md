@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.71.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.72.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,13 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Horká brambora a kolize ve verzi 0.72.0
+
+- **Bomba** začíná na 15 sekundách. Po každém výbuchu se odpočet další bomby zkrátí o půl sekundy až na 12 sekund. Při prvním předání pod tři sekundy se čas dorovná na tři sekundy. Každá bomba dostane toto prodloužení jen jednou.
+- **Držitel jede o 5 % rychleji** při běžné jízdě i při výpadu. Výhoda přejde s bombou na dalšího jezdce. Zápas stále trvá nejvýše 150 sekund.
+- **V arénách** narazíš do podpěr, při skoku zdola i do stropu. Vlak, koule flipperu, vrata a lisy zůstanou pevné i během úhybu nebo ochrany po zásahu. Střely se od nich odrážejí.
+- **Na tratích** dostaly kolize sloupy startovní brány a stěny velkých staveb v úrovni terénu. Přes nízké obrubníky se pořád můžeš vrátit na trať.
 
 ## Arény ve verzi 0.71.0
 

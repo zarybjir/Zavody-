@@ -121,7 +121,7 @@ export class Hud {
         const gems=A.mode==='gems',o0=target(w,k);
         const status={
           heist:[k.score+' ♦','Náklad '+k.cargo+'/8'+(o0===A.bank?' · Trezor':'')],
-          potato:[k.lives+' ♥',(A.bomb===i?'Předej! ':'Ujeď! ')+A.fuse.toFixed(1)+' s'],
+          potato:[k.lives+' ♥',(A.bomb===i?'Předej! +5 % · ':'Ujeď! ')+A.fuse.toFixed(1)+' s'],
           smash:[k.lives+' ♥',k.damage+' % · '+k.hits+' KO'],
           last:[k.lives+' ♥','Přežij'],
           hill:[k.heldTime.toFixed(1)+' s',(A.controller===i?'Držíš zónu':A.challenged?'Boj o zónu':'Zóna')+' · '+Math.ceil(15-Math.max(0,R.t)%15)+' s']
