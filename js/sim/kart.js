@@ -116,6 +116,12 @@ function onCourse(k, track, ms, T) {
 }
 
 // ---------- na zemi ----------
+// První krok přes nulu skončí v klidu. Až další krok může zařadit zpátečku.
+export function brakeSpeed(v,pressure,grip,T,dt){
+  if(v>0)return Math.max(0,v-T.brake*pressure*dt*clamp(Math.sqrt(grip),.6,1));
+  return v>-T.vRev?Math.max(-T.vRev,v-T.accelRev*pressure*dt):v;
+}
+
 function groundStep(k, c, track, T, dt,mechanism) {
   if (c.brake > 0.5) k.boostT = 0;   // brzda zrychlení ukončí (před zatáčkou je potřeba umět zpomalit)
   const S0 = SURF[k.surf], S = k.gripT > 0 ? { ...S0, grip: Math.max(1, S0.grip), charge: Math.min(1, S0.charge) } : S0, boost = k.boostT > 0;   // želé gumy: jen přilnavost (rychlost povrchu i terénu zůstává)
@@ -132,8 +138,7 @@ function groundStep(k, c, track, T, dt,mechanism) {
   const vmax = T.vMax * k.spd * (1 + 0.01 * k.fish) * (boost ? Math.max(1, S.speed) * (1 + T.boostSpeed) : S.speed) * (mechanism?.speed??1);
   const gas = boost ? 1 : c.gas;
   if (c.brake > 0 && !boost) {
-    if (vf > 0) vf = Math.max(0, vf - T.brake * c.brake * dt);
-    else if (vf > -T.vRev) vf = Math.max(-T.vRev, vf - T.accelRev * c.brake * dt);
+    vf = brakeSpeed(vf,c.brake,S.grip,T,dt);
   } else if (gas > 0) {
     if (vf < vmax) vf += (boost ? T.boostAccel : 1) * T.accel * k.acc * st * gas * (1 - vf / vmax) * dt;
   } else vf *= Math.exp(-T.coast * dt);

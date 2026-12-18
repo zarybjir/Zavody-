@@ -110,6 +110,8 @@ export class Stage {
     this.karts.forEach((m, i) => {
       m.g.rotation.y = TURN + (angle!=null ? t*.42+angle*Math.PI/180 : pick ? Math.sin(t * 0.7) * 0.12 : Math.sin(t * 0.9 + i * 2) * 0.06);   // auto je pootočené o 30°, aby byla přes příď vidět hlava zvířátka, a lehce se pohupuje
       m.g.position.y = m.y0 + (!pick && i === 0 ? Math.abs(Math.sin(t * 3.2)) * 0.22 : 0);
+      m.head.rotation.y=.17*Math.sin(t*1.6+i);
+      m.head.rotation.x=.034*Math.sin(t*2.7+i);
       m.drv.rotation.z=.045*Math.sin(t*2.1+i);m.drv.rotation.y=.08*Math.sin(t*1.4+i);
       m.drv.position.y=m.seatPivot+.015*Math.sin(t*3+i);   // vítěz poskakuje
     });

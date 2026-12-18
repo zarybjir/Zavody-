@@ -1,3 +1,4 @@
+import {brakeSpeed} from './kart.js';
 // ---------- Arény: čtyři režimy nad společnou stavebnicí (js/sim/plan.js) ----------
 // Arény sdílejí pevný krok, ovládání a nárazy. Každá má plán: patra, rampy, zdi, zóny povrchu, pásy a navigaci botů.
 import { factorySpec } from './factory.js';
@@ -252,11 +253,28 @@ function drive(w,k,c){
   k.yaw-=c.steer*STEP*(c.drift?3.75:2.48)*(k.spinT?.2:1);
   const gas=k.autoGas&&!c.brake?1:c.gas;
   const S=SURF[k.ground?k.surf||0:0];
-  const speed=k.spinT?0:k.boostT?48:c.brake>.1?-14*c.brake:gas*(26+w.cls*2)*(w.arena.owner===k.id?.85:1)*S.speed;
+  if(c.brake>.5)k.boostT=0;
+  const fx=Math.sin(k.yaw),fz=Math.cos(k.yaw),forward=k.vx*fx+k.vz*fz;
+  const braking=!k.spinT&&!k.boostT&&c.brake>0;
+  const coast=!k.spinT&&!k.boostT&&!braking&&!gas;
+  const speed=k.spinT?0:k.boostT?48:gas*(26+w.cls*2)*(w.arena.owner===k.id?.85:1)*S.speed;
   const f=1-Math.exp(-STEP*(k.bumpT||k.flipT?1.7:k.recoil?2:k.boostT?13:c.drift?4.6:7)*(k.ground?Math.max(.3,S.grip):.12));
   // svah: z kopce rychleji, do kopce pomaleji (normála povrchu míří z kopce)
   const gx=k.ground?SLOPE_G*(k.nx||0):0,gz=k.ground?SLOPE_G*(k.nz||0):0;
-  k.vx+=(Math.sin(k.yaw)*speed+gx-k.vx)*f;k.vz+=(Math.cos(k.yaw)*speed+gz-k.vz)*f;
+  // Boční skluz se tlumí samostatně. Brzda ani puštění plynu nesmějí
+  // přitáhnout podélnou rychlost během několika snímků ke zpátečce.
+  if(braking||coast){
+    let next=forward;
+    if(k.ground){
+      if(braking)next=brakeSpeed(forward,c.brake,S.grip,w.T,STEP);
+      else next=Math.abs(forward)<.12?0:forward*Math.exp(-w.T.coast*STEP);
+    }
+    const lateral=(k.vx*fz-k.vz*fx)*(1-f);
+    k.vx=fx*next+fz*lateral+gx*STEP;
+    k.vz=fz*next-fx*lateral+gz*STEP;
+  }else{
+    k.vx+=(fx*speed+gx-k.vx)*f;k.vz+=(fz*speed+gz-k.vz)*f;
+  }
   k.vf=k.vx*Math.sin(k.yaw)+k.vz*Math.cos(k.yaw);
   k.x+=k.vx*STEP;k.z+=k.vz*STEP;
   const P=w.arena.plan;

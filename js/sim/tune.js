@@ -5,7 +5,7 @@ export const TUNE_DEF = [
   // motor a rychlost
   ['vMax', 26, 10, 45, 'maximální rychlost dětské třídy (m/s)'],
   ['accel', 20, 5, 50, 'zrychlení ve stoje, dětská třída (m/s²)'],
-  ['brake', 32, 10, 60, 'brzdění (m/s²)'],
+  ['brake', 24, 10, 60, 'brzdění (m/s²)'],
   ['vRev', 8, 2, 15, 'rychlost zpátečky (m/s)'],
   ['accelRev', 10, 3, 30, 'zrychlení zpátečky (m/s²)'],
   ['coast', 0.35, 0, 2, 'zpomalování bez plynu (1/s)'],

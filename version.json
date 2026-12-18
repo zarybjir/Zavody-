@@ -1,10 +1,11 @@
 {
-  "build": 92,
-  "version": "0.65.0",
-  "date": "2026-12-17",
+  "build": 93,
+  "version": "0.66.0",
+  "date": "2026-12-18",
   "notes": [
-    "Zmrzlinový pohár s obřími kornouty a čokoládovými oblouky nad středem",
-    "Oplatkové rampy se šipkami, jahodové spirály, drobky čokolády a lesklá poleva",
-    "Krystaly v těsné blízkosti kamery se zmenší, aby nezakrývaly výhled"
+    "Plynulé brzdění podle stisku spouště a přilnavosti na okruzích i v arénách",
+    "Delší dojezd po puštění plynu v arénách",
+    "Nové disky, vzorek pneumatik, dvojité výfuky a funkční brzdová světla",
+    "Upravené posazení jezdců a pohyb hlavy v zatáčkách a při brzdění"
   ]
 }

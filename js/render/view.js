@@ -44,12 +44,12 @@ const Q = {}, V = new THREE.Vector3(), UP = new THREE.Vector3(), F = new THREE.V
 
 // ---------- auto: modely ze souborů (assets/models), náhradou tvary z kódu ----------
 export const CARS = ['kosicek', 'kobliha', 'rolada', 'dortik', 'makronka', 'kornout'];   // korby aut (assets/models/auto-*.glb); pořadí = hodnota volby Auto
-const SEAT = [0.68, 0.5, 0.7, 0.66, 0.67, 0.6];   // výška sedadla v jednotlivých korbách
+const SEAT = [.99,.72,1.0,.66,.97,.92];   // výška sedadla v jednotlivých korbách
 let GLOSS = true;   // lesklé korby a kola (mimo nízkou kvalitu)
 const vcMat = (color = 0xffffff) => (GLOSS ? glazeBody(new THREE.MeshPhongMaterial({ vertexColors: true, color, specular: 0xbbbadb, shininess: 42 })) : new THREE.MeshLambertMaterial({ vertexColors: true, color }));
 const bodyGeo = new Map();   // spojená a zabarvená síť korby podle druhu a barvy
 // car = index korby, hero = auto hráče (obrys i na kolech)
-function buildKart(look, car = look.id % 2, hero = true) {
+export function buildKart(look, car = look.id % 2, hero = true) {
   const color = look.kart;
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
@@ -69,19 +69,24 @@ function buildKart(look, car = look.id % 2, hero = true) {
     return mesh;
   };
   fitted(trim(car,color,simple),body,vcMat());
-  let steering=null, brakeLight=null;
+  let steering=null;
   if(car===3){
     steering=fitted(steeringGear(simple),body,vcMat());
     steering.position.set(0,.902,.356);
-    brakeLight=fitted(brakeStrip(),body,new THREE.MeshBasicMaterial({color:0xc01837}));
   }
-  fitted(racer(look,simple,car===3),drv,new THREE.MeshPhongMaterial({vertexColors:true,shininess:26,specular:0x393042}));
+  const brakeLight=fitted(brakeStrip(car),body,new THREE.MeshBasicMaterial({color:0xc01837}));
+  const fur=new THREE.MeshPhongMaterial({vertexColors:true,shininess:18,specular:0x271c2f});
+  fitted(racer(look,simple,car===3,'body'),drv,fur);
+  const head=fitted(racer(look,simple,car===3,'head'),drv,fur);
+  head.position.set(0,.45,-.08);
+  drv.position.z=[-.112,-.095,-.118,0,-.116,-.16][car];
   const seatPivot=seatY+.03;
   drv.position.y=seatPivot;
   // Nová kola se otáčejí ve stejném závěsu jako původní.
   const wheels = [[0.74, 0.6], [-0.74, 0.6], [0.74, -0.6], [-0.74, -0.6]].map(([x, z]) => {
     const piv = new THREE.Group(); piv.position.set(x, 0.4, z); body.add(piv);
-    const w=fitted(tyre(simple),piv,vcMat());
+    const rubber=new THREE.MeshPhongMaterial({vertexColors:true,shininess:31,specular:0x393146});
+    const w=fitted(tyre(simple,color,car),piv,rubber);
     piv.scale.x=Math.sign(x);
     return { piv, w, front: z > 0, side:Math.sign(x) };
   });
@@ -113,7 +118,7 @@ function buildKart(look, car = look.id % 2, hero = true) {
   wave.rotation.x=-Math.PI/2;wave.position.y=.35;wave.visible=false;g.add(wave);
   const shadow=softKartShadow();
   g.scale.setScalar(KART_SCALE);
-  return { g, body, drv, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, wave, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
+  return { g, body, drv, head, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, wave, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
 }
 
 // ---------- kamera za autem ----------
@@ -242,8 +247,12 @@ export class View {
       m.body.scale.y=1-m.suspension;
       if(m.steering){
         m.steering.rotation.z=damp(m.steering.rotation.z,-k.steer*.34,14,dt);
-        m.brakeLight.material.color.setHex(this.world.ctl?.[i]?.brake>.15 || pose.accel < -12 ? 0xff6752 : 0xbc102c);
       }
+      const braking=this.world.ctl?.[i]?.brake>.1&&k.vf>0;
+      m.brakeLight.material.color.setHex(braking?0xff7350:0xb40e2e);
+      m.head.rotation.y=damp(m.head.rotation.y,-k.steer*.24-k.drift*.1,10,dt);
+      m.head.rotation.x=damp(m.head.rotation.x,pose.driverPitch*.48+(braking?.066:0),12,dt);
+      m.head.rotation.z=damp(m.head.rotation.z,-pose.driverLean*.39,9,dt);
       m.drv.rotation.z=damp(m.drv.rotation.z,m.steering?pose.driverLean*.62:pose.driverLean,9,dt);
       m.drv.rotation.x=damp(m.drv.rotation.x,pose.driverPitch,9,dt);
       m.drv.rotation.y=damp(m.drv.rotation.y,-k.steer*.10,8,dt);

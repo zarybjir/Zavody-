@@ -6,7 +6,7 @@ import {longCourse} from '../js/sim/long-course.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {racer,trim,tyre,cakeKart,steeringGear,brakeStrip} from '../js/render/racers.js';
-import {LOOK,CARS} from '../js/render/view.js';
+import {LOOK,CARS,buildKart} from '../js/render/view.js';
 import {patisserie} from '../js/render/patisserie.js';
 import {Track} from '../js/sim/track.js';
 import {Assets,makeSky,setSkyPalette} from '../js/render/assets.js';
@@ -46,6 +46,25 @@ for(const simple of [true,false]){
 const ids=['zkusebni','piskotova-louka','cokoladovy-kanon','pernikove-mestecko','bonbonove-mesto','cukrova-vata','cokoladova-sopka','cukrova-hora','karamelove-terasy','malinovy-motyl','cokoladova-spirala'];
 const requested=process.argv.slice(2);
 Assets.models={};Assets.tex={};
+for(const hero of [true,false])for(const look of LOOK)for(let car=0;car<CARS.length;car++){
+  const m=buildKart(look,car,hero);
+  valid(m.head.geometry);
+  valid(m.brakeLight.geometry);
+  assert.equal(m.head.parent,m.drv);
+  assert.equal(m.wheels.length,4);
+  const p=m.drv.children[0].geometry.attributes.position,v=new THREE.Vector3();
+  for(const sign of [-1,1]){
+    m.drv.rotation.set(.08,sign*.10,sign*.2);
+    m.drv.updateMatrix();
+    for(let j=0;j<p.count;j++)if(p.getY(j)<.10){
+      v.fromBufferAttribute(p,j).applyMatrix4(m.drv.matrix);
+      assert.ok(Math.abs(v.x)<.4,'jezdec mimo sedadlo');
+      if(car===3)assert.ok(Math.hypot(v.x,v.z/1.48)<.39,'jezdec mimo Dortík');
+    }
+  }
+  disposeVisual(m.g);
+  disposeVisual(m.shadow);
+}
 const camera=new THREE.PerspectiveCamera(65,1.6,.3,900),scene=new THREE.Scene(),sky=makeSky(scene);
 for(const id of ids.filter(id=>!requested.length||requested.includes(id))){
  const {default:def}=await import('../tracks/'+id+'.js');for(const t of [new Track(def),new Track(longCourse(def))]){

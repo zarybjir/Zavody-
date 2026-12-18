@@ -338,3 +338,9 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 - `sundae.js` staví kornouty, makronky, šlehačku, oblouky a zavěšenou třešeň. Oblouky spojují původní sloupy na kružnici o poloměru 32 m. Věnec je samostatná animovaná síť. Průjezd kontroluje paprsek ze středu 3 m nad povrchem, nad modelem koruny.
 - Tři varianty materiálu zvýrazňují mramorovanou zmrzlinu, zpomalující prstenec a kluzký okraj. Hranice povrchů a kolize zůstaly beze změny. V `playground.js` mění vertex shader velikost krystalu podle hloubky ve výřezu konkrétního hráče. Sběr předmětů se nemění.
 - V pohledu z (0, 94) k zápornému Z na vysoké kvalitě v 1920 × 1080 zůstalo 81 volání a počet trojúhelníků vzrostl z 376 414 na 497 510. Všechny kvality vykresleny na Mesa. Chromium pro Playwright chybí, na Lenovu zbývá ověřit plynulost.
+
+## 0.66.0 – Auta, jezdci a brzdy
+
+- V `view.js` se výška a podélná poloha sedadla řídí indexem karoserie. Při výměně GLB zkontrolovat také polohu rukavic vůči volantu. Dortík má vlastní volant s rukavicemi. Hlava se otáčí kolem krku, trup kolem sedadla.
+- `racers.js` skládá disky podle karoserie a barvy jezdce. Brzdové segmenty mají pro každé auto samostatný materiál. Test geometrie kontroluje spodní část trupu při náklonu pro 6 aut × 8 jezdců ve dvou úrovních detailu. Při vydání proběhla i kontrola s načtenými modely a vykreslení garáže a Perníkového městečka na Mesa. Chromium pro Playwright chybí, výkon na Lenovu zbývá ověřit.
+- `brakeSpeed` v kart.js sdílejí arény a okruhy. Na rovině při 26 m/s s automatickým plynem a plnou brzdou vychází v obou případech 13,98 m za 1,09 s. Testy v tests/sim.js hlídají průběh zpomalení.

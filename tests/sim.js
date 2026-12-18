@@ -1504,3 +1504,23 @@ test('arény: pás posouvá auto, jamka ve flipperu přenese auto do kanálu, p�
   for(let i=0;i<400&&!up;i++){const tip=fl.len*.5,dir=-fl.side;Object.assign(q,{x:fl.x+dir*tip*Math.cos(fl.angle),z:fl.z+tip*Math.sin(fl.angle),vx:0,vz:0,ground:true,flipT:0});p.step();up=q.vz>15;}
   ok(up,'pálka');
 });
+
+test('brzdění z 26 m/s: plynulý dojezd, síla stisku a zpátečka v aréně i závodě',()=>{
+  for(const arena of [false,true])for(const brake of [1,.5]){
+    const w=arena?new World(FACTORY,1,T,1,{race:true,arena:'gems'}):flatWorld();
+    if(arena)w.tick=Math.ceil(4/STEP);
+    const k=w.karts[0];
+    Object.assign(k,{x:0,z:arena?-30:k.z,yaw:0,vz:26,vf:26,vx:0,y:0,ground:true,deck:-1,autoGas:true});
+    const z=k.z;
+    w.ctl[0].brake=brake;
+    let n=0;
+    while(k.vf>0&&n<3/STEP){
+      const prev=k.vf;w.step();n++;
+      between(prev-k.vf,0,T.brake*STEP+.00001,'zpomalení za krok');
+    }
+    near(k.vf,0,'před couváním musí zastavit');
+    between(n*STEP,brake===1?1:1.9,brake===1?1.2:2.3,'čas zastavení');
+    between(k.z-z,brake===1?13:25,brake===1?15:30,'dráha zastavení');
+    w.step();ok(k.vf<0,'zpátečka po zastavení');
+  }
+});
