@@ -232,6 +232,25 @@ function bot(w,k,c){
   c.item=shoot?(!k.item&&!(k.itemT>0)&&o&&!duel&&direct&&Math.abs(err)<.2&&dist>30)||(ram&&k.shield>0&&duel&&direct&&Math.abs(err)<.3&&dist<20)   // výpad: k dalekému dárku, se štítem do soupeře
     :!k.retreatT&&direct&&Math.abs(err)<.3&&dist<26&&(duel?dist>5:true);
 }
+// Asistence hráče (držení na trati): hledá zeď, ohradu nebo bok rampy na dráze před autem (1 s jízdy, nejvýš 30 m,
+// po metrech; sonda sleduje povrch jako auto) a vrací jemné řízení od ní: čím blíž, tím víc.
+const PROBE={x:0,y:0,z:0,vx:0,vz:0,hitV:0},FLOOR={};
+export const EASY_TURN=.6;   // citlivé zatáčení: plné zatočení už při této výchylce páčky
+function avoid(w,k){
+  const P=w.arena.plan,look=Math.min(30,k.vf);
+  if(look<2)return 0;
+  const fx=Math.sin(k.yaw),fz=Math.cos(k.yaw);
+  let y=k.y;
+  for(let d=1;d<=look;d++){
+    const x=k.x+fx*d,z=k.z+fz*d;
+    y=P.floor(x,y,z,1,FLOOR).y;Object.assign(PROBE,{x,y,z,vx:0,vz:0});P.walls(PROBE,1.45);
+    const nx=PROBE.x-x,nz=PROBE.z-z;
+    if(!nx&&!nz)continue;
+    const side=nz*fx-nx*fz;   // > 0: zeď odsouvá sondu doprava (kladné řízení = doprava)
+    return (Math.abs(side)>1e-3?Math.sign(side):k.steer>=0?1:-1)*Math.min(.8,.2+.8*(1-d/look));
+  }
+  return 0;
+}
 function drive(w,k,c){
   if(k.out){
     if(w.arena.mode==='blitz' && (k.respawn-=STEP)<=0){
@@ -240,6 +259,12 @@ function drive(w,k,c){
     return;
   }
   if(w.auto[k.id])bot(w,k,c);
+  // asistence hráče: citlivé zatáčení a odklon od zdi (vstup c se nemění, platí pro jeden krok)
+  let steer=c.steer;
+  if(!w.auto[k.id]){
+    if(k.easyTurn)steer=clamp(steer/EASY_TURN,-1,1);
+    if(k.assist)steer=clamp(steer+avoid(w,k),-1,1);
+  }
   k.px=k.x;k.py=k.y;k.pz=k.z;k.pyaw=k.yaw;k.hitV=0;
   for(const key of ['recoil','reload','immune','flash','boostT','spinT'])k[key]=Math.max(0,k[key]-STEP);
   k.landV*=.95;
@@ -249,15 +274,15 @@ function drive(w,k,c){
       const diff=angDiff(k.yaw,Math.atan2(o.x-k.x,o.z-k.z));
       if(Math.abs(diff)<.4)k.yaw+=diff*.8;
     }}
-  k.steer=c.steer;k.drift=c.drift?Math.sign(c.steer):0;
-  k.yaw-=c.steer*STEP*(c.drift?3.75:2.48)*(k.spinT?.2:1);
+  k.steer=steer;k.drift=c.drift?Math.sign(steer):0;
+  k.yaw-=steer*STEP*(c.drift?3.75:2.48)*(k.spinT?.2:1);
   const gas=k.autoGas&&!c.brake?1:c.gas;
   const S=SURF[k.ground?k.surf||0:0];
   if(c.brake>.5)k.boostT=0;
   const fx=Math.sin(k.yaw),fz=Math.cos(k.yaw),forward=k.vx*fx+k.vz*fz;
   const braking=!k.spinT&&!k.boostT&&c.brake>0;
   const coast=!k.spinT&&!k.boostT&&!braking&&!gas;
-  const speed=k.spinT?0:k.boostT?48:gas*(26+w.cls*2)*(w.arena.owner===k.id?.85:1)*S.speed;
+  const speed=k.spinT?0:k.boostT?48:gas*(24+w.cls*10/3)*(w.arena.owner===k.id?.85:1)*S.speed;   // třída: 24–34 m/s
   const f=1-Math.exp(-STEP*(k.bumpT||k.flipT?1.7:k.recoil?2:k.boostT?13:c.drift?4.6:7)*(k.ground?Math.max(.3,S.grip):.12));
   // svah: z kopce rychleji, do kopce pomaleji (normála povrchu míří z kopce)
   const gx=k.ground?SLOPE_G*(k.nx||0):0,gz=k.ground?SLOPE_G*(k.nz||0):0;

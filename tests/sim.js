@@ -1653,3 +1653,38 @@ test('buben: soupeři se o něj v závodě nezaseknou a kolem pružiny a bubnu n
   }
   ok(bumps > 0, 'aspoň některý soupeř má do bubnu narazit (buben je dosažitelný)');
 });
+
+// ---------- aréna: rychlostní třídy a asistence hráče ----------
+import { EASY_TURN } from '../js/sim/arena.js';
+test('aréna: třídy 24–34 m/s, citlivé zatáčení a asistence odkloní auto od zdi',()=>{
+  // rovná plocha se zdí (blok 300 × 2 m) ve středu; druhé auto je vyřazené, aby nepřekáželo
+  const ring={closed:true,points:Array.from({length:16},(_,i)=>({p:[52*Math.sin(i*Math.PI/8),0,52*Math.cos(i*Math.PI/8)],w:18}))};
+  const DEF={id:'test-zed',name:'zeď',main:ring,arena:true,info:'',spec:()=>({limit:{r:400},spawns:[[0,-100],[30,-300]],gems:()=>[],devices:()=>[],blocks:[{x:0,z:0,w:300,d:2,h:3}]})};
+  const make=(cls,o={})=>{const w=new World(DEF,2,T,cls,{race:true,arena:'gems',ai:1,assist:[!!o.assist],easyTurn:[!!o.easy]});w.karts[1].out=true;run(w,3.01);return w;};
+  const top=[0,3].map(cls=>{const w=make(cls),k=w.karts[0];Object.assign(k,{x:0,z:-300,yaw:0});let v=0;run(w,3,(k,c)=>{c.gas=1;},k=>{v=Math.max(v,Math.hypot(k.vx,k.vz));});return v;});
+  near(top[0],24,'dětská třída',.05);near(top[1],34,'závodní třída',.05);
+  const rate=(easy,s)=>{const w=make(1,{easy}),k=w.karts[0];Object.assign(k,{x:0,z:-300,yaw:0});run(w,.5,(k,c)=>{c.gas=1;});const y=k.yaw;run(w,.5,(k,c)=>{c.steer=s;});return (y-k.yaw)/.5;};
+  near(rate(true,EASY_TURN),rate(false,1),'citlivé: plné zatočení při menší výchylce',1e-6);
+  ok(rate(false,EASY_TURN)<rate(false,1)*.7,'bez citlivého zatáčení slabší');
+  // nájezd na zeď pod úhlem 45° a 75° plnou rychlostí bez řízení: s asistencí bez nárazu, vstup hráče se nemění
+  for(const deg of [45,75]){
+    const hit=assist=>{
+      const w=make(3,{assist}),k=w.karts[0],a=deg*Math.PI/180,d=25/Math.sin(a);
+      Object.assign(k,{x:-Math.cos(a)*d,z:-2.16-Math.sin(a)*d,yaw:Math.atan2(Math.cos(a),Math.sin(a)),vx:Math.cos(a)*34,vz:Math.sin(a)*34});
+      let v=0,pre=0;run(w,4,(k,c)=>{c.gas=1;c.steer=0;pre=k.vz;},k=>{if(k.z>-2.17&&pre>0&&!v)v=pre;});   // rychlost ke zdi těsně před nárazem
+      ok(w.ctl[0].steer===0,'vstup hráče zůstal');
+      return v;
+    };
+    ok(hit(false)>15&&hit(true)===0,deg+'° náraz '+hit(false).toFixed(1)+' / s asistencí '+hit(true).toFixed(1));
+  }
+  // jízda rovně v arénách: s asistencí auto nezůstává opřené o zeď
+  for(const def of ARENAS){
+    const wall=assist=>{
+      const w=new World(def,2,T,1,{race:true,arena:'gems',ai:1,seed:3,assist:[assist]}),k=w.karts[0],P=w.arena.plan;w.karts[1].out=true;
+      let t=0;run(w,33,(k,c)=>{c.gas=1;},k=>{const q={x:k.x,y:k.y,z:k.z,vx:0,vz:0};P.walls(q,1.2);if(q.x!==k.x||q.z!==k.z)t+=STEP;});
+      return t;
+    };
+    const a=wall(false),b=wall(true);
+    ok(b<a*.5,def.id+' u zdi '+a.toFixed(1)+' s, s asistencí '+b.toFixed(1)+' s');
+  }
+});

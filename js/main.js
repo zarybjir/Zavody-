@@ -89,7 +89,7 @@ function start(replay = false) {
   const rects = splitRects(cfg.humans, cfg.split);
   diag.hidden = rects.length > 1;   // štítek verze by při více hráčích zakrýval HUD prvního výřezu
   if (view) view.bind(world, rects); else { view = new View(renderer, world, quality); view.bind(world, rects); }
-  hud.bind(world, cup ? 'GP '+(cup.round+1)+'/3' : replay ? 'záznam' : '', rects);
+  hud.bind(world, cup ? 'GP '+(cup.round+1)+'/3' : replay ? 'záznam' : '', rects, players.map((p) => p.dev));
   Sound.bind(world, replay || !AUTO ? rects.length : 1);
   Touch.off = rects.length > 1; if (Touch.off) Touch.show(false);
   lost.clear();
@@ -179,12 +179,13 @@ function battle(){
     gems:'Sbírej krystaly po dobu 90 s. Velký uprostřed má cenu tří bodů.',
     balloons:'Máš tři balónky. Sbírej dárky a střílej, náraz balónky nebere. Vyhrává poslední auto nebo nejvíc balónků po 120 s.'
   };
+  const keys=[...new Set((nextPlayers||[{dev:'any'}]).map((p)=>Input.itemKey(p.dev)))].join(' / ');   // tlačítko výpadu podle zařízení hráčů
   menu.open('battle','Arény',[
     {label:'Hrát',act:()=>{arena=modes[modeIndex];start();}},
     {label:'Režim',value:()=>MODES[modes[modeIndex]],step:d=>{modeIndex=(modeIndex+d+modes.length)%modes.length;}},
     {label:'Mapa',value:()=>ARENAS[fieldIndex].name,step:d=>{fieldIndex=(fieldIndex+d+ARENAS.length)%ARENAS.length;}},
     option('opp'),option('diff'),option('cls'),lobbyRow(battle),backHome()
-  ],'','E / LB · předmět z dárku, bez něj výpad (každé 2,4 s). Modré pružiny tě vystřelí, růžové bubny tě odrazí.');
+  ],'',keys+' · předmět z dárku, bez něj výpad (každé 2,4 s). Modré pružiny tě vystřelí, růžové bubny tě odrazí.');
   menu.preview=()=>'<div class="rules"><b>'+MODES[modes[modeIndex]]+'</b> · '+rules[modes[modeIndex]]+'<br>'+
     ARENAS[fieldIndex].name+' · '+ARENAS[fieldIndex].info+(modes[modeIndex]==='king'?' Korunu najdeš podle šipky.':'')+' Sólo má alespoň jednoho soupeře.</div>';
   menu.render();
@@ -205,7 +206,7 @@ const quitRow = () => (canQuit ? [{ label: 'Ukončit hru', act: () => { fetch('a
 // asistence (jeden hráč): tři samostatné části; řádek ukazuje, kolik jich je zapnuto
 const ASSIST = ['assist', 'autoGas', 'easyTurn'];
 function openAssist(back) {
-  menu.open('assist', 'Asistence', [...ASSIST.map(option), { label: 'Zpět', act: back }], '', 'Držení na trati nenechá auto vyjet ze silnice. Automatický plyn jede sám, brzda ho přeruší. Citlivé zatáčení zatáčí naplno i ve vysoké rychlosti, takže není potřeba driftovat.');
+  menu.open('assist', 'Asistence', [...ASSIST.map(option), { label: 'Zpět', act: back }], '', 'Držení na trati nenechá auto vyjet ze silnice. Automatický plyn jede sám, brzda ho přeruší. Citlivé zatáčení zatáčí naplno i ve vysoké rychlosti, takže není potřeba driftovat. V aréně držení na trati odkloní auto od zdi a citlivé zatáčení zatočí naplno už při menší výchylce páčky.');
 }
 const assistRow = (back) => { const n = ASSIST.filter((k) => Settings.data[k]).length; return { label: 'Asistence: ' + (n ? n + ' ze 3' : 'vypnuto'), act: () => openAssist(back) }; };
 const lobbyRow = (back) => ({ label: 'Hráči: ' + (nextPlayers ? nextPlayers.length : 1), act: () => openLobby(back) });
@@ -214,7 +215,7 @@ function openPause(note = '') {
   app.state = 'pause';
   const items = [{ label: 'Pokračovat', act: resume }];
   if(arena||cup)items.push({label:arena?'Restartovat bitvu':'Restartovat tento závod',act:()=>start()},
-    {label:cup?'Opustit pohár':'Hlavní nabídka',act:openStart});
+    {label:'Nastavení',act:()=>openSettings(openPause)},{label:cup?'Opustit pohár':'Hlavní nabídka',act:openStart});
   else if (!FREE) items.push({ label: 'Nový závod', act: () => start() }, { label: 'Hlavní nabídka', act: () => openStart() }, lobbyRow(openPause), { label: 'Nastavení', act: () => openSettings(openPause) }, ...quitRow());
   menu.open('pause', app.replay ? 'Pauza (záznam)' : 'Pauza', items, '', typeof note === 'string' ? note : '');
 }
@@ -233,7 +234,8 @@ function openResults() {
   app.state = 'results';
   if(arena||cup){
     const R=world.race;
-    cup?.finish(R);
+    cup?.finish(R);   // body poháru se připíšou až po dojetí všech aut; do té doby průběžné pořadí závodu (zbytek se dopočítá skrytě, viz frame)
+    const wait=cup&&!cup.scored;
     const order=cup?cup.order:R.order;
     const label=cup?'Body':arena==='king'?'Čas s korunou':arena==='gems'?'Krystaly':arena==='blitz'?'Zásahy':'Balónky / zásahy';
     const rows=order.map((i,j)=>{
@@ -246,13 +248,20 @@ function openResults() {
     menu.open('results',title,[
       {label:cup?(cup.final?'Nový pohár':'Další závod'):'Odveta',act:()=>{
         if(cup?.final){cup=null;app.state='pause';championship();return;}
+        if(cup&&!cup.scored){catchUp(Infinity);cup.finish(world.race);}   // potvrzení před dojetím všech aut: zbytek závodu se dopočítá hned
         if(!cup||cup.next())start();
       } },...(arena?[{label:'Změnit arénu nebo režim',act:()=>{app.state='pause';battle();}}]:[]),{label:'Hlavní nabídka',act:openStart}
-    ],'<table><tr><th>#</th><th>Jezdec</th><th>'+(cup?'V cíli':'')+'</th><th>'+label+'</th></tr>'+rows+'</table>');
+    ],wait?resultsTable():'<table><tr><th>#</th><th>Jezdec</th><th>'+(cup?'V cíli':'')+'</th><th>'+label+'</th></tr>'+rows+'</table>',wait?'Body poháru se připíšou po dojetí všech aut.':'');
     return;
   }
   menu.open('results', app.replay ? 'Výsledky (záznam)' : 'Výsledky', [{ label: 'Nový závod', act: () => start() }, { label: 'Hlavní nabídka', act: () => openStart() }, { label: 'Přehrát záznam', act: () => start(true) },
     lobbyRow(openResults), { label: 'Nastavení', act: () => openSettings(openResults) }], resultsTable());
+}
+// zbytek závodu po dojetí hráčů: zrychlená simulace nejdéle ms milisekund (Infinity = až do konce);
+// 300 s po dojetí hráčů se pořadí zbylých aut doplní odhadem
+function catchUp(ms) {
+  const R = world.race, t0 = performance.now();
+  while (R.phase !== 'done' && performance.now() - t0 < ms) { for (let i = 0; i < 60 && R.phase !== 'done'; i++) world.step(); if (R.t - finT > 300) R.forceFinish(); }
 }
 // ---------- hráči ----------
 // Každý hráč se přihlásí potvrzením na svém zařízení (ovladač nebo klávesnice); pořadí přihlášení = číslo hráče.
@@ -344,7 +353,7 @@ function frame(now) {
     else if (!lost.has(i)) { lost.add(i); openPause(`Ovladač hráče ${i + 1} je odpojený. Po připojení lze pokračovat.`); }
   });
   if (menu.id === 'lobby' && (tableT += dt) > 0.5) { tableT = 0; menu.extra.innerHTML = lobbyTable(); }   // počet připojených ovladačů se průběžně obnovuje
-  const running = !(app.state==='results' && (cup||arena)) && app.state !== 'pause' && !app.paused, k = world.karts[0], c = world.ctl[0];
+  const running = !(app.state==='results' && (cup||arena) && world.race.phase==='done') && app.state !== 'pause' && !app.paused, k = world.karts[0], c = world.ctl[0];
   let fast = false;   // tento snímek se závod dopočítává zrychleně (bez zvuku)
   if (running) {
     view.backs.forEach((b, i) => {
@@ -357,22 +366,14 @@ function frame(now) {
     const R = world.race;
     if (R && R.info.slice(0, Math.max(1, world.humans)).every((r) => r.fin)) {
       if (finT < 0) finT = R.t;
-      // všichni hráči jsou v cíli: po chvíli se ukážou výsledky a zbytek závodu se dopočítá zrychlenou simulací
+      // všichni hráči jsou v cíli: po chvíli se ukážou výsledky (i v Grand Prix) a zbytek závodu se dopočítá zrychlenou simulací
       // (nejdéle 25 ms na snímek). Dopočítávání není vidět: výsledky zakrývají trať a stupně vítězů se ukážou až s konečným pořadím.
-      if (app.state === 'race' && (arena||R.t-finT>1.5)){
-        if(cup && R.phase!=='done'){
-          fast=true;const t0=performance.now();
-          while(R.phase!=='done' && performance.now()-t0<18){
-            world.step();if(R.t-finT>300)R.forceFinish();
-          }
-        }
-        if(!cup||R.phase==='done')openResults();
-      }
+      if (app.state === 'race' && (arena||R.t-finT>1.5)) openResults();
       if (app.state === 'results' && R.phase !== 'done') {
-        fast = true; const t0 = performance.now();
-        while (R.phase !== 'done' && performance.now() - t0 < 25) { for (let i = 0; i < 60 && R.phase !== 'done'; i++) world.step(); if (R.t - finT > 300) R.forceFinish(); }
+        fast = true; catchUp(25);
         if (menu.id === 'results') menu.extra.innerHTML = resultsTable();
       }
+      if (cup && !cup.scored && R.phase === 'done' && menu.id === 'results') openResults();   // pohár: po dojetí všech aut body a celkové pořadí
     }
   }
   Sound.frame(running && !menu.isOpen && !fast);

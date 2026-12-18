@@ -7,7 +7,7 @@ export class Menu {
     el.innerHTML = '<div class="box"><div class="in"><h2></h2><div class="extra"></div><div class="rows"></div><p class="note"></p></div></div>';
     document.body.appendChild(el);
     this.box = el.querySelector('.box'); this.h = el.querySelector('h2'); this.extra = el.querySelector('.extra'); this.rows = el.querySelector('.rows'); this.note = el.querySelector('.note');
-    this.items = []; this.sel = 0; this.id = '';
+    this.items = []; this.sel = 0; this.id = ''; this.mem = {};   // mem = vybraný řádek podle id obrazovky (návrat z podnabídky); maže se při zavření
     this.rows.addEventListener('click', (e) => {
       const row = e.target.closest('.row'); if (!row) return;
       const it = this.items[this.sel = +row.dataset.i], d = e.target.dataset.d;
@@ -18,8 +18,8 @@ export class Menu {
   get isOpen() { return !this.el.hidden; }
   // id = název obrazovky (pro stavovou logiku, vzhled a testy), extra = HTML nad položkami (např. tabulka výsledků);
   // u výběru závodu a výsledků je před nadpisem obrázek
-  open(id, title, items, extra = '', note = '') { this.preview=null; this.id = id; this.items = items; this.sel = 0; this.el.dataset.id = id; this.h.textContent = title; if (ICON[id]) { const im = new Image(); im.alt = ''; im.src = ICON[id]; this.h.prepend(im); } this.extra.innerHTML = extra; this.note.textContent = note; this.el.hidden = false; document.body.classList.add('menu'); this.render(); }
-  close() { this.el.hidden = true; this.id = ''; document.body.classList.remove('menu'); }
+  open(id, title, items, extra = '', note = '') { if (this.id) this.mem[this.id] = this.sel; this.preview=null; this.id = id; this.items = items; this.sel = Math.max(0, Math.min(this.mem[id] || 0, items.length - 1)); this.el.dataset.id = id; this.h.textContent = title; if (ICON[id]) { const im = new Image(); im.alt = ''; im.src = ICON[id]; this.h.prepend(im); } this.extra.innerHTML = extra; this.note.textContent = note; this.el.hidden = false; document.body.classList.add('menu'); this.render(); }
+  close() { this.el.hidden = true; this.id = ''; this.mem = {}; document.body.classList.remove('menu'); }
   render() {
     if(this.preview)this.extra.innerHTML=this.preview();
     this.rows.innerHTML = this.items.map((it, i) => `<div class="row${i === this.sel ? ' sel' : ''}" data-i="${i}">${it.icon?tile(it):'<span>'+it.label+'</span>'}`

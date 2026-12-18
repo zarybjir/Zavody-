@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ---------- Test v prohlížeči: node tests/browser.js [snímek.png] ----------
 // Potřebuje Playwright s Chromiem (není součástí repa; když chybí, test se přeskočí).
-// Spustí server.py, načte hru v rozlišení Lenova (závod, pauza, menu, výsledky, záznam; volná jízda s ovladačem,
+// Spustí server.py, načte hru v rozlišení Lenova (závod, pauza, menu, výsledky, záznam; aréna a konec závodu Grand Prix; volná jízda s ovladačem,
 // driftem a vývojovým panelem) a telefonu (dotyk, pauza) a hlídá chyby v konzoli. S cestou navíc uloží snímek ze závodu.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -73,13 +73,15 @@ try {
       await press(13); await press(13); await press(13); await press(0); u = await ui();
       step(name + ': nastavení ovladače ukazuje tlačítka', u.menu === 'pad' && u.rows.length === 11 && u.sel.includes('Plyn') && u.sel.includes('RT'), u.sel);
       await press(15); u = await ui(); const mapped = await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).bGas);
-      await press(14); await press(1); await press(0); u = await ui();   // zpět do Nastavení (výběr je znovu na řádku Závod)
+      await press(14); await press(1); u = await ui();   // zpět do Nastavení: výběr zůstal na řádku Ovladač
+      step(name + ': po návratu z podnabídky zůstane vybraný řádek', u.menu === 'settings' && u.sel === 'Ovladač', u.sel);
+      await press(12); await press(12); await press(12); await press(0); u = await ui();
       step(name + ': tlačítko plynu jde změnit a vrátit', mapped === 8 && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).bGas) === 7, 'plyn dočasně na tlačítku ' + mapped);
       step(name + ': křížem a tlačítkem A se dá dojít do nastavení závodu', u.menu === 'options' && u.rows.length >= 10 && u.sel.includes('Rychlostní třída') && u.sel.includes('střední'), u.sel);
       await press(15); u = await ui();
       step(name + ': kříž doprava změnil třídu a uložil ji', u.sel.includes('rychlá') && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).cls) === 'rychla', u.sel);
       await press(14); await press(1); await press(1); u = await ui();
-      step(name + ': tlačítko B vrací do pauzy', u.menu === 'pause' && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).cls) === 'stredni');
+      step(name + ': tlačítko B vrací do pauzy (na řádek Nastavení)', u.menu === 'pause' && u.sel === 'Nastavení' && await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).cls) === 'stredni', u.sel);
       await press(9); u = await ui();
       step(name + ': START závod obnovil', u.state === 'race' && u.menu === '');
       // předměty: krabice na trati, držený předmět v HUD, použití tlačítkem LB
@@ -135,6 +137,40 @@ try {
       await btn2(0, true); await p.waitForTimeout(150); await btn2(0, false);   // přihlášený druhý ovladač potvrdí Spustit závod
       await p.waitForFunction(() => __app.state === 'race' && __app.world.humans === 1 && __app.world.race.phase === 'count', null, { timeout: 30000 });
       step(name + ': po odhlášení ovladače hraje zase jeden hráč', (await p.evaluate(() => document.querySelectorAll('.pv').length)) === 1);
+
+      // ---------- aréna: nápověda výpadu podle zařízení, Nastavení v pauze ----------
+      await open('?hned=1&arena=dortova-pevnost&rezim=gems');
+      await p.waitForFunction(() => __app.world.race.t > 0.3, null, { timeout: 180000, polling: 50 });
+      const hud = () => p.evaluate(() => document.getElementById('hud').textContent);
+      await btn(7, true); await p.waitForTimeout(300); const hPad = await hud(); await btn(7, false);
+      await p.keyboard.down('ArrowUp'); await p.waitForTimeout(300); await p.keyboard.up('ArrowUp'); await p.waitForTimeout(100); const hKb = await hud();
+      step(name + ': aréna – nápověda výpadu podle použitého zařízení', hPad.endsWith('Výpad · LB') && hKb.endsWith('Výpad · E'), hPad + ' | ' + hKb);
+      await press(9); u = await ui(); const arenaRows = u.rows.join();
+      await press(13); await press(13); await press(0); const inSet = (await ui()).menu; await press(1); u = await ui();
+      step(name + ': pauza v aréně má Nastavení a návrat do pauzy', arenaRows === 'Pokračovat,Restartovat bitvu,Nastavení,Hlavní nabídka' && inSet === 'settings' && u.menu === 'pause' && u.sel === 'Nastavení', arenaRows);
+
+      // ---------- Grand Prix: po dojetí hráče hned výsledky, zbytek závodu se dopočítá skrytě, body až po dojetí všech ----------
+      await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('zavody') || '{}'); s.laps = 1; localStorage.setItem('zavody', JSON.stringify(s)); });
+      await open(''); await press(15); await press(0); await press(0);   // dlaždice Grand Prix → Odstartovat pohár
+      await p.waitForFunction(() => __app.state === 'race' && __app.world.race.t > 0.5, null, { timeout: 180000, polling: 50 });
+      await press(9); u = await ui(); await press(9);
+      step(name + ': pauza v Grand Prix má Nastavení', u.rows.join() === 'Pokračovat,Restartovat tento závod,Nastavení,Opustit pohár', u.rows.join(', '));
+      await p.evaluate(() => {
+        // každý snímek po dojetí hráče: jak dlouho (v čase závodu) je ještě vidět trať a největší skok času mezi snímky s tratí; stav při otevření výsledků
+        window.__gp = { jump: 0, vis: 0, open: null }; let t0 = null;
+        const f = () => { const R = __app.world.race, vis = !__app.view.show;
+          if (R.info[0].fin && vis) { if (t0 !== null) __gp.jump = Math.max(__gp.jump, R.t - t0); t0 = R.t; __gp.vis = R.t - R.info[0].time; } else t0 = null;
+          if (__app.state === 'results' && !__gp.open) __gp.open = { phase: R.phase, th: document.querySelector('#menu th:last-child')?.textContent, note: document.querySelector('#menu .note').textContent };
+          if (R.phase !== 'done') requestAnimationFrame(f); };
+        requestAnimationFrame(f);
+        const w = __app.world, k = w.karts[0], A = w.track.main.at(k.prog, 0, {}); Object.assign(k, { x: A.x, y: A.y, z: A.z, yaw: A.yaw, vx: 0, vy: 0, vz: 0 }); k.dist = w.race.laps * w.track.len - 3;
+      });
+      await btn(7, true);
+      await p.waitForFunction(() => __app.world.race.phase === 'done' && __app.menu.id === 'results', null, { timeout: 300000, polling: 50 }); await btn(7, false); await p.waitForTimeout(300);
+      const gp = await p.evaluate(() => ({ ...__gp, th: document.querySelector('#menu th:last-child')?.textContent, sum: [...document.querySelectorAll('#menu tr td:last-child')].reduce((a, td) => a + +td.textContent, 0), rows: [...document.querySelectorAll('#menu .row')].map((r) => r.textContent).join() }));
+      step(name + ': Grand Prix – výsledky hned po dojetí, závod se nepřehrává', gp.open && gp.vis < 2 && gp.open.phase !== 'done' && gp.open.th === 'Nejlepší kolo' && gp.open.note.includes('Body') && gp.jump < 0.3, JSON.stringify(gp.open) + `, trať vidět ${gp.vis.toFixed(2)} s po dojetí, skok ${gp.jump.toFixed(2)} s`);
+      step(name + ': Grand Prix – body až po dojetí všech aut', gp.th === 'Body' && gp.sum === 58 && gp.rows === 'Další závod,Hlavní nabídka', `součet ${gp.sum}`);
+      await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('zavody')); s.laps = 3; localStorage.setItem('zavody', JSON.stringify(s)); });
 
       // ---------- volná jízda (ladění): ovladač, drift, třídy, objekty, vývojový panel ----------
       await open('?volno=1&dev=1');
