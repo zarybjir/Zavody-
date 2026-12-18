@@ -2,7 +2,7 @@ import { target, bounds, SHOOT } from '../sim/arena.js';
 import { toLocal } from '../sim/plan.js';
 // nápověda k předmětům v aréně (střelecké režimy)
 const ARENA_HINT={2:'past za auto',3:'střela letí rovně · míř na soupeře',4:'v ruce chrání · stiskem štít, dotykem srazíš soupeře'};
-// ---------- HUD: pořadí, kolo, čas, minimapa, hlášení uprostřed obrazovky, řádek s rychlostí ----------
+// ---------- HUD: pořadí, kolo, čas, minimapa, hlášení uprostřed obrazovky, stavový řádek ----------
 // Při hře více hráčů má každý výřez obrazovky vlastní panel; minimapa je společná.
 // Čte stav světa a závodu, nic do nich nezapisuje. Texty se do stránky zapisují jen při změně.
 import { CLASSES, SURF, TUNE } from '../sim/tune.js';
@@ -90,9 +90,19 @@ export class Hud {
     const w = this.world, R = w.race, n = w.karts.length, np = this.panels.length;
     this.panels.forEach((P, i) => {
       const k = w.karts[i], lv = mtLevel(k, TUNE);
-      this.set(P.line, `${Math.round(Math.hypot(k.vx, k.vy, k.vz) * 3.6)} km/h` + (k.drift ? '  drift ' + '●'.repeat(lv) + '○'.repeat(3 - lv) : '') + (k.boostT > 0 ? '  zrychlení' : '') + (k.glide ? '  plachtění · brzda = klesání' : '') + (k.fish ? '  rybičky ' + k.fish : '')
-        + (k.ground && k.surf ? '  ' + SURF[k.surf].name : '') + (R ? '' : '  ·  třída ' + CLASSES[w.cls].name));
-      if(k.gripT>0||k.magnetT>0)this.set(P.line,P.line.textContent+(k.gripT>0?' · gumy '+Math.ceil(k.gripT)+' s':'')+(k.magnetT>0?' · magnet '+Math.ceil(k.magnetT)+' s':''));
+      if (!w.arena) {
+        const status = [];
+        if (!R) status.push(Math.round(Math.hypot(k.vx,k.vy,k.vz)*3.6)+' km/h');
+        if (k.drift) status.push('drift '+'●'.repeat(lv)+'○'.repeat(3-lv));
+        if (k.boostT>0) status.push('zrychlení');
+        if (k.glide) status.push('plachtění · brzda = klesání');
+        if (k.fish) status.push('rybičky '+k.fish);
+        if (k.ground && k.surf) status.push(SURF[k.surf].name);
+        if (!R) status.push('třída '+CLASSES[w.cls].name);
+        if (k.gripT>0) status.push('gumy '+Math.ceil(k.gripT)+' s');
+        if (k.magnetT>0) status.push('magnet '+Math.ceil(k.magnetT)+' s');
+        this.set(P.line,status.join(' · '));
+      }
       let big = '';
       if (R) {
         const r = R.info[i], c = P.race.children;

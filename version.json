@@ -1,10 +1,10 @@
 {
-  "build": 95,
-  "version": "0.67.1",
+  "build": 96,
+  "version": "0.68.0",
   "date": "2026-12-18",
   "notes": [
-    "Klubíčko v arénách už není naváděné: letí rovně a odráží se od zdí",
-    "Při výstřelu se směr přimíří nejvýš o 8° k soupeři před autem, aby šlo trefit",
-    "Soupeři míří na místo, kam soupeř dojede, a střílejí jen s ním v zaměřovacím kuželu"
+    "Hlavní nabídka v jednom sloupci s větším prostorem pro auto",
+    "Jednotné zvýraznění výběru v nabídkách a nastavení",
+    "V závodě se rychlost nezobrazuje, ve volné jízdě zůstává"
   ]
 }

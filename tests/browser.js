@@ -41,7 +41,7 @@ try {
     // ---------- závod ----------
     await open('');
     { const u0 = await p.evaluate(() => ({ menu: __app.menu.id, state: __app.state, rows: [...document.querySelectorAll('#menu .row')].map((r) => r.textContent) }));
-      step('hra začíná dlaždicemi režimů', u0.menu === 'start' && u0.state === 'pause' && ['Rychlý závod','Grand Prix','Aréna','Garáž','Hráči','Nastavení'].every((name,i)=>u0.rows[i].startsWith(name)), u0.rows.join(', ')); }
+      step('hra začíná nabídkou režimů', u0.menu === 'start' && u0.state === 'pause' && ['Rychlý závod','Grand Prix','Aréna','Garáž','Hráči','Nastavení'].every((name,i)=>u0.rows[i].startsWith(name)), u0.rows.join(', ')); }
     await p.locator('#menu .row').nth(3).click();
     step('garáž obsahuje výběr a otáčení', (await ui()).menu==='garage' && (await ui()).rows[2].includes('Otočit'));
     await p.locator('#menu .row').last().click();
@@ -58,6 +58,7 @@ try {
     u = await ui(); let k = await kart();
     step(name + ': po odpočtu se pole rozjelo', u.phase === 'race' && k.v > 12 && k.ok && x0 !== await p.evaluate(() => __app.world.karts.map((q) => q.x).join()), `rychlost hráče ${k.v.toFixed(1)} m/s, ${u.race}`);
     step(name + ': HUD ukazuje pořadí, kolo a čas', /^[1-8]\.\/ 8kolo 1\/30:0\d\.\d$/.test(u.race), u.race);
+    step(name + ': závod bez rychloměru', await p.evaluate(() => [...document.querySelectorAll('.pv .line')].every(e => !e.textContent.includes('km/h') && (e.textContent || getComputedStyle(e).display==='none'))));
     if (mobile) {
       step(name + ': dotykové ovládání se ukázalo', await p.evaluate(() => !document.getElementById('touch').hidden));
       await p.touchscreen.tap(728, 45); await p.waitForTimeout(300); u = await ui();   // dotykové tlačítko pauzy
@@ -151,7 +152,7 @@ try {
 
       // ---------- Grand Prix: po dojetí hráče hned výsledky, zbytek závodu se dopočítá skrytě, body až po dojetí všech ----------
       await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('zavody') || '{}'); s.laps = 1; localStorage.setItem('zavody', JSON.stringify(s)); });
-      await open(''); await press(15); await press(0); await press(0);   // dlaždice Grand Prix → Odstartovat pohár
+      await open(''); await press(15); await press(0); await press(0);   // Grand Prix → Odstartovat pohár
       await p.waitForFunction(() => __app.state === 'race' && __app.world.race.t > 0.5, null, { timeout: 180000, polling: 50 });
       await press(9); u = await ui(); await press(9);
       step(name + ': pauza v Grand Prix má Nastavení', u.rows.join() === 'Pokračovat,Restartovat tento závod,Nastavení,Opustit pohár', u.rows.join(', '));

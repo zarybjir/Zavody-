@@ -344,3 +344,8 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 - V `view.js` se výška a podélná poloha sedadla řídí indexem karoserie. Při výměně GLB zkontrolovat také polohu rukavic vůči volantu. Dortík má vlastní volant s rukavicemi. Hlava se otáčí kolem krku, trup kolem sedadla.
 - `racers.js` skládá disky podle karoserie a barvy jezdce. Brzdové segmenty mají pro každé auto samostatný materiál. Test geometrie kontroluje spodní část trupu při náklonu pro 6 aut × 8 jezdců ve dvou úrovních detailu. Při vydání proběhla i kontrola s načtenými modely a vykreslení garáže a Perníkového městečka na Mesa. Chromium pro Playwright chybí, výkon na Lenovu zbývá ověřit.
 - `brakeSpeed` v kart.js sdílejí arény a okruhy. Na rovině při 26 m/s s automatickým plynem a plnou brzdou vychází v obou případech 13,98 m za 1,09 s. Testy v tests/sim.js hlídají průběh zpomalení.
+
+## 0.68.0 – Hlavní nabídka a závodní HUD
+
+- Rozměry panelu v index.html čte stageInfo v js/main.js pro posun 3D kamery. Při změnách zachovat stejnou hranici pro orientaci na výšku v CSS a v kódu kamery. Pohyb v seznamu je stejný pro místní verzi s ukončením hry a pro web.
+- js/ui/hud.js skládá spodní řádek pro každý výřez samostatně. Prázdný řádek skryje CSS. Volná jízda zachovává rychloměr, arény používají vlastní navigaci a pokyny k předmětům.

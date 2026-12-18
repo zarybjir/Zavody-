@@ -136,14 +136,14 @@ const backHome=()=>({label:'Zpět',act:openStart});
 function openStart(){
   app.state='pause';cup=null;arena=null;
   menu.open('start','Sladké závody',[
-    {label:'Rychlý závod',icon:'flag',hint:'11 tratí',act:quick},
-    {label:'Grand Prix',icon:'cup',hint:'4 poháry',act:championship},
-    {label:'Aréna',icon:'ball',hint:ARENAS.length+' arény · 4 režimy',act:battle},
-    {label:'Garáž',icon:'wheel',hint:'Jezdec a auto',act:garage},
-    {...lobbyRow(openStart),icon:'team',hint:'Místní hra'},
-    {label:'Nastavení',icon:'gear',hint:'Obraz a zvuk',act:()=>openSettings(openStart)},
+    {label:'Rychlý závod',act:quick},
+    {label:'Grand Prix',act:championship},
+    {label:'Aréna',act:battle},
+    {label:'Garáž',act:garage},
+    lobbyRow(openStart),
+    {label:'Nastavení',act:()=>openSettings(openStart)},
     ...quitRow()
-  ],'','Šipky nebo páčka  ·  A / Enter potvrdit');
+  ],'','A / Enter   potvrdit');
 }
 function quick(){
   menu.open('quick','Rychlý závod',[
