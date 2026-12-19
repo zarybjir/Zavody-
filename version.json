@@ -1,10 +1,10 @@
 {
-  "build": 110,
-  "version": "0.82.0",
+  "build": 111,
+  "version": "0.83.0",
   "date": "2026-12-19",
   "notes": [
-    "Dárky mají oplatkový povrch, mašli a vystouplý otazník ze všech stran",
-    "Sladkosti podél trati a závodní bonusy dostaly textury",
-    "Na Karamelových terasách jsou detailnější lisy a ventily, na pouťových kolech nové gondoly"
+    "Ve Zmrzlinovém poháru přibylo šest krytých tribun s diváky",
+    "Viadukty na dlouhých okruzích mají zděné pilíře s žebrováním",
+    "V tunelech Čokoládové spirály a Zkušebního okruhu lemují cestu čokoládové kazety se světly"
   ]
 }

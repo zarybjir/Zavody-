@@ -35,9 +35,19 @@ export function buildCourseLandmarks(root,track,quality){
     if(!free)continue;
     posts.add(new T.CylinderGeometry(2,3.8,h-1,10),paint,p.x,base+(h-1)/2,p.z);
     posts.add(new T.CylinderGeometry(6.7,2,3,10),accent,p.x,p.y-2.1,p.z);
+    if(h>8){
+      // Patka a podélná žebra se vejdou pod původní hlavici pilíře.
+      posts.add(new T.CylinderGeometry(3.96,4.35,2.4,12),ink,p.x,base+1.2,p.z);
+      posts.ring(gold,p.x,base+2.35,p.z,3.76,.22,'y');
+      for(let j=0;j<(quality==='low'?4:8);j++){
+        const a=j*Math.PI/4*(quality==='low'?2:1);
+        const rib=new T.CylinderGeometry(.23,.41,h-6,6).rotateZ(Math.atan2(1.45,h-6)).translate(2.84,0,0).rotateY(a);
+        posts.add(rib,milk,p.x,base+h/2-1,p.z);
+      }
+    }
     posts.ring(milk,p.x,p.y-4,p.z,2.1,.42,'y');count++;
   }
-  if(count)root.add(mesh(posts));
+  if(count){const piers=piece(posts,'brick',quality,4,.09);piers.name='Pilíře viaduktu';root.add(piers);}
   const s=e.a+fraction*(e.b-e.a),p=m.at(s,0,{}),span=m.hw[m.index(s)]+3;
   const frame=new T.Group();frame.position.set(p.x,p.y,p.z);frame.rotation.y=p.yaw;root.add(frame);
   const fixed=workshop(true),moving=workshop(true);
@@ -53,6 +63,17 @@ export function buildCourseLandmarks(root,track,quality){
       box(gold,x,hub*.5,z*1.1,.3,hub,.13);
     }
     egg(gold,x,hub+1,0,2,2,2);
+    if(hub>4){
+      for(const d of [-1,1]){
+        const z=2.06*d;
+        for(let j=0;j<4;j++){
+          const y=hub*(j+.5)/5;
+          add(new T.BoxGeometry(1.12,1.12,.19).rotateZ(Math.PI/4),ink,x,y,z);
+          add(new T.OctahedronGeometry(.52).scale(1,1,.48),accent,x,y,z+d*.14);
+        }
+      }
+      ring(milk,x,hub+.36,0,2.15,.22,'y');
+    }
   }
   if(shuttle){
     const train=kind==='train';

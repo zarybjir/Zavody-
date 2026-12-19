@@ -264,6 +264,11 @@ for(const def of ARENAS)for(const quality of ['low','medium','high']){
     disposeVisual(parts);
   }
   if(def.id==='zmrzlinovy-pohar'){
+    const stands=root.getObjectByName('Tribuny poháru');
+    assert.ok(stands.material.map);
+    const seats=stands.geometry.attributes.position;
+    for(let i=0;i<seats.count;i++)
+      assert.ok(Math.hypot(seats.getX(i),seats.getZ(i))>plan.limit.r,'tribuna zasahuje do arény');
     const ring=root.getObjectByName('Věnec poháru'),angle=ring.rotation.y;
     root.userData.animate({arena:A,time:4},[]);
     assert.notEqual(angle,ring.rotation.y);

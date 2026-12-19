@@ -277,6 +277,23 @@ function cavern(r, i, j, side, shell, lights, mint) {
     if (k===4) continue;
     shell.quad(a[k],b[k],b[k+1],a[k+1],shades[k],.91+.09*Math.sin(i*.88));
   }
+  // Kazety z lité čokolády s vystouplým rámečkem kopírují stěnu i v zatáčkách.
+  if(i%6!==0&&!start&&!end){
+    const point=(u,y,d)=>mix(edgeP(r,i,side,-d,y),edgeP(r,j,side,-d,y),u);
+    const rect=(u,y,d)=>[point(u,y,d),point(1-u,y,d),point(1-u,3.57-y,d),point(u,3.57-y,d)];
+    const rim=rect(.045,.76,.025),face=rect(.105,.95,.13);
+    for(let k=0;k<4;k++){
+      const l=(k+1)%4;
+      shell.quad(rim[k],rim[l],face[l],face[k],k===0?0x522536:vein);
+    }
+    shell.quad(...face,rock);
+    if(i%3===1){
+      for(const sign of [-1,1]){
+        const y=1.79,mid=point(.5,y,.16);
+        lights.quad(point(.27,y,.16),point(.5,y+sign*.56,.16),point(.73,y,.16),mid,sign>0?lip:0xffe6ac);
+      }
+    }
+  }
   // Oblouky a světelné pásky kopírují klopení, nikde nezasahují do stopy.
   for (const [h,thick,c] of [[.42,.15,lip],[3,.08,0xffe6ac]]) {
     const p = (k,y) => edgeP(r,k,side,-.16,y);

@@ -84,10 +84,50 @@ export function sundae({P,shop,H,root,quality}){
   const low=quality==='low',t=shop('trim'),r=P.limit.r,rnd=mulberry32(65);
   t.add(new T.CylinderGeometry(r+12,r+4,36,96,1,true),0xd6f2ff,0,0,0);
   t.add(new T.TorusGeometry(r+11,1.6,8,96).rotateX(Math.PI/2),cream,0,18.4,0);
+  // Šest sektorů za mantinelem. Poloměr nejbližšího stupně je větší než limit mísy.
+  const stands=workshop(true);
+  for(let i=0;i<6;i++){
+    const a=i*tau/6,F=frame((r+4)*Math.sin(a),18,(r+4)*Math.cos(a),a);
+    const team=flavours[i%4],wood=0x663042;
+    const beam=(x,y,z,w,h,d,c)=>F.put(stands,new T.BoxGeometry(w,h,d),c,x,y,z);
+    for(let row=0;row<3;row++){
+      const y=1.35+row*1.6,z=row*1.82;
+      beam(0,y/2-.3,z,21,y+.6,1.88,wood);
+      beam(0,y,z,21.2,.26,1.96,cream);
+      beam(0,y-.45,z-.95,21,.39,.12,team);
+      // Barevní diváci s čokoládovými oušky a šálami v klubových barvách.
+      for(let j=-5;j<=5;j++){
+        if(j===0||(!row&&j===3))continue;
+        const x=j*1.78,h=y+.91+.12*Math.sin(i+j*8+row);
+        const tint=flavours[(j+row+8+i)%4];
+        F.put(stands,new T.SphereGeometry(.65,low?6:9,low?4:6),tint,x,h,z);
+        beam(x,y+.28,z,1.03,.38,.84,team);
+        if(!low)for(const d of [-1,1]){
+          F.put(stands,new T.IcosahedronGeometry(.205),choc,x+d*.43,h+.48,z);
+          F.put(stands,new T.OctahedronGeometry(.095),0x24102f,x+d*.224,h+.07,z-.61);
+        }
+      }
+    }
+    for(const d of [-1,1]){
+      beam(d*10,3.8,3.8,.4,8,.4,wood);
+      beam(d*10,7.48,1.56,.36,.33,5.6,wood);
+    }
+    for(let j=-7;j<=7;j++){
+      const c=j%2?team:cream;
+      F.put(stands,new T.BoxGeometry(1.48,.29,6.6).rotateX(-.13),c,j*1.47,8.05,1.7);
+      beam(j*1.47,7.4,-1.56,1.47,.54,.23,c);
+    }
+  }
+  const standMesh=piece(stands,'sponge',quality,2,.08);
+  standMesh.name='Tribuny poháru';standMesh.castShadow=false;root.add(standMesh);
   // Mezi kornouty se střídají makronky s krémovou náplní a šlehačka.
   for(let i=0;i<36;i++){
     const a=i*tau/36,x=(r+12)*Math.sin(a),z=(r+12)*Math.cos(a);
-    const F=frame(x,19,z,a);
+    const F=frame(x,i%6===0?26.4:19,z,a);
+    if(i%6===0){
+      F.put(shop("wafer"),new T.CylinderGeometry(3.9,3.8,8.5,16),0xf5ab51,0,-3.65,0);
+      F.put(t,new T.CylinderGeometry(4.5,4.2,.56,16),cream,0,.39,0);
+    }
     if(i%3===0){
       const color=flavours[(1+i/3)%4];
       for(const s of [-1,1]){

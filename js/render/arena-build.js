@@ -7,7 +7,7 @@ import {villageLights,fountainFlow} from './village.js';
 // Statické díly se slévají do několika sítí podle materiálu (dílna), opakované do instancí.
 import * as T from 'three';
 import { workshop } from './workshop.js';
-import { piece, project, finishMaterial } from './workshop-surfaces.js';
+import { piece, project, finishMaterial, surfaceMap } from './workshop-surfaces.js';
 import { crown } from './fort.js';
 import { frame, gingerHouse, cakeKeep, cakeWall, candyTree, cakeFountain, waferRoll, turret, parapet, PAL } from './arena-models.js';
 import { toLocal, level } from '../sim/plan.js';
@@ -278,16 +278,18 @@ export function buildArena(world,quality){
     root.add(piece(s,kind,quality,k==='deck'?5:3.5,gloss));
   }
   // vlajky: jedna síť pro všechny, vlní se ve vertex datech
-  const FW=6,fpos=[],fidx=[],fbase=[];
+  const FW=12,fuv=[],fcolors=[],fpos=[],fidx=[],fbase=[];
   flags.forEach(([x,y,z],f)=>{
     const o=fpos.length/3,yaw=f*1.7;
-    for(let i=0;i<=FW;i++)for(let j=0;j<2;j++){const u=i/FW*3.2,v=j?.9:-.9;fbase.push(x,y,z,u,v,yaw,f);fpos.push(x+u*Math.cos(yaw),y+v,z-u*Math.sin(yaw));}
+    for(let i=0;i<=FW;i++)for(let j=0;j<2;j++){const u=i/FW*3.2,v=j?.9:-.9;fuv.push(i/FW,j);
+      new T.Color(i===1||i===10?0xffd25c:i===2||i===9?0xffffff:th.trim).toArray(fcolors,fcolors.length);
+      fbase.push(x,y,z,u,v,yaw,f);fpos.push(x+u*Math.cos(yaw),y+v,z-u*Math.sin(yaw));}
     for(let i=0;i<FW;i++){const a=o+i*2;fidx.push(a,a+2,a+1,a+1,a+2,a+3);}
   });
   let flagGeo=null;
   if(flags.length){
-    flagGeo=new T.BufferGeometry();flagGeo.setAttribute('position',new T.Float32BufferAttribute(fpos,3));flagGeo.setIndex(fidx);flagGeo.computeVertexNormals();
-    const fm=new T.Mesh(flagGeo,new T.MeshLambertMaterial({color:th.trim,side:T.DoubleSide}));fm.frustumCulled=false;root.add(fm);
+    flagGeo=new T.BufferGeometry();flagGeo.setAttribute('position',new T.Float32BufferAttribute(fpos,3));flagGeo.setAttribute('uv',new T.Float32BufferAttribute(fuv,2));flagGeo.setAttribute('color',new T.Float32BufferAttribute(fcolors,3));flagGeo.setIndex(fidx);flagGeo.computeVertexNormals();
+    const fm=new T.Mesh(flagGeo,new T.MeshLambertMaterial({vertexColors:true,map:surfaceMap('sugar'),side:T.DoubleSide}));fm.frustumCulled=false;root.add(fm);
   }
   const prize=crown();root.add(prize);
   root.userData.animate=(w,cars)=>{
