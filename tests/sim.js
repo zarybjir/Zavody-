@@ -60,7 +60,7 @@ test('jízda: poloměr zatáčky v plné rychlosti a zachování rychlosti', () 
 });
 
 test('drift: nabíjení mini-turba, zrychlení po puštění a konec v malé rychlosti', () => {
-  const w = flatWorld(); run(w, 8, (k, c) => { c.gas = 1; });
+  const w = flatWorld({point:{w:120}}); run(w, 8, (k, c) => { c.gas = 1; });
   const k = w.karts[0]; let maxSlip = 0;
   run(w, 0.2, (k, c) => { c.steer = 1; });
   run(w, 1.3, (k, c) => { c.steer = 1; c.drift = true; }, (k) => { maxSlip = Math.max(maxSlip, Math.abs(k.vr)); });
@@ -830,7 +830,7 @@ test('skoky: počítačoví jezdci zvládnou oba skoky ve všech třídách', ()
 // ---------- zatáčení ve vyšších třídách: naplno jen smykem nebo s přibrzděním ----------
 // poloměr ustáleného oblouku (m) při plném řízení na rovině: bez smyku, nebo smykem
 function circleRadius(cls, drift) {
-  const w = flatWorld(), k = w.karts[0], c = w.ctl[0]; k.spd = CLASSES[cls].speed; k.acc = CLASSES[cls].accel;
+  const w = flatWorld({point:{w:400}}), k = w.karts[0], c = w.ctl[0]; k.spd = CLASSES[cls].speed; k.acc = CLASSES[cls].accel;
   run(w, 6, () => { c.gas = 1; });
   run(w, 0.6, () => { c.gas = 1; c.steer = 1; c.drift = drift; });
   const y0 = k.yaw; let t = 0, dist = 0;
@@ -841,16 +841,37 @@ function circleRadius(cls, drift) {
 test('zatáčení: do rychlosti dětské třídy beze změny, nad ní slábne a oblouk bez smyku se prodlužuje', () => {
   near(turnRate(T, T.vMax), T.turnHigh, 'zatáčení v rychlosti dětské třídy', 1e-9);
   near(turnRate(T, 0), T.turnLow, 'zatáčení v pomalé jízdě', 1e-9);
-  let prev = turnRate(T, T.vMax);
-  for (const C of CLASSES.slice(1)) { const r = turnRate(T, T.vMax * C.speed); ok(r < prev * 0.75, `třída ${C.name}: zatáčení má znatelně zeslábnout (${r.toFixed(2)} rad/s)`); prev = r; }
-  const R = CLASSES.map((_, cls) => circleRadius(cls, false));
-  between(R[0], 9, 16, 'poloměr oblouku naplno v dětské třídě (m)');
-  ok(R[1] > R[0] * 1.6 && R[2] > R[1] * 1.6 && R[3] > R[2] * 1.6, 'poloměr oblouku naplno má s třídou výrazně růst: ' + R.map((r) => r.toFixed(0)).join(', ') + ' m');
+  let prev = 0;
+  for (const [cls, C] of CLASSES.entries()) {
+    const plain = circleRadius(cls, false), slide = circleRadius(cls, true);
+    between(plain, cls ? prev * 1.3 : 18, cls ? prev * 1.75 : 21, C.name + ' – poloměr bez smyku (m)');
+    between(slide / plain, 0.42, 0.8, C.name + ' – poměr poloměrů se smykem a bez něj');
+    prev = plain;
+  }
 });
 
-test('zatáčení: smykem projede auto v závodní třídě oblouk, na který bez smyku nestačí; brzda ukončí zrychlení', () => {
-  const plain = circleRadius(3, false), drift = circleRadius(3, true);
-  ok(drift < plain * 0.4 && drift < 45, `smyk má oblouk výrazně utáhnout (${drift.toFixed(0)} m proti ${plain.toFixed(0)} m)`);
+test('zatáčení: nájezd, práce s páčkou a přibrzdění v závodní třídě', () => {
+  function turn(drift, steer = 1, brake = false) {
+    const w = flatWorld({point:{w:120}}), k = w.karts[0], C = CLASSES[3];
+    k.spd = C.speed; k.acc = C.accel; k.vz = k.vf = T.vMax * k.spd;
+    let entry;
+    run(w, 1, (_, c, t) => {
+      if (entry === undefined && t >= 0.1) entry = -k.yaw;
+      c.gas = 1; c.drift = drift; c.steer = t < 0.2 ? 1 : steer;
+      c.brake = brake && t >= 0.3 && t < 0.5 ? 1 : 0;
+    });
+    return {entry, angle: Math.atan2(-k.vx, k.vz) * 180 / Math.PI, v: speed(k), charge: k.charge};
+  }
+  const plain = turn(false), full = turn(true), soft = turn(true, 0.73), wide = turn(true, -1), brake = turn(true, 1, true);
+  between(plain.angle, 29, 36, 'běžná změna směru za sekundu');
+  between(full.angle, 45, 52, 'změna směru smykem za sekundu');
+  ok(full.entry < plain.entry * 1.45, 'smyk na začátku cukne');
+  ok(soft.v > full.v + 1 && soft.charge > full.charge && soft.angle < full.angle, 'plynulá stopa musí šetřit rychlost a lépe nabíjet');
+  ok(wide.angle < plain.angle && wide.charge < T.mt1, 'kontra otevře oblouk bez turba');
+  ok(brake.angle > full.angle + 3 && brake.v < full.v - 3 && brake.charge < full.charge, 'brzdou lze utáhnout smyk za cenu rychlosti');
+});
+
+test('zatáčení: brzda ukončí zrychlení', () => {
   const w = flatWorld(), k = w.karts[0], c = w.ctl[0];
   run(w, 3, () => { c.gas = 1; }); k.boostT = 1; w.step(); ok(k.boostT > 0.9, 'zrychlení běží');
   c.brake = 1; w.step(); ok(k.boostT === 0, 'brzda má zrychlení ukončit');

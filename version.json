@@ -1,11 +1,11 @@
 {
-  "build": 100,
-  "version": "0.72.0",
-  "date": "2026-12-18",
+  "build": 101,
+  "version": "0.73.0",
+  "date": "2026-12-19",
   "notes": [
-    "Horká brambora má odpočet 15 až 12 sekund a držitel jede o 5 % rychleji",
-    "Jednou za bombu se při pozdním předání čas doplní na tři sekundy",
-    "Pevné podpěry, stropy a stroje v arénách, odrazy střel od překážek",
-    "Kolize s velkými stavbami a startovními branami na okruzích"
+    "Svižnější řízení ve vysoké rychlosti a plynulý nástup smyku",
+    "Krátké přibrzdění utáhne smyk, páčkou do protisměru otevřeš oblouk",
+    "Při mírnějším rejdu udržíš víc rychlosti a lépe nabiješ mini-turbo",
+    "Soupeři přizpůsobují nájezdy do zatáček novému řízení"
   ]
 }

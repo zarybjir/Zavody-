@@ -43,6 +43,11 @@ export const controls = () => ({ steer: 0, gas: 0, brake: 0, drift: false, rescu
 // nad ní slábne s mocninou turnFade – ve vyšších třídách tak zatáčky nejdou projet naplno
 export const turnRate = (T, v) => (v <= T.vMax ? lerp(T.turnLow, T.turnHigh, v / T.vMax) : T.turnHigh * Math.pow(T.vMax / v, T.turnFade));
 
+// Při nájezdu vysokou rychlostí potřebuje i smyk prostor. Brzda přenese váhu na předek.
+export const driftRate = (T, v, brake = 0) => T.driftMax * Math.pow(T.vMax / Math.max(T.vMax, v), T.driftFade) * (1 + 0.18 * clamp(brake * 2, 0, 1));
+const HOP = 0.25;
+const driftEntry = k => clamp((HOP - k.hopT) / 0.18, 0, 1);
+
 // úroveň mini-turba podle nabití (0–3)
 export const mtLevel = (k, T) => (k.charge >= T.mt3 ? 3 : k.charge >= T.mt2 ? 2 : k.charge >= T.mt1 ? 1 : 0);
 
@@ -157,9 +162,12 @@ function groundStep(k, c, track, T, dt,mechanism) {
 
   // drift a mini-turbo
   if (!k.drift) {
-    if (c.drift && Math.abs(k.steer) > 0.3 && vf > T.driftMinSpeed) { k.drift = k.steer > 0 ? 1 : -1; k.charge = 0; k.hopT = 0.25; }
+    if (c.drift && Math.abs(k.steer) > 0.3 && vf > T.driftMinSpeed) { k.drift = k.steer > 0 ? 1 : -1; k.charge = 0; k.hopT = HOP; }
   } else {
-    k.charge += dt * lerp(0.6, 1.4, (k.steer * k.drift + 1) / 2) * S.charge;
+    // Nejlépe nabíjí vedený oblouk. Kontra otevře stopu, ale nenabíjí turbo.
+    const input = k.steer * k.drift;
+    const gain = 1.35 * clamp(input + 0.25, 0, 1) - 0.4 * Math.max(0, input - 0.75);
+    if (c.drift && k.rib >= 0) k.charge += dt * driftEntry(k) * gain * S.charge * (1 - c.brake);
     if (vf < T.driftCancel) { k.drift = 0; k.charge = 0; }
     else if (!c.drift) {
       const lv = mtLevel(k, T);
@@ -170,7 +178,8 @@ function groundStep(k, c, track, T, dt,mechanism) {
 
   // přilnavost: boční rychlost se tlumí, část ztracené rychlosti se vrací do směru jízdy
   const sp0 = Math.hypot(vf, vr);
-  vr *= Math.exp(-(k.drift ? T.driftGrip : T.grip) * k.spec.grip * (1-.55*Math.abs(k.kickSide)) * S.grip * (k.gripT>0?1.38:1) * lerp(0.1, 1, st) * dt);
+  const entry = k.drift ? driftEntry(k) : 0;
+  vr *= Math.exp(-lerp(T.grip, T.driftGrip, entry) * k.spec.grip * (1-.55*Math.abs(k.kickSide)) * S.grip * (k.gripT>0?1.38:1) * lerp(0.1, 1, st) * dt);
   // Boční náraz do stojícího auta nesmí fungovat jako plyn. Při brzdění
   // se energie smyku nevrací do pohonu a auto může opravdu zastavit.
   const roll=clamp(Math.abs(vf)/5,0,1)*(1-clamp(c.brake,0,1));
@@ -178,9 +187,15 @@ function groundStep(k, c, track, T, dt,mechanism) {
   // Rotující deska působí tangenciálně; po opuštění desky efekt zaniká.
   if(mechanism?.kind==='rotor'){vf+=(mechanism.ax*fx+mechanism.az*fz)*dt;vr+=(mechanism.ax*rx+mechanism.az*rz)*dt;}
   // zatáčení
-  const w = k.drift
-    ? k.drift * lerp(T.driftMin, T.driftMax, (k.steer * k.drift + 1) / 2)
-    : k.steer * (k.easyTurn ? Math.max(turnRate(T, Math.abs(vf)), T.easyTurn) : turnRate(T, Math.abs(vf))) * clamp(Math.abs(vf) / T.turnMin, 0, 1) * (vf < 0 ? -1 : 1);
+  const rate = turnRate(T, Math.abs(vf));
+  let w = k.steer * (k.easyTurn ? Math.max(rate, T.easyTurn) : rate) * clamp(Math.abs(vf) / T.turnMin, 0, 1) * Math.sign(vf);
+  if (k.drift) {
+    const input = k.steer * k.drift;
+    const limit = driftRate(T, sp0, boost ? 0 : c.brake);
+    w = lerp(w, k.drift * lerp(T.driftMin, limit, (input + 1) / 2), entry);
+    // Pneumatiky při dlouhém plném rejdu drhnou víc než při jemném vedení smyku.
+    vf *= Math.exp(-entry * (0.015 + 0.085 * Math.max(0, input) ** 4) * dt);
+  }
   k.yaw -= w * k.spec.turn * dt;
 
   let vx = fx * vf + rx * vr, vy = fy * vf + ry * vr, vz = fz * vf + rz * vr;

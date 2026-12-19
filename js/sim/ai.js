@@ -4,7 +4,7 @@
 // Vše je deterministické: náhoda jde ze semínka jezdce.
 import { angDiff, clamp, lerp, mulberry32 } from '../core/util.js';
 import { TUNE, SURF } from './tune.js';
-import { turnRate } from './kart.js';
+import { turnRate, driftRate } from './kart.js';
 import {orlojBranchAllowed} from './orloj.js';
 
 const A = {}, B = {}, G = {};
@@ -71,7 +71,7 @@ function cornerSpeed(track, br, base, T, sp, grip, drift = 0, care = false) {
       vc = g * T.turnHigh / curv;
       if (vc > T.vMax) {   // nad rychlostí dětské třídy zatáčení slábne; jezdec, který umí smyk, zatáčku projede rychleji
         vc = Math.pow(g * FADE_K * T.turnHigh * Math.pow(T.vMax, T.turnFade) / curv, 1 / (1 + T.turnFade));
-        if (drift > 0 && !ex) vc = Math.max(vc, clamp(drift * T.driftMax / curv, T.vMax, T.vMax * DRIFT_V));
+        if (drift > 0 && !ex) vc = Math.max(vc, clamp(T.vMax * Math.pow(drift * T.driftMax / (curv * T.vMax), 1 / (1 + T.driftFade)), T.vMax, T.vMax * DRIFT_V));
       }
       vc *= Math.sqrt(pathGrip(track, br, base + ds));
     }
@@ -201,8 +201,9 @@ export function aiDrive(world, i) {
     const over = e < -0.3 || (need < 0.35 && e < 0.12) || (dir !== D.drift && need > 0.4);
     if (!canDrift || !k.ground || (D.driftT > 0.3 && k.drift !== D.drift) || over) D.drift = 0;
     else {
-      const w = clamp(need + e * 2.5, T.driftMin, T.driftMax);
-      c.drift = true; c.steer = D.drift * ((w - T.driftMin) / (T.driftMax - T.driftMin) * 2 - 1);
+      const limit = Math.max(T.driftMin + 0.001, driftRate(T, sp, c.brake));
+      const w = clamp(need + e * 2.5, T.driftMin, limit);
+      c.drift = true; c.steer = D.drift * ((w - T.driftMin) / (limit - T.driftMin) * 2 - 1);
     }
   } else if (canDrift && k.ground && sp > T.driftMinSpeed + 4 && need > 0.5 && need > turn * 0.85 && -err * dir > 0.05) {
     // začátek: volant naplno do zatáčky; smyk se chytí, až je řízení natočené správným směrem

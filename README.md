@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.72.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.73.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,12 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Řízení a smyk ve verzi 0.73.0
+
+- **Esíčka** projedeš rychleji překlápěním páčky. Běžné řízení reaguje svižněji i v závodní třídě.
+- **Dlouhý oblouk** začni smykem a drž páčku zhruba na třech čtvrtinách. Ušetříš rychlost a rychleji nabiješ mini-turbo. Plný rejd utahuje oblouk za cenu rychlosti.
+- **Ve vracáku** při smyku krátce přibrzdi. Pokud míříš příliš dovnitř, vychyl páčku proti smyku. Tím otevřeš stopu a při plném vychýlení proti smyku přestaneš nabíjet turbo.
 
 ## Horká brambora a kolize ve verzi 0.72.0
 
@@ -319,7 +325,7 @@ python3 server.py 47120
 
 a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 
-## Ovládání (verze 0.14.1)
+## Ovládání
 
 | | Ovladač | Klávesnice | Dotyk |
 |---|---|---|---|
@@ -333,8 +339,8 @@ a otevřít `http://127.0.0.1:47120/index.html`. Z `file://` se hra nenačte.
 | pauza | START | Esc nebo P | II |
 | menu | kříž nebo páčka, A potvrdit, B zpět | šipky, Enter, Backspace | klepnutí |
 
-Drift: ve vyšší rychlosti zatoč a podrž drift. Auto jde do smyku a nabíjí mini-turbo ve třech úrovních
-(barva jisker u zadních kol); po puštění driftu zrychlí. Stisk driftu na hraně rampy dá po dopadu krátké zrychlení.
+Ve vyšší rychlosti zatoč a podrž drift. Smyk nastupuje postupně a při zatáčení na trati nabíjí mini-turbo.
+Barva jisker ukazuje jednu ze tří úrovní. Po puštění nabitého driftu auto zrychlí. Stisk driftu na hraně rampy dá po dopadu krátké zrychlení.
 
 Zatáčky podle třídy: v dětské třídě jde celý okruh projet naplno. Ve vyšších třídách auto v plné rychlosti zatáčí
 méně (čím rychlejší třída, tím delší oblouk), takže ostřejší zatáčky jdou projet jen smykem nebo s přibrzděním.

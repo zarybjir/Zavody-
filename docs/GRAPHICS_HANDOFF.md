@@ -376,3 +376,9 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 - Po změně dominant nebo tvaru trati obnovit data pomocí `node --experimental-loader ./tests/three-loader.js tools/solids.js`. Využívá přibalené Three.js a uloží řezy modelů u terénu do `js/sim/solids-data.js`. Hotová hra čte přímo data, obejde se bez instalace a generování. Klíče s + jsou dlouhé okruhy. Malé ozdoby, vzdálené kulisy a rostliny nemají samostatné pevné obrysy.
 - `Track.structures()` doplňuje sloupy bran a zkušebního mostu. `sc.solid` obsahuje i původní pevné dekorace. Vykreslování dekorací dál používá `sc.items`.
 - Sloupy v arénách sdílejí lokální polohu v `p.posts` a světový obrys v `P.supports`. `machineWalls` v `js/sim/machinery.js` odděluje reakci na pevný stroj od poškození. Platí také pro střely. Průjezdy pod mostem a jízdu po střeše testuje `node tests/run.js "oprava 72"`.
+
+## 0.73.0 (build 101) – řízení v závodě
+
+- V simulaci se během prvních 0,18 s poskoku postupně mění přilnavost i rychlost otáčení. Pro další ladění zachovat vazbu mezi časem poskoku a nástupem smyku v `js/sim/kart.js`. Jiskry i HUD čtou společné `mtLevel`.
+- Na rovině bez asistence v závodní třídě při nájezdu rychlostí 46,8 m/s se za první sekundu směr pohybu při plném rejdu změní o 33° běžně, 49° smykem a 54° smykem s brzdou od 0,3 do 0,5 s. Jde o směr rychlosti, karoserie je ve smyku natočená víc. Ověření pomocí `node tests/run.js 'zatáčení:'`.
+- Při úpravě závislosti smyku na rychlosti je potřeba udržet v souladu `driftRate` a výpočet nájezdové rychlosti v `cornerSpeed` v `js/sim/ai.js`.
