@@ -96,7 +96,7 @@ export function buildDecor(track, quality) {
   const blossom=meadow||track.id==='malinovy-motyl'||track.id==='pernikove-mestecko';
   if (style.garden||alpine) meadowModels(G, MATS, low,alpine?'fir':blossom?'bloom':'fruit');
   // (tools/blender/krajina.py); díly modelu se spojí do jedné sítě, barva instance platí jen pro díly k zabarvení
-  if(!low){ G.mLolly=swirlPop(); MATS.mLolly=tintMat(true,'candy'); }
+  if(!low){ G.mLolly=project(swirlPop(),.84); MATS.mLolly=tintMat(true,'candy',surfaceMap('sugar')); }
   // Projekce v místním měřítku sloučeného modelu i při různých velikostech instancí.
   const pastry=(kind,parts)=>{
     const g=G[kind]=mergeParts(parts);
@@ -242,12 +242,16 @@ export function buildDecor(track, quality) {
     trail(world, cars, enabled);
   };
   const simpleMats = new Map(), smat = contactShadow(.49);
+  // Náhradní tvary při nedostupném GLB mají vlastní UV z geometrie Three.js.
+  const skins={cupBase:'wafer',cupTop:'glaze',waffle:'wafer',cake:'sponge',icing:'glaze',
+    head:'sugar',stick:'sugar',ball:'glaze',bean:'jelly',drop:'jelly',mound:'jelly',kiss:'sugar'};
   const materialFor = kind => {
     if(kind==='shadow')return smat;
     if(MATS[kind])return MATS[kind];
     const profile=decorProfile(kind);
-    if(!simpleMats.has(profile))simpleMats.set(profile,surfaceMaterial(profile,quality));
-    return simpleMats.get(profile);
+    const skin=skins[kind],key=profile+'/'+(skin||'');
+    if(!simpleMats.has(key))simpleMats.set(key,surfaceMaterial(profile,quality,{map:skin?surfaceMap(skin):null}));
+    return simpleMats.get(key);
   };
   const list = [], detailed = [];
   let count = 0;

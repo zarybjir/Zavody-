@@ -12,7 +12,12 @@ export function sceneryMap(kind){
     const x=fract(u*(leaves?5:3)+row*.5)-.5,y=fract(v*6)-.5;
     const grain=fract(Math.sin(i*12.98+j*7.31)*43758)-.5;
     let l;
-    if(leaves){
+    if(kind==='fir'){
+      // Šest překrývajících se řad větviček se šikmými jehlicemi.
+      const a=fract(6*u+row*.5)-.5,b=y+.5-.76*Math.abs(a);
+      const needles=Math.cos(31.41593*b);
+      l=.78+.12*needles+.09*Math.cos(6.283*b)+.16*sat(1-35*Math.abs(a))+.1*grain;
+    }else if(leaves){
       // Překrývající se dvojice listů se světlou střední žilkou.
       l=.62;
       for(let k=1;k>=0;k--){

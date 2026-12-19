@@ -69,6 +69,22 @@ export function shopfront(S,F,w,h,seed,low){
   const nWin=w>8?3:2,y=4.64+(h-4.64)*.47,b=Math.min(2.07,h-5.3);
   for(let i=0;i<nWin;i++){
     const x=w*((i+.5)/nWin-.5);
+    // Okenice s lamelami a střídavě osazené truhlíky nad markýzou.
+    if(!low){
+      for(const sign of [-1,1])for(let j=-2;j<=2;j++)
+        front(wood,x+sign*1.065,y+j*b*.17,.246,.29,.052);
+      if((i+seed)%2===0&&y-b/2>4.99){
+        const sill=y-b/2;
+        box(wood,x,sill-.08,.49,1.76,.29,.35,'cake');
+        box(gold,x,sill+.04,.49,1.84,.075,.4);
+        for(let j=-2;j<=2;j++){
+          const u=x+j*.33,v=sill+.23+.06*Math.cos(seed+j*3);
+          front(0x398750,u,v-.065,.52,.334,.21);
+          put('paint',new T.CircleGeometry(.126,6),j%2?jam:cream,u,v,.57);
+          front(gold,u,v,.58,.082,.082);
+        }
+      }
+    }
     front(wood,x,y,.095,1.87,b+.38);
     front((i+seed)%4===0?0xff9a47:0xffdc92,x,y,.118,1.49,b,'glow');
     for(const t of [-1,1]){

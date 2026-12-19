@@ -14,6 +14,20 @@ import {buildTrack} from '../js/render/trackmesh.js';
 import {buildDecor} from '../js/render/decor.js';
 import {atmosphereOf} from '../js/render/atmosphere-data.js';
 import {disposeVisual} from '../js/render/dispose.js';
+import {meadowModels} from '../js/render/meadow.js';
+import {sceneryMap} from '../js/render/scenery-maps.js';
+// Smrky mají samostatný vzor i při nízké kvalitě.
+for(const low of [true,false]){
+  const g={},m={};
+  meadowModels(g,m,low,'fir');
+  assert.equal(m.orchard.map,sceneryMap('fir'));
+  const {uv,position,tintK}=g.orchard.attributes;
+  assert.equal(uv.count,position.count);
+  const coords=new Set();
+  for(let i=0;i<uv.count;i++)if(tintK.getX(i))coords.add(uv.getX(i));
+  assert.ok(coords.size>10,'chybí souřadnice jehličí');
+  for(const geo of Object.values(g))geo.dispose();
+}
 // Nezávislé výřezy, náhled do driftu, doskok a vypnutí dynamiky.
 {
   const road={walls(){},ground(x,y,z,up,out){out.y=0;}};

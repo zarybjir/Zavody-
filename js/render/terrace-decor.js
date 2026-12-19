@@ -1,5 +1,6 @@
 // Pouze Karamelové terasy: čitelné rozcestníky a karamelové pilíře pod lávkou.
 // Kolizní data statických modelů generuje tools/solids.js.
+import {surfaceMap} from './workshop-surfaces.js';
 import * as THREE from 'three';
 const ROUTES={hraz:{label:'STAVIDLO',color:0xc38a39},stola:{label:'PÁS',color:0x5c9b8c},sesup:{label:'SKOK',color:0xa66594}};
 function signTexture(label,right){
@@ -29,9 +30,9 @@ export function buildTerraceDecor(root,track){
   }
   if(!p)continue;
   const g=new THREE.Group();g.position.set(p.x,p.y,p.z);g.rotation.y=C.yaw+Math.PI;root.add(g);
-  const postMat=new THREE.MeshLambertMaterial({color:0x9b6036}),postGeo=new THREE.CylinderGeometry(.15,.19,4.0,8);
+  const postMat=new THREE.MeshLambertMaterial({map:surfaceMap('deck'),color:0x9b6036}),postGeo=new THREE.CylinderGeometry(.15,.19,4.0,8);
   for(const x of [-1.6,1.6]){const post=new THREE.Mesh(postGeo,postMat);post.position.set(x,2,0);g.add(post);}
-  const panel=new THREE.Mesh(new THREE.BoxGeometry(4.5,1.65,.24),new THREE.MeshLambertMaterial({color:route.color}));panel.position.y=3.45;g.add(panel);
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(4.5,1.65,.24),new THREE.MeshLambertMaterial({map:surfaceMap('panel'),color:route.color}));panel.position.y=3.45;g.add(panel);
   const map=signTexture(route.label,right);
   if(map){const mat=new THREE.MeshBasicMaterial({map});mat.userData.ownedTextures=[map];const m=new THREE.Mesh(new THREE.PlaneGeometry(4.25,1.44),mat);m.position.set(0,3.45,.13);g.add(m);}
   else {const m=new THREE.Mesh(new THREE.ConeGeometry(.42,.85,3),new THREE.MeshBasicMaterial({color:0xfff0ce}));m.rotation.z=right?-Math.PI/2:Math.PI/2;m.position.set(0,3.45,.25);g.add(m);}
@@ -54,12 +55,28 @@ export function buildTerraceDecor(root,track){
  }
  if(!placements.length)return;
  const dummy=new THREE.Object3D();
- const pillars=new THREE.InstancedMesh(new THREE.CylinderGeometry(.66,.95,1,10),new THREE.MeshLambertMaterial({color:0xa16a3b}),placements.length);
- const rings=new THREE.InstancedMesh(new THREE.CylinderGeometry(.88,.88,1,10),new THREE.MeshLambertMaterial({color:0xf6d8a4}),placements.length*3);
+ // Soustružená patka a hlavice zůstávají uvnitř původního půdorysu.
+ const profile=[[.95,-.5],[.95,-.43],[.91,-.412],[.89,-.39],[.82,-.37],
+   [.72,.35],[.78,.38],[.81,.42],[.94,.45],[.94,.5]];
+ const shaft=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),16);
+ const uv=shaft.attributes.uv;
+ for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*3,shaft.attributes.position.getY(i)+.5);
+ const pillars=new THREE.InstancedMesh(shaft,new THREE.MeshLambertMaterial({map:surfaceMap('brick'),color:0xda9358}),placements.length);
+ const collar=new THREE.LatheGeometry([[.68,-.5],[.89,-.5],[.935,-.31],[.935,.31],[.89,.5],[.68,.5]].map(([r,y])=>new THREE.Vector2(r,y)),16);
+ const rings=new THREE.InstancedMesh(collar,new THREE.MeshLambertMaterial({map:surfaceMap('metal'),color:0xffda8c}),placements.length*3);
+ pillars.name='Karamelové pilíře';
+ // Rozteč spár podle výšky instance, jedna textura i pro velmi vysoké mosty.
+ pillars.material.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+   #if defined(USE_INSTANCING) && defined(USE_MAP)
+    vMapUv.y *= length(instanceMatrix[1].xyz) / 1.68;
+   #endif
+  `);
+ };
  let j=0;
  placements.forEach(({p,bottom,top},i)=>{
   dummy.position.set(p.x,(top+bottom)/2,p.z);dummy.scale.set(1,top-bottom,1);dummy.updateMatrix();pillars.setMatrixAt(i,dummy.matrix);
-  for(const t of [.18,.52,.86]){dummy.position.set(p.x,bottom+(top-bottom)*t,p.z);dummy.scale.set(1,.38,1);dummy.updateMatrix();rings.setMatrixAt(j++,dummy.matrix);}
+  for(const t of [.18,.52,.86]){dummy.position.set(p.x,bottom+(top-bottom)*t,p.z);dummy.scale.set(1,Math.min(.38,(top-bottom)*.24),1);dummy.updateMatrix();rings.setMatrixAt(j++,dummy.matrix);}
  });
  pillars.computeBoundingSphere();rings.computeBoundingSphere();root.add(pillars,rings);
  // Světelná hrana odrazu a dopadová brána. Plochy nekryjí samotnou mezeru.
@@ -76,7 +93,7 @@ export function buildTerraceDecor(root,track){
   mi.computeBoundingSphere();root.add(mi);
   const p=jump.at(jump.gap1+12,0,{}),hw=jump.hw[jump.index(jump.gap1+12)];
   const g=new THREE.Group();g.position.set(p.x,p.y,p.z);g.rotation.y=p.yaw;root.add(g);
-  const mat=new THREE.MeshLambertMaterial({color:0x9b6036}),geo=new THREE.CylinderGeometry(.42,.55,5,10);
+  const mat=new THREE.MeshLambertMaterial({map:surfaceMap('deck'),color:0x9b6036}),geo=new THREE.CylinderGeometry(.42,.55,5,10);
   for(const x of [-hw-.8,hw+.8]){
    const post=new THREE.Mesh(geo,mat);post.position.set(x,2.5,0);g.add(post);
    const lamp=new THREE.Mesh(new THREE.SphereGeometry(.55,10,7),new THREE.MeshBasicMaterial({color:0x75dfaa}));lamp.position.set(x,5.25,0);g.add(lamp);
@@ -84,7 +101,7 @@ export function buildTerraceDecor(root,track){
  }
  const m=track.main,posts=[];
  for(let s=0;s<m.len;s+=5){const i=m.index(s);if(!m.bridge[i])continue;for(const side of [-1,1])posts.push(m.at(s,side*(m.hw[i]+.3),{}));}
- if(posts.length){const arches=new THREE.InstancedMesh(new THREE.BoxGeometry(.4,2.1,.55),new THREE.MeshLambertMaterial({color:0xb87742}),posts.length);
+ if(posts.length){const arches=new THREE.InstancedMesh(new THREE.BoxGeometry(.4,2.1,.55),new THREE.MeshLambertMaterial({map:surfaceMap('wafer'),color:0xb87742}),posts.length);
  posts.forEach((p,i)=>{dummy.position.set(p.x,p.y+1.05,p.z);dummy.rotation.set(0,p.yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();arches.setMatrixAt(i,dummy.matrix);});
  arches.computeBoundingSphere();root.add(arches);}
 

@@ -1,10 +1,11 @@
 {
-  "build": 111,
-  "version": "0.83.0",
+  "build": 112,
+  "version": "0.84.0",
   "date": "2026-12-19",
   "notes": [
-    "Ve Zmrzlinovém poháru přibylo šest krytých tribun s diváky",
-    "Viadukty na dlouhých okruzích mají zděné pilíře s žebrováním",
-    "V tunelech Čokoládové spirály a Zkušebního okruhu lemují cestu čokoládové kazety se světly"
+    "Smrky na Cukrové hoře mají texturu jehličí a na vyšších detailech i rampouchy",
+    "Perníkovou vesničku zdobí květinové truhlíky a lamelové okenice",
+    "Spirálová lízátka a náhradní modely sladkostí získaly textury",
+    "Karamelové terasy mají členěné pilíře s kovovými objímkami"
   ]
 }

@@ -27,12 +27,12 @@ export function meadowModels(G, materials, low,kind='fruit') {
   }
   function finish(name) {
     G[name] = mergeParts(parts);
-    const crown=name==='orchard'&&kind!=='fir';
+    const crown=name==='orchard';
     if(crown){
       const {uv,tintK}=project(G[name],.93).attributes;
       for(let i=0;i<uv.count;i++)if(!tintK.getX(i))uv.setXY(i,1/256,1/256);
     }
-    materials[name] = tintMat(!low,name==='hill'?'cake':'foliage',crown?sceneryMap('leaves'):null);
+    materials[name] = tintMat(!low,name==='hill'?'cake':'foliage',crown?sceneryMap(kind==='fir'?'fir':'leaves'):null);
     for (const part of parts) part.geo.dispose();
     parts.length = 0;
   }
@@ -52,6 +52,12 @@ export function meadowModels(G, materials, low,kind='fruit') {
     // Převislé sněhové límce kopírují zvlnění větví.
     for(let k=0;k<4;k++){
       const r=.62-k*.108;
+      // Rampouchy vyrůstají ze spodní hrany sněhového límce.
+      if(!low)for(let j=0;j<5;j++){
+        const a=(2*Math.PI*j-2.3*k)/5,d=.99*r,h=.09+.055*Math.sin(j*8+k);
+        add(new THREE.ConeGeometry(.035,h,5).rotateX(Math.PI)
+          .translate(d*Math.cos(a),.75+k*.295-h/2,d*Math.sin(a)),0xb5ebff);
+      }
       for(const snow of [false,true]){
         const cone=new THREE.CylinderGeometry(.025,r*(snow?.94:1),.68,low?10:20,2,false);
         const v=cone.attributes.position;
