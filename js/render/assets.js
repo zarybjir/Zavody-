@@ -87,6 +87,19 @@ function softDetail(kind, size, aniso) {
 }
 const image = (p) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url(p); });
 
+// Sdílená síť z GLB, materiál jednotlivých vozů se uvolní se scénou.
+export function paintedModel(name){
+  const source=Assets.models[name]?.getObjectByProperty('isMesh',true);
+  if(!source)return null;
+  const mat=source.material.clone();
+  mat.metalness=.22;
+  mat.emissiveMap=mat.map;
+  mat.emissive.setScalar(.18);
+  const mesh=new THREE.Mesh(source.geometry,mat);
+  mesh.userData.shared=true;
+  return mesh;
+}
+
 export const Assets = {
   tex: {},      // road, ground, lake (detail), sky (panorama)
   models: {},   // jméno → THREE.Object3D (vzor; do scény se klonuje)
@@ -115,7 +128,7 @@ export const Assets = {
     // Nejdřív povrchy a obloha, aby je desítky modelů na pomalém připojení nevytlačily.
     await Promise.all(jobs); jobs.length = 0;
     const gl = new GLTFLoader();
-    for (const name of ['temper', 'auto-kosicek', 'auto-kosicek-t', 'auto-kosicek-l', 'auto-kobliha', 'auto-kobliha-t', 'auto-rolada', 'auto-rolada-t', 'auto-dortik', 'auto-dortik-t', 'auto-dortik-l', 'auto-makronka', 'auto-makronka-t', 'auto-kornout', 'auto-kornout-t', 'auto-kornout-l', 'p-krabice', 'p-krabice-t', 'p-rybicka', 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit', 'kluzak', 'plamen', 'jiskra', 'stupne', 'podstavec', 'podstavec-t', 'k-kosicek', 'k-kosicek-t', 'k-zmrzlina', 'k-zmrzlina-t', 'k-lizatko', 'k-lizatko-t', 'k-zele', 'k-zele-t', 'k-susenka', 'k-susenky', 's-dort', 's-livance', 's-muffin', 's-nanuk', 's-pohar', 's-tresne', 's-jahoda', 's-kobliha', 'k-dort', 'k-dort-t', 'dum3', 'mdum3', 'mdum3-t', 'plot', 'portal', 'tunel-zebro', 'brana-sloup', 'brana-pas', 'rampa-bok'])
+    for (const name of ['myval', 'karamel-gt', 'vzducholod', 'temper', 'auto-kosicek', 'auto-kosicek-t', 'auto-kosicek-l', 'auto-kobliha', 'auto-kobliha-t', 'auto-rolada', 'auto-rolada-t', 'auto-dortik', 'auto-dortik-t', 'auto-dortik-l', 'auto-makronka', 'auto-makronka-t', 'auto-kornout', 'auto-kornout-t', 'auto-kornout-l', 'p-krabice', 'p-krabice-t', 'p-rybicka', 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit', 'kluzak', 'plamen', 'jiskra', 'stupne', 'podstavec', 'podstavec-t', 'k-kosicek', 'k-kosicek-t', 'k-zmrzlina', 'k-zmrzlina-t', 'k-lizatko', 'k-lizatko-t', 'k-zele', 'k-zele-t', 'k-susenka', 'k-susenky', 's-dort', 's-livance', 's-muffin', 's-nanuk', 's-pohar', 's-tresne', 's-jahoda', 's-kobliha', 'k-dort', 'k-dort-t', 'dum3', 'mdum3', 'mdum3-t', 'plot', 'portal', 'tunel-zebro', 'brana-sloup', 'brana-pas', 'rampa-bok'])
       jobs.push(withTimeout(gl.loadAsync(url('models/' + name + '.glb')), 30000).then((g) => { if (g && g.scene) this.models[name] = g.scene; else this.missing.push('models/' + name + '.glb'); }));
     await Promise.all(jobs);this.missing.sort();
   },

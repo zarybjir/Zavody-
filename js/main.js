@@ -73,7 +73,7 @@ function start(replay = false) {
   if (!replay) players = FREE || AUTO || !nextPlayers ? [{ dev: 'any', drv: S.drv, assist: S.assist, autoGas: S.autoGas, easyTurn: S.easyTurn }] : nextPlayers.map((p) => ({ ...p, autoGas: !!p.assist, easyTurn: !!p.assist }));   // více hráčů: asistent hráče zapíná všechny tři části
   const hum = players.length, picked = players.map((p) => p.drv);
   const drivers = [...picked, ...DRIVERS.map((d, i) => i).filter((i) => !picked.includes(i))];   // hráči mají vybrané jezdce, soupeři zbylé
-  const cfg = replay ? last.cfg : { cls, drivers, cars: drivers.map((d, i) => (i < hum ? (hum === 1 ? (ARGS.has('vuz') ? +ARGS.get('vuz') || 0 : S.car) : players[i].drv) : d + 1) % 6), items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), fish: S.fish, humans: hum, assist: AUTO ? [] : players.map((p) => !!p.assist), autoGas: AUTO ? [] : players.map((p) => !!p.autoGas), easyTurn: AUTO ? [] : players.map((p) => !!p.easyTurn), split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
+  const cfg = replay ? last.cfg : { cls, drivers, cars: drivers.map((d, i) => (i < hum ? (hum === 1 ? (ARGS.has('vuz') ? +ARGS.get('vuz') || 0 : S.car) : d === 8 ? 6 : players[i].drv) : d + 1) % CARSPEC.length), items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), fish: S.fish, humans: hum, assist: AUTO ? [] : players.map((p) => !!p.assist), autoGas: AUTO ? [] : players.map((p) => !!p.autoGas), easyTurn: AUTO ? [] : players.map((p) => !!p.easyTurn), split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
   if(cup){
     if(!cup.roster)cup.roster={drivers:cfg.drivers,cars:cfg.cars,n:cfg.n,cls:cfg.cls,laps:cfg.laps,skill:cfg.skill,items:cfg.items,fish:cfg.fish};
     Object.assign(cfg,cup.roster);
@@ -226,7 +226,7 @@ function openPause(note = '') {
 }
 function resume() { menu.close(); app.state = 'race'; }
 // portrét jezdce před jménem (když je načtený)
-const face = (look) => (Assets.ui['j' + look] ? `<img src="${Assets.ui['j' + look]}" alt="">` : '');
+const face = (look) => look===8 ? '🦝 ' : (Assets.ui['j' + look] ? `<img src="${Assets.ui['j' + look]}" alt="">` : '');
 function resultsTable() {
   const R = world.race;
   return '<table><tr><th>Pořadí</th><th>Jezdec</th><th class="n">Čas</th><th class="n">Nejlepší kolo</th></tr>' + R.order.map((i) => {

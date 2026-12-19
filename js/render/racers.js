@@ -9,13 +9,61 @@ function shared(key,build){
   return cache.get(key);
 }
 
+const SCARVES=[0xe91b3c,0x2279cb,0xe4491e,0x009481,0xe84895,0x197e95,0xf34925,0xf6a312,0x00cbc7];
+const WINGS=[[.84,.965,.13],[.93,.86,.09],[.78,1.04,.18],[.88,.97,.06],[.77,.86,.14],[.95,.917,.19],[.89,.94,.085]];
+const REAR=[-.90,-.80,-.90,-.88,-.88,-.86,-.90];
+
+// Pořadí dvojic od středu umožní rozsvítit celý ukazatel jediným vykreslením.
+export function turboLights(car){
+  const {box,finish}=workshop(true);
+  for(let i=0;i<3;i++)for(const s of [-1,1])
+    box(milk,s*(.055+i*.103),WINGS[car][1]-.008,REAR[car]-.232,.084,.061,.019);
+  const g=finish(), mesh=new T.Mesh(g,new T.MeshBasicMaterial());
+  mesh.userData.pairSize=(g.index||g.attributes.position).count/3;
+  mesh.visible=false;
+  return mesh;
+}
+
+// Dva cípy šály mají společný uzel, vlastní fázi vlny a kratší dosah v klidu.
+export function scarfRibbon(id){
+  const g=new T.BufferGeometry(), steps=14, indices=[], colors=[];
+  const pos=new T.BufferAttribute(new Float32Array(2*(steps+1)*2*3),3);
+  pos.setUsage(T.DynamicDrawUsage);
+  for(let j=0;j<2;j++)for(let i=0;i<=steps;i++){
+    const a=2*(j*(steps+1)+i), col=new T.Color(i===10||i===12?milk:SCARVES[id]);
+    colors.push(col.r,col.g,col.b,col.r,col.g,col.b);
+    if(i<steps)indices.push(a,a+1,a+2,a+2,a+1,a+3);
+  }
+  g.setIndex(indices);
+  g.setAttribute('position',pos);
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  const mesh=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));
+  mesh.frustumCulled=false;
+  mesh.userData.update=(time,speed,turn,boost)=>{
+    const wind=Math.min(1.3,speed+(boost?.35:0));
+    for(let j=0;j<2;j++)for(let i=0;i<=steps;i++){
+      const u=i/steps, phase=time*15-u*8+j*1.6;
+      const x=.18+u*(.31+j*.122+wind*(.19*turn+.054*Math.cos(phase)));
+      const y=.42+u*(.094-j*.094+wind*(.143+.068*Math.sin(phase)));
+      const z=-.34-u*(.41-j*.075+.476*wind);
+      const a=2*(j*(steps+1)+i), w=.066-.018*u;
+      pos.setXYZ(a,x-.026,y+w,z);
+      pos.setXYZ(a+1,x+.026,y-w,z);
+    }
+    pos.needsUpdate=true;
+    g.computeVertexNormals();
+  };
+  mesh.userData.update(0,0,0,false);
+  return mesh;
+}
+
 // Jezdec má vlastní síť se středem v sedadle, která se naklání s řízením.
 export function racer(look,simple,steering=false,part='all') {
   const id=look.id;
   return shared('pilot'+id+simple+steering+part,()=>{
     const {add,egg,box,ring,finish,n}=workshop(simple);
     const fur=id===2?0x423342:look.head, ear=id===2?dark:look.ear;
-    const scarf=[0xe91b3c,0x2279cb,0xe4491e,0x009481,0xe84895,0x197e95,0xf34925,0xf6a312][id];
+    const scarf=SCARVES[id];
     const y=.70, z=-.08;
     if(part!=='head'){
       egg(look.kart,0,.24,z,.284,.34,.25);
@@ -29,7 +77,7 @@ export function racer(look,simple,steering=false,part='all') {
       }
       ring(scarf,0,.404,z,.282,.088,'y',.9);
       egg(scarf,.183,.42,-.34,.109,.112,.105);
-      for(let j=0;j<2;j++){
+      if(simple||part==='all')for(let j=0;j<2;j++){
         const path=new T.CatmullRomCurve3([new T.Vector3(.18,.42,-.34),new T.Vector3(.26,.4,-.39),
           new T.Vector3(.31+j*.04,.45-j*.08,-.46),new T.Vector3(.36+j*.04,.43-j*.09,-.54+j*.05)]);
         add(new T.TubeGeometry(path,9,.044,6,false),scarf,0,0,0);
@@ -68,6 +116,7 @@ export function racer(look,simple,steering=false,part='all') {
       if(id<2||id===5)for(let j=0;j<2;j++)
         egg(id===1?0x554553:0xb85927,side*(.10+j*.115),y+.264-j*.025,-.329+j*.013,.04,.109,.041,-side*.32);
       if(id===2||id===5||id===6)egg(milk,side*.138,y-.05,.215,.194,.19,.104,-side*.22);
+      if(id===8)egg(dark,side*.213,y+.022,.218,.2,.125,.061,side*.21);
       // Oči se dvěma odlesky a líčka.
       egg(dark,side*.179,y+.015,.276,.067,.093,.045);
       egg(0xffffff,side*.179-.018,y+.055,.318,.023,.027,.014);
@@ -115,7 +164,7 @@ export function tyre(simple,color=0xe93868,car=0) {
     hub(.262,.16,.016,0x443c5c);
     ring(color,.157,0,0,.302,.015,'x');
     ring(0xffdf96,.169,0,0,.256,.018,'x');
-    const spokes=[6,5,7,5,6,8][car];
+    const spokes=[6,5,7,5,6,8,5][car];
     for(let j=0;j<spokes;j++){
       const a=j*2*Math.PI/spokes;
       add(new T.BoxGeometry(.046,.18,.056).rotateX(.23).translate(.183,.165,0).rotateX(a),color,0,0,0);
@@ -135,9 +184,23 @@ export function tyre(simple,color=0xe93868,car=0) {
 export function trim(car,color,simple) {
   return shared('body'+car+color+simple,()=>{
     const {add,egg,ring,box,finish}=workshop(simple);
-    const [span,h,tip]=[[.84,.965,.13],[.93,.86,.09],[.78,1.04,.18],[.88,.97,.06],[.77,.86,.14],[.95,.917,.19]][car];
-    const rear=[-.90,-.80,-.90,-.88,-.88,-.86][car];
+    const [span,h,tip]=WINGS[car];
+    const rear=REAR[car];
     const z=rear-.065;
+    box(dark,0,h-.008,z-.144,.65,.092,.035);
+    if(car===6){
+      // Jednomístný kokpit a nápravy místo pevných kol z původního modelu.
+      box(dark,0,.365,0,1.04,.19,1.69);
+      egg(0x9a4025,0,.586,-.21,.425,.17,.442);
+      egg(0x6a2c20,0,.75,-.473,.36,.33,.13);
+      for(const s of [-1,1]){
+        egg(0xcf561c,s*.428,.547,-.085,.14,.212,.707);
+        egg(gold,s*.441,.696,-.085,.106,.064,.58);
+        add(new T.CylinderGeometry(.076,.076,1.45,10).rotateZ(Math.PI/2),dark,0,.4,s*.6);
+        ring(gold,s*.278,.568,.845,.087,.024);
+        egg(milk,s*.278,.568,.854,.081,.081,.063);
+      }
+    }
     // Dvouvrstvé křídlo s vykrojenou hranou, lakovanými konci a startovními pruhy.
     const path=new T.CatmullRomCurve3([-1,-.8,0,.8,1].map(t=>new T.Vector3(span*t,h+tip*t*t,z+.16*t*t)));
     for(const [dy,c] of [[-.042,dark],[.005,color]]){
@@ -157,7 +220,7 @@ export function trim(car,color,simple) {
       ring(gold,s*.39,.608,rear-.109,.076,.014,'z',.77);
       egg(red,s*.39,.608,rear-.11,.078,.054,.034);
       egg(0xffbb8f,s*.39,.627,rear-.14,.045,.014,.009);
-      const y=[.42,.42,.36,.4,.36,.34][car];
+      const y=[.42,.42,.36,.4,.36,.34,.39][car];
       // Koncovka s keramickým vnitřkem, objímkami a zapuštěným ústím.
       add(new T.CylinderGeometry(.124,.116,.274,16).rotateX(Math.PI/2),0x57405b,s*.28,y,rear-.088);
       for(const dz of [.12,.205])ring(0xffd489,s*.28,y,rear-dz,.121,.014);
@@ -246,7 +309,7 @@ export function steeringGear(simple) {
 export function brakeStrip(car=3){
   return shared('brzda'+car,()=>{
     const {box,finish}=workshop(true);
-    const rear=[-.90,-.80,-.90,-.88,-.88,-.86][car];
+    const rear=REAR[car];
     if(car===3)for(let i=-3;i<=3;i++)box(0xffffff,i*.06,.74,-1.015,.052,.045,.02);
     for(const side of [-1,1])for(const i of [-1,0,1])box(0xffffff,side*.39+i*.037,.604,rear-.145,.029,.045,.014);
     return finish();

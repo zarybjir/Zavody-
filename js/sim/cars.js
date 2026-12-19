@@ -6,5 +6,6 @@ export const CARSPEC = [
   {mass:1.2, turn:.94,  grip:1.12, launch:.94,  note:'Těžší vůz s dobrou přilnavostí v zatáčkách.'},
   {mass:1.4, turn:.90,  grip:1.06, launch:.90,  note:'Nejtěžší vůz. Udrží stopu při kontaktu, zatáčej dřív.'},
   {mass:.92, turn:1.04, grip:.78,  launch:1.04, note:'Snadno přejde do smyku a déle v něm vydrží.'},
-  {mass:.88, turn:.97,  grip:1.08, launch:1.16, note:'Rychlý rozjezd a jistý výjezd ze zatáček.'}
+  {mass:.88, turn:.97,  grip:1.08, launch:1.16, note:'Rychlý rozjezd a jistý výjezd ze zatáček.'},
+  {mass:1.08, turn:1.045, grip:1.08, launch:.91, note:'Karamel GT drží stopu v rychlých zatáčkách. Po nárazu se rozjíždí pomaleji.'}
 ];

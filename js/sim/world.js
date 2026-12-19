@@ -14,7 +14,7 @@ import { aiDrive, makeDriver } from './ai.js';
 import {compileOrloj,orlojEffect} from './orloj.js';
 
 // Jezdci: prvních osm zvířátek z docs/NAVRH.md (oddíl 13). Zatím se liší jen jménem a barvou.
-export const DRIVERS = ['zrzavé kotě', 'mourovaté kotě', 'černobílé kotě', 'štěně', 'králíček', 'liška', 'ježek', 'medvídek'];
+export const DRIVERS = ['zrzavé kotě', 'mourovaté kotě', 'černobílé kotě', 'štěně', 'králíček', 'liška', 'ježek', 'medvídek', 'mýval'];
 
 export class World {
   // cls = rychlostní třída (index do CLASSES); výchozí je dětská, se kterou počítají testy jízdního modelu.

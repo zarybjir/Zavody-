@@ -394,3 +394,13 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 - Model `assets/models/temper.glb` vytvořený pro hru přes Meshy T3 Preview a Meshy 7, úloha 01a28d07-7537-7651-a42c-b48f98f03f41. Má 3 729 trojúhelníků. Původní mapy 2K jsou pro hru zmenšené na 1024 px pro barvu a 512 px pro normály a kovovost s drsností. Čtyři instance sdílí geometrii. Výklenky odpovídají bočním stěnám v x = ±81 m, bez modelu se zobrazí původní zdivo.
 - `assets/tex/karamel.jpg` ze Scenario, FLUX.2 dev, úloha job_LkvU8eduZ8V9BNQzpD95xmtF. Vzor 4 × 4 na 9 m. Zrcadlové opakování, mimo nízkou kvalitu také reliéf ze stejné mapy. Při chybě načtení se použije původní vzorek.
 - `.github/workflows/factory-texture.yml` je ruční nástroj. Zadání ID úlohy načte hotový obrázek do archivu GitHub Actions, hodnota NOVA objedná jednu novou placenou generaci. Přihlašovací údaje patří pouze do GitHub Actions. Hra pracuje s místními soubory.
+
+## 0.76.0 — Garáž a Bonbónové město
+
+Původní návrhy z Meshy Pro (T3 Preview, texturování Meshy 7).
+GLB v assets/models mají barevnou mapu 1024 px a normály i kovovost s drsností 512 px.
+Hra je načítá lokálně. Každý vůz sdílí geometrii a textury, materiál se uvolní se scénou.
+
+- karamel-gt.glb (01a28d13-1b2c-738e-911e-667a31cd2f62) obsahuje dvě hlavní části karoserie, 1 767 trojúhelníků. Při výměně vynechat pevná kola, dvojité sedadlo a volant. Kokpit, nápravy a ovládání doplňuje hra.
+- myval.glb (01a28d12-f43d-73b1-ad9d-2d08046f63fa) je samostatná hlava. Kombinézu, ruce a šálu staví racers.js. Hlas vychází ze zpomalené nahrávky lišky.
+- vzducholod.glb (01a28d13-0931-710e-bbd9-42432ab4b253) létá po elipse v landmarks.js na obou variantách Bonbónového města. Nemá kolize.

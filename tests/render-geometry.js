@@ -67,6 +67,21 @@ for(const hero of [true,false])for(const look of LOOK)for(let car=0;car<CARS.len
   const m=buildKart(look,car,hero);
   valid(m.head.geometry);
   valid(m.brakeLight.geometry);
+  assert.equal(!!m.lamps,hero);
+  if(hero){
+    const g=m.lamps.geometry;
+    valid(g);
+    assert.equal(m.lamps.userData.pairSize*3,g.attributes.position.count);
+    const cloth=m.scarf.geometry.attributes.position, end=cloth.count-1;
+    const anchor=cloth.getX(0), rest=cloth.getZ(end);
+    m.scarf.userData.update(.5,1,-1,true);
+    valid(m.scarf.geometry);
+    assert.equal(cloth.getX(0),anchor);
+    assert.ok(cloth.getZ(end)<rest-.3);
+    const left=cloth.getX(end);
+    m.scarf.userData.update(.5,1,1,true);
+    assert.ok(cloth.getX(end)>left+.25);
+  }
   assert.equal(m.head.parent,m.drv);
   assert.equal(m.wheels.length,4);
   const p=m.drv.children[0].geometry.attributes.position,v=new THREE.Vector3();

@@ -1,6 +1,7 @@
 // Tematické kulisy za hranicí terénu nebo na pevných dortech. Žádné kolize ani změny tratí.
 // Jeden sloučený model na dominantu, bez externích souborů a bez vrhání stínů.
 import * as THREE from 'three';
+import { paintedModel } from './assets.js';
 import { mergeParts } from './merge.js';
 
 export const LANDMARKS = {
@@ -154,6 +155,12 @@ export function buildLandmarks(root,track,low){
     }
     return t=>{for(const m of mills)m.update(t);};
   }
+  const ship=track.id==='bonbonove-mesto' && paintedModel('vzducholod');
+  if(ship){
+    ship.name='Bonbónová vzducholoď';
+    ship.scale.setScalar(39);
+    root.add(ship);
+  }
   const half=track.size/2, candidates=[];
   // Každá strana: vyber bod nejbližší k hlavní silnici. Celý model stojí vně terénu.
   for(let side=0;side<4;side++){
@@ -176,5 +183,12 @@ export function buildLandmarks(root,track,low){
     item.group.position.set(p.x,y,p.z);item.group.rotation.y=Math.atan2(-p.x,-p.z);
     item.group.scale.setScalar(scale);root.add(item.group);objects.push({...item,y,i});
   }
-  return t=>{for(const o of objects){o.update(t);if(o.floating)o.group.position.y=o.y+2.5*Math.sin(t*.55+o.i);}};
+  return t=>{
+    if(ship){
+      const a=t*.09;
+      ship.position.set(17-45*Math.cos(a),30+2*Math.sin(t*.4),30+90*Math.sin(a));
+      ship.rotation.y=Math.atan2(90*Math.cos(a),-45*Math.sin(a));
+      ship.rotation.z=.035*Math.cos(t*.4);
+    }
+    for(const o of objects){o.update(t);if(o.floating)o.group.position.y=o.y+2.5*Math.sin(t*.55+o.i);}};
 }

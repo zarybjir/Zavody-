@@ -535,7 +535,7 @@ test('závod: při odpočtu auta stojí, hráč startuje vzadu a po odpočtu se 
   const w = raceWorld(8, 1, { ai: 7 }), K = w.karts, x0 = K.map((k) => k.x);
   ok(K.every((k) => k.dist < 0) && K[0].dist === Math.min(...K.map((k) => k.dist)), 'hráč má stát v poslední řadě roštu a všichni před čárou');
   ok(w.auto[0] === false && w.auto.slice(1).every(Boolean), 'auto 0 řídí hráč, ostatní počítač');
-  ok(new Set(DRIVERS).size === 8 && K.every((k, i) => k.name === DRIVERS[i]), 'každé auto má svého jezdce');
+  ok(new Set(DRIVERS).size === DRIVERS.length && DRIVERS.length >= 8 && K.every((k, i) => k.name === DRIVERS[i]), 'každé auto má svého jezdce');
   for (let i = 0; i < (COUNTDOWN - 0.1) / STEP; i++) { w.ctl[0].gas = 1; w.step(); }
   ok(w.race.phase === 'count' && K.every((k, i) => k.x === x0[i] && k.vx === 0), 'při odpočtu se auta nesmí hnout');
   ok(w.race.info[0].pos >= 7 && w.race.info[7].pos <= 2, 'pořadí na startu odpovídá roštu');
@@ -912,6 +912,8 @@ test('jezdci: hráč má vybraného jezdce, soupeři zbylé; nabídka v nastaven
   const w = new World(zkusebni, 8, T, 1, { race: true, ai: 7, drivers: [5, 0, 1, 2, 3, 4, 6, 7] });
   ok(w.karts[0].name === 'liška' && w.karts[0].look === 5, 'hráč jede za lišku'); ok(new Set(w.karts.map((k) => k.look)).size === 8, 'každý jezdec jede jen jednou');
   ok(new World(zkusebni, 3).karts.every((k, i) => k.look === i), 'bez výběru má auto i jezdce i');
+  const gt = new World(zkusebni, 1, T, 2, {drivers:[8], cars:[6]});
+  ok(gt.karts[0].name === 'mýval' && gt.karts[0].spec.mass > 1, 'volba mývala a Karamelu GT');
   ok(SCHEMA.find((s) => s.key === 'drv').names.join() === DRIVERS.join(), 'nabídka jezdců v nastavení');
 });
 
