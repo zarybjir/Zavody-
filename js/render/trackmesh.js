@@ -1,3 +1,4 @@
+import { sceneryMap } from './scenery-maps.js';
 import { project, finishMaterial } from './workshop-surfaces.js';
 import {routeLights} from './route-lights.js';
 import {buildCourseLandmarks} from './course-landmarks.js';
@@ -383,7 +384,8 @@ export function buildTrack(track, quality, tex = {}) {
     }
   }
   if (houses.size) {
-    const hm = tintMat(quality !== 'low', track.def?.theme === 'mesto' ? 'cream' : 'house'), far = HG.map(g => g && distantHouse(g)), batches = [];
+    const hm = HG.map(g=>tintMat(quality !== 'low', track.def?.theme === 'mesto' ? 'cream' : 'house',
+      g?.attributes.uv?sceneryMap('wall'):null)), far = HG.map(g => g && distantHouse(g)), batches = [];
     group.userData.houseLOD = (camera,level=0) => {
       const budget=detailBudget(level);
       for (const {im, distant, outline} of batches) {
@@ -394,8 +396,8 @@ export function buildTrack(track, quality, tex = {}) {
       }
     };
     for (const t of houses.values()) {
-      const im = new THREE.InstancedMesh(HG[t.v], hm, t.m.length); t.m.forEach((M, n) => { im.setMatrixAt(n, M); im.setColorAt(n, HC.set(TH.houses[(n * 7 + t.v * 3) % TH.houses.length])); }); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; group.add(im);
-      const distant = new THREE.InstancedMesh(far[t.v],hm,im.count);
+      const im = new THREE.InstancedMesh(HG[t.v], hm[t.v], t.m.length); t.m.forEach((M, n) => { im.setMatrixAt(n, M); im.setColorAt(n, HC.set(TH.houses[(n * 7 + t.v * 3) % TH.houses.length])); }); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; group.add(im);
+      const distant = new THREE.InstancedMesh(far[t.v],hm[t.v],im.count);
       distant.instanceMatrix = im.instanceMatrix;
       distant.instanceColor = im.instanceColor;
       distant.boundingSphere = im.boundingSphere;

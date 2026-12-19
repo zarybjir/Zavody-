@@ -40,7 +40,7 @@ export function ridges(id,quality){
         top=Math.max(top,peak*shape);
       }
       const x=Math.sin(a)*freq,z=Math.cos(a)*freq;
-      return .06+top*.84+(noise(x*1.8,z*1.8,1,seed+7)-.5)*(sharp?.17:.036);
+      return .06+top*.84+(noise(x*1.8,z*1.8,1,seed+7)-.5)*(sharp?.17:.092);
     };
     for(let i=0;i<n;i++){
       const a=i*tau/n,dx=Math.sin(a),dz=Math.cos(a);
@@ -51,15 +51,16 @@ export function ridges(id,quality){
         const fold=noise(Math.sin(t)*39+f*2,Math.cos(t)*39-f,1,seed+21);
         const slope=(profile(t+.012)-profile(t-.012))*9;
         const face=(.75*dz-.48*dx)*slope;
-        const y=(top*f+.055*(fold-.5)*Math.sin(f*Math.PI))*height*(layer?.55:1);
+        const y=(top*f+.055*(fold-.5)*Math.sin(f*Math.PI))*height*(layer?.55:1)*(sharp?1:1.24);
         const r=.68+.12*f+.023*fold;
         pos.push(dx*r,y*r,dz*r);
         const sun=T.MathUtils.clamp(.12+face+.65*fold,0,1);
         c.set(base).lerp(hi,sun*.78);
-        const line=sharp?.55:1.04;
+        // Na zaoblených hřebenech stéká světlá poleva v nepravidelných cípech.
+        const line=sharp?.55:.71+.067*Math.sin(t*count*3+fold*3)-.14*Math.pow(.5+.5*Math.cos(t*count*5),3);
         const frost=T.MathUtils.smoothstep(y/height+.24*(fold-.5)+.07*sun,line-.043,line+.043);
         c.lerp(snow,frost*(.31+.69*sun));
-        c.lerp(haze,1-(layer?.64:.74)*Math.min(1,f*1.45));
+        c.lerp(haze,1-(layer?.61:.82)*Math.min(1,f*1.45));
         c.toArray(rgb,rgb.length);
         if(j<bands){
           const k=offset+i*(bands+1)+j,l=offset+((i+1)%n)*(bands+1)+j;

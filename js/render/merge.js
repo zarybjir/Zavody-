@@ -36,9 +36,9 @@ export function mergeParts(list, tint = null) {
 }
 // materiál pro instance: barva instance se uplatní jen na dílech s tintK > 0; gloss = lesklý povrch (odlesky světla)
 const tm = {};
-export function tintMat(gloss = false, profile = 'candy') {
-  const key = (gloss ? 'g' : 'm') + ':' + profile; if (tm[key]) return tm[key];
-  const m = tm[key] = surfaceMaterial(profile,gloss?'medium':'low',{vertexColors:true});
+export function tintMat(gloss = false, profile = 'candy', map = null) {
+  const key = (gloss ? 'g' : 'm') + ':' + profile + ':' + (map?.uuid||''); if (tm[key]) return tm[key];
+  const m = tm[key] = surfaceMaterial(profile,gloss?'medium':'low',{vertexColors:true,map});
   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;   // prop-look.js už materiál upravuje; obě úpravy se řetězí
   m.onBeforeCompile = (sh, r) => {
     prev?.call(m, sh, r);

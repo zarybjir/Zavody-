@@ -1,3 +1,4 @@
+import { paintWalls } from './scenery-maps.js';
 import * as T from 'three';
 import { workshop } from './workshop.js';
 
@@ -52,6 +53,13 @@ export function patisserie(variant, city, low) {
         if(d>0)egg(jam,x+d,y+.423,-.62,.062,.066,.06);
       }
     }
+    if(!low){
+      // Odlesk na skle a úzký rám z mosazi.
+      for(const d of [-.69,.55]){
+        box(0x86dce3,x+d,2.65,-.725,.065,.75,.018,-.53);
+        box(0xb7faf1,x+d+.13,2.78,-.725,.027,.41,.018,-.53);
+      }
+    }
     // Podkrovní okna s půlkruhovou šambránou.
     const y=top-.94;
     box(dark,x,y-.22,-.91,1.51,1.09,.22);
@@ -61,6 +69,19 @@ export function patisserie(variant, city, low) {
     box(dark,x,y,-.676,.094,1.39,.082);
     box(dark,x,y+.19,-.67,1.34,.097,.092);
     box(cream,x,y-.758,-.78,1.81,.17,.55);
+    if(!low){
+      for(const side of [-1,1]){
+        box(jam,x+side*.96,y-.18,-.84,.32,1.12,.13);
+        for(let j=0;j<5;j++)box(brass,x+side*.96,y-.59+j*.2,-.76,.29,.038,.06);
+      }
+      box(jam,x,y-.805,-.478,1.62,.24,.31);
+      box(brass,x,y-.692,-.443,1.69,.062,.36);
+      for(let j=-2;j<=2;j++){
+        const a=x+j*.304;
+        egg(0x329e63,a,y-.575,-.449,.191,.14,.132);
+        egg(j%2?0xff5985:0xffdf62,a,y-.463,-.386,.113,.113,.09);
+      }
+    }
   }
   for(let i=0;i<15;i++){
     const x=(i-7)*.522,c=i%2?cream:jam;
@@ -77,8 +98,12 @@ export function patisserie(variant, city, low) {
     const shape=new T.Shape();
     shape.moveTo(-4,0);shape.lineTo(4,0);shape.lineTo(0,1.68);shape.closePath();
     add(new T.ExtrudeGeometry(shape,{depth:5.5,bevelEnabled:false}),wall,0,top,-5.91);
-    ring(0xe4a153,0,top+.68,-.395,.602,.29);
-    ring(0xff78ad,0,top+.68,-.261,.609,.22);
+    ring(0xe4a153,0,top+.88,-.363,.602,.29);
+    ring(0xff78ad,0,top+.88,-.235,.609,.22);
+    if(!low)for(let i=0;i<14;i++){
+      const a=i*Math.PI/7;
+      box([cream,brass,0x33c4ba][i%3],.609*Math.cos(a),top+.88+.609*Math.sin(a),-.04,.126,.05,.052,2.4*i);
+    }
     box(dark,2.67,top+1.06,-3.95,.72,2,.77);
     box(cream,2.67,top+2.03,-3.95,.91,.26,.91);
   }else{
@@ -86,7 +111,12 @@ export function patisserie(variant, city, low) {
     add(new T.CylinderGeometry(1.38,1.47,1.06,12),cream,0,top+.92,-2.62);
     add(new T.ConeGeometry(1.82,1.89,12),jam,0,top+2.28,-2.62);
     egg(brass,0,top+3.26,-2.62,.26,.31,.26);
-    for(const dy of [-.24,0,.24])egg(dy?0x7ad493:cream,0,top+.03+dy,-.484,.877,.231,.32);
+    if(!low)for(let j=0;j<12;j++){
+      const a=j*Math.PI/6;
+      box(brass,1.41*Math.cos(a),top+.94,-2.62+1.41*Math.sin(a),.12,.91,.12);
+    }
+    // Vývěsní štít je pod římsou, nad markýzou.
+    for(const dy of [-.24,0,.24])egg(dy?0x7ad493:cream,0,top-1.27+dy,-.54,.877,.231,.32);
   }
-  return finish();
+  return paintWalls(finish(),wall);
 }

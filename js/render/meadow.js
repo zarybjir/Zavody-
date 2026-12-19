@@ -1,7 +1,20 @@
+import { sceneryMap } from './scenery-maps.js';
+import { project } from './workshop-surfaces.js';
 // Jednotkové modely pro existující instance. Kmen zachovává poloměr lízátka 0,1 s.
 // Barva instance mění jen korunu, polevu nebo okvětní lístky.
 import * as THREE from 'three';
 import { mergeParts, tintMat } from './merge.js';
+
+// Dvě zakřivené poloviny listu spojené vystouplou žilkou.
+function blade(){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute([
+    0,-.115,0, -.057,-.043,.014, 0,-.043,.045, .057,-.043,.014,
+    -.052,.038,.008, 0,.038,.041, .052,.038,.008, 0,.122,-.012
+  ],3));
+  g.setIndex([0,2,1,0,3,2,1,2,4,4,2,5,2,3,5,5,3,6,4,5,7,5,6,7]);
+  g.computeVertexNormals();return g;
+}
 
 export function meadowModels(G, materials, low,kind='fruit') {
   const parts = [], c = new THREE.Color();
@@ -14,7 +27,12 @@ export function meadowModels(G, materials, low,kind='fruit') {
   }
   function finish(name) {
     G[name] = mergeParts(parts);
-    materials[name] = tintMat(!low,name==='hill'?'cake':'foliage');
+    const crown=name==='orchard'&&kind!=='fir';
+    if(crown){
+      const {uv,tintK}=project(G[name],.93).attributes;
+      for(let i=0;i<uv.count;i++)if(!tintK.getX(i))uv.setXY(i,1/256,1/256);
+    }
+    materials[name] = tintMat(!low,name==='hill'?'cake':'foliage',crown?sceneryMap('leaves'):null);
     for (const part of parts) part.geo.dispose();
     parts.length = 0;
   }
@@ -23,6 +41,13 @@ export function meadowModels(G, materials, low,kind='fruit') {
 
   // Šroubovitá patra koruny, čokoládový kmen, převislé plody a lístky.
   add(new THREE.CylinderGeometry(.064,.102,1.15,7).translate(0,.485,0),0x74312e);
+  if(!low){
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*.4;
+      add(new THREE.CylinderGeometry(.013,.039,.77,4).rotateZ(-.046)
+        .translate(.074,.329,0).rotateY(a),i%2?0x9b5031:0x592634);
+    }
+  }
   if(kind==='fir'){
     // Převislé sněhové límce kopírují zvlnění větví.
     for(let k=0;k<4;k++){
@@ -90,8 +115,21 @@ export function meadowModels(G, materials, low,kind='fruit') {
   for(let i=0;i<(low?4:9);i++){
     const a=i*2.4,r=i%2?.565:.642,y=i%2?1.27:.973;
     const x=r*Math.cos(a),z=r*Math.sin(a);
-    add(new THREE.SphereGeometry(.082,6,4).translate(x,y,z),i%3?0xff2e50:0xffb12c);
+    add(new THREE.SphereGeometry(.086,low?6:8,low?4:5).translate(x,y,z),i%3?0xff2e50:0xffb12c);
     if(!low)add(new THREE.OctahedronGeometry(1).scale(.115,.046,.048).rotateZ(.54).translate(r+.035,y+.099,0).rotateY(-a),0x259c61);
+  }
+  if(!low)for(let j=0;j<3;j++){
+    // Zoubkovaný okraj každého patra s dvojicí přeložených lístků.
+    const size=[.62,.51,.341][j];
+    for(let i=0;i<12;i++){
+      const a=Math.PI*i/6-j*.34;
+      const r=size*(1+.124*Math.sin(6*a+j*2)+.052);
+      for(const side of [-1,1]){
+        const leaf=blade()
+          .rotateZ(side*.82).translate(-side*.067,.944+j*.31+.035*Math.sin(a*4),r).rotateY(Math.PI/2-a);
+        add(leaf,side<0?0xc1e2b9:0xecffca,1);
+      }
+    }
   }
   round(0,2.014,0,.114,.111,0xe92045);
   }
