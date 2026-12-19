@@ -114,12 +114,12 @@ try {
       await press(0); await btn2(0, true); await frames(); await btn2(0, false); await p.waitForTimeout(150);
       const lob = await p.evaluate(() => [...document.querySelectorAll('#menu tr.me')].map((t) => t.textContent));
       step(name + ': dva ovladače se přihlásily tlačítkem A', lob.length === 2 && lob[0].includes('ovladač 1') && lob[1].includes('ovladač 2'), lob.join(' | '));
-      await press(14);   // první hráč si vybere jiného jezdce (doleva od zrzavého kotěte je mýval)
+      await press(14);   // první hráč si vybere jiného jezdce (doleva od zrzavého kotěte je dráček)
       await press(13);   // a směrem dolů si zapne asistenta
       await press(0);
       await p.waitForFunction(() => __app.state === 'race' && __app.world.humans === 2, null, { timeout: 30000 }); u = await ui();
       const pv = await p.evaluate(() => [...document.querySelectorAll('.pv')].map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.width), e.querySelector('.race').textContent]; }));
-      step(name + ': závod dvou hráčů má dva výřezy vedle sebe a osm aut', u.n === 8 && pv.length === 2 && pv[0][0] === 0 && pv[1][0] === 960 && pv[1][1] === 960 && pv[1][2].includes('hráč 2') && await p.evaluate(() => __app.world.karts[0].name + ',' + __app.world.karts[1].name) === 'mýval,mourovaté kotě' && await p.evaluate(() => __app.world.karts[0].car === 6), JSON.stringify(pv));
+      step(name + ': závod dvou hráčů má dva výřezy vedle sebe a osm aut', u.n === 8 && pv.length === 2 && pv[0][0] === 0 && pv[1][0] === 960 && pv[1][1] === 960 && pv[1][2].includes('hráč 2') && await p.evaluate(() => __app.world.karts[0].name + ',' + __app.world.karts[1].name) === 'dráček,mourovaté kotě' && await p.evaluate(() => __app.world.karts[0].car === 8), JSON.stringify(pv));
       await btn2(7, true); await btn(6, true);   // plyn drží jen druhý hráč; první má asistenta s automatickým plynem, proto drží brzdu
       await p.waitForFunction(() => __app.world.race.t > 2.5, null, { timeout: 180000, polling: 50 });
       const two = await p.evaluate(() => __app.world.karts.slice(0, 2).map((q) => Math.hypot(q.vx, q.vz)));

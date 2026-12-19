@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.77.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.78.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,16 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Dvě nové dvojice ve verzi 0.78.0
+
+V Garáži je jedenáct jezdců a devět aut. Při hře jednoho hráče je můžeš libovolně kombinovat.
+Na rozdělené obrazovce má panda červená Pistácii a dráček Borůvkového žraloka.
+
+- **Pistácie** má svižný rozjezd a rychle mění směr. Do těsných esíček se hodí, v tlačenici ji ale těžší soupeř snáz odtlačí.
+- **Borůvkový žralok** má větší hmotnost a menší přilnavost. Do zatáčky se vyplatí poslat ho smykem o něco dřív.
+
+V dalších závodech se mění obsazení volných míst na startu. V jednom poháru zůstávají stejní soupeři i auta.
 
 ## Jiskry, stopy a výfuky ve verzi 0.77.0
 

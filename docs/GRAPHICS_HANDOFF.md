@@ -404,3 +404,11 @@ Hra je načítá lokálně. Každý vůz sdílí geometrii a textury, materiál 
 - karamel-gt.glb (01a28d13-1b2c-738e-911e-667a31cd2f62) obsahuje dvě hlavní části karoserie, 1 767 trojúhelníků. Při výměně vynechat pevná kola, dvojité sedadlo a volant. Kokpit, nápravy a ovládání doplňuje hra.
 - myval.glb (01a28d12-f43d-73b1-ad9d-2d08046f63fa) je samostatná hlava. Kombinézu, ruce a šálu staví racers.js. Hlas vychází ze zpomalené nahrávky lišky.
 - vzducholod.glb (01a28d13-0931-710e-bbd9-42432ab4b253) létá po elipse v landmarks.js na obou variantách Bonbónového města. Nemá kolize.
+
+## 0.78.0 (build 106) – panda červená a dráček
+
+Modely z Meshy Pro (T3 Preview a Meshy 7, PBR). Herní GLB mají barevnou mapu 1024 px, normály a drsnost s kovovostí 512 px. Všechny rozměry jsou místní jednotky motokáry, osazení v buildKart. Portréty j8 až j10 jsou rendery stejných hlav v Blenderu.
+
+- panda.glb (01a28f16-484f-7292-9217-218b024f2b61) a dracek.glb (01a28f16-6278-75eb-97e0-b596dc81074e) jsou po oddělení těla vystředěné na hlavě. Ponechat volný prostor pro šálu, samostatný pohyb hlavy a ruce u volantu.
+- pistacie.glb (01a28f16-748d-706b-9895-14c247a6f52c) má příď ve směru +Z. boruvka.glb (01a28f16-882f-700d-9961-3ebaad95755a) má příď podél −X a ve hře se otáčí o čtvrt otáčky kolem Y.
+- Pro nové modely slouží stejná kola, volant a animace jako pro Karamel GT. Hlasy jsou výškově upravené nahrávky králíčka a medvídka.

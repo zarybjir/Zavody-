@@ -89,8 +89,8 @@ export const Sound = {
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(this.gFx); s.start();
     return true;
   },
-  // Mýval používá hlubší variantu nahrávky lišky.
-  voice(look) { this.count.voice = (this.count.voice || 0) + 1; this.sample('hlas' + (look===8?5:look), 0.7, look===8?.83:1); },
+  // Další jezdci používají stávající nahrávky s upravenou výškou hlasu.
+  voice(look) { this.count.voice = (this.count.voice || 0) + 1; this.sample('hlas' + ([5,4,7][look-8]??look), 0.7, [.83,1.13,.87][look-8]??1); },
   // pojmenovaný efekt
   play(name) {
     this.count[name] = (this.count[name] || 0) + 1;

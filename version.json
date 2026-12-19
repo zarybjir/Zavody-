@@ -1,10 +1,10 @@
 {
-  "build": 105,
-  "version": "0.77.0",
+  "build": 106,
+  "version": "0.78.0",
   "date": "2026-12-19",
   "notes": [
-    "Při smyku létají od zadních kol jiskry podle nabití turba",
-    "Po prudkém brzdění a smyku na trati zůstávají stopy pneumatik",
-    "Plameny výfuků se při zrychlení protáhnou a před koncem turba pohasnou"
+    "V Garáži si vyber pandu červenou nebo dráčka",
+    "Lehká Pistácie rychle mění směr, těžší Borůvkový žralok lépe ustojí střety",
+    "Na startu se střídají soupeři ze všech jedenácti jezdců"
   ]
 }

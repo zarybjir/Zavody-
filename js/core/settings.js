@@ -4,8 +4,8 @@
 // Typy: 'pick' (výběr z opts), 'range' (min, max, step), 'bool'. `names` = popisky hodnot rozsahu (index = hodnota).
 // Kategorie `cat` určuje obrazovku nastavení: hra, zvuk, grafika, pad (ovladač), dotyk; kategorie hraci se nastavuje na obrazovce Hráči.
 export const BTN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'VIEW', 'START', 'L3', 'R3', 'kříž nahoru', 'kříž dolů', 'kříž doleva', 'kříž doprava', 'HOME'];   // tlačítka ovladače se standardním rozložením
-const JEZDCI = ['zrzavé kotě', 'mourovaté kotě', 'černobílé kotě', 'štěně', 'králíček', 'liška', 'ježek', 'medvídek', 'mýval'];   // stejné pořadí jako DRIVERS v js/sim/world.js
-const AUTA = ['košíček', 'kobliha', 'roláda', 'dortík', 'makronka', 'kornout', 'Karamel GT'];   // stejné pořadí jako CARS v js/render/view.js
+const JEZDCI = ['zrzavé kotě', 'mourovaté kotě', 'černobílé kotě', 'štěně', 'králíček', 'liška', 'ježek', 'medvídek', 'mýval', 'panda červená', 'dráček'];   // stejné pořadí jako DRIVERS v js/sim/world.js
+const AUTA = ['košíček', 'kobliha', 'roláda', 'dortík', 'makronka', 'kornout', 'Karamel GT', 'Pistácie', 'Borůvkový žralok'];   // stejné pořadí jako CARS v js/render/view.js
 const btn = (key, name, def) => ({ key, cat: 'pad', name, type: 'range', min: 0, max: 16, step: 1, def, names: BTN, wrap: true });
 export const SCHEMA = [
   { key: 'cls', cat: 'hra', name: 'Rychlostní třída', type: 'pick', opts: ['detska', 'stredni', 'rychla', 'zavodni'], def: 'stredni' },   // viz CLASSES v js/sim/tune.js

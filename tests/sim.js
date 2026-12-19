@@ -912,6 +912,10 @@ test('jezdci: hráč má vybraného jezdce, soupeři zbylé; nabídka v nastaven
   const w = new World(zkusebni, 8, T, 1, { race: true, ai: 7, drivers: [5, 0, 1, 2, 3, 4, 6, 7] });
   ok(w.karts[0].name === 'liška' && w.karts[0].look === 5, 'hráč jede za lišku'); ok(new Set(w.karts.map((k) => k.look)).size === 8, 'každý jezdec jede jen jednou');
   ok(new World(zkusebni, 3).karts.every((k, i) => k.look === i), 'bez výběru má auto i jezdce i');
+  const duo=new World(zkusebni,2,T,2,{drivers:[9,10],cars:[7,8]});
+  const [panda,dragon]=duo.karts;
+  ok(panda.name==='panda červená' && dragon.name==='dráček','noví jezdci');
+  ok(panda.spec.turn>dragon.spec.turn && panda.spec.mass<dragon.spec.mass,'lehčí Pistácie a těžší žralok');
   const gt = new World(zkusebni, 1, T, 2, {drivers:[8], cars:[6]});
   ok(gt.karts[0].name === 'mýval' && gt.karts[0].spec.mass > 1, 'volba mývala a Karamelu GT');
   ok(SCHEMA.find((s) => s.key === 'drv').names.join() === DRIVERS.join(), 'nabídka jezdců v nastavení');

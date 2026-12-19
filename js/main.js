@@ -72,8 +72,17 @@ function start(replay = false) {
   const S = Settings.data, cls = ARGS.has('trida') ? (+ARGS.get('trida') || 1) - 1 : classIndex(S.cls);
   if (!replay) players = FREE || AUTO || !nextPlayers ? [{ dev: 'any', drv: S.drv, assist: S.assist, autoGas: S.autoGas, easyTurn: S.easyTurn }] : nextPlayers.map((p) => ({ ...p, autoGas: !!p.assist, easyTurn: !!p.assist }));   // více hráčů: asistent hráče zapíná všechny tři části
   const hum = players.length, picked = players.map((p) => p.drv);
-  const drivers = [...picked, ...DRIVERS.map((d, i) => i).filter((i) => !picked.includes(i))];   // hráči mají vybrané jezdce, soupeři zbylé
-  const cfg = replay ? last.cfg : { cls, drivers, cars: drivers.map((d, i) => (i < hum ? (hum === 1 ? (ARGS.has('vuz') ? +ARGS.get('vuz') || 0 : S.car) : d === 8 ? 6 : players[i].drv) : d + 1) % CARSPEC.length), items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), fish: S.fish, humans: hum, assist: AUTO ? [] : players.map((p) => !!p.assist), autoGas: AUTO ? [] : players.map((p) => !!p.autoGas), easyTurn: AUTO ? [] : players.map((p) => !!p.easyTurn), split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
+  // Na startu je osm míst. Střídej i jezdce z konce nabídky, pohár si ponechá sestavu.
+  const rivals=DRIVERS.map((_,i)=>i).filter(i=>!picked.includes(i));
+  const offset=Math.abs(Math.trunc(seed))%rivals.length;
+  const drivers = [...picked, ...rivals.slice(offset), ...rivals.slice(0,offset)];   // hráči mají vybrané jezdce, soupeři zbylé
+  const cars=drivers.map((d,i)=>{
+    if(i===0 && hum===1)return (ARGS.has('vuz') ? +ARGS.get('vuz') || 0 : S.car) % CARSPEC.length;
+    // Mýval, panda a dráček mají v režimu více hráčů a mezi soupeři vlastní dvojice.
+    if(d>=8)return d-2;
+    return i<hum ? d : (d+1)%6;
+  });
+  const cfg = replay ? last.cfg : { cls, drivers, cars, items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), fish: S.fish, humans: hum, assist: AUTO ? [] : players.map((p) => !!p.assist), autoGas: AUTO ? [] : players.map((p) => !!p.autoGas), easyTurn: AUTO ? [] : players.map((p) => !!p.easyTurn), split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
   if(cup){
     if(!cup.roster)cup.roster={drivers:cfg.drivers,cars:cfg.cars,n:cfg.n,cls:cfg.cls,laps:cfg.laps,skill:cfg.skill,items:cfg.items,fish:cfg.fish};
     Object.assign(cfg,cup.roster);
@@ -226,7 +235,7 @@ function openPause(note = '') {
 }
 function resume() { menu.close(); app.state = 'race'; }
 // portrét jezdce před jménem (když je načtený)
-const face = (look) => look===8 ? '🦝 ' : (Assets.ui['j' + look] ? `<img src="${Assets.ui['j' + look]}" alt="">` : '');
+const face = (look) => (Assets.ui['j' + look] ? `<img src="${Assets.ui['j' + look]}" alt="">` : '');
 function resultsTable() {
   const R = world.race;
   return '<table><tr><th>Pořadí</th><th>Jezdec</th><th class="n">Čas</th><th class="n">Nejlepší kolo</th></tr>' + R.order.map((i) => {

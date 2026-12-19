@@ -9,9 +9,9 @@ function shared(key,build){
   return cache.get(key);
 }
 
-const SCARVES=[0xe91b3c,0x2279cb,0xe4491e,0x009481,0xe84895,0x197e95,0xf34925,0xf6a312,0x00cbc7];
-const WINGS=[[.84,.965,.13],[.93,.86,.09],[.78,1.04,.18],[.88,.97,.06],[.77,.86,.14],[.95,.917,.19],[.89,.94,.085]];
-const REAR=[-.90,-.80,-.90,-.88,-.88,-.86,-.90];
+const SCARVES=[0xe91b3c,0x2279cb,0xe4491e,0x009481,0xe84895,0x197e95,0xf34925,0xf6a312,0x00cbc7,0xf7284e,0xff9634];
+const WINGS=[[.84,.965,.13],[.93,.86,.09],[.78,1.04,.18],[.88,.97,.06],[.77,.86,.14],[.95,.917,.19],[.89,.94,.085],[.84,.93,.125],[.92,1.02,.16]];
+const REAR=[-.90,-.80,-.90,-.88,-.88,-.86,-.90,-.91,-.92];
 
 // Pořadí dvojic od středu umožní rozsvítit celý ukazatel jediným vykreslením.
 export function turboLights(car){
@@ -116,6 +116,8 @@ export function racer(look,simple,steering=false,part='all') {
       if(id<2||id===5)for(let j=0;j<2;j++)
         egg(id===1?0x554553:0xb85927,side*(.10+j*.115),y+.264-j*.025,-.329+j*.013,.04,.109,.041,-side*.32);
       if(id===2||id===5||id===6)egg(milk,side*.138,y-.05,.215,.194,.19,.104,-side*.22);
+      if(id===9)egg(milk,side*.243,y-.043,.196,.181,.113,.1,side*.24);
+      if(id===10)add(new T.ConeGeometry(.097,.315,10).rotateZ(-side*.28),gold,side*.20,y+.354,z);
       if(id===8)egg(dark,side*.213,y+.022,.218,.2,.125,.061,side*.21);
       // Oči se dvěma odlesky a líčka.
       egg(dark,side*.179,y+.015,.276,.067,.093,.045);
@@ -164,7 +166,7 @@ export function tyre(simple,color=0xe93868,car=0) {
     hub(.262,.16,.016,0x443c5c);
     ring(color,.157,0,0,.302,.015,'x');
     ring(0xffdf96,.169,0,0,.256,.018,'x');
-    const spokes=[6,5,7,5,6,8,5][car];
+    const spokes=[6,5,7,5,6,8,5,7,4][car];
     for(let j=0;j<spokes;j++){
       const a=j*2*Math.PI/spokes;
       add(new T.BoxGeometry(.046,.18,.056).rotateX(.23).translate(.183,.165,0).rotateX(a),color,0,0,0);
@@ -188,6 +190,35 @@ export function trim(car,color,simple) {
     const rear=REAR[car];
     const z=rear-.065;
     box(dark,0,h-.008,z-.144,.65,.092,.035);
+    if(car>=7){
+      const pastry=car===7, accent=pastry?0x99cc32:0x26cbe2, enamel=pastry?0xb95d21:0x29227d;
+      egg(dark,0,.316,0,.56,.117,.975);
+      egg(0x563444,0,.62,-.13,.37,.13,.43);
+      egg(0x442342,0,.757,-.45,.35,.32,.11);
+      egg(enamel,0,.45,-.715,.503,.21,.312);
+      // Zaoblený přední nárazník. Barevná lišta navazuje na boky.
+      for(const [dy,r,c] of [[0,.065,dark],[.065,.038,accent],[.109,.015,milk]]){
+        const points=[-1,-.84,-.56,0,.56,.84,1].map(u=>
+          new T.Vector3(.535*u,.232+dy+.047*u*u,1.023-.29*u*u));
+        add(new T.TubeGeometry(new T.CatmullRomCurve3(points),16,r,8,false),c,0,0,0);
+      }
+      for(const s of [-1,1]){
+        add(new T.CylinderGeometry(.076,.076,1.45,10).rotateZ(Math.PI/2),dark,0,.4,s*.6);
+        egg(enamel,s*.427,.439,0,.167,.18,.81);
+        egg(accent,s*.494,.49,.015,.11,.105,.63);
+        egg(milk,s*.542,.519,0,.066,.029,.48);
+        egg(enamel,s*.39,.555,-.877,.15,.117,.143);
+        if(pastry){
+          egg(dark,s*.369,.515,.886,.119,.113,.108);
+          ring(gold,s*.369,.515,.972,.091,.018);
+          egg(milk,s*.369,.515,.974,.08,.08,.05);
+        }else{
+          // Tři šikmé žábry po stranách kokpitu.
+          for(let j=0;j<3;j++)
+            add(new T.BoxGeometry(.033,.144,.045).rotateX(-.38),dark,s*.605,.475,.06+j*.093);
+        }
+      }
+    }
     if(car===6){
       // Jednomístný kokpit a nápravy místo pevných kol z původního modelu.
       box(dark,0,.365,0,1.04,.19,1.69);
@@ -220,7 +251,7 @@ export function trim(car,color,simple) {
       ring(gold,s*.39,.608,rear-.109,.076,.014,'z',.77);
       egg(red,s*.39,.608,rear-.11,.078,.054,.034);
       egg(0xffbb8f,s*.39,.627,rear-.14,.045,.014,.009);
-      const y=[.42,.42,.36,.4,.36,.34,.39][car];
+      const y=[.42,.42,.36,.4,.36,.34,.39,.39,.4][car];
       // Koncovka s keramickým vnitřkem, objímkami a zapuštěným ústím.
       add(new T.CylinderGeometry(.124,.116,.274,16).rotateX(Math.PI/2),0x57405b,s*.28,y,rear-.088);
       for(const dz of [.12,.205])ring(0xffd489,s*.28,y,rear-dz,.121,.014);

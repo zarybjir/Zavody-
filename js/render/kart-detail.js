@@ -19,6 +19,11 @@ export function fallbackKartGeo(car,color){
  else if(car===2){add(new THREE.CylinderGeometry(.47,.47,1.5,16).rotateX(Math.PI/2).translate(0,.58,0),biscuit);for(const z of [-.77,.77]){ring(0,.58,z,.29,.06,cream,'z');ell(0,.58,z,.13,.13,.05,color);}ell(0,.86,0,.36,.19,.72,color);}
  else if(car===3){for(const [y,h,col] of [[.33,.26,biscuit],[.51,.10,cream],[.68,.22,biscuit],[.84,.12,color]])ell(0,y,-.04,.60,h,.82,col);}
  else if(car===4){ell(0,.37,0,.64,.20,.82,color);ell(0,.57,0,.63,.11,.80,cream);ell(0,.78,0,.64,.22,.82,color);}
+ else if(car>=7){
+   ell(0,.52,0,.55,.278,.98,car===7?biscuit:0x393289);
+   ell(0,.681,0,.51,.152,.923,car===7?0xa9d83c:0x4882bb);
+   if(car===8)add(new THREE.ConeGeometry(.176,.37,4).translate(0,.9,-.64),0x4337a5);
+ }
  else if(car===6){
    ell(0,.554,.605,.335,.288,.464,0xdf5016);
    ell(0,.56,-.625,.46,.294,.335,0xdf5016);
@@ -63,7 +68,7 @@ export function twinJet(car,low){
  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
  const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
  mesh.material.forceSinglePass=true;
- mesh.position.set(0,[.42,.42,.36,.4,.36,.34,.39][car],[-.90,-.80,-.90,-.88,-.88,-.86,-.90][car]-.229);
+ mesh.position.set(0,[.42,.42,.36,.4,.36,.34,.39,.39,.4][car],[-.90,-.80,-.90,-.88,-.88,-.86,-.90,-.91,-.92][car]-.229);
  mesh.visible=false;return mesh;
 }
 

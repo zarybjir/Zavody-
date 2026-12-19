@@ -40,14 +40,16 @@ export const LOOK = [
   { kart: 0x35c9b5, head: 0xc9a27a, ear: 0x6b4a33 },   // ježek
   { kart: 0xe84a4a, head: 0x8a5a3a, ear: 0x6b422a },   // medvídek
   { kart: 0x159d9e, head: 0x938892, ear: 0x362a42 },   // mýval
+  { kart: 0x9aca32, head: 0xe25724, ear: 0xffe6be },   // panda červená
+  { kart: 0x5764fa, head: 0x40cec4, ear: 0xff9023 },   // dráček
 ];
 LOOK.forEach((l, i) => { l.id = i; });
 const KART_SCALE = 1.3;   // auta se kreslí větší, než jsou v simulaci, aby byla na široké trati vidět
 const Q = {}, V = new THREE.Vector3(), UP = new THREE.Vector3(), F = new THREE.Vector3(), LEFT = new THREE.Vector3(), M = new THREE.Matrix4();
 
 // ---------- auto: modely ze souborů (assets/models), náhradou tvary z kódu ----------
-export const CARS = ['kosicek', 'kobliha', 'rolada', 'dortik', 'makronka', 'kornout', 'karamel'];   // korby aut (assets/models/auto-*.glb); pořadí = hodnota volby Auto
-const SEAT = [.99,.72,1.0,.66,.97,.92,.72];   // výška sedadla v jednotlivých korbách
+export const CARS = ['kosicek', 'kobliha', 'rolada', 'dortik', 'makronka', 'kornout', 'karamel', 'pistacie', 'boruvka'];   // korby aut (assets/models/auto-*.glb); pořadí = hodnota volby Auto
+const SEAT = [.99,.72,1.0,.66,.97,.92,.72,.765,.78];   // výška sedadla v jednotlivých korbách
 let GLOSS = true;   // lesklé korby a kola (mimo nízkou kvalitu)
 const TM=new THREE.Matrix4(),MIRROR=new THREE.Matrix4().makeScale(-1,1,1),ZERO=new THREE.Matrix4().makeScale(0,0,0);
 const tyreGeos=new Map();
@@ -70,10 +72,15 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   car = ((car % CARS.length) + CARS.length) % CARS.length;
   const simple=!hero || !GLOSS;
   const key = car + ':' + color + (car===3 ? ':'+simple : ''); let bg = bodyGeo.get(key);
-  const shell=car===6 && paintedModel('karamel-gt');
+  const shell=car>=6 && paintedModel(car===6?'karamel-gt':CARS[car]);
   if(shell){
-    shell.scale.set(2.04,2.38,2.1);
-    shell.position.set(0,.55,0);
+    if(car===6)shell.scale.set(2.04,2.38,2.1);
+    if(car===7)shell.scale.set(3.14,2.24,2.05);
+    if(car===8){
+      shell.scale.set(2.31,2.23,2.48);
+      shell.rotation.y=Math.PI/2;
+    }
+    shell.position.set(0,car===8?.665:.55,car===8?-.018:0);
     shell.castShadow=true;
     body.add(shell);
   }else if (bg === undefined) { const parts = modelParts('auto-' + CARS[car]); bg = car===3 ? cakeKart(color,simple) : parts ? mergeParts(parts, color) : fallbackKartGeo(car,color); bodyGeo.set(key, bg); }
@@ -81,7 +88,7 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   const seatY = SEAT[car];
   // Jezdec se naklání kolem bodu u sedadla.
   const drv = new THREE.Group(); drv.userData.seatY = seatY + 0.03; body.add(drv);   // jezdec s čepičkou zvlášť: výstavní scéna ho umí postavit vedle auta
-  drv.scale.setScalar([.97,.94,.93,.9,.95,.9,.95][car]);
+  drv.scale.setScalar([.97,.94,.93,.9,.95,.9,.95,.94,.94][car]);
   const fitted=(geo,parent,mat)=>{
     const mesh=new THREE.Mesh(geo,mat);
     mesh.castShadow=hero;mesh.userData.shared=true;parent.add(mesh);
@@ -89,25 +96,25 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   };
   fitted(trim(car,color,simple),body,vcMat());
   let steering=null;
-  if(car===3||car===6){
+  if(car===3||car>=6){
     steering=fitted(steeringGear(simple),body,vcMat());
-    steering.position.set(0,car===6?.98:.902,car===6?.18:.356);
+    steering.position.set(0,car===3?.902:seatY+.26,car===3?.356:.18);
   }
   const brakeLight=fitted(brakeStrip(car),body,new THREE.MeshBasicMaterial({color:0xc01837}));
   const fur=new THREE.MeshPhongMaterial({vertexColors:true,shininess:18,specular:0x271c2f});
   fitted(racer(look,simple,!!steering,'body'),drv,fur);
-  const model=look.id===8 && paintedModel('myval');
+  const model=look.id>=8 && paintedModel(['myval','panda','dracek'][look.id-8]);
   const head=model||fitted(racer(look,simple,!!steering,'head'),drv,fur);
   if(model){
-    head.scale.set(1.03,1.04,.91);
+    head.scale.set(1.03,look.id===9?1.14:1.04,look.id===8?.91:1);
     head.castShadow=hero;
     drv.add(head);
   }
-  head.position.set(0,model?.82:.45,-.08);
+  head.position.set(0,model?(look.id===8?.82:.865):.45,-.08);
   const scarf=simple?null:scarfRibbon(look.id), lamps=hero?turboLights(car):null;
   if(scarf)drv.add(scarf);
   if(lamps)body.add(lamps);
-  drv.position.z=[-.112,-.095,-.118,0,-.116,-.16,-.116][car];
+  drv.position.z=[-.112,-.095,-.118,0,-.116,-.16,-.116,-.11,-.11][car];
   const seatPivot=seatY+.03;
   drv.position.y=seatPivot;
   // Nová kola se otáčejí ve stejném závěsu jako původní.
