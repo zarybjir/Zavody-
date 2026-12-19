@@ -1,5 +1,6 @@
 import { sceneryMap } from './scenery-maps.js';
 import { project, finishMaterial } from './workshop-surfaces.js';
+import {airEffects} from './air.js';
 import {routeLights} from './route-lights.js';
 import {buildCourseLandmarks} from './course-landmarks.js';
 import { patisserie } from './patisserie.js';
@@ -385,7 +386,7 @@ export function buildTrack(track, quality, tex = {}) {
   }
   if (houses.size) {
     const hm = HG.map(g=>tintMat(quality !== 'low', track.def?.theme === 'mesto' ? 'cream' : 'house',
-      g?.attributes.uv?sceneryMap('wall'):null)), far = HG.map(g => g && distantHouse(g)), batches = [];
+      g?.attributes.uv?sceneryMap('wall'):null,track.id==='bonbonove-mesto')), far = HG.map(g => g && distantHouse(g)), batches = [];
     group.userData.houseLOD = (camera,level=0) => {
       const budget=detailBudget(level);
       for (const {im, distant, outline} of batches) {
@@ -653,6 +654,28 @@ export function buildTrack(track, quality, tex = {}) {
   { const uv = new Float32Array(pos.length / 3 * 2); for (let i = 0, j = 0; i < pos.length; i += 3, j += 2) { uv[j] = pos[i] / UV_GROUND; uv[j + 1] = pos[i + 2] / UV_GROUND; } tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
   const tm = new THREE.Mesh(tg, groundMaterial(track,quality)); tm.receiveShadow = true; group.add(tm);
 
+  if(track.def.theme==='sopka'&&track.lakeY!==null){
+    // Rozptýlené světlo od lávy se započítá jen na březích skutečných jezírek.
+    const heat=new Float32Array(n*n);
+    for(let i=0;i<heat.length;i++){
+      if(track.h[i]>=track.lakeY)continue;
+      const x=i%n,z=Math.floor(i/n);
+      for(let j=Math.max(0,z-2);j<=Math.min(z+2,n-1);j++)for(let k=Math.max(0,x-2);k<=Math.min(x+2,n-1);k++){
+        const d=(j-z)**2+(k-x)**2,v=j*n+k;
+        heat[v]=Math.max(heat[v],Math.exp(-.63*d-.3*Math.max(0,track.h[v]-track.lakeY)));
+      }
+    }
+    tg.setAttribute('heat',new THREE.BufferAttribute(heat,1));
+    const mat=tm.material,compile=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+    mat.customProgramCacheKey=()=>key+'|shore';
+    mat.onBeforeCompile=function(sh,r){
+      compile.call(this,sh,r);
+      sh.vertexShader='attribute float heat; varying float shoreHeat;\n'+sh.vertexShader.replace(
+        '#include <begin_vertex>','#include <begin_vertex>\nshoreHeat=heat;');
+      sh.fragmentShader='varying float shoreHeat;\n'+sh.fragmentShader.replace(
+        '#include <opaque_fragment>','outgoingLight+=vec3(.85,.16,.012)*shoreHeat;\n#include <opaque_fragment>');
+    };
+  }
   // Nová hladina, hloubkové barvy a animovaný normálový detail.
   buildLake(group,track,TH,quality);
   if (insts.size) {
@@ -669,7 +692,9 @@ export function buildTrack(track, quality, tex = {}) {
       if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(geo, outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); }
     }
   }
-  routeLights(group,track,quality);
+  const lamps=[];
+  routeLights(group,track,quality,lamps,rm.geometry);
+  airEffects(group,track,quality,lamps);
   buildCourseLandmarks(group,track,quality);
   return group;
 }

@@ -28,12 +28,20 @@ const glaze={
   'malinovy-motyl':[.89,.025,.32]
 };
 export function glazeRoad(mat, id) {
+  const city=id==='bonbonove-mesto',sunset=id==='karamelove-terasy';
   const twilight=id==='cokoladova-spirala';
   const trimColor=glaze[id]||[.94,.048,.17];
   const compile = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-  mat.customProgramCacheKey = () => key + '|icing-2-' + id;
+  mat.customProgramCacheKey = () => key + '|icing-3-' + id;
   mat.onBeforeCompile = function(shader,renderer) {
     compile.call(this,shader,renderer);
+    if(city||sunset){
+      shader.vertexShader=(city?'attribute vec2 pool; varying float periods;':'')+'varying vec4 wetRoad;\n'+
+        shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        wetRoad=vec4(position,${city?'pool.x':'0.'});
+        ${city?'periods=pool.y;':''}`);
+      shader.fragmentShader=(city?'varying float periods;':'')+'varying vec4 wetRoad;\n'+shader.fragmentShader;
+    }
     shader.vertexShader = 'attribute vec3 lane; varying vec3 vLane;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLane=lane;');
     shader.fragmentShader = 'varying vec3 vLane;\n' +
@@ -44,6 +52,26 @@ export function glazeRoad(mat, id) {
       float ds = fwidth(s);
       if(vLane.z>.5) {
         bool cave = vLane.z>1.5;
+        ${city||sunset?`
+        // Směr odrazu podle oka a sklonu vozovky, drobné rozbití mokré stopy.
+        vec3 ray=normalize(wetRoad.xyz-cameraPosition);
+        vec3 wn=normalize(cross(dFdx(wetRoad.xyz),dFdy(wetRoad.xyz)));
+        vec3 mirror=reflect(ray,wn);
+        float grazing=pow(1.-clamp(abs(dot(ray,wn)),0.,1.),3.);
+        float ripple=sin(s*4.3+vLane.x*7.)*.013*(1.-smoothstep(.2,.8,ds));
+        float scatter=pow(max(0.,dot(mirror,normalize(${city?'vec3(.94,.39,.27)':'vec3(.38,.29,1.)'}))),26.);
+        ${city?`
+        float phase=(vLane.x*.5+.5)*periods;
+        float streak=abs(fract(phase+.5+ripple*1.6)-.5);
+        float bulbs=(1.-smoothstep(.009,.17+aa,streak))*wetRoad.w*step(.5,phase)*step(phase,periods-.5);
+        outgoingLight*=vec3(.58,.68,.94);
+        outgoingLight+=vec3(.035,.075,.19)*grazing;
+        outgoingLight+=vec3(.22,.39,.58)*scatter*grazing;
+        outgoingLight+=vec3(1.,.49,.12)*(bulbs*(.11+.58*grazing)+.115*wetRoad.w);
+        `:`
+        outgoingLight+=vec3(1.,.43,.12)*scatter*grazing*(.5+ripple*9.);
+        `}
+        `:''}
         vec3 trim = cave ? ${twilight?'vec3(.02,1.,1.)':'vec3(1.,.48,.06)'} :
           ${twilight?'vec3(1.,.21,.055)':'vec3('+trimColor.join(',')+')'};
         float edge = smoothstep(.79-aa,.79+aa,sideDist);

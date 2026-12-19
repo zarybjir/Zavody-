@@ -228,7 +228,10 @@ vec3 shadeLava(vec2 p, float depth, float footprint, vec3 V) {
     col = mix(col, skyReflection(R), fresnel * 0.53);
     float spec = pow(sat(dot(N, H)), 105.0);
     col += uSunColor * (0.46 * spec * sat(uSunDir.y * 4.0));
-    col += uGlow * heat;
+    // Žhavé okraje a chladnoucí ostrůvky na hladině.
+    col *= .54 + .46 * smoothstep(.14,.66,b.x);
+    col += uGlow * (1.38 * heat + .22 * halo);
+    col += vec3(1.,.61,.14)*smoothstep(.93,1.52,heat);
     return col;
 }
 

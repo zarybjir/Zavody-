@@ -4,11 +4,12 @@ import {workshop} from './workshop.js';
 import {piece} from './workshop-surfaces.js';
 
 // Výzdoba využívá pouze existující fasády a pevné boky ledových mostů.
-export function routeLights(root,track,quality){
+export function routeLights(root,track,quality,bulbs=[],road){
   const ice=track.id==='cukrova-hora',town=['pernikove-mestecko','bonbonove-mesto'].includes(track.id);
   if(!ice&&!town)return;
   const m=track.main,metal=workshop(true),glass=workshop(true);
   const gold=0xffb837,navy=0x203661;
+  const spans=[];
   let count=0,last=-100;
   for(let i=1;i<m.segs;i++){
     const s=m.s[i],w=m.hw[i];
@@ -25,6 +26,7 @@ export function routeLights(root,track,quality){
       }
     }else{
       if(!m.hL[i]||!m.hR[i]||w>21)continue;
+      spans.push({s,periods:Math.ceil(w/2)});
       const at=t=>{
         const q=m.at(s,(2*t-1)*(w+.12),{});
         return new T.Vector3(q.x,q.y+7.7-5.8*t*(1-t),q.z);
@@ -41,11 +43,30 @@ export function routeLights(root,track,quality){
           metal.add(cloth,[0xff4261,0x33daca,0xffac20,0xfff3d9][((j-1)/2+count)%4],0,0,0);
         }else{
           metal.add(new T.CylinderGeometry(.1,.14,.37,6),gold,p.x,p.y-.15,p.z);
+          bulbs.push([p.x,p.y-.51,p.z,1.35,1.35,0]);
           glass.egg(0xffeea6,p.x,p.y-.51,p.z,.18,.245,.18);
         }
       }
     }
     last=s;count++;
+  }
+  if(track.id==='bonbonove-mesto'&&road){
+    const lane=road.attributes.lane,dist=new Float32Array(lane.count*2);
+    let next=0;
+    for(let i=0;i<lane.count;i++){
+      if(!lane.getZ(i))continue;
+      const s=lane.getY(i);
+      while(next>0&&spans[next-1].s>s)next--;
+      while(next<spans.length&&spans[next].s<s)next++;
+      const left=spans[next-1],right=spans[next];
+      const row=!right||(left&&s-left.s<right.s-s)?left:right;
+      if(!row)continue;
+      // Šířka ulice určuje rozteč světel. Na půli cesty mezi dvěma řadami odlesk mizí.
+      const d=Math.abs(row.s-s);
+      dist[2*i]=Math.exp(-d*d/62)*Math.min(1,Math.max(0,(15-d)/5));
+      dist[2*i+1]=row.periods;
+    }
+    road.setAttribute('pool',new T.BufferAttribute(dist,2));
   }
   if(!count)return;
   const frame=piece(metal,ice?'metal':'panel',quality,1.7,.3);

@@ -143,6 +143,30 @@ for(const id of ids.filter(id=>!requested.length||requested.includes(id))){
   camera.position.set(t.main.px[0],t.main.py[0]+4,t.main.pz[0]-7);camera.lookAt(t.main.px[0],t.main.py[0],t.main.pz[0]);camera.updateMatrixWorld();
   road.userData.flow?.(1.7);decor.userData.animate({time:1.7,tick:204,humans:0,karts:[{ground:false}]},[],true);
   decor.userData.cull(camera,0);decor.userData.cull(camera,2);decor.userData.cull(camera,0);
+  // Přepnutí tratě musí zrušit noční oblohu i žhavý obzor.
+  assert.equal(sky.material.uniforms.uNight.value,id==='bonbonove-mesto');
+  assert.equal(sky.material.uniforms.uEmbers.value,id==='cokoladova-sopka');
+  if(id==='bonbonove-mesto'){
+    const {lane,pool}=road.children.find(o=>o.geometry?.attributes.lane).geometry.attributes;
+    assert.equal(pool.count,lane.count);
+    assert.ok(road.getObjectByName('lamp'));
+    assert.ok(pool.array.some((v,i)=>i%2===0&&v>.95));
+    for(let i=0;i<pool.count;i++)if(pool.getX(i)>0)assert.ok(pool.getY(i)>=2);
+  }
+  if(id==='cokoladova-sopka'){
+    const {heat}=road.children.find(o=>o.geometry?.attributes.heat).geometry.attributes;
+    assert.equal(heat.count,t.h.length);
+    assert.ok(heat.array.includes(0)&&heat.array.includes(1));
+    assert.ok(heat.array.every(v=>v>=0&&v<=1));
+  }
+  for(const [name,active] of [['spark',id==='cokoladova-sopka'],['mist',!!atmosphereOf(id,quality).mist]]){
+    const fx=road.getObjectByName(name);
+    assert.equal(!!fx,active&&quality!=='low',id+' '+name);
+    if(fx){
+      assert.equal(fx.material.uniforms.time.value,1.7);
+      assert.equal(fx.material.depthWrite,false);
+    }
+  }
   // Záměna měřítka a semínka šumu dříve kreslila místo hor hladký válec.
   const skyline=decor.getObjectByName('Hřebeny');
   assert.ok(skyline&&skyline.position.equals(camera.position));

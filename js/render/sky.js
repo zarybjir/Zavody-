@@ -156,7 +156,7 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uCloudBottom;
   uniform vec3 uGlow;
   uniform vec3 uSun;
-  uniform bool uTwilight;
+  uniform bool uTwilight, uNight, uEmbers;
   uniform vec2 uWind;
 
   varying vec3 vSkyDirection;
@@ -202,6 +202,8 @@ const fragmentShader = /* glsl */ `
       sky = mix(sky,uZenith,smoothstep(.08,.38,h));
     }
 
+    if(uNight)return sky+uGlow*(.035*exp(-3.*sunDist)+.22*exp(-11.*sunDist));
+    if(uEmbers) return sky+uGlow*(.65*exp(-3.*sunDist)+.18*exp(-8.*h));
     // A pearly belt of light above the fog, strongest on the sunset side.
     float belt = exp2(-h * 6.8) * smoothstep(0.0, 0.19, h);
     float facing = saturateSky(mu * 0.65 + 0.35);
@@ -374,7 +376,19 @@ const fragmentShader = /* glsl */ `
     #if SKY_QUALITY > 0
       sky = cirrus(sky, plane, d.y, mu);
     #endif
-    sky = cumulus(sky, d, plane, mu, sunDist);
+    if(uNight){
+      // Pevné hvězdy na sféře a měsíční srpek. Mraky je částečně zakrývají.
+      vec3 cell=d*43.;
+      vec3 center=floor(cell)+.5;
+      float star=fract(dot(fract(center*.1031),center.yzx+33.33));
+      float sparkle=(1.-smoothstep(.015,.105,length(cell-center)))*smoothstep(.16,.42,d.y);
+      sky+=vec3(.69,.86,1.)*sparkle*step(.48,star);
+      vec3 offset=normalize(uSun+vec3(-.004,.016,.034));
+      float moon=(1.-smoothstep(.062,.065,sunDist))*smoothstep(.054,.057,length(d-offset));
+      sky+=vec3(.84,.97,1.)*moon;
+    }
+    vec3 clouds=cumulus(sky, d, plane, mu, sunDist);
+    sky=mix(sky,clouds,uNight?.58:uEmbers?.77:1.);
 
     if(uTwilight) {
       // Zapadající kotouč, rozptýlené světlo a pevné hvězdy na nebeské sféře.
@@ -417,7 +431,7 @@ export function makeSkyDome(quality = 'high') {
     uCloudTop: { value: new THREE.Color() },
     uCloudBottom: { value: new THREE.Color() },
     uGlow: { value: new THREE.Color() },
-    uTwilight: {value:false},
+    uTwilight: {value:false}, uNight:{value:false}, uEmbers:{value:false},
     uSun: { value: new THREE.Vector3(64, 83, 34).normalize() },
     uWind: { value: new THREE.Vector2() }
   };
@@ -453,7 +467,9 @@ export function makeSkyDome(quality = 'high') {
     uniforms.uCloudTop.value.setHex(p.cloudTop, THREE.SRGBColorSpace);
     uniforms.uCloudBottom.value.setHex(p.cloudBottom, THREE.SRGBColorSpace);
     uniforms.uTwilight.value = !!p.twilight;
-    uniforms.uSun.value.set(...(p.twilight ? [.57,.14,-1] : [64,68,34])).normalize();
+    uniforms.uNight.value=!!p.night;
+    uniforms.uEmbers.value=!!p.embers;
+    uniforms.uSun.value.set(...(p.direction??(p.twilight ? [.57,.14,-1] : [64,68,34]))).normalize();
     uniforms.uGlow.value.setHex(p.glow, THREE.SRGBColorSpace);
   }
 

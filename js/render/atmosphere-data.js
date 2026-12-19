@@ -21,13 +21,18 @@ export const ATM = {
     glow:0xffb451, ground:0x975bae, hemi:.95, sun:2.48, near:42, far:430
   },
   "malinovy-motyl": {"horizon":16771820,"zenith":11070203,"cloudTop":16777215,"cloudBottom":16764906,"glow":16770021,"ground":16758985,"hemi":1.2,"sun":2.0,"near":140,"far":740},
-  "karamelove-terasy": {"horizon":16771016,"zenith":6072264,"cloudTop":16775401,"cloudBottom":14271144,"glow":16764040,"ground":14530964,"hemi":1.17,"sun":2.06,"near":130,"far":720},
+  "karamelove-terasy": {
+    twilight:true, direction:[.38,.29,1], key:0xffae6d, fill:0xffdae5,
+    horizon:0xffaf68, zenith:0x542a8e, cloudTop:0xffdd9b, cloudBottom:0xba486c,
+    glow:0xffaa34, ground:0xa14b57, hemi:1.14, sun:2.22, near:90, far:610
+  },
   "zkusebni": {
     "horizon": 0x91ddff, "zenith": 0x1944c9,
     "cloudTop": 0xfff9df, "cloudBottom": 0x949fea, "glow": 0xffdb94,
     "ground": 0xbc91c0, "hemi": 0.96, "sun": 2.45, "near": 70, "far": 510
   },
   "piskotova-louka": {
+    mist:0xc6f4ea,
     "horizon": 16773335,
     "zenith": 4366303,
     "cloudTop": 16776435,
@@ -40,16 +45,8 @@ export const ATM = {
     "far": 760
   },
   "cokoladovy-kanon": {
-    "horizon": 15847859,
-    "zenith": 7186897,
-    "cloudTop": 16772826,
-    "cloudBottom": 12757422,
-    "glow": 16763268,
-    "ground": 13344896,
-    "hemi": 1.13,
-    "sun": 2.05,
-    "near": 120,
-    "far": 680
+    mist:0xffd9ab, horizon:0xffcea8, zenith:0x445abe, cloudTop:0xffefd7, cloudBottom:0xb8839e,
+    glow:0xffc762, ground:0xb66150, hemi:1.07, sun:2.18, near:104, far:600
   },
   "pernikove-mestecko": {
     "horizon": 16770257,
@@ -64,16 +61,9 @@ export const ATM = {
     "far": 710
   },
   "bonbonove-mesto": {
-    "horizon": 16574195,
-    "zenith": 7387630,
-    "cloudTop": 16775679,
-    "cloudBottom": 13024488,
-    "glow": 16771006,
-    "ground": 15057372,
-    "hemi": 1.22,
-    "sun": 1.98,
-    "near": 140,
-    "far": 720
+    night:true, direction:[.94,.39,.27], key:0xc2cfff, fill:0x9bafff,
+    horizon:0x624993, zenith:0x090d37, cloudTop:0x685ab2, cloudBottom:0x23205c,
+    glow:0x66ccff, ground:0x79469d, hemi:.93, sun:1.04, near:65, far:490
   },
   "cukrova-vata": {
     "horizon": 16770548,
@@ -88,18 +78,12 @@ export const ATM = {
     "far": 680
   },
   "cokoladova-sopka": {
-    "horizon": 16761755,
-    "zenith": 10980011,
-    "cloudTop": 16768444,
-    "cloudBottom": 9858435,
-    "glow": 16756831,
-    "ground": 12353640,
-    "hemi": 1.17,
-    "sun": 1.99,
-    "near": 105,
-    "far": 620
+    embers:true, direction:[-.75,.31,.52], key:0xffad73, fill:0xd9a7e4,
+    horizon:0xdc5337, zenith:0x230f38, cloudTop:0xb65048, cloudBottom:0x49203c,
+    glow:0xff6419, ground:0xed491a, hemi:.88, sun:1.55, near:70, far:470
   },
   "cukrova-hora": {
+    mist:0xdbefff,
     "horizon": 14543865,
     "zenith": 5672655,
     "cloudTop": 16251903,

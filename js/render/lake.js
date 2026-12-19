@@ -54,8 +54,8 @@ export function buildLake(group,track,theme,quality){
     const depthMap=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);depthMap.magFilter=depthMap.minFilter=THREE.LinearFilter;depthMap.needsUpdate=true;
     const atm=atmosphereOf(track.id,quality),col=v=>new THREE.Color(v);
     const water=makeWater({size:track.size,level:track.lakeY,depthMap,depthMax,deep:col(theme.lake),shallow:col(theme.shore).lerp(col(theme.lake),.35),foam:col(0xfff4e6),
-      skyZenith:col(atm.zenith),skyHorizon:col(atm.horizon),sunColor:col(theme.sun),sunDir:new THREE.Vector3(.5,1,.3).normalize(),
-      kind:hot?'lava':theme.lakeTex?'syrup':'cloud',glow:col(hot?0xff7a1e:theme.glow),quality});
+      skyZenith:col(atm.zenith),skyHorizon:col(atm.horizon),sunColor:col(atm.key??theme.sun),sunDir:new THREE.Vector3(...(atm.direction??[.5,1,.3])).normalize(),
+      kind:hot?'lava':theme.lakeTex?'syrup':'cloud',glow:col(hot?0xff5715:theme.glow),quality});
     water.mesh.material.userData.ownedTextures=[depthMap];
     material.dispose();for(const t of material.userData.ownedTextures||[])t.dispose();geometry.dispose();
     group.add(water.mesh);group.userData.flow=t=>water.update(t);

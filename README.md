@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.80.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.81.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,15 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Světlo a počasí ve verzi 0.81.0
+
+- V Bonbonovém městě se závodí za svitu měsíce. Nad ulicemi září lampy a jejich světlo se odráží na mokré vozovce.
+- Na Karamelových terasách se nízké slunce odráží na silnici i na hladině karamelu.
+- Na Čokoládové sopce žhnou břehy lávových jezírek a nad hladinou se vznášejí jiskry.
+- Čokoládovým kaňonem, Piškotovou loukou a údolími Cukrové hory se táhnou pásy mlhy. Před autem mlha ustupuje.
+
+Jiskry a pásy mlhy se zobrazují od střední kvality. Jízdní vlastnosti a přilnavost zůstávají stejné.
 
 ## Cukrárny, sady a krajina ve verzi 0.80.0
 

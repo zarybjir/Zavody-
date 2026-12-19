@@ -36,12 +36,27 @@ export function mergeParts(list, tint = null) {
 }
 // materiál pro instance: barva instance se uplatní jen na dílech s tintK > 0; gloss = lesklý povrch (odlesky světla)
 const tm = {};
-export function tintMat(gloss = false, profile = 'candy', map = null) {
-  const key = (gloss ? 'g' : 'm') + ':' + profile + ':' + (map?.uuid||''); if (tm[key]) return tm[key];
+export function tintMat(gloss = false, profile = 'candy', map = null, lit = false) {
+  const key = (gloss ? 'g' : 'm') + ':' + profile + ':' + (map?.uuid||'') + (lit?'lit':''); if (tm[key]) return tm[key];
   const m = tm[key] = surfaceMaterial(profile,gloss?'medium':'low',{vertexColors:true,map});
   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;   // prop-look.js už materiál upravuje; obě úpravy se řetězí
   m.onBeforeCompile = (sh, r) => {
     prev?.call(m, sh, r);
+    if(lit){
+      // Pevné barvy skel z patisserie.js. Barva omítky se mění podle instance.
+      sh.vertexShader='varying vec3 windowLight;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        windowLight=vec3(0.);
+        if(tintK<.01){
+          if(color.r>.94 && color.g>.38 && color.b<.54)
+            windowLight=vec3(1.,.51,.13);
+          if(color.b>color.r*2. && color.g<.27)
+            windowLight=vec3(.035,.22,.35);
+        }`);
+      sh.fragmentShader='varying vec3 windowLight;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+        outgoingLight+=windowLight;
+        #include <opaque_fragment>`);
+    }
     sh.vertexShader = 'attribute float tintK;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n  vColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, tintK);\n#endif');
   };
   m.customProgramCacheKey = () => 'tintK' + key + (prevKey ? prevKey.call(m) : ''); m.userData.keep = true;   // sdílený materiál: při úklidu scény se neruší

@@ -27,6 +27,7 @@ export function lakeEffects(group,track,theme,quality){
  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));geo.computeVertexNormals();
  const flowMat=low?new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}):new THREE.MeshPhongMaterial({vertexColors:true,side:THREE.DoubleSide,specular:0xe4b48b,shininess:48});
+ if(hot)flowMat.emissive.set(0xff5d0c);
  const flow=new THREE.Mesh(geo,flowMat);
  group.add(flow);
  const rocks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.76,1,1,6),new THREE.MeshLambertMaterial(),sites.length*6);

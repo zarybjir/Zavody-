@@ -13,7 +13,7 @@ const profiles={
   'malinovy-motyl':[.19,0x934883,0xec92bf,0xffe6d4,9],
   'cukrova-vata':[.25,0x806acc,0xffbbd8,0xfffaff,10],
   'pernikove-mestecko':[.20,0xa35960,0xe6a16c,0xfff0cc,12],
-  'bonbonove-mesto':[.18,0x7365ac,0x8bcfda,0xfff1de,11],
+  'bonbonove-mesto':[.18,0x231656,0x514bb5,0x9095f1,11],
   'piskotova-louka':[.22,0x377c8d,0x89ca89,0xffefb7,10],
   'zkusebni':[.18,0x4e77b7,0x83cbbf,0xfff4e3,10]
 };
