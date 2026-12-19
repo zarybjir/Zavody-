@@ -1,0 +1,73 @@
+name: Čokoládovna – jedna textura ze Scenario
+'on':
+  workflow_dispatch:
+    inputs:
+      job:
+        description: ID existující úlohy nebo NOVA pro jedno placené generování
+        required: true
+  push:
+    branches: [main]
+    paths: ['.github/workflows/factory-texture.yml']
+permissions: {}
+jobs:
+  texture:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Čokoládovna – první vzorek dlažby 075')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Získat jednu dlaždici
+        shell: python
+        env:
+          KEY: ${{ secrets.ACCESS_KEY }}
+          SECRET: ${{ secrets.SECRET_KEY }}
+          JOB: ${{ inputs.job || 'NOVA' }}
+        run: |
+          import base64, http.client, json, os, re, time, urllib.parse
+          token = base64.b64encode((os.environ['KEY'].strip()+':'+os.environ['SECRET'].strip()).encode()).decode()
+          def api(path, data=None):
+              c = http.client.HTTPSConnection('api.cloud.scenario.com', timeout=45)
+              try:
+                  c.request('POST' if data else 'GET', '/v1/'+path, json.dumps(data) if data else None,
+                            {'Authorization':'Basic '+token, 'Content-Type':'application/json', 'User-Agent':'Zavody/1.0'})
+                  r = c.getresponse()
+                  if not 200 <= r.status < 300:
+                      raise SystemExit(f'Scenario HTTP {r.status}')
+                  return json.load(r)
+              finally:
+                  c.close()
+          job = os.environ['JOB']
+          if job == 'NOVA':
+              result = api('generate/custom/model_bfl-flux-2-dev', {
+                  'width':1024, 'height':1024,
+                  'prompt':'Seamless tileable repeating game floor texture, flat orthographic top down albedo, entire square filled edge to edge by a precise aligned 4 by 4 grid of warm caramel terracotta glazed square tiles in a whimsical vintage chocolate workshop. Narrow dark cinnamon grout, rounded bevel highlights, faint embossed double borders, subtly mottled baked clay speckles, soft hand painted highlights on worn edges. Tasteful subtle tonal variations, low contrast, high end stylized kart game. Perfectly even diffuse lighting, no objects, no lettering, no cast shadows, no perspective, no outer frame.'})
+              job = result['job'].get('id') or result['job']['jobId']
+          if not re.fullmatch(r'job_[a-zA-Z0-9_-]+', job):
+              raise SystemExit('Neplatné ID úlohy')
+          print('Úloha',job,flush=True)
+          for _ in range(90):
+              time.sleep(5)
+              j = api('jobs/'+job)['job']
+              if j['status'] in ['failure','failed','canceled']:
+                  raise SystemExit('Generování selhalo')
+              if j['status']=='success':
+                  break
+          else:
+              raise SystemExit('Čas vypršel, znovu načti již vytvořenou úlohu')
+          out = j.get('metadata') or {}
+          ids = out.get('assetIds') or j.get('assetIds') or j.get('result',{}).get('assetIds')
+          url = api('assets/'+ids[0])['asset']['url'] if ids else j['result']['images'][0]['url']
+          u = urllib.parse.urlsplit(url)
+          if u.scheme!='https' or not u.hostname.endswith('.scenario.com'):
+              raise SystemExit('Neznámé úložiště')
+          c = http.client.HTTPSConnection(u.hostname, timeout=40)
+          c.request('GET',u.path+('?' + u.query if u.query else ''),headers={'User-Agent':'Zavody/1.0'})
+          r = c.getresponse()
+          if r.status != 200 or not r.getheader('Content-Type','').startswith('image/'):
+              raise SystemExit(f'Stažení HTTP {r.status}')
+          with open('dlazba.png','wb') as f:
+              f.write(r.read(16000000))
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dlazba
+          path: dlazba.png
+          retention-days: 7
