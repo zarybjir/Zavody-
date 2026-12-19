@@ -11,7 +11,7 @@ name: Čokoládovna – jedna textura ze Scenario
 permissions: {}
 jobs:
   texture:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Čokoládovna – první vzorek dlažby 075')
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Čokoládovna – stáhnout hotovou dlažbu 075')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -20,7 +20,7 @@ jobs:
         env:
           KEY: ${{ secrets.ACCESS_KEY }}
           SECRET: ${{ secrets.SECRET_KEY }}
-          JOB: ${{ inputs.job || 'NOVA' }}
+          JOB: ${{ inputs.job || 'job_LkvU8eduZ8V9BNQzpD95xmtF' }}
         run: |
           import base64, http.client, json, os, re, time, urllib.parse
           token = base64.b64encode((os.environ['KEY'].strip()+':'+os.environ['SECRET'].strip()).encode()).decode()
@@ -59,13 +59,12 @@ jobs:
           u = urllib.parse.urlsplit(url)
           if u.scheme!='https' or not u.hostname.endswith('.scenario.com'):
               raise SystemExit('Neznámé úložiště')
-          c = http.client.HTTPSConnection(u.hostname, timeout=40)
-          c.request('GET',u.path+('?' + u.query if u.query else ''),headers={'User-Agent':'Zavody/1.0'})
-          r = c.getresponse()
-          if r.status != 200 or not r.getheader('Content-Type','').startswith('image/'):
-              raise SystemExit(f'Stažení HTTP {r.status}')
-          with open('dlazba.png','wb') as f:
-              f.write(r.read(16000000))
+          # CDN posílá podepsané přesměrování. Stahuj bez autorizační hlavičky API.
+          import subprocess
+          rc = subprocess.run(['curl','-fsL','--proto','=https','--proto-redir','=https',
+                               '--max-filesize','16000000','--max-time','60','-o','dlazba.png',url]).returncode
+          if rc:
+              raise SystemExit(f'Stažení selhalo ({rc})')
       - uses: actions/upload-artifact@v4
         with:
           name: dlazba
