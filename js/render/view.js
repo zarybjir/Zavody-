@@ -250,8 +250,8 @@ export class View {
       const TH=themeOf(world.track), atm=atmosphereOf(world.arena?(world.arena.factory?'cokoladova-spirala':arenaSky(world.track.def.id)):world.track.id,this.quality);
       this.scene.background.set(atm.horizon);this.scene.fog.color.set(atm.horizon);
       this.scene.fog.near=atm.near;this.scene.fog.far=atm.far;
-      setSkyPalette(this.skyDome,atm);this.sun.color.set(world.track.id==='pernikova-vesnicka'?0xffc089:TH.sun);this.sun.intensity=atm.sun;
-      this.hemi.color.set(world.track.id==='pernikova-vesnicka'?0xdad7ff:TH.sky);this.hemi.groundColor.set(atm.ground);this.hemi.intensity=atm.hemi;
+      setSkyPalette(this.skyDome,atm);this.sun.color.set(world.track.id==='pernikova-vesnicka'?0xffc089:TH.sun);this.sun.intensity=atm.sun*1.07;
+      this.hemi.color.set(world.track.id==='pernikova-vesnicka'?0xdad7ff:TH.sky);this.hemi.groundColor.set(atm.ground);this.hemi.intensity=atm.hemi*.9;
     }
     if(this.shadows){
       const b=shadowBudget(rects.length),shadow=this.sun.shadow;

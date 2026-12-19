@@ -1,3 +1,4 @@
+import { project, finishMaterial } from './workshop-surfaces.js';
 // Tematické kulisy za hranicí terénu nebo na pevných dortech. Žádné kolize ani změny tratí.
 // Jeden sloučený model na dominantu, bez externích souborů a bez vrhání stínů.
 import * as THREE from 'three';
@@ -110,7 +111,9 @@ function makeModel(kind, low) {
   const geometry=mergeParts(parts,0xffffff);
   for(const p of parts)p.geo.dispose();
   const group=new THREE.Group();
-  group.add(new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({vertexColors:true})));
+  const skin=({castle:'brick',palace:'wafer',mill:'ginger',volcano:'cocoa',cascade:'cocoa',crystal:'glaze'})[kind]||'sugar';
+  const mat=finishMaterial(skin,low?'low':'medium',skin==='glaze'?.48:.12);
+  group.add(new THREE.Mesh(project(geometry,2.4),mat));
   let update=()=>{};
   if(animated?.type==='mill'){
     parts.length=0;
@@ -122,7 +125,7 @@ function makeModel(kind, low) {
       for(const y of [.68,1.12,1.56,2]) slat(.51,.095,y,.16,0xed5866);
     }
     ball(.27,.27,.25,gold,0,0,.22);
-    const rotor=new THREE.Mesh(mergeParts(parts,0xffffff),group.children[0].material);
+    const rotor=new THREE.Mesh(project(mergeParts(parts,0xffffff),2.4),mat);
     rotor.position.set(0,2.6,1.85);
     for(const p of parts)p.geo.dispose();
     group.add(rotor);update=t=>{rotor.rotation.z=.35*t;};

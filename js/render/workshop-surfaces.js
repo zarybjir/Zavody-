@@ -22,7 +22,27 @@ function pattern(kind){
       const u=i/n,k=i+j*n,grain=rand()-.5;
       const cloud=.5*sin(tau*(u*3+v*2)+sin(tau*v*4))+.3*cos(tau*(u*6-v*5))+.2*sin(tau*(u*16+v*11));
       let h=0,l=1,tint=0;
-      if(kind==='cocoa'){
+      if(kind==='sugar'||kind==='mallow'){
+        // Drobné krystalky s tmavším okrajem. Na válečku se vzor na švu uzavírá.
+        const foam=kind==='mallow',x=fract(u*32+.24*cloud),y=fract(v*(foam?12:32)+.28*cloud);
+        const r=Math.abs(x-.5)+Math.abs(y-.5),crystal=sat((.38-r)*7)*sat(cloud*3+.6);
+        h=.025*cloud+.038*grain+.07*crystal;
+        l=.87+.13*grain+.08*cloud+.23*crystal-.14*sat((.49-r)*11);
+        if(foam){
+          const t=fract(u*4-v*.96+.14),edge=sat((.23-abs(t-.5))*110)*sat((.41-abs(v-.5))*25);
+          const ribbon=edge*(.91+.09*cos(tau*(t-.5)*3));
+          h+=.085*ribbon;
+          rgb.set([byte(l),byte(l*(1-.76*ribbon)),byte(l*(1-.48*ribbon)),255],4*k);
+          relief[k]=h;continue;
+        }
+      }else if(kind==='glaze'){
+        // Tažený cukr s jemnými linkami a uvězněnými bublinkami.
+        const line=sin(tau*(u*3+v*5)+1.4*cloud);
+        const r=Math.hypot(fract(11*u+cloud*.3)-.5,fract(11*v+cloud*.3)-.5);
+        const bubble=sat((.14-r)*26)*sat(cloud*4);
+        h=.042*line+.02*cloud-.10*bubble;
+        l=.87+.08*line+.07*cloud+.03*grain-.24*bubble;
+      }else if(kind==='cocoa'){
         const swirl=sin(tau*(u*4+v)+3*sin(tau*(u+v))+cloud);
         h=.09*swirl+.04*cloud;l=.81+.11*swirl+.08*cloud+grain*.035;
       }else if(kind==='brick'){
@@ -110,7 +130,7 @@ export function finishMaterial(kind,quality='high',gloss=.18){
   const t=pattern(kind),low=quality==='low';
   const m=new T.MeshPhongMaterial({map:t.map,normalMap:low?null:t.normal(),vertexColors:true,
     shininess:kind==='cocoa'?88:48,specular:new T.Color().setScalar(.055+.28*gloss),side:T.DoubleSide});
-  const strength=kind==='metal'?.19:kind==='cocoa'?.26:kind==='deck'?.65:.8;
+  const strength=kind==='mallow'?.36:kind==='glaze'?.4:kind==='metal'?.19:kind==='cocoa'?.26:kind==='deck'?.65:.8;
   m.normalScale.setScalar(strength);
   m.name='dílna/'+kind;
   if(low||gloss===0)return m;

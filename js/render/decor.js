@@ -1,3 +1,4 @@
+import { contactShadow } from './contact-shadow.js';
 import {breeze} from './breeze.js';
 import {ridges} from './ridges.js';
 // ---------- Dekorace krajiny: bonbony, pusinky, košíčky, zmrzliny, lízátka, želé kopečky, balóny a hory na obzoru ----------
@@ -155,7 +156,7 @@ export function buildDecor(track, quality) {
   const SPONGE = [0xf2c36e, 0xe9a95c, 0x8a5a3a, 0xf7a8c4], ICE = [0xfffaf2, 0xff9ecb, 0x7a4a2a, 0xfff0b8];
   for (const o of items) {
     const { x, y, z, s, ix, iz } = o, h = (k) => hash(ix, iz, o.salt + k), yaw = h(7) * 6.28, col = tint(ix, iz, 6);
-    const shadow = (r) => { if (!low) put('shadow', x, y + (o.k === 'cake' ? 0.08 : 0.06), z, 0, r, 1, 0x000000); };
+    const shadow = (r) => { if (!low) put('shadow', x, y + (o.k === 'cake' ? 0.08 : 0.06), z, 0, r*1.35, 1, 0xffffff); };
     if ((style.garden||alpine) && o.k === 'lolly' && h(12) < (alpine?.93:meadow?.88:.30+.55*noise(x,z,52,84))) {
       const grove = noise(x,z,62,85);
       shadow(s*.64);
@@ -229,7 +230,7 @@ export function buildDecor(track, quality) {
     animateLandmarks(t);animateLiving(t);animateMotyl(t, world.karts[0] ? world.karts[0].dist : NaN);animateBig(t);animateOrloj(world.time); // kritické signály i při vypnutém ambientFx
     trail(world, cars, enabled);
   };
-  const simpleMats = new Map(), smat = new THREE.MeshBasicMaterial({transparent:true,opacity:.22,depthWrite:false});
+  const simpleMats = new Map(), smat = contactShadow(.49);
   const materialFor = kind => {
     if(kind==='shadow')return smat;
     if(MATS[kind])return MATS[kind];
@@ -245,7 +246,7 @@ export function buildDecor(track, quality) {
     m.computeBoundingSphere(); root.add(m); count += m.count;
     if(t.far&&(t.kind==='ball'||t.kind==='balloon')){floating.push(m);m.boundingSphere.radius+=4;}
     const bk = base(t.kind);
-    if(hi&&!t.far&&['orchard','mLolly','cupBase','cupTop','stick','head'].includes(bk)){
+    if(hi&&!t.far&&['mCup','mCone','mCake','mCookies','mMound','orchard','mLolly','cupBase','cupTop','stick','head'].includes(bk)){
       m.castShadow=true;m.receiveShadow=true;
     }
     if (!t.far && far[bk]) list.push({m,c:m.boundingSphere.center,radius:m.boundingSphere.radius,range:far[bk],small:['flower','bean','tuft','drop','kiss','mCookies','shadow'].includes(bk)});

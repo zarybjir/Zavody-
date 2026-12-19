@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeParts } from './merge.js';
-import { shadowPixels } from './kart-motion.js';
+import { contactShadow } from './contact-shadow.js';
 
 // Náhradní korby jsou odlišné sladkosti, ne kvádr. Jedna síť na korbu.
 const fallbackCache=new Map();
@@ -42,11 +42,8 @@ export function fallbackKartGeo(car,color){
  fallbackCache.set(key,g);return g;
 }
 
-let shadowMap;
 export function softKartShadow(){
- if(!shadowMap){shadowMap=new THREE.DataTexture(shadowPixels(64),64,64,THREE.RGBAFormat);
- shadowMap.magFilter=THREE.LinearFilter;shadowMap.minFilter=THREE.LinearFilter;shadowMap.needsUpdate=true;}
- return new THREE.Mesh(new THREE.CircleGeometry(1.40,24),new THREE.MeshBasicMaterial({map:shadowMap,color:0x43241a,transparent:true,opacity:.43,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+ return new THREE.Mesh(new THREE.CircleGeometry(1.40,24),contactShadow(.43));
 }
 
 // Plamen přechází z horkého jádra do průsvitné špičky.

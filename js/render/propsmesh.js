@@ -1,3 +1,5 @@
+import { project, finishMaterial } from './workshop-surfaces.js';
+import { contactShadow } from './contact-shadow.js';
 // ---------- Vykreslení objektů na trati ----------
 // Jeden InstancedMesh na druh objektu a jeden na stíny. Tvary vznikají z kódu (barvy ve vrcholech); čte se jen
 // stav simulace (Props), kutálení a převracení se odvozuje z pohybu mezi snímky.
@@ -78,6 +80,14 @@ function gingerbread(hi) {
 }
 
 // tvar pro každý druh: geometrie, lift = výška středu otáčení nad zemí, tints = barvy jednotlivých kusů
+function marshmallow(hi){
+  const g=paint(lathe([[0,-.45],[.36,-.45],[.46,-.41],[.5,-.31],[.5,.31],[.46,.41],[.36,.45],[0,.45]],hi?32:16),()=>0xffffff);
+  // Na vysokém boku musí mít cukr stejnou hustotu jako na zaoblených hranách.
+  const {uv,position}=g.attributes;
+  for(let i=0;i<uv.count;i++)uv.setY(i,.5+.94*position.getY(i));
+  return g;
+}
+
 const SHAPES = {
   // kostka cukru: zaoblená, se zrnky a krystalky; nahoře kapka polevy
   cube: (hi) => ({ geo: merge([
@@ -87,7 +97,7 @@ const SHAPES = {
   // želé: kopeček s lesklou skvrnou a světlejším vrškem
   jelly: (hi) => ({ geo: paint(new THREE.SphereGeometry(1.2, hi ? 20 : 12, hi ? 10 : 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.08, 1), (x, y, z) => (Math.hypot(x + 0.45, y - 0.95, z - 0.45) < 0.3 ? 0xffffff : y > 0.95 ? 0xffe9e9 : y < 0.2 ? 0xd9d9d9 : 0xffffff)), lift: 0, tints: [0xff4f6d, 0x7fd957, 0xffb02e], opacity: 0.88 }),
   // marshmallow: zaoblený váleček se šikmými pruhy
-  mallow: (hi) => ({ geo: paint(lathe([[0, -0.45], [0.36, -0.45], [0.46, -0.41], [0.5, -0.31], [0.5, 0.31], [0.46, 0.41], [0.36, 0.45], [0, 0.45]], hi ? 28 : 14), (x, y, z) => (Math.abs(y) < 0.4 && (((Math.atan2(z, x) + y * 2.2) / (Math.PI * 2) * 4) % 1 + 1) % 1 < 0.42 ? 0xffa6c9 : 0xffffff)), lift: 0.45, tints: [0xffffff, 0xfff0c2, 0xdff3ff] }),
+  mallow: (hi) => ({ geo: marshmallow(hi), lift: 0.45, tints: [0xffffff, 0xfff0c2, 0xdff3ff] }),
   // žvýkačková koule: tři bílé pruhy
   gumball: (hi) => ({ geo: paint(new THREE.SphereGeometry(0.9, hi ? 24 : 14, hi ? 24 : 12), (x, y) => (Math.abs(y) < 0.13 || (Math.abs(y) > 0.42 && Math.abs(y) < 0.62) ? 0xffffff : 0xb4b4b4)), lift: 0.9, tints: [0xff5fa2, 0x4fc3f7, 0xffd23f, 0x8ee06b] }),
   // kobliha: těsto, stékající poleva a barevné posypky
@@ -105,19 +115,31 @@ const SHAPES = {
   tree: (hi) => { const [geo, geo2] = cane(hi); return { geo, geo2, lift: 0, tints: [0xe8283c, 0xe8283c, 0x3fae5a, 0xe8283c, 0xff5fa2, 0xe8283c], fixed: true, vary: 0.5, shadow: 0.9 }; },
 };
 
+// Velikost opakování v metrech pro složené modely bez vlastních UV.
+const finishes={
+  cube:['sugar',1,.08], jelly:['glaze',2,.76], mallow:['mallow',1,.07],
+  gumball:['glaze',1.8,.58], donut:['sugar',1.5,.25],
+  walker:['ginger',1.4,.04], tree:['glaze',1.7,.42]
+};
+
 export class PropsView {
   constructor(scene, world, quality) {
     this.world = world; this.list = world.props.list; const hi = quality !== 'low';
     const root = this.root = new THREE.Group(); scene.add(root);
     this.kinds = PROP_IDS.map((id, kind) => {
       const items = this.list.filter((p) => p.kind === kind); if (!items.length) return null;
-      const sh = SHAPES[id](hi), mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: !!sh.opacity, opacity: sh.opacity || 1 });
+      const sh = SHAPES[id](hi), [finish,size,gloss]=finishes[id];
+      const mat=finishMaterial(finish,quality,gloss);
+      mat.side=THREE.FrontSide;
+      if(sh.opacity){mat.transparent=true;mat.opacity=sh.opacity;}
+      if(!sh.geo.attributes.uv)project(sh.geo,size);
+      if(sh.geo2)project(sh.geo2,size);
       const mesh = new THREE.InstancedMesh(sh.geo, mat, items.length); mesh.frustumCulled = false;   // objekty se hýbou po celé trati
       items.forEach((p, i) => mesh.setColorAt(i, C.set(sh.tints[(p.id * 7 + 3) % sh.tints.length])));
-      mesh.castShadow = true; root.add(mesh);
-      if (hi) { const ol = new THREE.InstancedMesh(sh.geo, outlineMat(0.04), items.length); ol.instanceMatrix = mesh.instanceMatrix; ol.frustumCulled = false; root.add(ol); }
+      mesh.receiveShadow = hi; mesh.castShadow = true; root.add(mesh);
+      if (hi) { const ol = new THREE.InstancedMesh(sh.geo, outlineMat(.019), items.length); ol.instanceMatrix = mesh.instanceMatrix; ol.frustumCulled = false; root.add(ol); }
       let mesh2 = null;
-      if (sh.geo2) { mesh2 = new THREE.InstancedMesh(sh.geo2, new THREE.MeshLambertMaterial({ vertexColors: true }), items.length); mesh2.frustumCulled = false; mesh2.castShadow = true; root.add(mesh2); if (hi) { const ol = new THREE.InstancedMesh(sh.geo2, outlineMat(0.04), items.length); ol.instanceMatrix = mesh.instanceMatrix; ol.frustumCulled = false; root.add(ol); } }
+      if (sh.geo2) { mesh2 = new THREE.InstancedMesh(sh.geo2, mat, items.length); mesh2.frustumCulled = false; mesh2.castShadow = true; mesh2.receiveShadow = hi; root.add(mesh2); if (hi) { const ol = new THREE.InstancedMesh(sh.geo2, outlineMat(.019), items.length); ol.instanceMatrix = mesh.instanceMatrix; ol.frustumCulled = false; root.add(ol); } }
       return { mesh, mesh2, lift: sh.lift, items, fixed: !!sh.fixed, vary: sh.vary || 0, shadow: sh.shadow || 0, done: false };
     });
     // stav pro vykreslení každého objektu: základní natočení (podle svahu a směru trati), otáčení pohybem, zhoupnutí
@@ -129,7 +151,7 @@ export class PropsView {
       return { base: new THREE.Quaternion().setFromUnitVectors(Y, N).multiply(QA.setFromAxisAngle(Y, yaw)), roll: new THREE.Quaternion(), x: p.x, z: p.z, hits: 0, away: false, wob: 0, yaw: 0 };
     });
     const sg = new THREE.CircleGeometry(1, 16); sg.rotateX(-Math.PI / 2);
-    this.shadow = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }), Math.max(1, this.list.length));
+    this.shadow = new THREE.InstancedMesh(sg, contactShadow(.58), Math.max(1, this.list.length));
     this.shadow.frustumCulled = false; this.shadow.count = this.list.length; root.add(this.shadow);
   }
   // odstraní objekty ze scény (před novým závodem je nahradí nové)
@@ -167,7 +189,7 @@ export class PropsView {
         // stín leží na povrchu pod objektem
         let gy = y, nx = p.nx, ny = p.ny, nz = p.nz;
         if (p.air) { track.ground(x, y + 0.3, z, 0, Q); gy = Q.y; nx = Q.nx; ny = Q.ny; nz = Q.nz; }
-        const sc = (K.shadow || p.r * 1.15) * grow * clamp(1 - (y - gy) * 0.08, 0.4, 1);
+        const sc = (K.shadow || p.r * 1.15) * 1.38 * grow * clamp(1 - (y - gy) * 0.08, 0.4, 1);
         this.shadow.setMatrixAt(p.id, M.compose(P.set(x + nx * 0.05, gy + ny * 0.05, z + nz * 0.05), QA.setFromUnitVectors(Y, N.set(nx, ny, nz)), S.set(sc, 1, sc)));
       });
       K.mesh.instanceMatrix.needsUpdate = true; if (K.mesh2) K.mesh2.instanceMatrix.needsUpdate = true;

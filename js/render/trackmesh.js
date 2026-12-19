@@ -1,3 +1,4 @@
+import { project, finishMaterial } from './workshop-surfaces.js';
 import {routeLights} from './route-lights.js';
 import {buildCourseLandmarks} from './course-landmarks.js';
 import { patisserie } from './patisserie.js';
@@ -245,7 +246,7 @@ function tunnelGuardian(track, group, mat, mint) {
     oval(2,11.5,4.3,3.6,2.2,1.7,ICING);
     oval(0,13,6,1.7,1.1,1,0xe9325a);
   }
-  const mesh = new THREE.Mesh(mergeParts(parts),mat);
+  const mesh = new THREE.Mesh(project(mergeParts(parts),3),mat);
   for (const {geo} of parts) geo.dispose();
   mesh.position.set(r.px[i],r.py[i],r.pz[i]);
   mesh.rotation.y = Math.atan2(-r.tx[i],-r.tz[i]);
@@ -317,7 +318,7 @@ export function buildTrack(track, quality, tex = {}) {
   const landscape=styleOf(track.id), strataColor=new THREE.Color(landscape.colors[2]);   // téma trati (barvy krajiny, hladiny a domů)
   const wav = (n) => 0.14 * Math.sin(n * 0.83) + 0.07 * Math.sin(n * 2.1);   // ručně stříkaný krém: linka se mírně vlní
   const group = new THREE.Group();
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const mat = finishMaterial('glaze',quality,.16);
   const lanes = [];
   const pastry={
     'bonbonove-mesto':0xf4afba,'cokoladova-sopka':0xbc7158,'cokoladova-spirala':0xc4765b,
@@ -333,7 +334,8 @@ export function buildTrack(track, quality, tex = {}) {
   if (track.id === 'zkusebni') {
     const arches = new Quads();
     candyBridge(track, arches, quality === 'low');
-    const bridge = arches.mesh(mat);
+    const bridge = arches.mesh(finishMaterial('ginger',quality,.08));
+    project(bridge.geometry,3);
     bridge.castShadow = bridge.receiveShadow = true;
     group.add(bridge);
   }
@@ -586,11 +588,12 @@ export function buildTrack(track, quality, tex = {}) {
   const roadMat = surfaceMaterial('cookie',quality,{...opts,map:tex.road||null});
   if (shell.pos.length) {
     tunnelGuardian(track, group, mat, track.id === 'cokoladova-spirala');
-    const rock = shell.mesh(mat);
+    const rock = shell.mesh(finishMaterial('cocoa',quality,.22));
+    project(rock.geometry,5);
     rock.castShadow = rock.receiveShadow = true;
     group.add(rock, lights.mesh(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})));
   }
-  const rm = road.mesh(roadMat), dm = deco.mesh(mat); rm.receiveShadow = dm.receiveShadow = true; group.add(rm, dm);
+  const rm = road.mesh(roadMat), dm = deco.mesh(mat); project(dm.geometry,3); rm.receiveShadow = dm.receiveShadow = true; group.add(rm, dm);
   const lane = new Float32Array(road.pos.length);
   lane.set(lanes);
   rm.geometry.setAttribute('lane',new THREE.BufferAttribute(lane,3));
@@ -651,11 +654,17 @@ export function buildTrack(track, quality, tex = {}) {
   // Nová hladina, hloubkové barvy a animovaný normálový detail.
   buildLake(group,track,TH,quality);
   if (insts.size) {
-    const im = new THREE.MeshLambertMaterial({ vertexColors: true }), C = new THREE.Color();
+    const C = new THREE.Color();
+    const skins={plot:['wafer',1.8,.08],portal:['ginger',3,.12],zebro:['cocoa',3,.23],
+      sloup:['glaze',2.4,.45],pas:['wafer',2.5,.22],bok:['glaze',2,.32]};
     for (const t of insts.values()) {
-      const mesh = new THREE.InstancedMesh(MG[t.name], im, t.m.length); t.m.forEach((M, n) => { mesh.setMatrixAt(n, M); mesh.setColorAt(n, C.set(t.c[n])); });
-      mesh.userData.shared=true;mesh.computeBoundingSphere(); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
-      if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(MG[t.name], outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.userData.shared=true;o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); }
+      const [skin,size,gloss]=skins[t.name],source=MG[t.name];
+      // UV patří jen této trati, původní model v paměti zůstane beze změny.
+      const geo=project(source.index?source.toNonIndexed():source.clone(),size);
+      const im=finishMaterial(skin,quality,gloss);
+      const mesh = new THREE.InstancedMesh(geo, im, t.m.length); t.m.forEach((M, n) => { mesh.setMatrixAt(n, M); mesh.setColorAt(n, C.set(t.c[n])); });
+      mesh.computeBoundingSphere(); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
+      if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(geo, outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); }
     }
   }
   routeLights(group,track,quality);
