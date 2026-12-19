@@ -1,3 +1,4 @@
+import { project, surfaceMap } from './workshop-surfaces.js';
 import { contactShadow } from './contact-shadow.js';
 import {breeze} from './breeze.js';
 import {ridges} from './ridges.js';
@@ -96,11 +97,21 @@ export function buildDecor(track, quality) {
   if (style.garden||alpine) meadowModels(G, MATS, low,alpine?'fir':blossom?'bloom':'fruit');
   // (tools/blender/krajina.py); díly modelu se spojí do jedné sítě, barva instance platí jen pro díly k zabarvení
   if(!low){ G.mLolly=swirlPop(); MATS.mLolly=tintMat(true,'candy'); }
+  // Projekce v místním měřítku sloučeného modelu i při různých velikostech instancí.
+  const pastry=(kind,parts)=>{
+    const g=G[kind]=mergeParts(parts);
+    const skin=({mCup:'sponge',mCone:'wafer',mMound:'jelly',mCake:'sponge',
+      mCookie:'ginger',mCookies:'ginger','s-dort':'sponge','s-livance':'ginger',
+      's-muffin':'sponge','s-kobliha':'sugar','s-jahoda':'jelly','s-pohar':'jelly'})[kind]||'glaze';
+    const size=g.boundingBox.getSize(new THREE.Vector3());
+    project(g,Math.max(size.x,size.y,size.z,.01)*(skin==='wafer'?.47:.79));
+    MATS[kind]=tintMat(!low,decorProfile(kind),surfaceMap(skin));
+  };
   const MH = {};
   for (const [kind, name] of [['mCup', 'k-kosicek'], ['mCone', 'k-zmrzlina'], ['mLolly', 'k-lizatko'], ['mMound', 'k-zele'], ['mCake', 'k-dort'], ['mCookie', 'k-susenka'], ['mCookies', 'k-susenky']]) {
     if (kind === 'mLolly' && !low) continue;
     const parts = modelParts(name); if (!parts) continue;
-    G[kind] = mergeParts(parts); MATS[kind] = tintMat(!low,decorProfile(kind)); MH[kind] = G[kind].boundingBox.max.y;
+    pastry(kind,parts); MH[kind] = G[kind].boundingBox.max.y;
   }
   const mh = (kind) => MH[kind];   // výška modelu
   // další druhy ze sady Kenney Food Kit (CC0; tools/blender/kenney.py): střídají se s košíčky, zmrzlinami a kopečky.
@@ -108,7 +119,7 @@ export function buildDecor(track, quality) {
   const CLASS = {}, FOOT = {}, VAR = { mCup: [], mCone: [], mMound: [] };
   for (const [cls, names] of [['mCup', ['s-dort', 's-livance', 's-muffin']], ['mCone', ['s-nanuk', 's-pohar', 's-tresne']], ['mMound', ['s-jahoda', 's-kobliha']]]) for (const name of names) {
     const parts = modelParts(name); if (!parts) continue;
-    G[name] = mergeParts(parts); MATS[name] = tintMat(!low,decorProfile(name)); CLASS[name] = cls; VAR[cls].push(name);
+    pastry(name,parts); CLASS[name] = cls; VAR[cls].push(name);
     { const p = G[name].attributes.position; let R = 0; for (let i = 0; i < p.count; i++) R = Math.max(R, Math.hypot(p.getX(i), p.getZ(i))); FOOT[name] = R; }
   }
   const vary = (cls, q) => VAR[cls][Math.floor(q * VAR[cls].length)];

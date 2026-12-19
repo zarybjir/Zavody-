@@ -126,6 +126,7 @@ export function project(g,size=4){
   }
   g.setAttribute('uv',new T.BufferAttribute(uv,2));return g;
 }
+export const surfaceMap=kind=>pattern(kind).map;
 export function finishMaterial(kind,quality='high',gloss=.18){
   const t=pattern(kind),low=quality==='low';
   const m=new T.MeshPhongMaterial({map:t.map,normalMap:low?null:t.normal(),vertexColors:true,

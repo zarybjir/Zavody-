@@ -1,3 +1,4 @@
+import { project, finishMaterial, surfaceMap } from './workshop-surfaces.js';
 import {gear} from '../sim/weapons.js';
 // ---------- Vykreslení předmětů: krabice na trati, pasti a střely ----------
 // Čte world.items (js/sim/items.js). Krabice a rybičky mají pevný počet; pasti a střely vznikají a zanikají, jejich sítě se
@@ -6,6 +7,34 @@ import * as THREE from 'three';
 import { workshop } from './workshop.js';
 import { roundBox } from './propsmesh.js';
 import { modelParts, mergeParts } from './merge.js';
+
+// Reliéfní medailon na každé straně zůstane čitelný i během otáčení.
+function present(tint){
+  const {add,egg,ring,box,finish}=workshop(true);
+  const gold=0xffb632,cream=0xfff4ce,ink=0x342153;
+  add(roundBox(1.26,1.04,1.26,.105,4),tint,0,-.09,0);
+  add(roundBox(1.34,.27,1.34,.067,4),tint,0,.49,0);
+  for(const y of [-.55,.365,.592])box(gold,0,y,0,y<0?1.269:1.346,.038,y<0?1.269:1.346);
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2;
+    const face=(g,c,x,y,z)=>add(g.translate(x,y,z).rotateY(a),c,0,0,0);
+    face(new THREE.BoxGeometry(.195,1.21,.033),cream,0,0,.632);
+    face(new THREE.BoxGeometry(.195,.29,.655),cream,0,.495,.353);
+    face(new THREE.CylinderGeometry(.383,.39,.066,24).rotateX(Math.PI/2),ink,0,-.065,.66);
+    face(new THREE.TorusGeometry(.376,.029,5,24),gold,0,-.065,.701);
+    const path=new THREE.CatmullRomCurve3([[-.132,.047],[-.086,.145],[.054,.155],[.13,.061],[.079,-.036],[0,-.098],[0,-.164]].map(([x,y])=>new THREE.Vector3(x,y,0)));
+    face(new THREE.TubeGeometry(path,12,.048,6),cream,0,0,.716);
+    face(new THREE.SphereGeometry(.055,8,5),cream,0,-.299,.715);
+    for(const x of [-.49,.49])for(const y of [-.39,.245])
+      face(new THREE.OctahedronGeometry(.068).scale(.76,1,.43),gold,x,y,.636);
+  }
+  for(const d of [-1,1]){
+    add(new THREE.TorusGeometry(.212,.056,6,16).scale(1.23,.58,1.6).rotateZ(d*.39),cream,d*.258,.797,0);
+    box(gold,d*.23,.66,0,.45,.048,.15);
+  }
+  egg(gold,0,.74,0,.14,.133,.139);
+  return finish();
+}
 
 function candyBonus(name){
   const {add,egg,ring,box,finish}=workshop(true);
@@ -35,11 +64,22 @@ function candyBonus(name){
 const cache = new Map();
 export function itemGeo(name, tint = 0xffffff) {
   const key = name + ':' + tint; if (cache.has(key)) return cache.get(key);
-  if(['magnet','trojka','trojka1','trojka2','vlna','gumy'].includes(name)){const geo=candyBonus(name);cache.set(key,geo);return geo;}
-  const parts = modelParts(name), g = parts ? mergeParts(parts, tint) : null; cache.set(key, g); return g;
+  if(name==='p-krabice'){
+    const g=project(present(tint),.85);cache.set(key,g);return g;
+  }
+  if(['magnet','trojka','trojka1','trojka2','vlna','gumy'].includes(name)){const geo=project(candyBonus(name),1.25);cache.set(key,geo);return geo;}
+  const parts = modelParts(name), g = parts ? project(mergeParts(parts, tint),1.25) : null; cache.set(key, g); return g;
 }
-let shared = null;
-export const itemMat = () => shared || (shared = Object.assign(new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x555555, shininess: 50 }), { userData: { keep: true } }));
+const finishes=new Map();
+export function itemMat(kind='glaze'){
+  if(!finishes.has(kind)){
+    const mat=finishMaterial(kind,'medium',kind==='wafer'?.19:.28);
+    mat.side=THREE.FrontSide;mat.userData.keep=true;
+    mat.normalScale.setScalar(.24);
+    finishes.set(kind,mat);
+  }
+  return finishes.get(kind);
+}
 export const HELD = [null, 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit','magnet','trojka','vlna','gumy'];   // model drženého předmětu (index jako ITEM)
 const BOX_COL = [0xff7fb4, 0x7fd6ff, 0xffd447, 0x9be08a], O = new THREE.Object3D();
 
@@ -49,9 +89,9 @@ export class ItemsView {
   constructor(scene, world) {
     this.scene = scene; this.items = world.items; this.world = world; this.map = new Map();
     const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
-    this.gBox = roundBox(1.3, 1.3, 1.3, 0.14, 3); this.gRib = roundBox(1.38, 1.38, 0.3, 0.06, 2); this.gBow = new THREE.SphereGeometry(0.3, 8, 6); this.gEye = new THREE.SphereGeometry(0.07, 6, 5);
+    this.gEye = new THREE.SphereGeometry(0.07, 6, 5);
     this.gPud = new THREE.CylinderGeometry(1.15, 1.4, 0.22, 16); this.gTop = new THREE.SphereGeometry(0.55, 10, 8); this.gBall = new THREE.IcosahedronGeometry(0.6, 1);
-    this.mats = { box: [lam(0xff7fb4), lam(0x7fd6ff), lam(0xffd447), lam(0x9be08a)], rib: lam(0xffffff), pud: lam(0xffffff), ball: new THREE.MeshLambertMaterial({ color: ITEM_COL[3], flatShading: true }) };
+    this.mats = { pud: lam(0xffffff), ball: new THREE.MeshLambertMaterial({ color: ITEM_COL[3], flatShading: true }) };
     // rybička: tělo a ocasní ploutev
     this.gFish = new THREE.SphereGeometry(0.34, 10, 8); this.gTail = new THREE.ConeGeometry(0.24, 0.36, 4); this.mats.fish = lam(0xff9a3c);
     this.mats.eye = lam(0x2a1a12); this.mats.fin = lam(0xffc36a);
@@ -59,8 +99,8 @@ export class ItemsView {
     this.mPud = itemGeo('p-slehacka'); this.mBall = itemGeo('p-klubicko');
     // s modely: všechny krabice jedné barvy a všechny rybičky v jedné instancované síti (jedno vykreslení na druh)
     this.inst = [];
-    const inst = (geo, list) => { if (!geo || !list.length) return null; const m = new THREE.InstancedMesh(geo, mat, list.length); m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.userData.list = list; scene.add(m); this.inst.push(m); return m; };
-    if (mBox.every(Boolean)) { this.boxInst = BOX_COL.map((c, j) => inst(mBox[j], this.items.boxes.map((b, i) => i).filter((i) => i % 4 === j))); }
+    const inst = (geo, list) => { if (!geo || !list.length) return null; const m = new THREE.InstancedMesh(geo, mBox.includes(geo)?itemMat('wafer'):mat, list.length); m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.userData.list = list; scene.add(m); this.inst.push(m); return m; };
+    this.boxInst = BOX_COL.map((c, j) => inst(mBox[j], this.items.boxes.map((b, i) => i).filter((i) => i % 4 === j)));
     if (mFish) this.fishInst = inst(mFish, this.items.fish.map((f, i) => i));
     this.fish = this.fishInst ? [] : this.items.fish.map((f) => {
       const g = new THREE.Group();
@@ -73,25 +113,13 @@ export class ItemsView {
       }
       g.position.set(f.x, f.y + 0.9, f.z); scene.add(g); return g;
     });
-    // dárková krabice s mašlí a otazníkem (model), bez modelu krabička z tvarů
-    this.boxes = this.boxInst ? [] : this.items.boxes.map((b, i) => {
-      const g = new THREE.Group();
-      if (mBox[i % 4]) g.add(new THREE.Mesh(mBox[i % 4], mat));
-      else {
-        g.add(new THREE.Mesh(this.gBox, this.mats.box[i % 4]));
-        const r1 = new THREE.Mesh(this.gRib, this.mats.rib), r2 = new THREE.Mesh(this.gRib, this.mats.rib); r2.rotation.y = Math.PI / 2; g.add(r1, r2);
-        for (const sx of [-1, 1]) { const bow = new THREE.Mesh(this.gBow, this.mats.rib); bow.position.set(sx * 0.27, 0.78, 0); bow.scale.set(1, 0.6, 0.55); bow.rotation.z = sx * 0.5; g.add(bow); }   // mašle ze dvou smyček
-      }
-      g.position.set(b.x, b.y + 1.2, b.z); scene.add(g); return g;
-    });
   }
   frame(dt) {
     const t = this.world.tick / 120;
     // instance daleko od všech hráčů se nekreslí (vzdálené krabice a rybičky nejsou vidět, šetří trojúhelníky)
     const H = this.world.karts.slice(0, Math.max(1, this.world.humans || 1)), far = (x, z) => H.every((k) => (k.x - x) ** 2 + (k.z - z) ** 2 > 150 * 150);
     // jen viditelné instance, natěsno za sebou (m.count): skryté se vůbec nekreslí
-    if (this.boxInst) for (const m of this.boxInst) { if (!m) continue; let n = 0; for (const i of m.userData.list) { const b = this.items.boxes[i]; if (b.t > 0 || far(b.x, b.z)) continue; O.scale.setScalar(1); O.position.set(b.x, b.y + 1.2 + 0.15 * Math.sin(t * 3 + i), b.z); O.rotation.set(0, t * 1.5 + i, 0); O.updateMatrix(); m.setMatrixAt(n++, O.matrix); } m.count = n; m.instanceMatrix.needsUpdate = true; }
-    else this.items.boxes.forEach((b, i) => { const g = this.boxes[i]; g.visible = b.t <= 0; g.rotation.y = t * 1.5 + i; g.position.y = b.y + 1.2 + 0.15 * Math.sin(t * 3 + i); });
+    for (const m of this.boxInst) { if (!m) continue; let n = 0; for (const i of m.userData.list) { const b = this.items.boxes[i]; if (b.t > 0 || far(b.x, b.z)) continue; O.scale.setScalar(1); O.position.set(b.x, b.y + 1.2 + 0.15 * Math.sin(t * 3 + i), b.z); O.rotation.set(0, t * 1.5 + i, 0); O.updateMatrix(); m.setMatrixAt(n++, O.matrix); } m.count = n; m.instanceMatrix.needsUpdate = true; }
     if (this.fishInst) { const m = this.fishInst; let n = 0; this.items.fish.forEach((f, i) => { if (f.t > 0 || far(f.x, f.z)) return; O.scale.setScalar(1); O.position.set(f.x, f.y + 0.9 + 0.1 * Math.sin(t * 4 + i), f.z); O.rotation.set(0, t * 2.5 + i * 0.7, 0); O.updateMatrix(); m.setMatrixAt(n++, O.matrix); }); m.count = n; m.instanceMatrix.needsUpdate = true; }
     else this.items.fish.forEach((f, i) => { const g = this.fish[i]; g.visible = f.t <= 0; g.rotation.y = t * 2.5 + i * 0.7; g.position.y = f.y + 0.9 + 0.1 * Math.sin(t * 4 + i); });
     // pasti a střely
@@ -102,7 +130,7 @@ export class ItemsView {
           this.special??=new Map();
           if(!this.special.has(e.weapon)){
             const geo=e.weapon===9?new THREE.TorusGeometry(1.75,.65,9,24):e.weapon===8?new THREE.OctahedronGeometry(1.15):e.weapon===6?new THREE.CylinderGeometry(.3,1,.95,16):new THREE.IcosahedronGeometry(1,2);
-            this.special.set(e.weapon,[geo,new THREE.MeshPhongMaterial({color:gear[e.weapon][2],shininess:80})]);
+            this.special.set(e.weapon,[geo,new THREE.MeshPhongMaterial({map:surfaceMap(e.weapon===9?'sugar':'glaze'),color:gear[e.weapon][2],shininess:80})]);
           }
           m=new THREE.Mesh(...this.special.get(e.weapon));
         }else if (e.type === 'pud' && this.mPud) m = new THREE.Mesh(this.mPud, itemMat());
@@ -120,8 +148,8 @@ export class ItemsView {
   }
   dispose() {
     this.special?.forEach(([g,m])=>{g.dispose();m.dispose();});
-    for (const g of this.boxes) g.removeFromParent(); for (const g of this.fish) g.removeFromParent(); for (const m of this.inst) { m.removeFromParent(); m.dispose(); } this.gFish.dispose(); this.gTail.dispose(); this.mats.fish.dispose(); for (const m of this.map.values()) m.removeFromParent(); this.map.clear();
-    for (const g of [this.gBox, this.gRib, this.gBow, this.gEye, this.gPud, this.gTop, this.gBall]) g.dispose();
-    for (const m of [...this.mats.box, this.mats.rib, this.mats.pud, this.mats.ball, this.mats.eye, this.mats.fin]) m.dispose();
+    for (const g of this.fish) g.removeFromParent(); for (const m of this.inst) { m.removeFromParent(); m.dispose(); } this.gFish.dispose(); this.gTail.dispose(); this.mats.fish.dispose(); for (const m of this.map.values()) m.removeFromParent(); this.map.clear();
+    for (const g of [this.gEye, this.gPud, this.gTop, this.gBall]) g.dispose();
+    for (const m of [this.mats.pud, this.mats.ball, this.mats.eye, this.mats.fin]) m.dispose();
   }
 }

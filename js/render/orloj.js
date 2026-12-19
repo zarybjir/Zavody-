@@ -1,3 +1,4 @@
+import { project, finishMaterial, surfaceMap } from './workshop-surfaces.js';
 // Závodní mechanismy: stav z téhož kódu jako fyzika, i při vypnutých ambientních efektech.
 import * as THREE from 'three';
 import {compileOrloj,mechanismState,rotorAngle} from '../sim/orloj.js';
@@ -10,17 +11,17 @@ function builder(low){
  const box=(w,h,d,c,x,y,z,rz=0)=>add(new THREE.BoxGeometry(w,h,d).rotateZ(rz),c,x,y,z);
  const cyl=(r1,r2,h,c,x,y,z)=>add(new THREE.CylinderGeometry(r1,r2,h,seg),c,x,y,z);
  const torus=(r,t,c,x,y,z)=>add(new THREE.TorusGeometry(r,t,low?5:8,seg),c,x,y,z);
- const mesh=()=>{const g=mergeParts(parts,0xffffff);for(const p of parts)p.geo.dispose();parts.length=0;return new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));};
+ const mesh=()=>{const g=mergeParts(parts,0xffffff);for(const p of parts)p.geo.dispose();parts.length=0;return new THREE.Mesh(project(g,3),finishMaterial('metal',low?'low':'high',.32));};
  return {add,box,cyl,torus,mesh};
 }
 function strip(r,from,to,left,right,lift){
- const pos=[],idx=[],n=Math.ceil((to-from)/2);
+ const pos=[],uv=[],idx=[],n=Math.ceil((to-from)/2);
  for(let i=0;i<=n;i++){
   const s=from+(to-from)*i/n,hw=r.hw[r.index(s)];
-  for(const d of [left(hw),right(hw)]){const p=r.at(s,d,{});pos.push(p.x,p.y+lift,p.z);}
+  for(const d of [left(hw),right(hw)]){const p=r.at(s,d,{});pos.push(p.x,p.y+lift,p.z);uv.push(d/4,(s-from)/4);}
   if(i){const a=i*2;idx.push(a-2,a,a-1,a-1,a,a+1);}
  }
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
 }
 function frameAt(root,r,s){
  const p=r.at(s,0,{}),g=new THREE.Group();g.position.set(p.x,p.y,p.z);g.rotation.y=p.yaw;root.add(g);return g;
@@ -77,7 +78,7 @@ export function buildOrloj(root,track,quality){
   const approach=z.rib==='main'?null:gantry(root,track.main,r.ms0-28,low);
   const signal=state=>{const color=state.warning?AMBER:(z.kind==='belt'?state.dir<0:state.amount>.05)?RED:GREEN;entry.material.color.set(color);approach?.material.color.set(color);};
   if(z.kind==='sluice'){
-   const water=new THREE.Mesh(strip(r,z.from,z.to,h=>-h+.18,h=>h-.18,.13),new THREE.MeshPhongMaterial({color:0xb65e26,specular:0xffe0b0,shininess:65,side:THREE.DoubleSide,transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+   const water=new THREE.Mesh(strip(r,z.from,z.to,h=>-h+.18,h=>h-.18,.13),new THREE.MeshPhongMaterial({map:surfaceMap('cocoa'),color:0xb65e26,specular:0xffe0b0,shininess:65,side:THREE.DoubleSide,transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
    water.renderOrder=2;root.add(water);
    const machinery=centralMachine(root,track,z,low);
    // Viditelná stavidla mimo jízdní pás, pohyb shodný s množstvím karamelu.
@@ -86,11 +87,16 @@ export function buildOrloj(root,track,quality){
     const g=frameAt(root,r,s),b=builder(low),hw=r.hw[r.index(s)]+1.6;
     for(const x of [-hw,hw]){b.box(1.5,5,1.8,COPPER,x,2.5,0);b.box(2,.6,2,BRASS,x,5,0);}
     b.box(2*hw+1,1.1,1.2,DARK,0,6.1,0);g.add(b.mesh());
-    const valve=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.5,.8),new THREE.MeshLambertMaterial({color:BRASS}));valve.position.set(-hw,3,0);g.add(valve);gates.push(valve);
+    b.box(2.6,1.5,.8,BRASS,0,0,0);
+    for(const d of [-1,1]){
+      b.torus(.57,.085,COPPER,0,0,d*.45);
+      for(let j=0;j<3;j++)b.box(1.13,.09,.11,DARK,0,0,d*.45,j*Math.PI/3);
+    }
+    const valve=b.mesh();valve.position.set(-hw,3,0);g.add(valve);gates.push(valve);
    }
    updates.push(t=>{const state=mechanismState(z,t,machine.period);signal(state);water.visible=state.amount>.015;water.material.opacity=.35+.55*state.amount;for(const m of gates)m.position.y=3+2*state.amount;machinery.update(t);});
   }else if(z.kind==='belt'){
-   const deck=new THREE.Mesh(strip(r,z.from,z.to,h=>-h+.2,h=>h-.2,.065),new THREE.MeshLambertMaterial({color:0x805241,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));root.add(deck);
+   const deck=new THREE.Mesh(strip(r,z.from,z.to,h=>-h+.2,h=>h-.2,.065),new THREE.MeshLambertMaterial({map:surfaceMap('deck'),color:0x805241,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));root.add(deck);
    const n=Math.ceil((z.to-z.from)/6),arrows=new THREE.InstancedMesh(new THREE.ConeGeometry(.65,1.65,3).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:GREEN}),n*3);
    arrows.frustumCulled=false;root.add(arrows);const dummy=new THREE.Object3D();
    // Posun symbolů vyjadřuje skutečný směr pásu; při změně směru se na výstrahu zastaví.
@@ -112,7 +118,8 @@ export function buildOrloj(root,track,quality){
     }
    }
    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-   const disk=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3}));disk.frustumCulled=false;root.add(disk);
+   geo.setAttribute('uv',new THREE.Float32BufferAttribute(polar.flatMap(([rad,ang])=>[rad*Math.cos(ang)/5,rad*Math.sin(ang)/5]),2));
+   const disk=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:surfaceMap('metal'),vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3}));disk.frustumCulled=false;root.add(disk);
    const p=r.at(mid,0,{}),arch=frameAt(root,r,mid,low),b=builder(low),hw=r.hw[r.index(mid)]+1.6;
    // Dvě masivní věže po stranách a rozměrný orloj přes závodní koridor.
    for(const x of [-hw,hw]){
@@ -135,12 +142,18 @@ export function buildOrloj(root,track,quality){
   }else{
    const sides=[];
    for(const side of [-1,1]){
-    const floor=new THREE.Mesh(strip(r,z.from,z.to,h=>side<0?-h+.25:3,h=>side<0?-3:h-.25,.07),new THREE.MeshLambertMaterial({color:0xe9b46b,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));root.add(floor);
+    const floor=new THREE.Mesh(strip(r,z.from,z.to,h=>side<0?-h+.25:3,h=>side<0?-3:h-.25,.07),new THREE.MeshLambertMaterial({map:surfaceMap('wafer'),color:0xe9b46b,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));root.add(floor);
     const heads=[],b=builder(low);
     for(let s=z.from+5;s<z.to;s+=9){
      const g=frameAt(root,r,s),hw=r.hw[r.index(s)],x=-side*(hw+1.2),cx=-side*(hw+3)/2,w=hw-3;
      b.box(.65,6,.9,COPPER,x,3,0);b.box(Math.abs(x-cx)+w*.6,.65,1.25,DARK,(x+cx)/2,5.85,0);g.add(b.mesh());
-     const head=new THREE.Mesh(new THREE.BoxGeometry(w,1.0,7.8),new THREE.MeshLambertMaterial({color:BRASS}));head.position.set(cx,4.7,0);g.add(head);heads.push(head);
+     // Tlaková deska s vyztuženým rámem, nýty a pístem.
+     b.box(w,.76,7.8,BRASS,0,0,0);
+     for(const y of [-.42,.42])b.box(w,.16,7.8,DARK,0,y,0);
+     for(const z of [-3.91,3.91])for(let i=-2;i<=2;i++)
+       b.add(new THREE.CylinderGeometry(.13,.13,.09,6).rotateX(Math.PI/2),COPPER,i*w*.2,0,z);
+     b.cyl(.48,.62,.75,COPPER,0,.81,0);
+     const head=b.mesh();head.position.set(cx,4.7,0);g.add(head);heads.push(head);
     }
     sides.push({side,floor,heads});
    }

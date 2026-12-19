@@ -1,3 +1,4 @@
+import { project, finishMaterial } from './workshop-surfaces.js';
 // Tematické atrakce na již existujících kopcích, drobné efekty mimo vozovku.
 // Každá statická část je jedna sloučená síť. Animace jednou za snímek, ne za kameru.
 import * as THREE from 'three';
@@ -18,7 +19,7 @@ function builder(low){
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize()));
   p.add(q).multiplyScalar(.5);add(g,c,p.x,p.y,p.z);};
  const mesh=()=>{const g=mergeParts(parts,0xffffff);for(const p of parts)p.geo.dispose();parts.length=0;
-  return new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));};
+  return new THREE.Mesh(project(g,1.3),finishMaterial('glaze',low?'low':'high',.32));};
  return {add,box,ball,lathe,ring,rod,mesh};
 }
 
@@ -49,7 +50,11 @@ function rideModel(show,low){
   b.ball(.18,.18,.22,GOLD,0,0,0);
   const rotor=b.mesh();rotor.position.y=cy;g.add(rotor);
   // Gondoly zůstávají svislé, mění jen svou polohu. Jedna instancovaná dávka.
-  b.box(.28,.22,.28,CREAM,0,-.06,0);b.ball(.17,.13,.17,A,0,.12,0);
+  b.lathe([[0,-.18],[.12,-.18],[.178,-.06],[.178,0],[0,0]],A);
+  b.ring(.163,.021,GOLD,0,0,0,true);
+  for(const x of [-.11,.11])for(const z of [-.09,.09])b.rod([x,0,z],[x,.16,z],.013,CREAM);
+  b.ball(.192,.078,.192,B,0,.189,0);
+  b.ball(.039,.042,.039,GOLD,0,.27,0);
   const cabin=b.mesh(),cabins=new THREE.InstancedMesh(cabin.geometry,cabin.material,8);g.add(cabins);cabins.frustumCulled=false;
   const dummy=new THREE.Object3D();
   updates.push(t=>{const a=t*.22;rotor.rotation.z=a;

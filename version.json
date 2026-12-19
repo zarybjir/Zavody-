@@ -1,11 +1,10 @@
 {
-  "build": 109,
-  "version": "0.81.0",
+  "build": 110,
+  "version": "0.82.0",
   "date": "2026-12-19",
   "notes": [
-    "V Bonbonovém městě se v noci rozsvítí výlohy a lampy se odrážejí na silnici",
-    "Na Karamelových terasách zapadá slunce nad tratí",
-    "Na Čokoládové sopce láva osvětluje břehy a stoupají z ní jiskry",
-    "V údolích Čokoládového kaňonu, Piškotové louky a Cukrové hory se převaluje mlha"
+    "Dárky mají oplatkový povrch, mašli a vystouplý otazník ze všech stran",
+    "Sladkosti podél trati a závodní bonusy dostaly textury",
+    "Na Karamelových terasách jsou detailnější lisy a ventily, na pouťových kolech nové gondoly"
   ]
 }

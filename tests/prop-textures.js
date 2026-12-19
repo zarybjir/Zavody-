@@ -28,3 +28,25 @@ for(const quality of ['low','medium','high']){
 }
 assert.equal(maps.size,4,'Vzory se mají sdílet napříč úrovněmi detailů.');
 console.log('Textury všech překážek a měkký stín OK');
+
+import { ItemsView, itemGeo } from '../js/render/itemsmesh.js';
+import { Assets } from '../js/render/assets.js';
+Assets.models={};
+const scene=new THREE.Scene();
+const boxes=Array.from({length:8},(_,i)=>({x:i*2,y:0,z:0,t:0}));
+const items=new ItemsView(scene,{items:{boxes,fish:[],ents:[]},tick:0,karts:[{x:0,z:0}],humans:1});
+boxes[2].t=1;
+items.frame(.016);
+assert.equal(items.boxInst.length,4);
+assert.equal(items.boxInst.reduce((s,m)=>s+m.count,0),7);
+for(const mesh of items.boxInst){
+  assert.ok(mesh.material.map&&mesh.material.normalMap);
+  const {uv,position}=mesh.geometry.attributes;
+  assert.equal(uv.count,position.count);
+  assert.ok(uv.array.every(Number.isFinite));
+  assert.ok(position.count/3<3500);
+}
+assert.equal(itemGeo('p-krabice'),itemGeo('p-krabice'));
+items.dispose();
+assert.equal(scene.children.length,0);
+console.log('Texturované dárky bez externích modelů OK');
