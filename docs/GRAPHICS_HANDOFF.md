@@ -382,3 +382,9 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 - V simulaci se během prvních 0,18 s poskoku postupně mění přilnavost i rychlost otáčení. Pro další ladění zachovat vazbu mezi časem poskoku a nástupem smyku v `js/sim/kart.js`. Jiskry i HUD čtou společné `mtLevel`.
 - Na rovině bez asistence v závodní třídě při nájezdu rychlostí 46,8 m/s se za první sekundu směr pohybu při plném rejdu změní o 33° běžně, 49° smykem a 54° smykem s brzdou od 0,3 do 0,5 s. Jde o směr rychlosti, karoserie je ve smyku natočená víc. Ověření pomocí `node tests/run.js 'zatáčení:'`.
 - Při úpravě závislosti smyku na rychlosti je potřeba udržet v souladu `driftRate` a výpočet nájezdové rychlosti v `cornerSpeed` v `js/sim/ai.js`.
+
+## 0.74.0 (build 102) – kuželky a dopady
+
+- V závodech počítá `Props` přímé a řetězové zásahy přes číslo jezdce `striker`. Při návratu se vlastník maže. Série `pins` vyprší po 1,25 s. Rozmáčknutí měkkých objektů využívá původní matice instancí, pro dopad se znovu používá šest jisker.
+- `airStep` mění po dobu 0,8 s vodorovný směr rychlosti, plachtění má vlastní řízení. Po letu dlouhém alespoň 0,4 s se započítá první stisk driftu při klesání do 0,16 s před dopadem. Vyžaduje plyn, srovnané auto a dopad na trať.
+- Ověření pomocí `node tests/run.js 'akce 74'`. Na zařízení vyzkoušej trojúhelník po pravé straně 72 m za startem Bonbónového města a dopad po skoku z pružiny.

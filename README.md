@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.73.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.74.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,12 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Kuželky a skoky ve verzi 0.74.0
+
+- **Kuželky.** V Bonbónovém městě míř po startu trochu vpravo do trojúhelníku marshmallow. Za tři sražené předměty získáš 0,48 s turba, za šest 0,85 s. Mezi zásahy máš 1,25 s. Počítají se i perníčky a žvýkačkové koule a také předměty, které srazí odražená sladkost. Sérii uslyšíš jako stoupající tóny.
+- **Nárazy.** Těžší auto při rozrážení sladkostí ztratí méně rychlosti. S turbem odpálíš kouli dál. Při lehkém škrtnutí o pevnou překážku auto snáz sklouzne po boku a udrží smyk.
+- **Skoky.** Páčkou můžeš mírně posunout místo dopadu. Srovnej auto po směru letu, drž plyn a těsně před přistáním na silnici krátce stiskni drift. Za přesný dopad získáš 0,45 s turba. Pokud jsi při odrazu z rampy udělal trik, pusť drift a před dopadem ho stiskni znovu. Za oba manévry získáš celou sekundu turba.
 
 ## Řízení a smyk ve verzi 0.73.0
 

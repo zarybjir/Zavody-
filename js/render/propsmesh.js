@@ -126,7 +126,7 @@ export class PropsView {
       if (p.hs === p.hs) world.track.main.at(p.hs, p.hd, A);
       const yaw = PROP_IDS[p.kind] === 'donut' ? A.yaw : PROP_IDS[p.kind] === 'cube' || PROP_IDS[p.kind] === 'tree' ? p.id * 1.3 : 0;
       N.set(p.nx, p.ny, p.nz); if (PROP_IDS[p.kind] === 'tree') N.lerp(Y, 0.7).normalize();   // strom stojí skoro svisle i na svahu
-      return { base: new THREE.Quaternion().setFromUnitVectors(Y, N).multiply(QA.setFromAxisAngle(Y, yaw)), roll: new THREE.Quaternion(), x: p.x, z: p.z, hits: 0, wob: 0, yaw: 0 };
+      return { base: new THREE.Quaternion().setFromUnitVectors(Y, N).multiply(QA.setFromAxisAngle(Y, yaw)), roll: new THREE.Quaternion(), x: p.x, z: p.z, hits: 0, away: false, wob: 0, yaw: 0 };
     });
     const sg = new THREE.CircleGeometry(1, 16); sg.rotateX(-Math.PI / 2);
     this.shadow = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }), Math.max(1, this.list.length));
@@ -152,9 +152,14 @@ export class PropsView {
           if (Math.hypot(p.vx, p.vz) > 0.05) st.yaw = Math.atan2(p.vx, p.vz);
           QB.multiply(QA.setFromAxisAngle(Y, st.yaw)).multiply(QA.setFromAxisAngle(V.set(0, 0, 1), Math.sin(time * 9 + p.id) * 0.16));
         }
-        if (p.hits !== st.hits) { st.hits = p.hits; st.wob = 1; }
+        if (p.hits !== st.hits || (p.away && !st.away)) st.wob = 1;
+        st.hits = p.hits; st.away = p.away;
         st.wob = Math.max(0, st.wob - dt * 1.6);
-        const grow = p.born > 0 ? clamp((time - p.born) / 0.35, 0.01, 1) : 1, w = name === 'jelly' ? Math.sin(st.wob * 22) * st.wob * 0.22 : 0;
+        const grow = p.born > 0 ? clamp((time - p.born) / 0.35, 0.01, 1) : 1;
+        // Měkké sladkosti se po úderu zmáčknou a pružně vrátí do tvaru.
+        const softness = name === 'mallow' ? 0.32 : name === 'gumball' ? 0.16 : name === 'donut' ? 0.12 : 0;
+        const w = name === 'jelly' ? Math.sin(st.wob * 22) * st.wob * 0.22
+          : softness && st.wob ? -softness * Math.cos((1 - st.wob) * 18) * st.wob ** 3 : 0;
         const vs = 1 + K.vary * (((p.id * 37) % 100) / 100 - 0.4);   // stromy nejsou stejně vysoké
         S.set(grow * (1 - w * 0.5) * vs, grow * (1 + w) * vs, grow * (1 - w * 0.5) * vs);
         P.set(x, y, z).addScaledVector(V.set(0, 1, 0), K.lift * grow);

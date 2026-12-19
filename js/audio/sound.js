@@ -158,7 +158,7 @@ export const Sound = {
     }
     for (let i = 0; i < w.karts.length; i++) {
       const k = w.karts[i], me = i < this.n, p = this.prev[i], info = R ? R.info[i] : null;
-      const now = { itemT: k.itemT > 0, item: k.item, spin: k.spinT > 0, shield: k.shield > 0, fish: k.fish, boost: k.boostT > 0, ground: k.ground, res: k.resT > 0, laps: info ? info.laps : 0, fin: info ? info.fin : false, hitV: k.hitV, contact:k.contactId, ready:k.draft>=1 };
+      const now = { itemT: k.itemT > 0, item: k.item, spin: k.spinT > 0, shield: k.shield > 0, fish: k.fish, boost: k.boostT > 0, ground: k.ground, res: k.resT > 0, laps: info ? info.laps : 0, fin: info ? info.fin : false, hitV: k.hitV, pins:k.pins, landing:k.landingT>0, contact:k.contactId, ready:k.draft>=1 };
       if (p && me && running) {
         if (now.itemT && !p.itemT) this.play('box');
         if (now.item && !p.item) this.play('got');
@@ -166,6 +166,13 @@ export const Sound = {
         if (now.spin && !p.spin) { this.play('hit'); this.voice(k.look); }
         if (p.shield && !now.shield && k.safeT > 0) this.play('block');
         if (now.fish > p.fish) this.play('fish');
+        if (now.pins > p.pins) {
+          const note = [392,494,587,784,988,1175][Math.min(5, now.pins-1)];
+          this.tone(note, note, 0.13, 'triangle', 0.21);
+          if (now.pins >= 3 && p.pins < 3 || now.pins >= 6 && p.pins < 6)
+            this.tone(note*1.5, note*1.5, 0.18, 'triangle', 0.18, 0.08);
+        }
+        if (now.landing && !p.landing) this.tone(740,1480,0.2,'sine',0.17);
         if (now.boost && !p.boost) this.play('boost');
         if (now.ground && !p.ground && k.landV > 4) this.play('land');
         if (now.ready && !p.ready) this.play('draft');

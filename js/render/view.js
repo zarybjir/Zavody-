@@ -318,13 +318,19 @@ export class View {
       // Stejných šest jisker pro náraz, závětří i výfuk. Náraz vychází z místa kontaktu.
       for (const s of m.stars) {
         const seed=s.userData.ph, ph=(seed+this.world.tick/60)%1;
-        s.visible=k.draft>0 || (ambientFx && (k.contactT>0 || Math.abs(k.vf)>8 && (k.boostT>0 || k.drift!==0)));
+        s.visible=k.draft>0 || (ambientFx && (k.contactT>0 || k.landingT>.5 || Math.abs(k.vf)>8 && (k.boostT>0 || k.drift!==0)));
         if(!s.visible)continue;
         if(k.contactT>0){
           const u=1-k.contactT/.18, power=Math.min(1,k.lastImpact/12),fan=(seed-.42)*u*1.6;
           s.position.set(k.contactX*(.93+u*.36)+fan,.42+u*(1+seed)*power-u*u*.5,k.contactZ-u*(.6+seed));
           s.scale.setScalar((1-u)*(.6+power));
           s.material.color.setHex(seed<.5?0xffffff:k.contactKind==='wall'?0xffa52f:0xffe566);
+        }else if(ambientFx && k.landingT>.5){
+          // Krátký vějíř zpod kol po přesném dopadu.
+          const u=(.85-k.landingT)/.35;
+          s.position.set(Math.sign(s.userData.sx)*(.65+u*(1+seed)),.16+Math.sin(u*Math.PI)*(.25+seed),.45-u*3);
+          s.scale.setScalar(1.45*(1-u));
+          s.material.color.setHex(seed<.5?0xffde55:0x81fff0);
         }else if(k.draft>0){
           s.position.set(Math.sign(s.userData.sx)*(1.02+ph*.28),.38+seed*.8,1.3-ph*3.1);
           s.scale.set(.32,.32,(1+k.draft*6)*Math.sin(ph*Math.PI));

@@ -10,7 +10,17 @@
 //   x, z místo s, d – pevný objekt mimo trať (strom)
 // Lesy (forests v datech trati): { x, z, r, n, seed } – n stromů v kruhu; { n, seed } bez polohy = roztroušeně po celé
 // mapě. Stromy nestojí na silnici ani v jezeře. Jsou to pevné objekty, takže průjezd lesem je možný, ale riskantní.
+import { impact } from './contact.js';
 import { TAU, lerp, mulberry32 } from '../core/util.js';
+
+// Kuželky. Každý čerstvě rozražený předmět se počítá jen jednou do návratu na místo.
+function knock(k, p) {
+  if (p.away || k.spinT > 0 || k.resT > 0 || k.rib < 0 || k.vf < 10) return;
+  p.striker = k.id;
+  k.pinT = 1.25;
+  k.pins++;
+  if (k.pins === 3 || k.pins === 6) k.boostT = Math.max(k.boostT, k.pins === 3 ? 0.48 : 0.85);
+}
 
 // r poloměr (m), h výška (m), mass hmotnost vůči autu (0 = nejde odstrčit), bounce odraz, kick nejmenší odhození
 // auta (m/s), fric brzdění po zemi (m/s²), roll vliv svahu (kutálení), pop výskok po nárazu (m/s), back návrat (s)
@@ -72,7 +82,7 @@ export class Props {
     const K = PROP[kind], s = o.s || 0, d = o.d || 0;
     const moving = o.v !== undefined || o.s1 !== undefined || o.d1 !== undefined;
     const p = {
-      id: this.list.length, kind, K, r: K.r, h: K.h,
+      id: this.list.length, striker: -1, kind, K, r: K.r, h: K.h,
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, px: 0, py: 0, pz: 0, nx: 0, ny: 1, nz: 0,
       s, d,                         // poloha na hlavní trati pro počítačové jezdce (s = NaN, když objekt není na svém místě)
       hs: s, hd: d,                 // stálé místo na trati (u objektu s dráhou její začátek)
@@ -123,7 +133,7 @@ export class Props {
       }
     }
     for (let j = 0; j < karts.length; j++) for (let i = 0; i < L.length; i++) this.hitKart(karts[j], L[i], T);
-    for (let i = 0; i < L.length; i++) if (L[i].awake) this.hitProps(L[i]);
+    for (let i = 0; i < L.length; i++) if (L[i].awake) this.hitProps(L[i], karts);
   }
 
   // volný pohyb odstrčeného objektu: let, dopad, kutálení ze svahu, tření, stěny
@@ -154,7 +164,7 @@ export class Props {
     this.pathPos(p, time);
     for (const k of karts) if (Math.hypot(k.x - A.x, k.z - A.z) < NEAR) return;
     Object.assign(p, { x: A.x, y: A.y, z: A.z, px: A.x, py: A.y, pz: A.z, vx: 0, vy: 0, vz: 0, nx: A.nx, ny: A.ny, nz: A.nz,
-      s: A.s, d: A.d, awake: false, air: false, away: false, awayT: 0, born: time });
+      s: A.s, d: A.d, awake: false, air: false, away: false, awayT: 0, striker: -1, born: time });
   }
 
   wake(p) { if (!p.away) { p.away = true; p.awayT = 0; } p.awake = true; p.s = NaN; }
@@ -163,22 +173,26 @@ export class Props {
   hitKart(k, p, T) {
     const dx = k.x - p.x, dz = k.z - p.z, rr = T.radius + p.r, d2 = dx * dx + dz * dz;
     if (d2 >= rr * rr || k.y >= p.y + p.h || k.y + KART_H <= p.y) return;
-    const K = p.K, dist = Math.sqrt(d2), m = K.mass;
+    const K = p.K, dist = Math.sqrt(d2), m = K.mass / k.spec.mass;
     // normála od objektu k autu; když leží přesně na sobě, proti směru jízdy auta
     const nx = dist > 1e-6 ? dx / dist : -Math.sin(k.yaw), nz = dist > 1e-6 ? dz / dist : -Math.cos(k.yaw), pen = rr - dist;
     const vn = (k.vx - p.vx) * nx + (k.vz - p.vz) * nz;
     if (!m) {
       k.x += nx * pen; k.z += nz * pen;
       if (vn < 0) {
-        const out = Math.max(-vn * K.bounce, K.kick);
+        // Při líznutí pevné překážky sklouzne bok. Želé si zachová pružnost.
+        const out = K.kick ? Math.max(-vn * K.bounce, K.kick) : -vn * K.bounce * Math.min(1, -vn / 12);
         k.vx += nx * (out - vn); k.vz += nz * (out - vn);
-        k.hitV = Math.max(k.hitV, -vn); if (-vn > 6) { k.drift = 0; k.charge = 0; }
+        impact(k, nx, nz, -vn, 'prop'); if (-vn > Math.max(6, Math.abs(k.vf) * 0.38)) { k.drift = 0; k.charge = 0; }
         if (vn < -1) p.hits++;
       }
     } else {
       k.x += nx * pen * m / (1 + m); k.z += nz * pen * m / (1 + m); p.x -= nx * pen / (1 + m); p.z -= nz * pen / (1 + m);
       if (vn < 0) {
-        const j = -(1 + K.bounce) * vn / (1 + 1 / m);   // impulz při hmotnosti auta 1
+        if (vn < -5) knock(k, p);
+        // Hmotnost předmětu je vztažená k autu. V turbu je úder pružnější.
+        const bounce = k.boostT > 0 ? Math.min(0.9, K.bounce + 0.3) : K.bounce;
+        const j = -(1 + bounce) * vn / (1 + 1 / m);
         k.vx += nx * j; k.vz += nz * j; p.vx -= nx * j / m; p.vz -= nz * j / m;
         if (K.pop) { p.vy = Math.max(p.vy, K.pop * Math.min(1, -vn / 15)); p.air = true; }
         k.hitV = Math.max(k.hitV, j); if (vn < -1) p.hits++;
@@ -188,7 +202,7 @@ export class Props {
   }
 
   // srážky pohybujícího se odstrčeného objektu s ostatními objekty
-  hitProps(p) {
+  hitProps(p, karts) {
     const L = this.list;
     for (let i = 0; i < L.length; i++) {
       const q = L[i]; if (q === p || (q.awake && q.id < p.id)) continue;   // dvojici dvou pohyblivých řeší ten s nižším číslem
@@ -202,6 +216,11 @@ export class Props {
       } else {
         const wp = mq / (mp + mq), wq = mp / (mp + mq);
         p.x += nx * pen * wp; p.z += nz * pen * wp; q.x -= nx * pen * wq; q.z -= nz * pen * wq;
+        // Řetězová reakce má krátkou platnost, i když se koule kutálí dál.
+        if (vn < -3 && !q.away && p.striker >= 0 && p.awayT < 1.25) {
+          const k = karts[p.striker];
+          if (k && k.pinT > 0) knock(k, q);
+        }
         if (vn < 0) { const j = -1.4 * vn / (1 / mp + 1 / mq); p.vx += nx * j / mp; p.vz += nz * j / mp; q.vx -= nx * j / mq; q.vz -= nz * j / mq; }
         this.wake(q);
       }

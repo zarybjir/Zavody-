@@ -1,11 +1,11 @@
 {
-  "build": 101,
-  "version": "0.73.0",
+  "build": 102,
+  "version": "0.74.0",
   "date": "2026-12-19",
   "notes": [
-    "Svižnější řízení ve vysoké rychlosti a plynulý nástup smyku",
-    "Krátké přibrzdění utáhne smyk, páčkou do protisměru otevřeš oblouk",
-    "Při mírnějším rejdu udržíš víc rychlosti a lépe nabiješ mini-turbo",
-    "Soupeři přizpůsobují nájezdy do zatáček novému řízení"
+    "Rozraz tři nebo šest sladkostí pro turbo, počítají se i řetězové zásahy",
+    "Těžší auta snáz odstrčí kouli, s turbem ji odpálíš dál",
+    "Páčkou upravíš směr skoku, krátkým stiskem driftu před dopadem získáš turbo",
+    "Přesný dopad můžeš spojit s trikem na hraně rampy"
   ]
 }

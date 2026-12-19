@@ -5,7 +5,7 @@ export function fadeHit(k,dt){
   k.kickLong*=Math.max(0,1-10*dt);
   k.contactT=Math.max(0,k.contactT-dt);
 }
-function impact(k,nx,nz,v,kind){
+export function impact(k,nx,nz,v,kind){
   if(v<1.6 || v<k.hitV)return;
   k.hitV=v;
   const s=Math.sin(k.yaw),c=Math.cos(k.yaw),force=Math.min(1,v/14);

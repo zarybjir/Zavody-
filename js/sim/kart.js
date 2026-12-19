@@ -28,6 +28,7 @@ export function makeKart(id) {
     hopT: 0, landV: 0, hitV: 0,          // pro vykreslení a zvuk: poskok, tvrdost dopadu, náraz do stěny
     kickSide:0,kickLong:0,contactT:0,contactId:0,contactKind:null,lastImpact:0,contactX:0,contactZ:0,
     spec:CARSPEC[0],passWait:0,passT:0,passes:[],touch:false,
+    pins:0, pinT:0, landingT:0, landingPress:-1,
     draft:0,draftWait:0,draftId:-1,
     wtx: 0, wtz: 1,                      // směr stěny, o kterou se auto naposledy opřelo (po směru pásu)
     spd: 1, acc: 1,                      // násobek max. rychlosti a zrychlení (rychlostní třída, později i vlastnosti auta)
@@ -55,6 +56,7 @@ export const mtLevel = (k, T) => (k.charge >= T.mt3 ? 3 : k.charge >= T.mt2 ? 2 
 export function place(k, track, s, d = 0) {
   track.main.at(s, d, Q);
   Object.assign(k, { x: Q.x, y: Q.y, z: Q.z, yaw: Q.yaw, vx: 0, vy: 0, vz: 0, vf: 0, vr: 0, ground: true, airT: 0, drift: 0, charge: 0, boostT: 0, trick: false, glide: false, gramp: false, steer: 0 });
+  k.pins=k.pinT=k.landingT=0;
   k.passes.fill(0);k.passT=0;k.touch=false;
   k.hitV=k.kickSide=k.kickLong=k.contactT=k.draft=k.draftWait=0;k.draftId=-1;
   k.prog = k.safe = track.main.closed ? ((s % track.len) + track.len) % track.len : clamp(s, 0, track.len);
@@ -96,6 +98,9 @@ export function stepKart(k, c, track, T, dt, mechanism=null) {
   k.steer += clamp(clamp(c.steer, -1, 1) - k.steer, -T.steerRate * dt, T.steerRate * dt);
   k.pressT = c.drift ? (k.wasDrift ? k.pressT + dt : 0) : 9; k.wasDrift = c.drift;
   if (k.boostT > 0) k.boostT -= dt;
+  k.landingT = Math.max(0, k.landingT - dt);
+  k.pinT = Math.max(0, k.pinT - dt);
+  if (!k.pinT) k.pins = 0;
   if (k.hopT > 0) k.hopT -= dt;
   k.landV *= 1 - Math.min(1, 6 * dt); fadeHit(k,dt);
   if (k.ground) groundStep(k, c, track, T, dt,mechanism); else airStep(k, c, track, T, dt);
@@ -223,7 +228,10 @@ function groundStep(k, c, track, T, dt,mechanism) {
 
 // ---------- ve vzduchu ----------
 function airStep(k, c, track, T, dt) {
+  if (k.airT === 0) k.landingPress = -1;
   k.airT += dt;
+  // Záleží na prvním stisku při klesání. Tlačítko lze hned zase pustit.
+  if (k.vy < 0 && k.pressT === 0 && k.landingPress < 0) k.landingPress = k.airT;
   if (k.airT > 0.3) { k.drift = 0; k.charge = 0; }
   if (k.glide) {
     // plachtění: auto letí tam, kam míří, a sklon dráhy se plynule srovná do klouzavého (brzda = strmé klesání).
@@ -238,6 +246,12 @@ function airStep(k, c, track, T, dt) {
     const drag = 1 - T.airDrag * dt;
     k.vx *= drag; k.vz *= drag; k.vy -= T.gravity * dt;
     k.yaw -= k.steer * T.airTurn * dt;
+    // Krátká korekce letu, bez přidání energie. Při couvání a po zásahu se neuplatní.
+    if (k.airT < 0.8 && k.spinT <= 0 && k.vf > 6 && k.steer) {
+      const a = k.steer * T.airTurn * 0.22 * dt, x = k.vx, z = k.vz;
+      k.vx = x * Math.cos(a) - z * Math.sin(a);
+      k.vz = z * Math.cos(a) + x * Math.sin(a);
+    }
   }
   const x1 = k.x + k.vx * dt, y1 = k.y + k.vy * dt, z1 = k.z + k.vz * dt;
   // stepUp i ve vzduchu: na stoupání může povrch za krok vyrůst nad auto a bez rezervy by ho dotaz přeskočil
@@ -250,5 +264,12 @@ function airStep(k, c, track, T, dt) {
   k.y = Q.y; k.ground = true; k.glide = false; k.landV = Math.max(k.landV, -vn);
   k.nx = Q.nx; k.ny = Q.ny; k.nz = Q.nz; k.surf = Q.surf; k.rib = Q.rib; k.ramp = Q.ramp; k.gramp = Q.glide; k.d = Q.d; k.ms = Q.ms;
   if (Q.ms === Q.ms && !onCourse(k, track, Q.ms, T)) return;
-  if (k.trick) { k.boostT = Math.max(k.boostT, T.trickBoost); k.trick = false; }
+  // Nový stisk před dopadem. Trik na hraně rampy lze spojit s přesným přistáním.
+  const forward = Math.sin(k.yaw) * k.vx + Math.cos(k.yaw) * k.vz;
+  if (k.airT >= 0.4 && k.airT - k.landingPress <= 0.16 && c.gas > 0 && !c.brake && k.spinT <= 0 &&
+      k.rib >= 0 && forward > 10 && forward > 0.95 * Math.hypot(k.vx, k.vz)) {
+    k.landingT = 0.85;
+    k.boostT = Math.max(k.boostT, k.trick ? T.trickBoost + 0.3 : 0.45);
+  } else if (k.trick) k.boostT = Math.max(k.boostT, T.trickBoost);
+  k.trick = false;
 }

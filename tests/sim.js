@@ -1942,3 +1942,45 @@ test('oprava 72: sloupy startovní brány a stěny staveb mají kolize i mimo j�
   const k=t.main.at(1.05,0,{});k.vx=k.vz=0;
   const {x,z}=k;t.bump(k,T);near(k.x,x,'volný start');near(k.z,z,'volný start');
 });
+
+test('akce 74: skok lze usměrnit, načasovaný dopad odmění přesnost a spojí se s trikem', () => {
+  function jump(press, steer = 0, trick = false, brake = 0) {
+    const w = flatWorld(), k = w.karts[0];
+    Object.assign(k, {ground:false, vy:14, vf:25, vz:25, trick});
+    run(w, 1.05, (_, c, t) => {
+      c.gas = 1; c.brake = brake; c.steer = steer;
+      c.drift = press.some(p => t >= p && t < p + 0.04);
+    });
+    ok(k.ground, 'auto nedopadlo');
+    return k;
+  }
+  const left = jump([], -1), right = jump([], 1), good = jump([0.9]);
+  ok(right.x < -1 && left.x > 1, 'páčka nezměnila místo dopadu');
+  near(left.x, -right.x, 'symetrie letu', 0.001);
+  ok(good.landingT > 0 && good.boostT > 0.3, 'krátký stisk při klesání');
+  ok(jump([0.9], 0, true).boostT > T.trickBoost, 'kombinace triku a dopadu');
+  for (const k of [jump([]), jump([0.6,0.9]), jump([0.9], 1), jump([0.9], 0, false, 1)])
+    ok(!k.landingT && k.boostT <= 0, 'nepřesný dopad dal odměnu');
+});
+
+test('akce 74: koule srazí dvě sladkosti, přičte je jezdci a série vyprší', () => {
+  const w = propWorld([{t:'gumball', s:205}, {t:'mallow', s:215, d:0.65}, {t:'mallow', s:215, d:-0.65}]);
+  const k = w.karts[0];
+  run(w, 0.62, (_, c) => { c.gas = 1; });
+  ok(w.props.list.slice(1).every(p => p.away && !p.hits), 'sladkosti musí srazit sama koule');
+  ok(k.pins === 3 && k.boostT > 0, 'tři kuželky nedaly turbo');
+  run(w, 1.5);
+  ok(!k.pins && !k.pinT, 'série neskončila');
+});
+
+test('akce 74: těžší auto odstrčí kouli snáz, turbo ji pošle dál', () => {
+  function shot(mass, boostT) {
+    const w = propWorld([{t:'gumball', s:204}]), k = w.karts[0];
+    k.spec = {...k.spec, mass}; k.boostT = boostT;
+    run(w, 0.15, (_, c) => { c.gas = 1; });
+    ok(k.pins === 1, 'jedna koule se započítá jen jednou');
+    return {kart:k.vz, ball:w.props.list[0].vz};
+  }
+  const light = shot(0.82, 0), heavy = shot(1.4, 0), boost = shot(1.4, 1);
+  ok(heavy.kart > light.kart && heavy.ball > light.ball && boost.ball > heavy.ball, 'hmotnost a síla úderu');
+});

@@ -95,7 +95,9 @@ export class Hud {
         const status = [];
         if (!R) status.push(Math.round(Math.hypot(k.vx,k.vy,k.vz)*3.6)+' km/h');
         if (k.drift) status.push('drift '+'●'.repeat(lv)+'○'.repeat(3-lv));
-        if (k.passT>0) status.push('Čisté předjetí');
+        if (k.pins) status.push('Kuželky ' + k.pins + (k.pins >= 6 ? ' ★★' : k.pins >= 3 ? '/6 ★' : '/3'));
+        if (k.landingT>0) status.push('Přesný dopad');
+        else if (k.passT>0) status.push('Čisté předjetí');
         else if (k.boostT>0) status.push('zrychlení');
         if (k.glide) status.push('plachtění · brzda = klesání');
         if (k.fish) status.push('rybičky '+k.fish);
