@@ -31,8 +31,24 @@ jobs:
           token = base64.b64encode(f"{key}:{secret}".encode()).decode("ascii")
           conn = http.client.HTTPSConnection("api.cloud.scenario.com", timeout=20, context=ssl.create_default_context())
           try:
-              conn.request("GET", "/v1/user", headers={"Authorization": "Basic " + token})
-              status = conn.getresponse().status
+              conn.request("GET", "/v1/models", headers={
+                  "Authorization": "Basic " + token,
+                  "Accept": "application/json",
+                  "User-Agent": "Zavody-Scenario-Check/1.0",
+              })
+              response = conn.getresponse()
+              status = response.status
+              if status != 200:
+                  # Nikdy nevypisovat odpověď, ani když obsahuje chybu.
+                  detail = response.read(8192).lower()
+                  if b"scope" in detail or b"permission" in detail:
+                      print("Kategorie oprávnění projektu")
+                  elif b"invalid" in detail or b"unauthorized" in detail:
+                      print("Kategorie ověření klíče")
+                  elif b"cloudflare" in detail or b"cloudfront" in detail:
+                      print("Kategorie síťová brána")
+                  elif b"subscription" in detail or b"upgrade" in detail:
+                      print("Kategorie předplatné")
           except (OSError, http.client.HTTPException):
               raise SystemExit("Spojení se Scenario selhalo.") from None
           finally:
