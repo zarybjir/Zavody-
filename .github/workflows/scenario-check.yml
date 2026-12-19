@@ -1,0 +1,42 @@
+name: Ověření Scenario
+'on':
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/scenario-check.yml']
+
+permissions: {}
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ověřit přístup bez generování obrázků
+        env:
+          ACCESS_KEY: ${{ secrets.ACCESS_KEY }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+        shell: python
+        run: |
+          import base64
+          import http.client
+          import os
+          import ssl
+
+          key = os.environ.get("ACCESS_KEY", "").strip()
+          secret = os.environ.get("SECRET_KEY", "").strip()
+          if not key or not secret:
+              raise SystemExit("V GitHub Actions chybí ACCESS_KEY nebo SECRET_KEY.")
+          token = base64.b64encode(f"{key}:{secret}".encode()).decode("ascii")
+          conn = http.client.HTTPSConnection("api.cloud.scenario.com", timeout=20, context=ssl.create_default_context())
+          try:
+              conn.request("GET", "/v1/user", headers={"Authorization": "Basic " + token})
+              status = conn.getresponse().status
+          except (OSError, http.client.HTTPException):
+              raise SystemExit("Spojení se Scenario selhalo.") from None
+          finally:
+              conn.close()
+          if status != 200:
+              raise SystemExit(f"Scenario vrátilo HTTP {status}.")
+          print("Přístup ke Scenario byl ověřen.")
