@@ -439,7 +439,7 @@ export function buildTrack(track, quality, tex = {}) {
       // Propečený okraj piškotu, světlejší střed. Stejná výška a průběžné UV.
       const strip = (l,h,left,right) => {
         road.quad(mix(a,b,l),mix(a,b,h),mix(d,c,h),mix(d,c,l),0xffffff);
-        const section = grotto && r.deco[i] === DECO.tunnel ? 2 : 1;
+        const section = grotto && r.deco[i] === DECO.tunnel ? 2 : track.id==='bonbonove-mesto' && r.deco[i]===DECO.tunnel ? 1.4 : 1;
         const u = l*2-1, v = h*2-1, s0=r.s[i], s1=j?r.s[j]:r.len;
         while (lanes.length < road.pos.length-18) lanes.push(0);
         lanes.push(u,s0,section, v,s0,section, v,s1,section, u,s0,section, v,s1,section, u,s1,section);
@@ -617,7 +617,8 @@ export function buildTrack(track, quality, tex = {}) {
   const lane = new Float32Array(road.pos.length);
   lane.set(lanes);
   rm.geometry.setAttribute('lane',new THREE.BufferAttribute(lane,3));
-  glazeRoad(roadMat,track.id);
+  const rain=track.id==='bonbonove-mesto'&&quality!=='low'?{value:0}:null;
+  glazeRoad(roadMat,track.id,rain);
   const side2 = (q, texture, profile) => { if(q.pos.length) group.add(q.mesh(surfaceMaterial(profile,quality,{...opts,map:texture||null}))); };
   side2(ginger,tex.cookie,'cookie');side2(waffle,tex.waffle,'waffle');
   const maps=[tex.road,tex.ice,tex.ground,tex.lake,tex.cream];
@@ -713,5 +714,9 @@ export function buildTrack(track, quality, tex = {}) {
   routeLights(group,track,quality,lamps,rm.geometry);
   airEffects(group,track,quality,lamps);
   buildCourseLandmarks(group,track,quality);
+  if(rain){
+    const flow=group.userData.flow;
+    group.userData.flow=t=>{flow?.(t);rain.value=t;};
+  }
   return group;
 }

@@ -27,7 +27,7 @@ const glaze={
   'cokoladovy-kanon':[.88,.27,.055],'karamelove-terasy':[.72,.085,.29],
   'malinovy-motyl':[.89,.025,.32]
 };
-export function glazeRoad(mat, id) {
+export function glazeRoad(mat, id, weather) {
   const city=id==='bonbonove-mesto',sunset=id==='karamelove-terasy';
   const twilight=id==='cokoladova-spirala';
   const trimColor=glaze[id]||[.94,.048,.17];
@@ -35,6 +35,10 @@ export function glazeRoad(mat, id) {
   mat.customProgramCacheKey = () => key + '|icing-3-' + id;
   mat.onBeforeCompile = function(shader,renderer) {
     compile.call(this,shader,renderer);
+    if(weather){
+      shader.uniforms.rainTime=weather;
+      shader.fragmentShader='uniform float rainTime;\n'+shader.fragmentShader;
+    }
     if(city||sunset){
       shader.vertexShader=(city?'attribute vec2 pool; varying float periods;':'')+'varying vec4 wetRoad;\n'+
         shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -61,6 +65,18 @@ export function glazeRoad(mat, id) {
         float ripple=sin(s*4.3+vLane.x*7.)*.013*(1.-smoothstep(.2,.8,ds));
         float scatter=pow(max(0.,dot(mirror,normalize(${city?'vec3(.94,.39,.27)':'vec3(.38,.29,1.)'}))),26.);
         ${city?`
+        ${weather?`
+        // Kroužky mají pevnou polohu ve světě, ve vzdálenosti mizí před vznikem moaré.
+        if(rainTime>0. && vLane.z<1.25 && ds<.19){
+          vec2 rainP=wetRoad.xz*.87;
+          float seedR=fract(sin(dot(floor(rainP),vec2(41.37,17.13)))*1532.7);
+          vec2 offsetR=vec2(seedR,fract(seedR*31.))*.56+.22;
+          float ageR=fract(rainTime*(.78+seedR*.67)+seedR*12.);
+          float rimR=abs(length(fract(rainP)-offsetR)-ageR*.32);
+          float drops=(1.-smoothstep(.005,.022+ds*.16,rimR))*(1.-smoothstep(.0,.68,ageR))*smoothstep(.15,.55,seedR)*(1.-smoothstep(.05,.19,ds));
+          outgoingLight+=vec3(.17,.34,.54)*drops;
+        }
+        `:''}
         float phase=(vLane.x*.5+.5)*periods;
         float streak=abs(fract(phase+.5+ripple*1.6)-.5);
         float bulbs=(1.-smoothstep(.009,.17+aa,streak))*wetRoad.w*step(.5,phase)*step(phase,periods-.5);

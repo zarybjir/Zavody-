@@ -140,7 +140,7 @@ export const Assets = {
 export function makeSky(scene, quality = 'high') {
   const sky = makeSkyDome(quality), dome = sky.object;
   dome.userData.setPalette = p => sky.setPalette(p);
-  dome.userData.update = t => sky.update(t);
+  dome.userData.update = sky.update;
   sky.setPalette(atmosphereOf('zkusebni', quality));
   scene.add(dome); return dome;
 }

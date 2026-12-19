@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import {racer,trim,tyre,cakeKart,steeringGear,brakeStrip} from '../js/render/racers.js';
 import {LOOK,CARS,buildKart,ChaseCam} from '../js/render/view.js';
 import {patisserie} from '../js/render/patisserie.js';
-import {Track} from '../js/sim/track.js';
+import {Track,DECO} from '../js/sim/track.js';
 import {Assets,makeSky,setSkyPalette} from '../js/render/assets.js';
 import {buildTrack} from '../js/render/trackmesh.js';
 import {buildDecor} from '../js/render/decor.js';
@@ -149,6 +149,8 @@ for(const hero of [true,false])for(const look of LOOK)for(let car=0;car<CARS.len
   disposeVisual(m.shadow);
 }
 const camera=new THREE.PerspectiveCamera(65,1.6,.3,900),scene=new THREE.Scene(),sky=makeSky(scene);
+sky.userData.update(4,.8);assert.equal(sky.material.uniforms.uShower.value,.8);
+sky.userData.update(4);assert.equal(sky.material.uniforms.uShower.value,0);
 for(const id of ids.filter(id=>!requested.length||requested.includes(id))){
  const {default:def}=await import('../tracks/'+id+'.js');for(const t of [new Track(def),new Track(longCourse(def))]){
  for(const quality of ['low','medium','high']){
@@ -193,12 +195,24 @@ for(const id of ids.filter(id=>!requested.length||requested.includes(id))){
   }
   assert.ok(max-min>.035,id+' plochý obzor');
   const petals=decor.children.find(o=>o.geometry?.isInstancedBufferGeometry&&o.geometry.attributes.seed);
-  if(['cukrova-hora','malinovy-motyl','piskotova-louka'].includes(id)){
+  if(['cukrova-hora','malinovy-motyl','piskotova-louka','bonbonove-mesto'].includes(id)){
     assert.equal(!!petals,quality!=='low');
     if(petals){
       decor.userData.animate({time:2,tick:240,humans:0,karts:[{ground:false}]},[],true);
       decor.userData.cull(camera,0,{prog:0});
       assert.ok(petals.visible);
+      const full=petals.geometry.instanceCount;
+      decor.userData.cull(camera,1,{prog:0});
+      assert.ok(petals.geometry.instanceCount<=full);
+      const tunnel=t.main.deco.indexOf(DECO.tunnel);
+      if(tunnel>=0){
+        decor.userData.cull(camera,0,{prog:t.main.s[tunnel]+.01});
+        assert.ok(!petals.visible,'srážky v tunelu');
+      }
+      decor.userData.animate({time:2,tick:240,humans:0,karts:[{ground:false}]},[],false);
+      decor.userData.cull(camera,0,{prog:0});
+      assert.ok(!petals.visible,'vypnuté částice');
+      decor.userData.animate({time:2,tick:240,humans:0,karts:[{ground:false}]},[],true);
       decor.userData.cull(camera,2,{prog:0});
       assert.ok(!petals.visible);
     }

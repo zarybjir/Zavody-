@@ -158,6 +158,7 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uSun;
   uniform bool uTwilight, uNight, uEmbers;
   uniform vec2 uWind;
+  uniform float uShower;
 
   varying vec3 vSkyDirection;
 
@@ -334,7 +335,7 @@ const fragmentShader = /* glsl */ `
     float overhead = smoothstep(0.54, 0.97, h);
     float threshold = 0.477 + overhead * 0.255
                     + (distortion.b - 0.5) * 0.105;
-    float edge = density - threshold;
+    float edge = density - threshold + .15*uShower;
     float softness = mix(0.066, 0.038, smoothstep(0.09, 0.48, h));
     float coverage = smoothstep(-softness, softness * 1.35, edge);
     float belt = smoothstep(0.065, 0.185, h) * (1.0 - 0.23 * overhead);
@@ -403,7 +404,7 @@ const fragmentShader = /* glsl */ `
     // Last operation in linear space: an exact match to the track fog at
     // and below the horizon, including the entire lower hemisphere.
     float clearHorizon = smoothstep(0.0, 0.064, d.y);
-    sky = mix(uHorizon, sky, clearHorizon);
+    sky = mix(uHorizon, sky*mix(vec3(1.),vec3(.62,.69,.83),uShower), clearHorizon);
     gl_FragColor = vec4(clamp(sky, 0.0, 1.0), 1.0);
     #include <colorspace_fragment>
   }
@@ -433,6 +434,7 @@ export function makeSkyDome(quality = 'high') {
     uGlow: { value: new THREE.Color() },
     uTwilight: {value:false}, uNight:{value:false}, uEmbers:{value:false},
     uSun: { value: new THREE.Vector3(64, 83, 34).normalize() },
+    uShower: { value: 0 },
     uWind: { value: new THREE.Vector2() }
   };
 
@@ -473,7 +475,8 @@ export function makeSkyDome(quality = 'high') {
     uniforms.uGlow.value.setHex(p.glow, THREE.SRGBColorSpace);
   }
 
-  function update(t) {
+  function update(t,shower=0) {
+    uniforms.uShower.value=shower;
     // Absolute time: deterministic when paused, scrubbed or replayed.
     uniforms.uWind.value.set(t * 0.014, 0);
   }
