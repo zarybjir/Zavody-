@@ -336,6 +336,19 @@ export class Track {
   // Srážka kruhu (auto, střela) se stěnami pásů: posune polohu a upraví rychlost. Vrací rychlost nárazu (0 = bez nárazu)
   // a do k.wtx, k.wtz uloží směr stěny po směru pásu.
   walls(k, T) {
+    // Stěna může vůz zatlačit zpět do dekorace nebo do sousední buňky.
+    // Opakujeme jen po skutečném posunu a ponecháme tečnu nejsilnějšího nárazu.
+    let best=0,tx=k.wtx,tz=k.wtz;
+    for(let i=0;i<5;i++){
+      const x=k.x,z=k.z,hit=this.resolveContacts(k,T);
+      if(hit>best){best=hit;tx=k.wtx;tz=k.wtz;}
+      if((k.x-x)**2+(k.z-z)**2<1e-8)break;
+    }
+    if(best){k.wtx=tx;k.wtz=tz;}
+    return best;
+  }
+
+  resolveContacts(k,T){
     let hit = this.bump(k, T);
     const cell = this.grid.get(key(k.x, k.z)); if (!cell) return hit;
     for (let c = 0; c < cell.length; c++) {

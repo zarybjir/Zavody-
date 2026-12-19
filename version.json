@@ -1,11 +1,9 @@
 {
-  "build": 112,
-  "version": "0.84.0",
+  "build": 113,
+  "version": "0.85.0",
   "date": "2026-12-19",
   "notes": [
-    "Smrky na Cukrové hoře mají texturu jehličí a na vyšších detailech i rampouchy",
-    "Perníkovou vesničku zdobí květinové truhlíky a lamelové okenice",
-    "Spirálová lízátka a náhradní modely sladkostí získaly textury",
-    "Karamelové terasy mají členěné pilíře s kovovými objímkami"
+    "Opakovaná kontrola kolizí v závodech i arénách pomáhá při sevření mezi objekty",
+    "Při uvíznutí pod plynem na krajnici nebo bez asistence u překážky v závodě se auto vrátí na trať bez ztráty rybiček"
   ]
 }

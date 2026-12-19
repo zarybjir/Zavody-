@@ -106,7 +106,16 @@ export function makePlan(spec){
     return true;
   }
   P.repel=repel;
+  // Po nárazu do rohu rampy může vůz skončit v sousední zdi.
+  // Střely bez nastavení vozu ponecháme u jediného odrazu.
   P.walls=function(k,r,T){
+    for(let i=0;i<5;i++){
+      const x=k.x,z=k.z;
+      resolve(k,r,T);
+      if((k.x-x)**2+(k.z-z)**2<1e-8 || !T)break;
+    }
+  };
+  function resolve(k,r,T){
     const L=P.limit;
     if(L.r){
       const d=Math.hypot(k.x,k.z),pen=d+r-L.r;

@@ -56,6 +56,7 @@ export const mtLevel = (k, T) => (k.charge >= T.mt3 ? 3 : k.charge >= T.mt2 ? 2 
 export function place(k, track, s, d = 0) {
   track.main.at(s, d, Q);
   Object.assign(k, { x: Q.x, y: Q.y, z: Q.z, yaw: Q.yaw, vx: 0, vy: 0, vz: 0, vf: 0, vr: 0, ground: true, airT: 0, drift: 0, charge: 0, boostT: 0, trick: false, glide: false, gramp: false, steer: 0 });
+  k.trappedT=0;
   k.pins=k.pinT=k.landingT=0;
   k.passes.fill(0);k.passT=0;k.touch=false;
   k.hitV=k.kickSide=k.kickLong=k.contactT=k.draft=k.draftWait=0;k.draftId=-1;
@@ -105,6 +106,7 @@ export function stepKart(k, c, track, T, dt, mechanism=null) {
   k.landV *= 1 - Math.min(1, 6 * dt); fadeHit(k,dt);
   if (k.ground) groundStep(k, c, track, T, dt,mechanism); else airStep(k, c, track, T, dt);
   if(k.resT>0)return; // onCourse už upravilo vzdálenost při záchraně
+  const freeX=k.x,freeZ=k.z;
   const hit = track.walls(k, T);
   if (hit > 0) {
     k.hitV = Math.max(k.hitV, hit); if (hit > Math.max(6,Math.abs(k.vf)*.38)) { k.drift = 0; k.charge = 0; }
@@ -117,6 +119,21 @@ export function stepKart(k, c, track, T, dt, mechanism=null) {
   const lim = track.size / 2 - 3;
   if (Math.abs(k.x) > lim) { k.x = clamp(k.x, -lim, lim); k.vx = 0; }
   if (Math.abs(k.z) > lim) { k.z = clamp(k.z, -lim, lim); k.vz = 0; }
+  // Dlouhé tlačení proti překážce. Měříme skutečný posun, rychlost při
+  // prokluzu nebo v sevření mezi dvěma objekty může zůstat vysoká.
+  if(k.ground && !track.def.arena && c.gas>.55 && !c.brake && k.spinT<=0){
+    const blocked=k.rib<0 || (!k.assist && (k.x-freeX)**2+(k.z-freeZ)**2>1e-12);
+    if(!k.trappedT || (k.x-k.trappedX)**2+(k.z-k.trappedZ)**2>1){
+      k.trappedX=k.x;k.trappedZ=k.z;k.trappedT=0;
+    }
+    k.trappedT=Math.max(0,k.trappedT+(blocked?dt:-dt*.5));
+    if(k.trappedT>=2.5){
+      const fish=k.fish;
+      rescue(k,track,T);
+      k.fish=fish;
+      return;
+    }
+  }else k.trappedT=0;
   // poloha na trati: na hlavní trati ji přesně zná dotaz na povrch (i po návratu ze zkratky), jinde se hledá v okolí
   if (!(k.ground && k.ms === k.ms)) k.prog = track.mainS(k.x, k.z, k.prog);
   else k.safe = k.prog;

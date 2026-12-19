@@ -1990,3 +1990,25 @@ test('akce 74: těžší auto odstrčí kouli snáz, turbo ji pošle dál', () =
   const light = shot(0.82, 0), heavy = shot(1.4, 0), boost = shot(1.4, 1);
   ok(heavy.kart > light.kart && heavy.ball > light.ball && boost.ball > heavy.ball, 'hmotnost a síla úderu');
 });
+
+test('sevření: po vytlačení od druhé překážky auto nezůstane v první',()=>{
+  const w=flatWorld(),t=w.track,k=w.karts[0],x=k.x,z=k.z;
+  const solid=[-1,1].map(d=>({x:x+d,z,y:k.y,top:k.y+3,r:1.6-T.radius}));
+  Object.defineProperty(t,'scenery',{value:{solid,cells:{get:()=>[0,1]}}});
+  k.z+=.6;t.walls(k,T);
+  for(const o of solid)ok(Math.hypot(k.x-o.x,k.z-o.z)>1.599,'překryv po vyřešení kontaktů');
+});
+test('sevření: záchrana až po delším přidávání plynu, bez ztráty rybiček',()=>{
+  const w=flatWorld(),k=w.karts[0];place(k,w.track,200,4);k.fish=5;
+  w.track.walls=q=>{q.x=q.px;q.z=q.pz;q.vx=q.vz=0;return 0;};
+  run(w,3,(_,c)=>{c.gas=0;});ok(k.resT<=0,'parkování');
+  run(w,2,(_,c)=>{c.gas=1;});ok(k.resT<=0,'krátký kontakt');
+  run(w,.6);ok(k.resT>0 && Math.abs(k.x)<.01,'návrat na střed');near(k.fish,5,'rybičky');
+});
+test('sevření: auto v aréně se dostane ze dvou sousedních rohů',async()=>{
+  const {makePlan}=await import('../js/sim/plan.js');
+  const P=makePlan({blocks:[-1,1].map(d=>({x:2*d,z:0,w:2,d:2,h:4}))});
+  const k={x:0,z:1.6,y:0,vx:0,vz:0};
+  P.walls(k,1.6,T);
+  for(const d of [-1,1])ok(Math.hypot(k.x-d,k.z-1)>1.599,'auto zasahuje do rohu');
+});
