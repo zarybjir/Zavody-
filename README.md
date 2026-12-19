@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.76.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.77.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,14 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Jiskry, stopy a výfuky ve verzi 0.77.0
+
+Při smyku se od zadních kol rozletí jiskry. Podle nabití turba mění barvu a přibývá jich.
+Po odrazu se objeví až při kontaktu kol se zemí. Plameny obou výfuků se protahují s rychlostí a ke konci turba se zkracují.
+
+Na střední a vysoké kvalitě se zapnutými efekty zanechává hráč při smyku a prudkém brzdění na silnici krátké stopy dezénu.
+Za 2,2 sekundy vyblednou. V arénách se stopy nekreslí kvůli pohyblivým podlahám.
 
 ## Karamel GT a mýval ve verzi 0.76.0
 

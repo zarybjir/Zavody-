@@ -1,10 +1,10 @@
 {
-  "build": 104,
-  "version": "0.76.0",
+  "build": 105,
+  "version": "0.77.0",
   "date": "2026-12-19",
   "notes": [
-    "V Garáži přibyl Karamel GT a mýval s leteckými brýlemi",
-    "Křídlo ukazuje nabití turba, šála reaguje na rychlost a zatáčení",
-    "Nad Bonbónovým městem létá pruhovaná vzducholoď"
+    "Při smyku létají od zadních kol jiskry podle nabití turba",
+    "Po prudkém brzdění a smyku na trati zůstávají stopy pneumatik",
+    "Plameny výfuků se při zrychlení protáhnou a před koncem turba pohasnou"
   ]
 }

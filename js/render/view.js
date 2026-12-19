@@ -26,7 +26,7 @@ import { themeOf } from './theme.js';
 import { modelParts, mergeParts, modelGeo } from './merge.js';
 import { Stage } from './stage.js';
 import { poseTarget } from './kart-motion.js';
-import { fallbackKartGeo,softKartShadow,twinJet } from './kart-detail.js';
+import { fallbackKartGeo,softKartShadow,twinJet,driftSpray,skidMarks } from './kart-detail.js';
 
 const SKY = 0xffe6e2, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
 // Vzhled jezdců ve stejném pořadí jako DRIVERS v js/sim/world.js: barva auta, hlavy a uší.
@@ -118,9 +118,9 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
     piv.scale.x=Math.sign(x);
     return { piv, w, front: z > 0, side:Math.sign(x) };
   });
-  // jiskry při driftu (hvězdičky) a plamen zrychlení: modely z tools/blender/predmety.py, bez nich koule a kužel
-  const gStar = modelGeo('jiskra'), gWing = modelGeo('kluzak');
-  const sparks = [0.62, -0.62].map((x) => { const m = new THREE.Mesh(gStar || new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.userData.shared = !!gStar; m.position.set(x, 0.18, -0.95); body.add(m); return m; });
+  const gWing=modelGeo('kluzak');
+  const spray=driftSpray(simple), sparks=[spray];
+  body.add(spray);
   const flame=twinJet(car,!GLOSS);body.add(flame);
   // jiskřičky za výfuky (jen auto hráče): hvězdičky, které za jízdy odlétají dozadu
   const stars = hero ? Array.from({ length: 6 }, (x, i) => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.09), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffffff : 0xffb8e6 })); m.userData.ph = i / 6; m.userData.sx = i % 2 ? 0.28 : -0.28; body.add(m); return m; }) : [];
@@ -255,13 +255,17 @@ export class View {
     while (this.cams.length < rects.length) this.cams.push(new ChaseCam());
     this.cams.length = rects.length;
     for(const c of this.cams){c.yaw=null;c.pull=1;} this.backs = rects.map(() => false);
-    for(const m of this.karts){disposeVisual(m.g);disposeVisual(m.shadow);}
+    for(const m of this.karts){disposeVisual(m.g);disposeVisual(m.shadow);disposeVisual(m.marks);}
     if (this.props) this.props.dispose();
     this.props = new PropsView(this.scene, world, this.quality);
     if (this.items) this.items.dispose();
     this.items = new ItemsView(this.scene, world);
     for(const t of this.tyres||[]){t.removeFromParent();t.dispose();}
     this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[k.look], k.car, i < Math.max(1, world.humans)); if(['balloons','blitz'].includes(world.arena?.mode))balloons(m); m.shadow.material.opacity = this.shadows ? 0.30 : 0.53; this.scene.add(m.g, m.shadow); return m; });
+    // V arénách se podlahy pohybují nebo propadají.
+    if(!world.arena && GLOSS)for(const m of this.karts)if(m.hero){
+      m.marks=skidMarks();this.scene.add(m.marks);
+    }
     for (const c of this.cams) c.yaw = null;
     // pneumatiky všech aut: jedna síť na úroveň detailu a stranu (zrcadlená kola mají vlastní geometrii)
     this.tyres=[];
@@ -335,7 +339,7 @@ export class View {
       // Stejných šest jisker pro náraz, závětří i výfuk. Náraz vychází z místa kontaktu.
       for (const s of m.stars) {
         const seed=s.userData.ph, ph=(seed+this.world.tick/60)%1;
-        s.visible=k.draft>0 || (ambientFx && (k.contactT>0 || k.landingT>.5 || Math.abs(k.vf)>8 && (k.boostT>0 || k.drift!==0)));
+        s.visible=k.draft>0 || (ambientFx && (k.contactT>0 || k.landingT>.5 || Math.abs(k.vf)>8 && k.boostT>0));
         if(!s.visible)continue;
         if(k.contactT>0){
           const u=1-k.contactT/.18, power=Math.min(1,k.lastImpact/12),fan=(seed-.42)*u*1.6;
@@ -356,8 +360,10 @@ export class View {
           continue;
         }else{
           s.position.set(s.userData.sx+Math.sin(ph*9+seed*20)*.12,.42+ph*.5+Math.sin(ph*13)*.08,-1.1-ph*1.6);
-          s.scale.setScalar((1-ph)*(k.boostT>0?1.8:1));
-          s.material.color.setHex(s.userData.sx>0?0xffffff:0xffb8e6);
+          s.scale.set(.46*(1-ph),.46*(1-ph),2.6*(1-ph));
+          s.rotation.set(.16,0,0);
+          s.material.color.setHex(seed<.5?0xfffdd5:0xffbb42);
+          continue;
         }
         s.rotation.set(ph*6,ph*9,0);
       }
@@ -372,8 +378,18 @@ export class View {
         m.lamps.geometry.setDrawRange(0,lv*m.lamps.userData.pairSize);
         m.lamps.material.color.setHex(MT_COL[lv]);
       }
-      for (const s of m.sparks) { s.visible = k.drift !== 0; s.rotation.z = this.world.tick * 0.15; s.material.color.set(MT_COL[lv]); s.scale.setScalar(0.7 + lv * 0.35 + 0.15 * Math.sin(this.world.tick * 0.9)); }
-      m.flame.visible=k.boostT>0;m.flame.scale.set(1,1,ambientFx?1+.24*Math.sin(this.world.tick*1.3):1);
+      const contact=k.ground && k.hopT<=0 && k.resT<=0 && !k.out && !(k.falling>0) && k.spinT<=0;
+      const spray=m.sparks[0];
+      spray.visible=contact && k.drift!==0;
+      if(spray.visible)spray.userData.update(ambientFx?this.world.time:0,lv,MT_COL[lv],k.drift,pose.speed);
+      if(m.marks){
+        const sliding=contact && ambientFx && k.rib>=0 && (k.drift!==0 || (braking && this.world.ctl[i].brake>.72 && k.vf>12));
+        V.set(x,y,z).addScaledVector(F,-.6*KART_SCALE).addScaledVector(UP,.035);
+        m.marks.userData.update(this.world.time,sliding,V,LEFT);
+      }
+      m.flame.visible=k.boostT>0;
+      const pulse=ambientFx?.11*Math.sin(this.world.time*39+i):0;
+      m.flame.scale.set(1,1,(.68+.46*pose.speed+pulse)*clamp(k.boostT*8,0,1));
       // stín na povrchu pod autem – při skoku ukazuje, kam auto dopadne
       track.ground(x, y + 0.3, z, 0, Q);
       m.shadow.position.set(x + Q.nx * 0.05, Q.y + Q.ny * 0.05, z + Q.nz * 0.05);

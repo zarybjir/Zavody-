@@ -37,6 +37,43 @@ function valid(g) {
   assert.ok(g.attributes.position.count>0);
   return g.boundingBox;
 }
+import {driftSpray,skidMarks,twinJet} from '../js/render/kart-detail.js';
+{
+  const marks=skidMarks(), side=new THREE.Vector3(1,0,0), point=new THREE.Vector3();
+  const stamp=(t,z,active=true)=>marks.userData.update(t,active,point.set(0,0,z),side);
+  stamp(0,0); assert.ok(!marks.visible);
+  stamp(.05,1); assert.ok(marks.visible);
+  const uv=marks.geometry.attributes.uv;
+  assert.ok(uv.getY(1)>uv.getY(0) && uv.getX(2)>uv.getX(0));
+  const a=marks.geometry.attributes.color;
+  assert.ok(a.getW(0)>0 && a.getW(8)===0);
+  stamp(.1,2,false); stamp(.2,3); stamp(.3,45);
+  assert.equal(a.getW(8),0,'stopa přes skok nebo návrat na trať');
+  for(let i=1;i<=140;i++)stamp(.3+i/60,45+i*.55);
+  valid(marks.geometry);
+  assert.equal(a.count,96*8);
+  stamp(6,140,false);assert.ok(!marks.visible);
+  disposeVisual(marks);
+  for(const simple of [true,false]){
+    const spray=driftSpray(simple);
+    let count=0;
+    for(let i=0;i<4;i++){
+      spray.userData.update(2.6,i,0xff8844,-1,1.3);
+      valid(spray.geometry);
+      assert.ok(spray.geometry.drawRange.count>count);
+      count=spray.geometry.drawRange.count;
+    }
+    assert.equal(count,spray.geometry.attributes.position.count);
+    disposeVisual(spray);
+    for(let car=0;car<CARS.length;car++){
+      const jet=twinJet(car,simple);
+      valid(jet.geometry);
+      assert.ok(jet.geometry.index.array.every(i=>i<jet.geometry.attributes.position.count));
+      disposeVisual(jet);
+    }
+  }
+  console.log('Stopy, čtyři intenzity jisker a výfuky všech aut OK');
+}
 for(const simple of [true,false]){
   const controls=valid(steeringGear(simple));
   assert.ok(controls.max.x<.32 && controls.min.x>-.32);

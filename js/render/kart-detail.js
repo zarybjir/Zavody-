@@ -44,14 +44,130 @@ export function softKartShadow(){
  return new THREE.Mesh(new THREE.CircleGeometry(1.40,24),new THREE.MeshBasicMaterial({map:shadowMap,color:0x43241a,transparent:true,opacity:.43,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
 }
 
-// Dvojité výfukové plameny jako jeden barevný mesh, bez světel a postprocessingu.
+// Plamen přechází z horkého jádra do průsvitné špičky.
 export function twinJet(car,low){
- const parts=[],c=new THREE.Color(),z=[-.90,-.80,-.90,-.88,-.88,-.86,-.90][car]-.215,y=[.42,.42,.36,.40,.36,.34,.39][car];
- const add=(g,col)=>{const a=new Float32Array(g.attributes.position.count*3);c.set(col);for(let i=0;i<a.length;i+=3)c.toArray(a,i);g.setAttribute('color',new THREE.BufferAttribute(a,3));parts.push({geo:g,k:0});};
+ const g=new THREE.BufferGeometry(),pos=[],colors=[],idx=[],n=low?7:12;
+ const profile=[[0,.089,0xfffcdd,1],[.14,.122,0xffeb73,.98],[.37,.092,0xff8c20,.83],[.64,.053,0xff4526,.57],[.99,.001,0xff234e,0]];
  for(const x of [-.28,.28]){
-  add(new THREE.ConeGeometry(.11,.64,low?7:12).rotateX(-Math.PI/2).translate(x,0,-.32),0xff8a30);
-  add(new THREE.ConeGeometry(.066,.43,low?6:9).rotateX(-Math.PI/2).translate(x,0,-.215),0xffe6a3);
+  for(const [d,r,hex,alpha] of profile){
+   const c=new THREE.Color(hex);
+   for(let j=0;j<n;j++){
+    const a=2*Math.PI*j/n, k=pos.length/3, next=j===n-1?k-j:k+1;
+    pos.push(x+Math.cos(a)*r,Math.sin(a)*r+d*d*.115,-d);
+    colors.push(c.r,c.g,c.b,alpha);
+    if(d)idx.push(k-n,k,next,next,next-n,k-n);
+   }
+  }
  }
- const g=mergeParts(parts,0xffffff);for(const p of parts)p.geo.dispose();
- const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true}));mesh.position.set(0,y,z);mesh.visible=false;return mesh;
+ g.setIndex(idx);g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ g.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
+ const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+ mesh.material.forceSinglePass=true;
+ mesh.position.set(0,[.42,.42,.36,.4,.36,.34,.39][car],[-.90,-.80,-.90,-.88,-.88,-.86,-.90][car]-.229);
+ mesh.visible=false;return mesh;
+}
+
+// Jediná síť pro oba vějíře. Každá jiskra je zkřížená dvojice klínků.
+export function driftSpray(simple){
+ const n=simple?5:13, g=new THREE.BufferGeometry();
+ const p=new THREE.BufferAttribute(new Float32Array(2*n*6*3),3).setUsage(THREE.DynamicDrawUsage);
+ const rgb=new THREE.BufferAttribute(new Float32Array(p.array.length),3);
+ g.setAttribute('position',p);g.setAttribute('color',rgb);
+ const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.DoubleSide,vertexColors:true}));
+ mesh.visible=false;mesh.frustumCulled=false;
+ const tint=new THREE.Color();
+ let previous=-1;
+ mesh.userData.update=(time,level,color,turn,speed)=>{
+  const count=Math.round(n*(.46+.18*level));
+  g.setDrawRange(0,count*12);
+  if(previous!==color){
+   tint.setHex(color);
+   for(let i=0;i<rgb.count;i++){
+    const white=i%3!==2;
+    rgb.setXYZ(i,white?1:tint.r,white?1:tint.g,white?1:tint.b);
+   }
+   rgb.needsUpdate=true;previous=color;
+  }
+  for(let i=0;i<count*2;i++){
+   const side=i%2?1:-1, u=(time*(3.1+(i%5)*.24)+.618034*i)%1;
+   const fan=.16+.5*((i*17%23)/23);
+   const x=side*(.74+fan*u)+turn*.18*u;
+   const y=.054+u*(1-u)*(.32+(i*7%11)*.121);
+   const z=-.72-u*(.48+.65*speed+.105*level);
+   const w=.026*(1-.82*u), j=i*6;
+   p.setXYZ(j,x-w,y,z);p.setXYZ(j+1,x+w,y,z);
+   p.setXYZ(j+3,x,y-w,z);p.setXYZ(j+4,x,y+w,z);
+   for(let a=j+2;a<=j+5;a+=3)p.setXYZ(a,x+side*fan*.21,y+(.5-u)*.13,z-.13-.13*speed);
+  }
+  p.needsUpdate=true;
+ };
+ return mesh;
+}
+
+// Dvě drážky po obvodu pneumatiky, otisk šikmých bloků a měkká ramena.
+let tread;
+function rubberPrint(){
+ if(tread)return tread;
+ const pixels=new Uint8Array(64*64*4);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+  const u=Math.abs((x+.5)/32-1), shoulder=Math.min(1,(1-u)*7);
+  const groove=Math.min(1,Math.abs(u-.36)*13);
+  const block=(y+u*19)%32<11?1:.64;
+  const grain=.92+.08*Math.sin(x*12.1+y*7.9);
+  const i=4*(64*y+x);
+  pixels[i]=pixels[i+1]=pixels[i+2]=255;
+  pixels[i+3]=Math.round(255*shoulder*groove*block*grain);
+ }
+ tread=new THREE.DataTexture(pixels,64,64,THREE.RGBAFormat);
+ tread.wrapT=THREE.RepeatWrapping;tread.generateMipmaps=true;
+ tread.minFilter=THREE.LinearMipmapLinearFilter;tread.magFilter=THREE.LinearFilter;
+ tread.needsUpdate=true;
+ return tread;
+}
+
+// Stopy v souřadnicích trati. Jeden kruhový zásobník na hráče, bez alokací za jízdy.
+export function skidMarks(){
+ const cap=96, life=2.2, g=new THREE.BufferGeometry(), indices=[];
+ const p=new THREE.BufferAttribute(new Float32Array(cap*8*3),3).setUsage(THREE.DynamicDrawUsage);
+ const rgba=new THREE.BufferAttribute(new Float32Array(cap*8*4),4).setUsage(THREE.DynamicDrawUsage);
+ const uv=new THREE.BufferAttribute(new Float32Array(cap*8*2),2).setUsage(THREE.DynamicDrawUsage);
+ g.setAttribute('uv',uv);
+ const born=new Float64Array(cap).fill(-Infinity);
+ for(let i=0;i<cap*8;i+=4)indices.push(i,i+1,i+2,i+1,i+3,i+2);
+ g.setIndex(indices);g.setAttribute('position',p);g.setAttribute('color',rgba);
+ const mat=new THREE.MeshBasicMaterial({map:rubberPrint(),color:0x321f39,vertexColors:true,transparent:true,depthWrite:false,
+  side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ const mesh=new THREE.Mesh(g,mat);
+ mesh.visible=false;mesh.frustumCulled=false;
+ const last=new THREE.Vector3(), edge=new THREE.Vector3(), prevSide=new THREE.Vector3();
+ let slot=0, phase=0, linked=false, newest=-Infinity;
+ mesh.userData.update=(time,active,point,side)=>{
+  if(active){
+   const distance=point.distanceTo(last);
+   if(!linked||distance>.32){
+    if(linked&&distance<4.5&&side.dot(prevSide)>.7){
+     let a=slot*8;
+     const end=phase+distance/.324;
+     for(let i=0;i<4;i++){
+      const offset=(i<2?-.96:.96)+(i%2?.135:-.135);
+      uv.setXY(a,i%2,phase);uv.setXY(a+1,i%2,end);
+      edge.copy(last).addScaledVector(prevSide,offset);p.setXYZ(a++,edge.x,edge.y,edge.z);
+      edge.copy(point).addScaledVector(side,offset);p.setXYZ(a++,edge.x,edge.y,edge.z);
+     }
+     phase=end%1;uv.needsUpdate=true;
+     born[slot]=newest=time;slot=(slot+1)%cap;p.needsUpdate=true;
+    }
+    last.copy(point);prevSide.copy(side);
+   }
+  }
+  linked=active;
+  mesh.visible=time-newest<life;
+  if(!mesh.visible)return;
+  for(let i=0;i<cap;i++){
+   const fade=Math.max(0,1-(time-born[i])/life);
+   for(let j=0;j<8;j++)rgba.setXYZW(i*8+j,1,1,1,.48*fade*fade);
+  }
+  rgba.needsUpdate=true;
+ };
+ return mesh;
 }
