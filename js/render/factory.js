@@ -1,4 +1,5 @@
 import {chocolateLine,firebox,factoryLight,cocoaArch,steamPlumes} from './chocolate-line.js';
+import {Assets} from './assets.js';
 import {piece} from './workshop-surfaces.js';
 import * as T from 'three';
 import {workshop} from './workshop.js';
@@ -82,7 +83,71 @@ export function buildFactory(plan,quality='high'){
     w.egg(milk,0,0,0,r*.24,r*.24,r*.28);
     const mesh=piece(w,'metal',quality,2,.68);mesh.position.set(x,y,z);gears.push(mesh);root.add(mesh);
   }
-  for(const {x,z,w,d,h,kind} of blocks){
+  // Čtyři temperovací stroje ve výklencích. Jedna síť pro celou halu.
+  const source=Assets.models.temper?.getObjectByProperty('isMesh',true);
+  const bays=blocks.filter(b=>b.kind==='wall' && Math.abs(b.x)===81);
+  let boilers;
+  if(source && bays.length){
+    const material=source.material.clone();
+    // Hala nemá mapu prostředí. Zeslabit kovovost, aby měď nezčernala ve stínu.
+    material.metalness=.42;material.roughness=.88;
+    material.emissiveMap=material.map;
+    material.emissive.setRGB(.27,.23,.19);
+    // Odraz vysokých oken v mědi při průjezdu kolem strojů.
+    material.customProgramCacheKey=()=>'temper-1';
+    material.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 refl=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+        float angle=atan(refl.x,refl.z);
+        float pane=smoothstep(-.15,.88,cos(angle*5.)) *smoothstep(-.12,.08,refl.y)*(1.-smoothstep(.42,.68,refl.y));
+        float rim=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);
+        vec3 copperTint=sqrt(diffuseColor.rgb);
+        outgoingLight+=copperTint*(vec3(.26,.17,.10)*pane+vec3(.32,.54,.67)*rim);
+        #include <opaque_fragment>`);
+    };
+    material.side=T.FrontSide;
+    boilers=new T.InstancedMesh(source.geometry,material,bays.length);
+    boilers.name='Temperovací stroje';boilers.userData.shared=true;
+    boilers.receiveShadow=true;boilers.castShadow=quality==='high';
+    root.add(boilers);
+  }
+  for(const block of blocks){
+    const {x,z,w,d,h,kind}=block;
+    const bay=bays.indexOf(block);
+    if(boilers && bay>=0){
+      const side=Math.sign(x),a=-side*Math.PI/2;
+      const matrix=new T.Matrix4().makeRotationY(a).scale(new T.Vector3(5.8,5.8,5.8));
+      boilers.setMatrixAt(bay,matrix.setPosition(x-side*.39,4,z));
+      // Zachovat plný obrys zdi, čelo kotle lícuje s její vnitřní hranou.
+      brick.box(0xb7563a,x+side*2,h/2,z,1,h,d);
+      box(dark,x+side*1.41,4,z,.18,6,6);
+      box(teal,x,.54,z,w,1.08,d);
+      for(const y of [.22,1.04,6.98])box(gold,x,y,z,w+.14,.14,d+.12);
+      // Podsvícená servisní nika a rozvod páry mezi bočními kryty.
+      const face=x-side*2.52;
+      lights.box(0xffda83,x-side*.55,6.91,z,3.8,.08,5.75);
+      for(const t of [-1,1]){
+        lights.box(0x66ffec,x+side*1.25,4,z+t*2.58,.15,5.5,.19);
+        drum(face,4,z+t*2.89,.19,6,gold,12);
+        for(const y of [1.38,4,6.62])drum(face,y,z+t*2.89,.26,.23,teal,12);
+        brick.box(0xb7563a,x,4,z+t*5.5,w,5.9,5);
+        for(const u of [3,7.7]){
+          box(dark,x,4,z+t*u,w+.23,6,.45);
+          box(gold,x,4,z+t*u,w+.31,6,.13);
+        }
+        for(const y of [2.05,5.72]){
+          add(new T.CylinderGeometry(.21,.21,4.6,12).rotateX(Math.PI/2),copper,face,y,z+t*5.4);
+          for(const d of [3.65,7.15])add(new T.CylinderGeometry(.28,.28,.22,12).rotateX(Math.PI/2),gold,face,y,z+t*d);
+        }
+        box(teal,face,3.94,z+t*5.4,.17,2.44,3.36);
+        for(let j=0;j<5;j++){
+          box(dark,face-side*.11,3.14+j*.4,z+t*5.4,.09,.26,2.95);
+          box(copper,face-side*.18,3.24+j*.4,z+t*5.4,.2,.08,3.04);
+        }
+        lights.box(milk,x-side*2.52,6.5,z+t*5.35,.13,.26,3.8);
+      }
+      continue;
+    }
     if(kind==='vat'){
       // Měděné kotle, přívod kakaa a zlaté míchadlo
       box(dark,x,1,z,w,2,d);
@@ -223,6 +288,16 @@ export function buildFactory(plan,quality='high'){
   const steam=steamPlumes(root,vats,quality);
   const glow=new T.Mesh(lights.finish(),new T.MeshBasicMaterial({vertexColors:true}));
   const tiles=piece(floor,'floor',quality,9,0);
+  const caramel=Assets.tex.karamel;
+  if(caramel){
+    const map=caramel.clone();
+    map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
+    map.needsUpdate=true;
+    const m=tiles.material;
+    m.userData.ownedTextures=[map];m.map=map;m.normalMap=null;
+    if(quality!=='low'){m.bumpMap=map;m.bumpScale=.055;}
+    m.shininess=32;m.specular.setScalar(.095);
+  }
   tiles.castShadow=false;
   factoryLight(tiles.material);
   // Proud používá vlastní posun textury, sdílená mapa povrchu kotle je pevná.

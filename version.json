@@ -1,11 +1,9 @@
 {
-  "build": 102,
-  "version": "0.74.0",
+  "build": 103,
+  "version": "0.75.0",
   "date": "2026-12-19",
   "notes": [
-    "Rozraz tři nebo šest sladkostí pro turbo, počítají se i řetězové zásahy",
-    "Těžší auta snáz odstrčí kouli, s turbem ji odpálíš dál",
-    "Páčkou upravíš směr skoku, krátkým stiskem driftu před dopadem získáš turbo",
-    "Přesný dopad můžeš spojit s trikem na hraně rampy"
+    "Čtyři měděné temperovací stroje v bočních zdech Čokoládovny",
+    "Karamelová dlažba s reliéfem spár a odlesky oken na mědi"
   ]
 }

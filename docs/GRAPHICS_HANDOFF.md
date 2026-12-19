@@ -388,3 +388,9 @@ na vysoké kvalitě se stíny stromů ve více výřezech. Chromium pro Playwrig
 - V závodech počítá `Props` přímé a řetězové zásahy přes číslo jezdce `striker`. Při návratu se vlastník maže. Série `pins` vyprší po 1,25 s. Rozmáčknutí měkkých objektů využívá původní matice instancí, pro dopad se znovu používá šest jisker.
 - `airStep` mění po dobu 0,8 s vodorovný směr rychlosti, plachtění má vlastní řízení. Po letu dlouhém alespoň 0,4 s se započítá první stisk driftu při klesání do 0,16 s před dopadem. Vyžaduje plyn, srovnané auto a dopad na trať.
 - Ověření pomocí `node tests/run.js 'akce 74'`. Na zařízení vyzkoušej trojúhelník po pravé straně 72 m za startem Bonbónového města a dopad po skoku z pružiny.
+
+## 0.75.0 (build 103) – Čokoládovna
+
+- Model `assets/models/temper.glb` vytvořený pro hru přes Meshy T3 Preview a Meshy 7, úloha 01a28d07-7537-7651-a42c-b48f98f03f41. Má 3 729 trojúhelníků. Původní mapy 2K jsou pro hru zmenšené na 1024 px pro barvu a 512 px pro normály a kovovost s drsností. Čtyři instance sdílí geometrii. Výklenky odpovídají bočním stěnám v x = ±81 m, bez modelu se zobrazí původní zdivo.
+- `assets/tex/karamel.jpg` ze Scenario, FLUX.2 dev, úloha job_LkvU8eduZ8V9BNQzpD95xmtF. Vzor 4 × 4 na 9 m. Zrcadlové opakování, mimo nízkou kvalitu také reliéf ze stejné mapy. Při chybě načtení se použije původní vzorek.
+- `.github/workflows/factory-texture.yml` je ruční nástroj. Zadání ID úlohy načte hotový obrázek do archivu GitHub Actions, hodnota NOVA objedná jednu novou placenou generaci. Přihlašovací údaje patří pouze do GitHub Actions. Hra pracuje s místními soubory.

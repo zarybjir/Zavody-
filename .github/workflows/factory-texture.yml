@@ -5,13 +5,10 @@ name: Čokoládovna – jedna textura ze Scenario
       job:
         description: ID existující úlohy nebo NOVA pro jedno placené generování
         required: true
-  push:
-    branches: [main]
-    paths: ['.github/workflows/factory-texture.yml']
 permissions: {}
 jobs:
   texture:
-    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Čokoládovna – stáhnout hotovou dlažbu 075')
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -20,7 +17,7 @@ jobs:
         env:
           KEY: ${{ secrets.ACCESS_KEY }}
           SECRET: ${{ secrets.SECRET_KEY }}
-          JOB: ${{ inputs.job || 'job_LkvU8eduZ8V9BNQzpD95xmtF' }}
+          JOB: ${{ inputs.job }}
         run: |
           import base64, http.client, json, os, re, time, urllib.parse
           token = base64.b64encode((os.environ['KEY'].strip()+':'+os.environ['SECRET'].strip()).encode()).decode()
