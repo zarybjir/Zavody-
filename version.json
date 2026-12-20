@@ -1,9 +1,8 @@
 {
-  "build": 120,
-  "version": "0.89.0",
+  "build": 121,
+  "version": "0.89.1",
   "date": "2026-12-20",
   "notes": [
-    "Lis orloje je skutečná překážka, soupeři ho objíždějí",
-    "Rampy mají pevné boky, zboku jimi nejde projet"
+    "Pilíře viaduktů na dlouhých tratích a sloupy Karamelových teras mají kolize"
   ]
 }
