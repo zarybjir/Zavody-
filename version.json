@@ -1,8 +1,9 @@
 {
-  "build": 121,
-  "version": "0.89.1",
+  "build": 122,
+  "version": "0.90.0",
   "date": "2026-12-20",
   "notes": [
-    "Pilíře viaduktů na dlouhých tratích a sloupy Karamelových teras mají kolize"
+    "Dětská asistence nedovolí natočit auto ke zdi ani proti směru trati",
+    "Asistence vede auto kolem překážek a z uvíznutí ho rychle vrátí na trať"
   ]
 }

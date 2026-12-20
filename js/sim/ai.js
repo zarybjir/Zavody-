@@ -13,7 +13,7 @@ const FADE_K = 0.8;   // rezerva jezdce v zatáčkách, kde zatáčení slábne 
 
 // boční poloha, kterou má auto mířit, aby minulo objekty (a volitelně auta) před sebou; vrací [odchylka, vzdálenost překážky]
 // ents = pasti na trati (items.js), see = podíl pastí, kterých si jezdec všimne (podle obtížnosti)
-function dodge(k, track, T, props, karts, look, aim, ents, see = 1, machine = null, time = 0) {
+export function dodge(k, track, T, props, karts, look, aim, ents, see = 1, machine = null, time = 0) {
   const m = track.main; let best = 1e9, out = aim;
   const test = (s, d, r) => {
     let ds = s - k.prog; if (m.closed) { if (ds < -m.len / 2) ds += m.len; else if (ds > m.len / 2) ds -= m.len; }

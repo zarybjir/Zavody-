@@ -10,7 +10,7 @@ import { makeKart, place, stepKart, controls } from './kart.js';
 import { Props } from './props.js';
 import { Race } from './race.js';
 import { Items } from './items.js';
-import { aiDrive, makeDriver } from './ai.js';
+import { aiDrive, makeDriver, dodge } from './ai.js';
 import {compileOrloj,orlojEffect,orlojBlock} from './orloj.js';
 
 // Jezdci: prvních osm zvířátek z docs/NAVRH.md (oddíl 13). Zatím se liší jen jménem a barvou.
@@ -79,6 +79,13 @@ export class World {
       if (!live) { k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw; continue; }   // při odpočtu auta stojí
       k.touch=false;
       const r0 = k.resT;
+      if (k.assist) {   // asistence vede auto kolem objektů, pastí a spuštěného lisu (stejně jako soupeře, viz ai.js dodge)
+        k.assistAim = NaN;
+        if (k.rib === 0 && k.ground && !this.track.def.arena) {
+          const look = Math.max(12, Math.min(35, Math.hypot(k.vx, k.vz) * 1.1)), [d, near] = dodge(k, this.track, this.T, this.props, null, look, k.d, this.items.ents, 1, this.orloj, this.time);
+          if (near < look) k.assistAim = d;
+        }
+      }
       stepKart(k, c, this.track, this.T, STEP,orlojEffect(this.orloj,this.track,k,this.time));
       if(this.orloj)orlojBlock(this.orloj,this.track,k,this.time,this.T);   // spuštěný lis je pevný
       if(this.devices.length)interact(this.devices,k,STEP);

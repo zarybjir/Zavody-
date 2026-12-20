@@ -2000,6 +2000,24 @@ test('sevření: po vytlačení od druhé překážky auto nezůstane v první',
   k.z+=.6;t.walls(k,T);
   for(const o of solid)ok(Math.hypot(k.x-o.x,k.z-o.z)>1.599,'překryv po vyřešení kontaktů');
 });
+test('asistence: dítě, které drží řízení naplno do strany, objede kolo dopředu, nestojí u zdi a neotočí se', () => {
+  for (const style of ['vlevo', 'vpravo']) {
+    const w = new World(zkusebni, 1, T, 0, { race: true, laps: 1, ai: 0, assist: [true], autoGas: [true], easyTurn: [true], seed: 1 }), k = w.karts[0], c = w.ctl[0], q = {}, A = {};
+    let stood = 0, back = 0;
+    for (let i = 0; i < 150 / STEP && w.race.phase !== 'done'; i++) {
+      c.steer = (Math.floor(i / 240) % 2 ? 1 : -1) * (style === 'vlevo' ? 1 : -1); c.gas = 1; w.step(); if (w.race.t < 1) continue;
+      if (Math.hypot(k.vx, k.vz) < 3) stood += STEP;
+      w.track.ground(k.x, k.y + 0.3, k.z, 0.4, q); if (q.rib >= 0) { w.track.ribs[q.rib].at(q.s, 0, A); if (Math.abs(angDiff(Math.atan2(A.tx, A.tz), k.yaw)) > Math.PI / 2) back += STEP; }
+    }
+    ok(w.race.phase === 'done', `${style}: auto má kolo dojet (ujeto ${k.dist.toFixed(0)} m)`);
+    ok(stood < 4 && back < 1.5, `${style}: stání ${stood.toFixed(1)} s, proti směru ${back.toFixed(1)} s`);
+  }
+  // bez asistence se stejné řízení zasekne o zeď
+  const w = new World(zkusebni, 1, T, 0, { race: true, laps: 1, ai: 0, autoGas: [true], seed: 1 }), c = w.ctl[0];
+  for (let i = 0; i < 60 / STEP; i++) { c.steer = Math.floor(i / 240) % 2 ? 1 : -1; c.gas = 1; w.step(); }
+  ok(w.karts[0].dist < 600, 'bez asistence má stejné řízení vázat (ujeto ' + w.karts[0].dist.toFixed(0) + ' m)');
+});
+
 test('sevření: záchrana až po delším přidávání plynu, bez ztráty rybiček',()=>{
   const w=flatWorld(),k=w.karts[0];place(k,w.track,200,4);k.fish=5;
   w.track.walls=q=>{q.x=q.px;q.z=q.pz;q.vx=q.vz=0;return 0;};

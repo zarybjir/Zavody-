@@ -434,6 +434,16 @@ export class Track {
     return q;
   }
 
+  // pás jiný než id, na jehož povrchu leží bod (x, y, z), bez ohledu na přednost v ground (rampy se nepočítají); jinak null
+  onOtherRoad(x, y, z, id) {
+    const cell = this.grid.get(key(x, z)); if (!cell) return null;
+    for (let c = 0; c < cell.length; c++) {
+      const r = this.ribs[cell[c] >> 16]; if (r.id === id || r.ramp) continue;
+      if (r.locate(cell[c] & 65535, x, z) && Math.abs(L.d) < L.hw && Math.abs(L.ys - y) < 2.5) return r;
+    }
+    return null;
+  }
+
   // Srážka kruhu (auto, střela) se stěnami pásů: posune polohu a upraví rychlost. Vrací rychlost nárazu (0 = bez nárazu)
   // a do k.wtx, k.wtz uloží směr stěny po směru pásu.
   walls(k, T) {

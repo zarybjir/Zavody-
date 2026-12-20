@@ -220,7 +220,7 @@ const quitRow = () => (canQuit ? [{ label: 'Ukončit hru', act: () => { fetch('a
 // asistence (jeden hráč): tři samostatné části; řádek ukazuje, kolik jich je zapnuto
 const ASSIST = ['assist', 'autoGas', 'easyTurn'];
 function openAssist(back) {
-  menu.open('assist', 'Asistence', [...ASSIST.map(option), { label: 'Zpět', act: back }], '', 'Držení na trati nenechá auto vyjet ze silnice. Automatický plyn jede sám, brzda ho přeruší. Citlivé zatáčení zatáčí naplno i ve vysoké rychlosti, takže není potřeba driftovat. V aréně držení na trati odkloní auto od zdi a citlivé zatáčení zatočí naplno už při menší výchylce páčky.');
+  menu.open('assist', 'Asistence', [...ASSIST.map(option), { label: 'Zpět', act: back }], '', 'Držení na trati nenechá auto vyjet ze silnice, natočit se ke zdi ani proti směru trati, vede ho kolem překážek a z místa, kde uvízne, ho rychle vrátí na trať. Automatický plyn jede sám, brzda ho přeruší. Citlivé zatáčení zatáčí naplno i ve vysoké rychlosti, takže není potřeba driftovat. V aréně držení na trati odkloní auto od zdi a citlivé zatáčení zatočí naplno už při menší výchylce páčky.');
 }
 const assistRow = (back) => { const n = ASSIST.filter((k) => Settings.data[k]).length; return { label: 'Asistence: ' + (n ? n + ' ze 3' : 'vypnuto'), act: () => openAssist(back) }; };
 const lobbyRow = (back) => ({ label: 'Hráči: ' + (nextPlayers ? nextPlayers.length : 1), act: () => openLobby(back) });

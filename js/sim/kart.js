@@ -23,6 +23,7 @@ export function makeKart(id) {
     drift: 0, charge: 0, boostT: 0,      // směr driftu (−1/0/1), nabití mini-turba (s), zbývající zrychlení (s)
     pressT: 9, wasDrift: false, trick: false,   // čas od stisku driftu (pro trik na rampě)
     assist: false,                       // asistent: neviditelné zábradlí drží auto na trati (viz Track.buildGuards)
+    assistAim: NaN, slowT: 0, roadRib: 0,            // asistent: cíl napříč silnicí (před lisem), doba stání s plynem (viz steerGuide)
     autoGas: false, easyTurn: false,     // asistence: automatický plyn (viz world.js), citlivé zatáčení (zatáčí naplno i ve vysoké rychlosti)
     glide: false, gramp: false,          // plachtění (od odrazu z plachtící rampy do dopadu); gramp = pod autem je plachtící rampa
     hopT: 0, landV: 0, hitV: 0,          // pro vykreslení a zvuk: poskok, tvrdost dopadu, náraz do stěny
@@ -90,13 +91,58 @@ export function rescue(k, track, T) {
   k.dist += d; place(k, track, k.prog + d); k.resT = T.rescueT; k.fish = Math.max(0, k.fish - 3);   // návrat na trať stojí tři rybičky
 }
 
+// Dětská asistence (k.assist) na závodní trati: zatáčení se omezí tak, aby auto nemířilo do zdi ani se neotočilo proti
+// směru trati. Povolená odchylka od směru trati: atan(mezera k okraji, ke kterému auto míří / předhled), nejvýš
+// T.assistMaxDev. Řízení od zdi je volné; řízení ke zdi se nad limitem ztlumí, za limitem guide auto samo vrací.
+// over > 0: auto je za limitem; při malé rychlosti (řízení nezabírá) se natočí přímo (stepKart).
+const GQ = {}, GA = {};
+export function steerGuide(k, track, T) {
+  const v = Math.hypot(k.vx, k.vz), look = Math.max(8, v * 0.9);
+  track.ground(k.x, k.y + 0.3, k.z, 0.4, GQ);
+  let dev, max;
+  if (k.ground && GQ.rib >= 0 && !track.ribs[GQ.rib].ramp) k.roadRib = GQ.rib;   // poslední silnice pod autem (rampa se nepočítá)
+  if (k.ground && GQ.rib >= 0) {   // na silnici: limit podle mezery k okraji, ke kterému auto míří
+    track.ribs[GQ.rib].at(GQ.s, 0, GA);
+    dev = angDiff(Math.atan2(GA.tx, GA.tz), k.yaw);   // > 0: auto míří vlevo od směru trati (k záporné odchylce d)
+    let gap = Math.max(0, dev > 0 ? GQ.hw + GQ.d : GQ.hw - GQ.d) - T.radius - 0.4;
+    // auto míří přímo na jinou silnici: na hlavní trať nebo do bezpečné zkratky (riskantní, kam slabý jezdec nejede, ne)
+    for (const ahead of [6, 12, 20]) {
+      const o = track.onOtherRoad(k.x + Math.sin(k.yaw) * ahead, k.y, k.z + Math.cos(k.yaw) * ahead, GQ.rib);
+      if (o && (o.kind === 'main' || (o.ai && o.ai[0] > 0))) { gap = 1e3; break; }
+    }
+    max = gap >= 1e3 ? 1.35 : Math.min(T.assistMaxDev, Math.atan2(gap, look));   // u vjezdu na jinou silnici ostřejší odbočení
+    // cíl napříč silnicí: před spuštěným lisem volný střed (k.assistAim z World.step), po zaseknutí střed silnice
+    const aim = Number.isFinite(k.assistAim) ? k.assistAim : k.slowT > 0.6 ? 0 : NaN;
+    if (aim === aim) {
+      const want = -Math.atan2(clamp(aim - GQ.d, -8, 8), look), stuck = k.slowT > 0.6 && Math.abs(dev - want) > 0.25;
+      return { dev: dev - want, over: stuck ? Math.abs(dev - want) : 0, steer: () => clamp((dev - want) * 3, -1, 1) };
+    }
+  } else if (!k.ground && k.roadRib > 0) return null;   // let ze zkratky (i z rampy na ní): dopad míří na zkratku, ne na hlavní trať
+  else {   // ve vzduchu nebo mimo silnici: směr k místu hlavní trati kus před autem
+    const m = track.main; m.at(k.prog + look, 0, GA);
+    const tx = GA.x - k.x, tz = GA.z - k.z;
+    dev = angDiff(Math.atan2(tx, tz), k.yaw);
+    max = 0.2;
+  }
+  const ad = Math.abs(dev), away = Math.sign(dev) || 1;   // away = řízení od okraje (k trati)
+  const over = Math.max(0, ad - max) * clamp(1 - v / T.turnMin, 0, 1);
+  return { dev, over, steer: (s) => {
+    if (s * away < 0) s *= clamp((max - ad) / (0.18 * max + 0.08), 0, 1);   // ke zdi: u limitu se řízení ztlumí až na nulu
+    if (ad > max) s = away * Math.max(s * away, Math.min(1, (ad - max) * 3));   // za limitem auto vrací (hráč může vracet víc)
+    return s;
+  } };
+}
+
 export function stepKart(k, c, track, T, dt, mechanism=null) {
   k.px = k.x; k.py = k.y; k.pz = k.z; k.pyaw = k.yaw;
   if (k.resT > 0) { k.resT -= dt; return; }
   const p0 = k.prog;
   // záchrana: na žádost hráče, po pádu ze světa a po pádu do jezera (hladina track.lakeY)
   if (c.rescue || k.y < track.killY || (track.lakeY !== null && k.y < track.lakeY - 0.7 && (!k.ground || k.rib < 0))) { rescue(k, track, T); return; }
-  k.steer += clamp(clamp(c.steer, -1, 1) - k.steer, -T.steerRate * dt, T.steerRate * dt);
+  if (k.assist) k.slowT = c.gas > 0.5 && k.ground && Math.hypot(k.vx, k.vz) < 3 ? (k.slowT || 0) + dt : Math.max(0, (k.slowT || 0) - 2 * dt);   // auto s plynem stojí
+  const guide = k.assist && !track.def.arena ? steerGuide(k, track, T) : null;
+  const want = guide ? guide.steer(clamp(c.steer, -1, 1)) : clamp(c.steer, -1, 1);
+  k.steer += clamp(want - k.steer, -T.steerRate * dt, T.steerRate * dt);
   k.pressT = c.drift ? (k.wasDrift ? k.pressT + dt : 0) : 9; k.wasDrift = c.drift;
   if (k.boostT > 0) k.boostT -= dt;
   k.landingT = Math.max(0, k.landingT - dt);
@@ -105,6 +151,7 @@ export function stepKart(k, c, track, T, dt, mechanism=null) {
   if (k.hopT > 0) k.hopT -= dt;
   k.landV *= 1 - Math.min(1, 6 * dt); fadeHit(k,dt);
   if (k.ground) groundStep(k, c, track, T, dt,mechanism); else airStep(k, c, track, T, dt);
+  if (guide && k.ground && guide.over > 0) k.yaw -= Math.sign(guide.dev) * Math.min(guide.over, 1.6 * dt);   // stojící nebo pomalé auto se natočí od zdi
   if(k.resT>0)return; // onCourse už upravilo vzdálenost při záchraně
   const freeX=k.x,freeZ=k.z;
   const hit = track.walls(k, T);
@@ -122,12 +169,12 @@ export function stepKart(k, c, track, T, dt, mechanism=null) {
   // Dlouhé tlačení proti překážce. Měříme skutečný posun, rychlost při
   // prokluzu nebo v sevření mezi dvěma objekty může zůstat vysoká.
   if(k.ground && !track.def.arena && c.gas>.55 && !c.brake && k.spinT<=0){
-    const blocked=k.rib<0 || (!k.assist && (k.x-freeX)**2+(k.z-freeZ)**2>1e-12);
+    const blocked=k.rib<0 || (!k.assist && (k.x-freeX)**2+(k.z-freeZ)**2>1e-12) || (k.assist && k.slowT>1);   // asistence: auto s plynem stojí (zaklíněné o objekt u zábradlí)
     if(!k.trappedT || (k.x-k.trappedX)**2+(k.z-k.trappedZ)**2>1){
       k.trappedX=k.x;k.trappedZ=k.z;k.trappedT=0;
     }
     k.trappedT=Math.max(0,k.trappedT+(blocked?dt:-dt*.5));
-    if(k.trappedT>=2.5){
+    if(k.trappedT>=(k.assist && k.rib<0 ? 1.2 : 2.5)){   // s asistencí se auto z terénu vrací rychleji
       const fish=k.fish;
       rescue(k,track,T);
       k.fish=fish;
@@ -177,6 +224,7 @@ function groundStep(k, c, track, T, dt,mechanism) {
     if (vf < vmax) vf += (boost ? T.boostAccel : 1) * T.accel * k.acc * k.spec.launch * st * gas * (1 - vf / vmax) * dt;
   } else vf *= Math.exp(-T.coast * dt);
   if (vf > vmax) vf = vmax + (vf - vmax) * Math.exp(-T.over * dt);
+  if (k.assist && !track.def.arena && vf < -T.assistRev) vf = -T.assistRev;   // asistence: dozadu jen pomalu (vyprostit se, ne jezdit pozpátku)
   if(mechanism?.force){const dot=fx*mechanism.tx+fz*mechanism.tz;vf+=mechanism.force*dot*dt;vf=clamp(vf,-T.vRev,Math.max(vmax,Math.abs(k.vf)));}
   // svah
   const sk = lerp(1.6, T.slope, st), gf = -T.gravity * fy * sk, gr = -T.gravity * ry * sk;

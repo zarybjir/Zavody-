@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.89.1 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.90.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,18 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Dětská asistence ve verzi 0.90.0
+
+Asistence Držení na trati teď omezuje i zatáčení. U kraje silnice nejde auto natočit ke zdi: čím blíž je okraj,
+tím menší natočení k němu asistence dovolí. Auto se nikdy neotočí proti směru trati a dozadu jede nejvýš 2,5 m/s.
+Opřené auto se samo natočí zpátky dopředu, i když stojí. Asistence vede auto kolem objektů, pastí a spuštěného lisu
+a ve vzduchu ho stáčí k ose trati. Na hlavní trať a do bezpečných zkratek se dá odbočit, do riskantních zkratek
+nad srázem ne. Auto, které uvízne mimo trať, se vrátí na trať po 1,2 s.
+
+Zkouška na všech jedenácti tratích (dlouhá varianta): auto, které dítě řídí střídavě naplno do stran, náhodně, nebo
+vůbec, vždy dojede kolo. Stání celkem nejvýš 4,4 s, jízda proti směru nejvýš 0,7 s. Stará asistence při stejném
+řízení nechala auto stát opřené o zábradlí 85 z 87 sekund.
 
 ## Kolize staveb ve verzi 0.89.1
 
