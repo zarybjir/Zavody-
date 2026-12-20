@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.91.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.92.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,18 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Napojení silnic a obrubníky ve verzi 0.92.0
+
+Kde zkratka leží na hlavní silnici, leží její povrch přesně v rovině hlavní silnice (tvrdá podmínka místo
+kompromisu); stoupání začíná až po úplném oddělení. V překryvu se kreslí jen hlavní silnice, zkratka až tam, kde
+z ní vybočuje, a má stejný odstín. Auto ve společném úseku zůstává na silnici, po které jede.
+
+Obrubníky se stavějí jako souvislé pásy s jedním profilem. Končí tam, kde okraj leží na jiné silnici, a na obou
+koncích se plynule zužují a snižují do ztracena. V ostré zatáčce se nekříží.
+
+Bonus zeď se nestaví na mostech, nad srázem ani u mezer. Zúžení před uličkou v Bonbonovém městě má stěny. Díly
+skládaných modelů se nepatrně nafukují, aby jejich plochy neležely přesně na sobě a neblikaly.
 
 ## Textury a obrubníky ve verzi 0.91.0
 

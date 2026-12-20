@@ -140,7 +140,7 @@ export class Track {
       const kk = m.closed ? (k + m.n) % m.n : clamp(k, 0, m.segs - 1);
       if (!m.locate(kk, x, z)) continue;
       const c = lerp(m.py[kk], m.py[kk + 1 === m.n ? 0 : kk + 1], L.ur), out = Math.abs(L.d) - L.hw;
-      if (!best || out < best[1]) best = [c + (L.ys - c) * (L.d ? clamp(L.d, -L.hw, L.hw) / L.d : 1), out];   // klopení jen po okraj
+      if (!best || out < best[1]) best = [c + (L.ys - c) * (L.d ? clamp(L.d, -L.hw, L.hw) / L.d : 1), out, L.ys];   // klopení jen po okraj; [2] = rovina silnice prodloužená za okraj
     }
     return best;
   }
@@ -153,44 +153,40 @@ export class Track {
     for (let i = 0; i < n; i++) {
       const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), tl = Math.hypot(px[b] - px[a], pz[b] - pz[a]) || 1;
       const rx = -(pz[b] - pz[a]) / tl, rz = (px[b] - px[a]) / tl;   // vodorovně vpravo (jako v Ribbon)
-      const C = this.mainEdgeY(px[i], pz[i], py[i]); if (!C) continue;
-      const over = hw[i] + 1 - C[1]; if (over <= -2 * hw[i]) continue;   // jak hluboko odbočka zasahuje do silnice (+1 m)
-      // přímka proložená výškou hlavní trati v bodech napříč odbočkou, které leží přímo na její silnici: v překryvu pak
-      // povrchy sedí přesně; když na silnici leží méně než dva body, cíl dají okraje odbočky (klopení hlavní trati po okraj)
+      // body napříč odbočkou, které leží přímo na hlavní silnici (na patře do 3 m od výšky odbočky)
       let n0 = 0, su = 0, sy = 0, suu = 0, suy = 0, umin = 1e9, umax = -1e9;
       for (let t = -1; t <= 1.001; t += 0.25) {
-        const u = t * hw[i], E = this.mainEdgeY(px[i] + rx * u, pz[i] + rz * u, C[0]);
-        if (!E || E[1] > 0 || Math.abs(E[0] - C[0]) > 2) continue;
+        const u = t * hw[i], E = this.mainEdgeY(px[i] + rx * u, pz[i] + rz * u, py[i]);
+        if (!E || E[1] > 0 || Math.abs(E[0] - py[i]) > 3) continue;
         n0++; su += u; sy += E[0]; suu += u * u; suy += u * E[0]; umin = Math.min(umin, u); umax = Math.max(umax, u);
       }
-      if (over <= 0 && !n0) continue;   // šikmá odbočka: rozhoduje i to, jestli na silnici leží některý bod napříč
-      if (n0 >= 2 && umax - umin > 0.5) {
+      if (!n0) continue;
+      if (n0 >= 3 && umax - umin > 0.9 * hw[i]) {   // dost bodů: přímka proložená povrchem hlavní silnice
         const sl = (n0 * suy - su * sy) / (n0 * suu - su * su);
         ty[i] = (sy - sl * su) / n0; tb[i] = Math.asin(clamp(-sl, -0.5, 0.5));   // kladné klopení sklání pravý okraj dolů
-      } else {
-        const Lh = this.mainEdgeY(px[i] - rx * hw[i], pz[i] - rz * hw[i], C[0]), Rh = this.mainEdgeY(px[i] + rx * hw[i], pz[i] + rz * hw[i], C[0]);
-        const yL = Lh && Math.abs(Lh[0] - C[0]) < 2 ? Lh[0] : C[0], yR = Rh && Math.abs(Rh[0] - C[0]) < 2 ? Rh[0] : C[0];   // okraj na jiném patře se nepočítá
+      } else {   // jen dotyk okrajem: rovina hlavní silnice prodloužená pod celý průřez odbočky
+        const um = su / n0, M = this.mainEdgeY(px[i] + rx * um, pz[i] + rz * um, py[i]) || [sy / n0, 0, sy / n0];
+        const Lh = this.mainEdgeY(px[i] - rx * hw[i], pz[i] - rz * hw[i], M[0]), Rh = this.mainEdgeY(px[i] + rx * hw[i], pz[i] + rz * hw[i], M[0]);
+        const yL = Lh && Math.abs(Lh[2] - M[0]) < 2.5 ? Lh[2] : M[0], yR = Rh && Math.abs(Rh[2] - M[0]) < 2.5 ? Rh[2] : M[0];
         ty[i] = (yL + yR) / 2; tb[i] = Math.asin(clamp(-(yR - yL) / (2 * hw[i]), -0.5, 0.5));
       }
-      F[i] = (n0 ? 1 : smooth(clamp(over / 2, 0, 1))) * (1 - smooth((Math.abs(py[i] - ty[i]) - 3) / 0.6));
+      F[i] = 1;
     }
-    // váha se rozšíří o 3 vzorky a vyhladí (±4); cíl výšky = povrch hlavní trati v překryvu, jinde původní výška odbočky
+    // klopení: v překryvu přesně podle hlavní silnice, do původního se vrací plynule během sedmi vzorků za překryvem
     const G = F.map((_, i) => { let mx = 0; for (let k = -3; k <= 3; k++) { const j = i + k; if (j >= 0 && j < n) mx = Math.max(mx, F[j]); } return mx; });
-    const W = new Float64Array(n), T0 = Float64Array.from(py);
+    const T0 = Float64Array.from(py);
     for (let i = 0; i < n; i++) {
-      let w = 0, sw = 0, y = 0, bk = 0, yw = 0;
-      for (let k = -4; k <= 4; k++) { const j = i + k; if (j < 0 || j >= n) continue; const q = 5 - Math.abs(k); w += G[j] * q; sw += q; if (F[j] > 0) { y += ty[j] * q; bk += tb[j] * q; yw += q; } }
-      const f = W[i] = w / sw; if (!(f > 0) || !yw) continue;
-      const Y = F[i] > 0 ? ty[i] : y / yw, B = F[i] > 0 ? tb[i] : bk / yw;   // vlastní cíl, mimo překryv průměr sousedů
-      if (F[i] > 0) T0[i] = ty[i]; else W[i] = 0;   // cíl výšky jen v překryvu; přechod obstará vyhlazení níže
-      bank[i] += (B - bank[i]) * Math.max(f, F[i]);   // v překryvu plnou vahou
+      if (F[i] > 0) { T0[i] = ty[i]; bank[i] = tb[i]; continue; }
+      let w = 0, sw = 0, bk = 0, yw = 0;
+      for (let k = -4; k <= 4; k++) { const j = i + k; if (j < 0 || j >= n) continue; const q = 5 - Math.abs(k); w += G[j] * q; sw += q; if (F[j] > 0) { bk += tb[j] * q; yw += q; } }
+      if (w > 0 && yw) bank[i] += (bk / yw - bank[i]) * w / sw;
     }
-    // Výška: nejmenší čtverce – v překryvu co nejblíž cíli (váha 1200·√F), jinde původní výšce (váha 0,1), a bez prudkých zlomů
-    // sklonu (druhá diference, váha FAIR). Stoupání, které se kvůli překryvu posune, se tak rozloží do delšího úseku.
-    // Skok (mezera) a jeho okolí si původní výšku drží.
+    // Výška: v překryvu tvrdá podmínka (váha 1e6: povrch odbočky leží přesně v rovině hlavní silnice), jinde původní
+    // výška s malou vahou a bez prudkých zlomů sklonu (druhá diference, váha FAIR). Stoupání, které se kvůli překryvu
+    // posune za oddělení silnic, se tak rozloží do delšího úseku. Skok (mezera) a jeho okolí si původní výšku drží.
     const wt = new Float64Array(n), FAIR = 1000;
-    for (let i = 0; i < n; i++) { let jump = false; for (let k = -3; k <= 3; k++) if (gp[i + k]) jump = true; wt[i] = jump ? 400 : F[i] > 0 ? 1200 * Math.sqrt(F[i]) + 0.1 : 0.1; if (jump) T0[i] = py[i]; }
-    if (W.some((x) => x > 0)) { const y = fair(T0, wt, FAIR); for (let i = 0; i < n; i++) py[i] = y[i]; }
+    for (let i = 0; i < n; i++) { let jump = false; for (let k = -3; k <= 3; k++) if (gp[i + k]) jump = true; wt[i] = jump ? 400 : F[i] > 0 ? 1e6 : 0.1; if (jump) T0[i] = py[i]; }
+    if (F.some((x) => x > 0)) { const y = fair(T0, wt, FAIR); for (let i = 0; i < n; i++) py[i] = y[i]; }
     return F;
   }
 
@@ -405,19 +401,20 @@ export class Track {
   // Povrch pod bodem: nejvyšší plocha, která není výš než y + stepUp (mosty, tunely a patra).
   // q = { y, nx, ny, nz, surf, rib (−1 = terén), i, s, d, hw, ramp, glide, ms }; ms = vzdálenost po hlavní trati, pokud bod leží
   // na hlavní trati nebo na odbočce (poloha na odbočce se přepočítá na úsek hlavní trati, který odbočka nahrazuje), jinak NaN
-  ground(x, y, z, stepUp, q, rejoin = false) {
+  // prefer: pás, který má ve stejné výšce (do 3 cm) přednost – pás, po kterém auto právě jede; jinak hlavní trať
+  ground(x, y, z, stepUp, q, rejoin = false, prefer = 0) {
     const top = y + stepUp; let best = -1e9, score = -1e9, bRib = null, bI = 0, bU = 0, bD = 0, bHw = 0;
     const cell = this.grid.get(key(x, z));
     if (cell) for (let c = 0; c < cell.length; c++) {
       const r = this.ribs[cell[c] >> 16], i = cell[c] & 65535;
-      // hlavní trať má přednost před odbočkou ve stejné výšce (srovnaný překryv, viz fitBranch)
-      if (!r.locate(i, x, z) || Math.abs(L.d) > L.hw || L.ys + (r.id === 0 ? 0.03 : 0) <= score) continue;
+      // ve stejné výšce (srovnaný překryv, viz fitBranch) má přednost pás prefer
+      if (!r.locate(i, x, z) || Math.abs(L.d) > L.hw || L.ys + (r.id === prefer ? 0.03 : 0) <= score) continue;
       // Výjezd z trávy přes nízkou obrubu. Nikdy nezvedat na most nad autem.
       if (L.ys > top && !(rejoin && !r.bridge[i] && !r.ramp && L.ys - y <= 2 &&
           Math.abs(L.d) > L.hw - 1.5 && (!r.deco[i] || (L.d > 0 ? r.eR[i] : r.eL[i]) === EDGE.curb))) continue;
       // povrch končí přesně na hraně mezery a na konci rampy (jinde přesah úseku vyhlazuje napojení)
       if (L.ur < 0 ? (i > 0 ? r.gap[i - 1] : r.ramp) : L.ur > 1 && (i + 1 < r.segs ? r.gap[i + 1] : r.ramp)) continue;
-      best = L.ys; score = L.ys + (r.id === 0 ? 0.03 : 0); bRib = r; bI = i; bU = L.u; bD = L.d; bHw = L.hw;
+      best = L.ys; score = L.ys + (r.id === prefer ? 0.03 : 0); bRib = r; bI = i; bU = L.u; bD = L.d; bHw = L.hw;
     }
     const th = this.terrainH(x, z);
     if (!bRib || (th <= top && th > best + 0.5)) {

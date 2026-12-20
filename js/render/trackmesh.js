@@ -346,7 +346,8 @@ export function buildTrack(track, quality, tex = {}) {
     'piskotova-louka':0xffce73,'zkusebni':0xf2bc82
   }[track.id]||0xecad66;
   const extension=track.def.extension;
-  const road = new Quads(), plain = Array.from({length:5},()=>new Quads()), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
+  const BRANCH_COL = new THREE.Color(track.id === 'cokoladova-spirala' ? 0xc4765b : 0xecad66).multiplyScalar(.94).getHex();   // odstín středu hlavní silnice
+  const road = new Quads(), plain = Array.from({length:5},()=>new Quads()), plainB = Array.from({length:5},()=>new Quads()), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
   const grotto = track.id === 'zkusebni' || track.id === 'cokoladova-spirala';
   const shell = new Quads(), lights = new Quads();
   bendMarkers(track, deco);
@@ -439,6 +440,10 @@ export function buildTrack(track, quality, tex = {}) {
     if (r.gap[i]) continue;   // mezera: silnice tu chybí
     const j = (i + 1) % r.n, stripe = (i >> 1) % 2;
     const a = edgeP(r, i, -1), b = edgeP(r, i, 1), c = edgeP(r, j, 1), d = edgeP(r, j, -1);
+    // silnice zkratky leží ve srovnaném překryvu na hlavní trati: díl celý na hlavní silnici se nekreslí, ostatní
+    // jsou o 2 cm níž a s posunem hloubky dozadu (plainB), takže v překryvu je vždy vidět hlavní silnice
+    const hidden = r.kind === 'branch' && onRoad(r, a) && onRoad(r, b) && onRoad(r, c) && onRoad(r, d);
+    if (r.kind === 'branch') for (const p of [a, b, c, d]) p[1] -= 0.02;
     // rampa je růžová, rampa pro plachtění modrá s bílými pruhy
     if (r === track.main && !r.ramp && r.surf[i] === 0) {
       // Propečený okraj piškotu, světlejší střed. Stejná výška a průběžné UV.
@@ -465,7 +470,7 @@ export function buildTrack(track, quality, tex = {}) {
         strip(.61,.71,.94,1.08); strip(.71,.91,1.08,.93);
       }
       strip(.91,1,.93,.43);
-    } else (r.ramp ? plain[r.glide ? 1 : 4] : r.surf[i] !== 0 ? plain[r.surf[i]] : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? (i % 2 ? 0xffb3cb : 0xff7fa8) : SURF_COL[r.surf[i]], stripe ? 0.98 : 1);   // díry v piškotu jen na piškotu
+    } else if (!hidden) (r.ramp ? plain[r.glide ? 1 : 4] : r.kind === 'branch' ? plainB[r.surf[i]] : r.surf[i] !== 0 ? plain[r.surf[i]] : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? (i % 2 ? 0xffb3cb : 0xff7fa8) : r.kind === 'branch' && r.surf[i] === 0 ? BRANCH_COL : SURF_COL[r.surf[i]], stripe ? 0.98 : 1);   // díry v piškotu jen na piškotu
     if (r.ramp) {   // boky rampy až k silnici
       const y0 = r.py[0] - 0.1, side = r.glide ? 0x4fa8e0 : 0xe0608c;
       deco.quad([a[0], y0, a[2]], [d[0], y0, d[2]], d, a, side); deco.quad(b, c, [c[0], y0, c[2]], [b[0], y0, b[2]], side);
@@ -563,12 +568,7 @@ export function buildTrack(track, quality, tex = {}) {
         if (i % 2 === 0) waffle.quad(q0, p0, up(p0, hh), up(q0, hh), W, 0.8); else waffle.quad(p1, q1, up(q1, hh), up(p1, hh), W, 0.8);
         deco.quad(up(p0, hh), up(p1, hh), up(mix(p1, q1, 0.5), hh + 0.12), up(mix(p0, q0, 0.5), hh + 0.12), ICING); deco.quad(up(mix(p0, q0, 0.5), hh + 0.12), up(mix(p1, q1, 0.5), hh + 0.12), up(q1, hh), up(q0, hh), ICING, 0.92);   // krém nahoře
       }
-      if (e === EDGE.curb && !onRoad(r, edgeP(r, i, side, 0.4)) && !onRoad(r, edgeP(r, j, side, 0.4))) { const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i), ha), edgeP(r, j, side, a + wav(j), ha), edgeP(r, j, side, b + wav(j), hb), edgeP(r, i, side, b + wav(i), hb), stripe ? 0xff6095 : 0xfffaf0, sh); q(0, 0.02, 0.2, 0.16, 0.9); q(0.2, 0.16, 0.6, 0.16, 1); q(0.6, 0.16, 0.8, 0.02, 0.9); }   // obrubník: plastický pruh krému, střídavě bílý a růžový
-      // otevřený okraj: světlá krajnice, aby byla hrana silnice čitelná i bez plotu
-      if (e === EDGE.none && !r.ramp) if (!inRoad(r, p0) && !inRoad(r, p1)) for (const [o0, o1, hh] of [[-0.95, 0, 0.24]]) {   // jeden pruhovaný obrubník z krému u okraje (jen na pohled)
-        const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i + 3), ha), edgeP(r, j, side, a + wav(j + 3), ha), edgeP(r, j, side, b + wav(j + 3), hb), edgeP(r, i, side, b + wav(i + 3), hb), stripe && o1 === 0 ? 0xff6291 : 0xfffaf0, sh);
-        const m = (o1 - o0) * 0.25; q(o0, 0.02, o0 + m, hh, 0.9); q(o0 + m, hh, o1 - m, hh, 1); q(o1 - m, hh, o1, 0.02, 0.9);
-      }
+      // obrubníky se stavějí zvlášť jako souvislé pásy (curbs() níže)
       // most a násep: bok desky silnice
       if (r.bridge[i]) { const mid = mix(p0, p1, 0.5); let n = 0;   // bok mostu: šachovnice z čokoládové a máslové sušenky
         for (const [u0, u1] of [[p0, mid], [mid, p1]]) { for (let row = 0; row < 2; row++) deco.quad(up(u0, -0.55 * row), up(u1, -0.55 * row), up(u1, -0.55 * (row + 1)), up(u0, -0.55 * (row + 1)), (n + row + i) % 2 ? 0x6b3f22 : 0xf8e3b4, 0.95); n++; }
@@ -578,6 +578,43 @@ export function buildTrack(track, quality, tex = {}) {
   }
   // startovní čára a zrychlovací pásy leží těsně nad silnicí
   const A = {}, B = {}, m = track.main;
+  // ---------- obrubníky ----------
+  // Jeden profil pro celý okraj: u úseků s obrubníkem (EDGE.curb) leží 0,8 m vně hrany silnice, u otevřeného okraje
+  // (EDGE.none) 0,8 m uvnitř (za hranou nemusí být zem). Staví se jako souvislé pásy: pás končí tam, kde okraj leží
+  // na jiné silnici (odbočka, křižovatka), u mezery, stěny a rampy, a na obou koncích se na délce jednoho úseku
+  // plynule zužuje a snižuje do ztracena. V ostré zatáčce se vnější hrana nesmí překřížit (uzel se přimkne k předchozímu).
+  {
+    const W = 0.8, H = 0.16, PROF = [[0, 0.02], [0.2, 1], [0.6, 1], [0.8, 0.02]];   // [poloha napříč, podíl výšky]
+    for (const r of track.ribs) { if (r.ramp) continue; for (const side of [-1, 1]) {
+      const es = side < 0 ? r.eL : r.eR, kind = (i) => r.gap[i] ? 0 : es[i] === EDGE.curb ? 1 : es[i] === EDGE.none ? -1 : 0;
+      const base = (k) => k > 0 ? 0 : -W;   // vně, nebo uvnitř hrany
+      const free = (i, k) => { for (const n of [i, (i + 1) % r.n]) for (const o of [0, W / 2, W]) if (onRoad(r, edgeP(r, n, side, base(k) + o))) return false; return true; };
+      const has = new Int8Array(r.segs); for (let i = 0; i < r.segs; i++) { const k = kind(i); has[i] = k && free(i, k) ? k : 0; }
+      // souvislé běhy stejného druhu
+      const runs = []; let i = 0;
+      const all = r.closed && has.every((v) => v === has[0] && v !== 0);
+      if (all) runs.push({ from: 0, len: r.segs, k: has[0], loop: true });
+      else {
+        let start = 0; if (r.closed) while (start < r.segs && has[start] !== 0 && has[(start + r.segs - 1) % r.segs] === has[start]) start++;   // začít na hranici běhu
+        for (let c = 0; c < r.segs;) { const i0 = (start + c) % r.segs, k = has[i0]; let len = 1; while (c + len < r.segs && has[(start + c + len) % r.segs] === k && (r.closed || i0 + len < r.segs)) len++; if (k) runs.push({ from: i0, len, k, loop: false }); c += len; }
+      }
+      for (const run of runs) {
+        if (!run.loop && run.len < 2) continue;   // osamocený úsek by byl jen střípek
+        const nodes = [];
+        for (let q = 0; q <= run.len; q++) {
+          const n = (run.from + q) % r.n, f = run.loop ? 1 : q === 0 || q === run.len ? 0 : 1, b0 = base(run.k);
+          const pts = PROF.map(([o, h]) => edgeP(r, n, side, b0 + W / 2 + (o - W / 2) * f, h === 1 ? H * f + 0.02 * (1 - f) : 0.02));
+          // překřížení vnější hrany v ostré zatáčce: uzel se přimkne k předchozímu
+          if (nodes.length) { const pv = nodes[nodes.length - 1], tx = r.px[n] - r.px[(n + r.n - 1) % r.n], tz = r.pz[n] - r.pz[(n + r.n - 1) % r.n]; for (let c = 0; c < 4; c++) if ((pts[c][0] - pv.pts[c][0]) * tx + (pts[c][2] - pv.pts[c][2]) * tz <= 0) pts[c] = [pv.pts[c][0], pts[c][1], pv.pts[c][2]]; }
+          nodes.push({ pts, seg: (run.from + q) % r.segs });
+        }
+        for (let q = 0; q < run.len; q++) {
+          const A = nodes[q].pts, B = nodes[q + 1].pts, col = (nodes[q].seg >> 1) % 2 ? 0xff6095 : 0xfffaf0;
+          for (let c = 0; c < 3; c++) { const [a0, a1, b0, b1] = side > 0 ? [A[c], A[c + 1], B[c], B[c + 1]] : [A[c + 1], A[c], B[c + 1], B[c]]; deco.quad(a0, b0, b1, a1, col, c === 1 ? 1 : 0.9); }
+        }
+      }
+    } }
+  }
   const strip = (s0, s1, d, hw, color, r = m) => {
     for (let s = s0; s < s1 - 1e-6; s += 2) {
       const e = Math.min(s + 2, s1);
@@ -631,6 +668,11 @@ export function buildTrack(track, quality, tex = {}) {
     if(!q.pos.length)return;
     const pm=q.mesh(surfaceMaterial(SURFACE_PROFILE[i],quality,{...opts,map:maps[i]||null}));
     pm.receiveShadow=true;group.add(pm);
+  });
+  plainB.forEach((q,i)=>{   // silnice zkratek: stejný povrch, v překryvu s hlavní tratí prohrává
+    if(!q.pos.length)return;
+    const pm=q.mesh(surfaceMaterial(SURFACE_PROFILE[i],quality,{...opts,map:maps[i]||null,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2}));
+    pm.receiveShadow=true;pm.name='silnice zkratek';group.add(pm);
   });
 
   // terén

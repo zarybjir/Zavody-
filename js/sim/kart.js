@@ -270,7 +270,7 @@ function groundStep(k, c, track, T, dt,mechanism) {
 
   let vx = fx * vf + rx * vr, vy = fy * vf + ry * vr, vz = fz * vf + rz * vr;
   const x1 = k.x + vx * dt, z1 = k.z + vz * dt;
-  track.ground(x1, k.y, z1, T.stepUp, Q, k.rib<0);
+  track.ground(x1, k.y, z1, T.stepUp, Q, k.rib<0, k.rib > 0 && !track.ribs[k.rib].ramp ? k.rib : 0);   // ve společném úseku zůstává auto na svém pásu
   const yBall = k.y + vy * dt - 0.5 * T.gravity * dt * dt, vn = vx * Q.nx + vy * Q.ny + vz * Q.nz;
   k.x = x1; k.z = z1; k.vf = vf; k.vr = vr;
   if (yBall - Q.y > T.snap || vn > T.launch) {

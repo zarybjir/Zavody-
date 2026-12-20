@@ -25,7 +25,18 @@ export function workshop(simple=false) {
     if(axis==='y')g.rotateX(Math.PI/2);
     add(g,c,x,y,z);
   }
+  // Díly, které se dotýkají plochou (patka a sloup, deska a rám), by měly stěny přesně v jedné rovině a ty by blikaly
+  // přes sebe. Každý díl se proto nepatrně nafoukne podél normál, podle pořadí o 0,06–0,3 % své velikosti:
+  // pozdější díl (obvykle detail na povrchu) vyhrává a rozdíl není vidět.
+  function separate() {
+    parts.forEach(({geo},i)=>{
+      const p=geo.attributes.position, nm=geo.attributes.normal; if(!nm)return;
+      geo.computeBoundingSphere(); const e=geo.boundingSphere.radius*.0006*(1+i%5);
+      for(let j=0;j<p.count;j++)p.setXYZ(j,p.getX(j)+nm.getX(j)*e,p.getY(j)+nm.getY(j)*e,p.getZ(j)+nm.getZ(j)*e);
+    });
+  }
   function finish() {
+    separate();
     const g=mergeParts(parts);
     for(const {geo} of parts)geo.dispose();
     return g;

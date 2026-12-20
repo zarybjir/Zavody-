@@ -108,7 +108,16 @@ export class Items {
     }
     if (!best) return;
     this.track.ground(best.x, best.y + 1, best.z, 0, Q);
-    const ms = Q.ms === Q.ms ? Q.ms : best.prog, s = (ms + WALL_AHEAD) % m.len, i = m.index(s), hw = m.hw[i];
+    const ms = Q.ms === Q.ms ? Q.ms : best.prog;
+    // místo bez mostu, srázu a mezery (po nárazu by auto spadlo z trati) a se šířkou na objetí; jinak dál po trati
+    let s = -1;
+    for (let a = WALL_AHEAD; a <= WALL_AHEAD + 60 && s < 0; a += 6) {
+      const c = (ms + a) % m.len; let ok = m.hw[m.index(c)] >= 5.5;
+      for (let q = -12; q <= 12 && ok; q += 3) { const j = m.index((c + q + m.len) % m.len); if (m.bridge[j] || m.drop[j] || m.gap[j]) ok = false; }
+      if (ok) s = c;
+    }
+    if (s < 0) return;   // žádné bezpečné místo: předmět propadne
+    const i = m.index(s), hw = m.hw[i];
     // na úzké silnici je zeď užší: vedle ní musí zůstat aspoň 4,5 m na objetí
     const w = clamp(2 * hw - 9, 3, WALL_W), edge = hw - w / 2 - 0.3, d = clamp(Q.rib === 0 ? Q.d : 0, -edge, edge);
     m.at(s, d, A0);

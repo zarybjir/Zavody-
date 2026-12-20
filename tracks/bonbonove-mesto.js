@@ -155,7 +155,7 @@ export default {
       { p: [194.2, 3.2, -164] },
       { p: [183.9, 3.2, -164] },
       { p: [168.8, 3.2, -160] },
-      { p: [157.9, 3.3, -148.9] },
+      { p: [157.9, 3.3, -148.9], L: 'wall', R: 'wall' },                                        // zúžení před uličkou: stěny, auto nesjede vedle
       { p: [149.6, 3.3, -134.5], w: 6.5, L: 'wall', R: 'wall', deco: 'houses' },            // úzká ulička mezi domy
       { p: [147.6, 3.3, -131] },
       { p: [139.4, 3.3, -119.5] },
