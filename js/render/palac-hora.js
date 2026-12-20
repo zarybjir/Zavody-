@@ -602,7 +602,10 @@ export function buildHall(root,track,quality='high') {
   const high=quality==='high';
   const q=(a,b,c)=>low?a:high?c:b;
   const rng=randomStream(0x5eed1ce);
-  const road=track.main;
+  // Kilometráž paláce (1640–1700 m) platí pro původní trať; dlouhá varianta vkládá prodloužení před palác,
+  // proto se převádí funkcí extension.shift (jinak by palác stál o 330 m dál na jiném úseku silnice).
+  const S=track.def?.extension?.shift||(s=>s), main=track.main;
+  const road={at:(s,d,o)=>main.at(S(s),d,o),index:s=>main.index(S(s)),hw:main.hw};
   const centre=road.at(1670,0,{});
   const yaw=centre.yaw;
   const cy=cos(yaw), sy=sin(yaw);
