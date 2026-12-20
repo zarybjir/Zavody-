@@ -359,6 +359,11 @@ export function buildTrack(track, quality, tex = {}) {
     group.add(bridge);
   }
   // leží bod okraje pásu `own` uvnitř jiné silnice? (křižovatky: tam se linky krému nekreslí)
+  // bod leží přímo na jiné silnici (odbočka, souběžná cesta): obrubník by se se silnicí překrýval
+  const onRoad = (own, p) => {
+    for (const o of track.ribs) { if (o === own || o.ramp) continue; for (let k = 0; k < o.n; k++) { const dx = o.px[k] - p[0], dz = o.pz[k] - p[2]; if (dx * dx + dz * dz < o.hw[k] * o.hw[k] && Math.abs(o.py[k] - p[1]) < 1.5) return true; } }
+    return false;
+  };
   const inRoad = (own, p) => {
     for (const o of track.ribs) { if (o === own || o.ramp) continue; for (let k = 0; k < o.n; k += 2) { const dx = o.px[k] - p[0], dz = o.pz[k] - p[2]; if (dx * dx + dz * dz < (o.hw[k] + 1) * (o.hw[k] + 1) && Math.abs(o.py[k] - p[1]) < 3) return true; } }
     return false;
@@ -558,7 +563,7 @@ export function buildTrack(track, quality, tex = {}) {
         if (i % 2 === 0) waffle.quad(q0, p0, up(p0, hh), up(q0, hh), W, 0.8); else waffle.quad(p1, q1, up(q1, hh), up(p1, hh), W, 0.8);
         deco.quad(up(p0, hh), up(p1, hh), up(mix(p1, q1, 0.5), hh + 0.12), up(mix(p0, q0, 0.5), hh + 0.12), ICING); deco.quad(up(mix(p0, q0, 0.5), hh + 0.12), up(mix(p1, q1, 0.5), hh + 0.12), up(q1, hh), up(q0, hh), ICING, 0.92);   // krém nahoře
       }
-      if (e === EDGE.curb) { const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i), ha), edgeP(r, j, side, a + wav(j), ha), edgeP(r, j, side, b + wav(j), hb), edgeP(r, i, side, b + wav(i), hb), stripe ? 0xff6095 : 0xfffaf0, sh); q(0, 0.02, 0.2, 0.16, 0.9); q(0.2, 0.16, 0.6, 0.16, 1); q(0.6, 0.16, 0.8, 0.02, 0.9); }   // obrubník: plastický pruh krému, střídavě bílý a růžový
+      if (e === EDGE.curb && !onRoad(r, edgeP(r, i, side, 0.4)) && !onRoad(r, edgeP(r, j, side, 0.4))) { const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i), ha), edgeP(r, j, side, a + wav(j), ha), edgeP(r, j, side, b + wav(j), hb), edgeP(r, i, side, b + wav(i), hb), stripe ? 0xff6095 : 0xfffaf0, sh); q(0, 0.02, 0.2, 0.16, 0.9); q(0.2, 0.16, 0.6, 0.16, 1); q(0.6, 0.16, 0.8, 0.02, 0.9); }   // obrubník: plastický pruh krému, střídavě bílý a růžový
       // otevřený okraj: světlá krajnice, aby byla hrana silnice čitelná i bez plotu
       if (e === EDGE.none && !r.ramp) if (!inRoad(r, p0) && !inRoad(r, p1)) for (const [o0, o1, hh] of [[-0.95, 0, 0.24], [-2.45, -1.95, 0.16]]) {   // dvě plastické linky krému (jen na pohled)
         const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i + 3), ha), edgeP(r, j, side, a + wav(j + 3), ha), edgeP(r, j, side, b + wav(j + 3), hb), edgeP(r, i, side, b + wav(i + 3), hb), stripe && o1 === 0 ? 0xff6291 : 0xfffaf0, sh);

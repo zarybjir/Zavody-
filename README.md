@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.86.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.87.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,21 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Zeď a želé kostky ve verzi 0.87.0
+
+Nový předmět **zeď** postaví asi 42 m před nejbližším soupeřem tematickou překážku: nakousaný perník, nebo kopeček
+šlehačky. Varianta se losuje náhodně. Zeď vyroste ze země za 0,5 s a po 9 s zase zapadne. Na úzké silnici je užší,
+aby šla objet. Auto se od zdi odrazí a po čele sklouzne k bližšímu konci. Náraz nad 12 m/s zeď rozbije a auto přitom
+ztratí asi 70 % rychlosti. Soupeři zeď vidí a objíždějí ji.
+
+Za řadami dárkových krabic stojí u krajů silnice **želé kostky**, a to mimo mosty, skoky a odbočky zkratek. Auto
+v kostce jede nejvýš 4,2 m/s a průjezd trvá asi sekundu. Kostka se při vjetí prohne ve směru jízdy, stlačí se
+a rozvlní. Na svahu je nakloněná podle terénu.
+
+Kde se zkratka v půdorysu překrývá s hlavní tratí, má teď povrch stejnou výšku jako hlavní trať, takže silnice
+nevisí jedna nad druhou. Záměrné druhé úrovně (víc než 1,4 m nad tratí) zůstaly. Obrubník se nekreslí v místech,
+která leží na jiné silnici.
 
 ## Počasí ve verzi 0.86.0
 
@@ -526,6 +541,7 @@ jeden předmět (ukazuje se vpravo nahoře a jako model nad jezdcem). Krabice se
 | **trojité turbo** | tři samostatná zrychlení po 1,35 s, každé na jeden stisk |
 | **cukrová vlna** | odstraní pasti a střely a zasáhne nechráněné soupeře do 12 m |
 | **želé gumy** | na 8 s zlepší přilnavost i na ledu a karamelu |
+| **zeď** | před nejbližším soupeřem vyroste perníková nebo šlehačková zeď; prudký náraz ji rozbije |
 
 Zásah auto na 1 s roztočí (neřídí a nepřidává) a zpomalí; další 2 s je pak nezranitelné. V čele se losuje hlavně
 šlehačka a štít, daleko vzadu bonbón a klubíčko. Posledních 60 m před cílem už auto zasáhnout nejde. Soupeři

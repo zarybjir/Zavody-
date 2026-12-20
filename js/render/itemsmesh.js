@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { workshop } from './workshop.js';
 import { roundBox } from './propsmesh.js';
 import { modelParts, mergeParts } from './merge.js';
+import { Assets } from './assets.js';
+import { WALL_D, WALL_H } from '../sim/items.js';
 
 // Reliéfní medailon na každé straně zůstane čitelný i během otáčení.
 function present(tint){
@@ -53,6 +55,10 @@ function candyBonus(name){
   }else if(name==='vlna'){
     for(let i=1;i<=3;i++)ring(0x2eeef8,0,.35*(2-i),0,.23*i,.074,'y');
     egg(0xffffff,0,0,0,.25,.25,.25);
+  }else if(name==='zed'){   // malá perníková zídka s polevou
+    box(0xc98a52,0,-.05,0,1.1,.62,.26);
+    box(0xfff4ce,0,.29,0,1.14,.08,.3);
+    for(const x of [-.36,0,.36])egg(0xff5fa2,x,0,.15,.07,.07,.05);
   }else{
     ring(0x48de83,0,0,0,.46,.217);
     ring(0xffed96,0,0,.16,.37,.058);
@@ -67,8 +73,26 @@ export function itemGeo(name, tint = 0xffffff) {
   if(name==='p-krabice'){
     const g=project(present(tint),.85);cache.set(key,g);return g;
   }
-  if(['magnet','trojka','trojka1','trojka2','vlna','gumy'].includes(name)){const geo=project(candyBonus(name),1.25);cache.set(key,geo);return geo;}
+  if(['magnet','trojka','trojka1','trojka2','vlna','gumy','zed'].includes(name)){const geo=project(candyBonus(name),1.25);cache.set(key,geo);return geo;}
   const parts = modelParts(name), g = parts ? project(mergeParts(parts, tint),1.25) : null; cache.set(key, g); return g;
+}
+// zeď z bonusu: model ze Scenaria (perník nebo kopeček šlehačky), délka modelu leží v ose z; bez modelu zaoblený kvádr
+const walls = new Map();
+function wallModel(variant) {
+  if (walls.has(variant)) return walls.get(variant);
+  const src = Assets.models[variant ? 'zed-smetana' : 'zed-pernik']?.getObjectByProperty('isMesh', true);
+  let out;
+  if (src) {
+    const geo = src.geometry; geo.computeBoundingBox(); const b = geo.boundingBox;
+    const mat = src.material.clone(); mat.userData.keep = true;
+    if (mat.metalness !== undefined) { mat.metalness = 0; mat.roughness = variant ? 0.55 : 0.8; }
+    out = { geo, mat, b };
+  } else {
+    const geo = roundBox(1, 1, 1, 0.12, 3); geo.computeBoundingBox();
+    out = { geo, mat: new THREE.MeshLambertMaterial({ color: variant ? 0xfff6e8 : 0xc98a52 }), b: geo.boundingBox };
+    out.mat.userData.keep = true;
+  }
+  walls.set(variant, out); return out;
 }
 const finishes=new Map();
 export function itemMat(kind='glaze'){
@@ -80,10 +104,10 @@ export function itemMat(kind='glaze'){
   }
   return finishes.get(kind);
 }
-export const HELD = [null, 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit','magnet','trojka','vlna','gumy'];   // model drženého předmětu (index jako ITEM)
+export const HELD = [null, 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit','magnet','trojka','vlna','gumy','zed'];   // model drženého předmětu (index jako ITEM)
 const BOX_COL = [0xff7fb4, 0x7fd6ff, 0xffd447, 0x9be08a], O = new THREE.Object3D();
 
-export const ITEM_COL = [0, 0xff5fa2, 0xffffff, 0x8f6bff, 0x4fd6ff,0xe02947,0xffa41b,0x2eeef8,0x48de83];   // barva předmětu (index jako ITEM): bonbón, šlehačka, klubíčko, štít
+export const ITEM_COL = [0, 0xff5fa2, 0xffffff, 0x8f6bff, 0x4fd6ff,0xe02947,0xffa41b,0x2eeef8,0x48de83,0xc98a52];   // barva předmětu (index jako ITEM): bonbón, šlehačka, klubíčko, štít
 
 export class ItemsView {
   constructor(scene, world) {
@@ -133,6 +157,8 @@ export class ItemsView {
             this.special.set(e.weapon,[geo,new THREE.MeshPhongMaterial({map:surfaceMap(e.weapon===9?'sugar':'glaze'),color:gear[e.weapon][2],shininess:80})]);
           }
           m=new THREE.Mesh(...this.special.get(e.weapon));
+        }else if (e.type === 'wall') {
+          const W = wallModel(e.variant); m = new THREE.Mesh(W.geo, W.mat); m.castShadow = true; m.userData.wall = W;
         }else if (e.type === 'pud' && this.mPud) m = new THREE.Mesh(this.mPud, itemMat());
         else if (e.type === 'ball' && this.mBall) m = new THREE.Mesh(this.mBall, itemMat());
         else if (e.type === 'pud') { m = new THREE.Group(); m.add(new THREE.Mesh(this.gPud, this.mats.pud)); for (const [y, r] of [[0.22, 1.5], [0.55, 1.05], [0.82, 0.62], [1.02, 0.3]]) { const top = new THREE.Mesh(this.gTop, this.mats.pud); top.position.y = y; top.scale.set(r, 0.55, r); m.add(top); } }   // šlehačka v patrech
@@ -140,7 +166,16 @@ export class ItemsView {
         this.scene.add(m); this.map.set(e, m);
       }
       m.position.set(e.x, e.y + (e.type === 'pud' ? (this.mPud ? 0 : 0.12) : 0.6), e.z);
-      if(e.weapon===9){m.rotation.y=Math.atan2(e.vx,e.vz)+Math.PI/2;m.rotation.z+=dt*8;m.position.y+=1.55;}
+      if (e.type === 'wall') {
+        // délka modelu napříč trati, přední strana proti přijíždějícím; zeď vyroste ze země, rozbitá se rozpadne a zapadne
+        const b = m.userData.wall.b, len = b.max.z - b.min.z, hgt = b.max.y - b.min.y, thk = b.max.x - b.min.x;
+        const r = e.rise, sh = e.broken ? 1 + 0.5 * (1 - r) : 1;
+        const sy = WALL_H / hgt * (e.broken ? r : 1), sz = e.w / len * sh, sx = WALL_D * 1.15 / thk * sh;
+        m.scale.set(sx, sy, sz); m.rotation.set(0, e.yaw + Math.PI / 2, 0);
+        const pop = r < 1 && !e.broken ? 0.06 * Math.sin(r * 30) : 0;
+        m.position.set(e.x, e.y - b.min.y * sy - (e.broken ? 0 : (1 - r) * WALL_H) + pop, e.z);
+      }
+      else if(e.weapon===9){m.rotation.y=Math.atan2(e.vx,e.vz)+Math.PI/2;m.rotation.z+=dt*8;m.position.y+=1.55;}
       else if(e.type==='mine'){m.scale.setScalar(1+.22*Math.sin(20*e.life));m.position.y+=.36;}
       else if (e.type === 'ball') { m.rotation.x += dt * 12; m.rotation.z += dt * 5; }
     }

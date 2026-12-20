@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { outlineMat } from './outline.js';
 import { clamp, lerp } from '../core/util.js';
 import { PROP_IDS } from '../sim/props.js';
+import { Assets } from './assets.js';
 
 const Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), N = new THREE.Vector3(), S = new THREE.Vector3(), P = new THREE.Vector3();
 const QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), M = new THREE.Matrix4(), C = new THREE.Color(), Q = {};
@@ -110,6 +111,8 @@ const SHAPES = {
     return { geo: join(list), lift: 1.3, tints: [0xffffff, 0xfff0d0, 0xe9d5ff] };
   },
   walker: (hi) => ({ geo: gingerbread(hi), lift: 0, tints: [0xffffff] }),
+  // velká želé kostka: ostré svislé hrany, méně průhledná, s texturou ze Scenaria; prohýbá a vlní se ve shaderu (jelly())
+  goo: (hi) => ({ geo: new THREE.BoxGeometry(4.2, 5.1, 4.2, hi ? 6 : 3, hi ? 11 : 5, hi ? 6 : 3).translate(0, 2.05, 0), lift: 0, tints: [0xff3d6e, 0x8be03c, 0xff9a1f, 0x45b4ff], jelly: true, shadow: 2.6 }),
   // strom v cukrovém lese = cukrová hůlka; barevné pruhy (geo) se tónují po kusech, bílé (geo2) ne;
   // fixed = po prvním snímku se už nepřepočítává
   tree: (hi) => { const [geo, geo2] = cane(hi); return { geo, geo2, lift: 0, tints: [0xe8283c, 0xe8283c, 0x3fae5a, 0xe8283c, 0xff5fa2, 0xe8283c], fixed: true, vary: 0.5, shadow: 0.9 }; },
@@ -119,8 +122,47 @@ const SHAPES = {
 const finishes={
   cube:['sugar',1,.08], jelly:['glaze',2,.76], mallow:['mallow',1,.07],
   gumball:['glaze',1.8,.58], donut:['sugar',1.5,.25],
-  walker:['ginger',1.4,.04], tree:['glaze',1.7,.42]
+  walker:['ginger',1.4,.04], goo:['glaze',4.2,.9], tree:['glaze',1.7,.42]
 };
+
+// Materiál želé kostky. Atribut aJig na kostku: xy = prohnutí vršku (místní souřadnice), z = síla vlnění, w = zmáčknutí.
+function jelly(n,quality){
+  const base=finishMaterial('glaze',quality,0), tex=Assets.tex?.zele||base.map;   // bez textury ze Scenaria vzor polevy
+  base.dispose();
+  const mat=new THREE.MeshPhongMaterial({map:tex,normalMap:base.normalMap,normalScale:new THREE.Vector2(.25,.25),color:0xffffff,transparent:true,opacity:.62,shininess:110,specular:0x666666,side:THREE.DoubleSide,depthWrite:false});
+  mat.userData.jig=new Float32Array(n*4);
+  mat.userData.time={value:0};
+  mat.customProgramCacheKey=()=>'zele-3';
+  mat.onBeforeCompile=(sh)=>{
+    sh.uniforms.uJT=mat.userData.time;
+    sh.vertexShader='attribute vec4 aJig;\nuniform float uJT;\nvarying float vHq;\nvarying vec3 vLp;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+      vec3 transformed=vec3(position);
+      float hq=clamp(position.y/4.6,0.,1.);
+      vHq=hq; vLp=position;
+      transformed.xz+=aJig.xy*hq*hq*(3.-2.*hq);
+      float wv=sin(position.y*1.6-uJT*13.+position.x*.9+position.z*.7)*aJig.z*(.3+hq);
+      transformed.xz*=1.+wv*.14+aJig.w*.45*hq*(1.-hq)*4.;
+      transformed.y*=1.-aJig.w;`);
+    // želé: hustší (tmavší a sytější) dole, světlé a neprůhlednější hrany proti pohledu, lesklý vršek
+    sh.fragmentShader='varying float vHq;\nvarying vec3 vLp;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      float spark=0.;
+      #ifdef USE_MAP
+      float tl=dot(sampledDiffuseColor.rgb,vec3(.333));
+      spark=smoothstep(.86,.97,tl);   // bublinky a lesklé záhyby textury
+      diffuseColor.rgb*=.35+1.1*smoothstep(.55,.95,tl);
+      #endif`).replace('#include <opaque_fragment>',`
+      vec3 dd=vec3(2.1-abs(vLp.x),4.6-vLp.y,2.1-abs(vLp.z));   // spodní hrana je zapuštěná v zemi
+      float lo=min(dd.x,min(dd.y,dd.z)),hi=max(dd.x,max(dd.y,dd.z)),mid=dd.x+dd.y+dd.z-lo-hi;
+      float edge=1.-smoothstep(.04,.2,mid);   // světlá hrana kostky
+      float rim=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.2);
+      outgoingLight*=mix(.6,1.15,vHq);
+      outgoingLight+=diffuseColor.rgb*rim*.6+vec3(rim*.1+spark*.35)+mix(diffuseColor.rgb,vec3(1.),.6)*edge*.45;
+      diffuseColor.a=clamp(diffuseColor.a+rim*.25+edge*.3+spark*.2+(1.-vHq)*.1,0.,.95);
+      #include <opaque_fragment>`);
+  };
+  return mat;
+}
 
 export class PropsView {
   constructor(scene, world, quality) {
@@ -129,26 +171,36 @@ export class PropsView {
     this.kinds = PROP_IDS.map((id, kind) => {
       const items = this.list.filter((p) => p.kind === kind); if (!items.length) return null;
       const sh = SHAPES[id](hi), [finish,size,gloss]=finishes[id];
-      const mat=finishMaterial(finish,quality,gloss);
+      const mat=sh.jelly?jelly(items.length,quality):finishMaterial(finish,quality,gloss);
       mat.side=THREE.FrontSide;
       if(sh.opacity){mat.transparent=true;mat.opacity=sh.opacity;}
-      if(!sh.geo.attributes.uv)project(sh.geo,size);
+      if(sh.jelly){sh.geo.setAttribute('aJig',new THREE.InstancedBufferAttribute(mat.userData.jig,4));}
+      else if(!sh.geo.attributes.uv)project(sh.geo,size);
       if(sh.geo2)project(sh.geo2,size);
       const mesh = new THREE.InstancedMesh(sh.geo, mat, items.length); mesh.frustumCulled = false;   // objekty se hýbou po celé trati
       items.forEach((p, i) => mesh.setColorAt(i, C.set(sh.tints[(p.id * 7 + 3) % sh.tints.length])));
-      mesh.receiveShadow = hi; mesh.castShadow = true; root.add(mesh);
-      if (hi) { const ol = new THREE.InstancedMesh(sh.geo, outlineMat(.019), items.length); ol.instanceMatrix = mesh.instanceMatrix; ol.frustumCulled = false; root.add(ol); }
+      mesh.receiveShadow = hi; mesh.castShadow = !sh.jelly; root.add(mesh);
+      if (hi && !sh.jelly) { const ol = new THREE.InstancedMesh(sh.geo, outlineMat(.019), items.length); ol.instanceMatrix = mesh.instanceMatrix; ol.frustumCulled = false; root.add(ol); }
       let mesh2 = null;
       if (sh.geo2) { mesh2 = new THREE.InstancedMesh(sh.geo2, mat, items.length); mesh2.frustumCulled = false; mesh2.castShadow = true; mesh2.receiveShadow = hi; root.add(mesh2); if (hi) { const ol = new THREE.InstancedMesh(sh.geo2, outlineMat(.019), items.length); ol.instanceMatrix = mesh.instanceMatrix; ol.frustumCulled = false; root.add(ol); } }
-      return { mesh, mesh2, lift: sh.lift, items, fixed: !!sh.fixed, vary: sh.vary || 0, shadow: sh.shadow || 0, done: false };
+      return { mesh, mesh2, jig: sh.jelly ? sh.geo.attributes.aJig : null, mat, lift: sh.lift, items, fixed: !!sh.fixed, vary: sh.vary || 0, shadow: sh.shadow || 0, done: false };
     });
     // stav pro vykreslení každého objektu: základní natočení (podle svahu a směru trati), otáčení pohybem, zhoupnutí
     const A = {};
     this.state = this.list.map((p) => {
       if (p.hs === p.hs) world.track.main.at(p.hs, p.hd, A);
-      const yaw = PROP_IDS[p.kind] === 'donut' ? A.yaw : PROP_IDS[p.kind] === 'cube' || PROP_IDS[p.kind] === 'tree' ? p.id * 1.3 : 0;
+      const yaw = PROP_IDS[p.kind] === 'donut' || PROP_IDS[p.kind] === 'goo' ? A.yaw : PROP_IDS[p.kind] === 'cube' || PROP_IDS[p.kind] === 'tree' ? p.id * 1.3 : 0;
       N.set(p.nx, p.ny, p.nz); if (PROP_IDS[p.kind] === 'tree') N.lerp(Y, 0.7).normalize();   // strom stojí skoro svisle i na svahu
-      return { base: new THREE.Quaternion().setFromUnitVectors(Y, N).multiply(QA.setFromAxisAngle(Y, yaw)), roll: new THREE.Quaternion(), x: p.x, z: p.z, hits: 0, away: false, wob: 0, yaw: 0 };
+      let sink = 0;
+      if (PROP_IDS[p.kind] === 'goo' && world.track) {   // želé kostka: náklon podle země pod rohy, spodek zapuštěný pod nejnižší roh
+        const c = Math.cos(yaw), sn = Math.sin(yaw), h = [];
+        for (const [u, v] of [[-2, -2], [2, -2], [2, 2], [-2, 2]]) { world.track.ground(p.x + u * c + v * sn, p.y + 3, p.z - u * sn + v * c, 0, Q); h.push(Q.y === Q.y ? Q.y : p.y); }
+        const gu = ((h[1] + h[2]) - (h[0] + h[3])) / 8, gv = ((h[2] + h[3]) - (h[0] + h[1])) / 8;   // spád napříč a po trati
+        N.set(-gu * c - gv * sn, 1, gu * sn - gv * c).normalize();
+        const UV = [[-2, -2], [2, -2], [2, 2], [-2, 2]];
+        sink = Math.min(0, ...h.map((y, k) => y - (p.y + gu * UV[k][0] + gv * UV[k][1])));   // vypouklá země: kostka klesne, aby žádný roh nevisel
+      }
+      return { base: new THREE.Quaternion().setFromUnitVectors(Y, N).multiply(QA.setFromAxisAngle(Y, yaw)), sink, roll: new THREE.Quaternion(), x: p.x, z: p.z, hits: 0, away: false, wob: 0, yaw: 0 };
     });
     const sg = new THREE.CircleGeometry(1, 16); sg.rotateX(-Math.PI / 2);
     this.shadow = new THREE.InstancedMesh(sg, contactShadow(.58), Math.max(1, this.list.length));
@@ -156,6 +208,27 @@ export class PropsView {
   }
   // odstraní objekty ze scény (před novým závodem je nahradí nové)
   dispose() { this.root.removeFromParent(); this.root.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (!o.material.userData.keep) o.material.dispose(); o.dispose(); } }); }
+
+  // pružina želé: vjetí auta prohne vršek ve směru jízdy a stlačí kostku, pak se zhoupne zpět; po stěnách běží vlna
+  jiggle(K, p, i, st, dt, time) {
+    if (!st.j) st.j = { x: 0, z: 0, vx: 0, vz: 0, wave: 0, sq: 0, vsq: 0 };
+    const j = st.j, c = Math.cos(p.yaw || 0), sn = Math.sin(p.yaw || 0);
+    if (p.hits !== st.hits) {   // náraz: rychlost auta do místních souřadnic kostky
+      const lu = p.jx * c - p.jz * sn, lv = p.jx * sn + p.jz * c;
+      j.vx += lu * 0.3; j.vz += lv * 0.3; j.vsq += Math.min(2.4, Math.hypot(lu, lv) * 0.1); j.wave = Math.min(1.4, j.wave + 0.5 + Math.hypot(lu, lv) * 0.03);
+    }
+    if (p.inside > 0) j.wave = Math.max(j.wave, 0.7);   // auto uvnitř hmotu stále rozvlňuje
+    const h = Math.min(dt, 1 / 30);
+    for (let n = 0; n < 2; n++) {   // dva menší kroky kvůli stabilitě tuhé pružiny
+      const q = h / 2;
+      j.vx += (-200 * j.x - 2.6 * j.vx) * q; j.vz += (-200 * j.z - 2.6 * j.vz) * q; j.x += j.vx * q; j.z += j.vz * q;
+      j.vsq += (-420 * j.sq - 5 * j.vsq) * q; j.sq += j.vsq * q;
+    }
+    j.x = clamp(j.x, -1.6, 1.6); j.z = clamp(j.z, -1.6, 1.6); j.sq = clamp(j.sq, -0.2, 0.25);
+    j.wave *= Math.exp(-1.8 * h);
+    // místní osa x modelu = napříč trati (u), z = po trati (v); vzorec vrací stejnou orientaci jako natočení instance
+    K.jig.setXYZW(i, j.x, j.z, j.wave, j.sq);
+  }
 
   frame(alpha, dt) {
     const time = this.world.time, track = this.world.track;
@@ -174,6 +247,7 @@ export class PropsView {
           if (Math.hypot(p.vx, p.vz) > 0.05) st.yaw = Math.atan2(p.vx, p.vz);
           QB.multiply(QA.setFromAxisAngle(Y, st.yaw)).multiply(QA.setFromAxisAngle(V.set(0, 0, 1), Math.sin(time * 9 + p.id) * 0.16));
         }
+        if (K.jig) this.jiggle(K, p, i, st, dt, time);
         if (p.hits !== st.hits || (p.away && !st.away)) st.wob = 1;
         st.hits = p.hits; st.away = p.away;
         st.wob = Math.max(0, st.wob - dt * 1.6);
@@ -184,7 +258,7 @@ export class PropsView {
           : softness && st.wob ? -softness * Math.cos((1 - st.wob) * 18) * st.wob ** 3 : 0;
         const vs = 1 + K.vary * (((p.id * 37) % 100) / 100 - 0.4);   // stromy nejsou stejně vysoké
         S.set(grow * (1 - w * 0.5) * vs, grow * (1 + w) * vs, grow * (1 - w * 0.5) * vs);
-        P.set(x, y, z).addScaledVector(V.set(0, 1, 0), K.lift * grow);
+        P.set(x, y + (st.sink || 0), z).addScaledVector(V.set(0, 1, 0), K.lift * grow);
         K.mesh.setMatrixAt(i, M.compose(P, QB, S)); if (K.mesh2) K.mesh2.setMatrixAt(i, M);
         // stín leží na povrchu pod objektem
         let gy = y, nx = p.nx, ny = p.ny, nz = p.nz;
@@ -192,6 +266,7 @@ export class PropsView {
         const sc = (K.shadow || p.r * 1.15) * 1.38 * grow * clamp(1 - (y - gy) * 0.08, 0.4, 1);
         this.shadow.setMatrixAt(p.id, M.compose(P.set(x + nx * 0.05, gy + ny * 0.05, z + nz * 0.05), QA.setFromUnitVectors(Y, N.set(nx, ny, nz)), S.set(sc, 1, sc)));
       });
+      if (K.jig) { K.jig.needsUpdate = true; K.mat.userData.time.value = time; }
       K.mesh.instanceMatrix.needsUpdate = true; if (K.mesh2) K.mesh2.instanceMatrix.needsUpdate = true;
     }
     this.shadow.instanceMatrix.needsUpdate = true;

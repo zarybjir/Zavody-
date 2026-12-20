@@ -1,10 +1,10 @@
 {
-  "build": 114,
-  "version": "0.86.0",
-  "date": "2026-12-19",
+  "build": 115,
+  "version": "0.87.0",
+  "date": "2026-12-20",
   "notes": [
-    "V Bonbonovém městě prší a na silnici se po kapkách rozbíhají kroužky",
-    "Na Cukrové hoře vítr unáší vločky v poryvech",
-    "S intenzitou srážek se mění oblačnost a dohlednost"
+    "Nový předmět zeď: před nejbližším soupeřem vyroste perník nebo kopeček šlehačky",
+    "Na tratích stojí želé kostky, které auto zpomalí a po vjetí se rozvlní",
+    "Zkratky navazují na hlavní trať ve stejné výšce a obrubník už nepřekrývá silnici"
   ]
 }

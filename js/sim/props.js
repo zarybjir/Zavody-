@@ -24,7 +24,7 @@ function knock(k, p) {
 
 // r poloměr (m), h výška (m), mass hmotnost vůči autu (0 = nejde odstrčit), bounce odraz, kick nejmenší odhození
 // auta (m/s), fric brzdění po zemi (m/s²), roll vliv svahu (kutálení), pop výskok po nárazu (m/s), back návrat (s)
-export const PROP_IDS = ['cube', 'jelly', 'mallow', 'gumball', 'donut', 'walker', 'tree'];
+export const PROP_IDS = ['cube', 'jelly', 'mallow', 'gumball', 'donut', 'walker', 'tree', 'goo'];
 export const PROP = [
   { name: 'kostka cukru', r: 1.0, h: 1.5, mass: 0, bounce: 0.25, kick: 0 },
   { name: 'želé', r: 1.2, h: 1.3, mass: 0, bounce: 0.9, kick: 8 },
@@ -33,11 +33,14 @@ export const PROP = [
   { name: 'kobliha', r: 1.3, h: 2.6, mass: 0, bounce: 0.3, kick: 0 },
   { name: 'perníček', r: 0.5, h: 1.6, mass: 0.08, bounce: 0.3, fric: 9, roll: 0, pop: 9, back: 8 },
   { name: 'cukrová hůlka', r: 0.45, h: 6, mass: 0, bounce: 0.3, kick: 0 },
+  // želé kostka: dá se jí projet, ale uvnitř auto jede nejvýš GOO_V (průjezd trvá asi sekundu)
+  { name: 'želé kostka', r: 2.6, h: 4.6, mass: 0, bounce: 0, kick: 0, goo: true, half: 2.1 },
 ];
 export const propId = (name) => PROP_IDS.indexOf(name);
 
 const A = {}, Q = {}, W = { radius: 1, wallH: 3, wallFric: 0.1, wallBounce: 0.4 };
-const KART_H = 1.2, NEAR = 14;   // výška auta pro srážky; objekt se nevrací na místo, dokud je auto blíž než NEAR
+const KART_H = 1.2, NEAR = 14;
+export const GOO_V = 4.2, GOO_SPOT = 55, GOO_HALF = 2.1;   // rychlost uvnitř želé kostky (m/s); kostky stojí GOO_SPOT m za řadou krabic   // výška auta pro srážky; objekt se nevrací na místo, dokud je auto blíž než NEAR
 
 // rozepíše skupinu (n, form, gap) na jednotlivé objekty
 function expand(o, K) {
@@ -60,6 +63,24 @@ export class Props {
       for (const e of expand(o, PROP[kind])) this.add(kind, e);
     }
     for (const f of track.def.forests || []) this.forest(f);
+    this.gooRows(defs);
+  }
+
+  // želé kostky: dvojice za každou řadou krabic s předměty, u okrajů silnice (střed zůstává volný);
+  // ne na mezeře, rampě ani u startu
+  gooRows(defs) {
+    const m = this.track.main, kind = propId('goo');
+    if (this.track.def.goo === false || !m.closed) return;
+    for (const o of defs) {
+      if (o.t !== 'items') continue;
+      const s = (o.s + GOO_SPOT) % m.len, i = m.index(s), hw = m.hw[i];
+      if (hw < 7 || s < 40 || s > m.len - 40) continue;
+      // ne v úseku souběžné cesty (ani u jejího odbočení a napojení): kostka by měnila volbu cesty
+      let bad = (this.track.branches || []).some((b) => { const a = b.ms0 - 25, z = b.ms1 + 25; return [s, s + m.len, s - m.len].some((x) => x > a && x < z); });
+      for (let q = -10; q <= 10; q += 2) { const j = m.index((s + q + m.len) % m.len); if (m.gap[j] || m.bridge[j] && hw < 9) bad = true; }
+      if (bad || this.list.some((p) => p.hs === p.hs && Math.abs(p.hs - s) < 8)) continue;
+      for (const side of [-1, 1]) { const p = this.add(kind, { s, d: side * (hw - 3.2) }); m.at(s, p.d, A); p.yaw = A.yaw; p.jx = p.jz = 0; }
+    }
   }
 
   // les: stromy na náhodných místech (se stálým semínkem), mimo silnice, jezero a strmé svahy, s rozestupem
@@ -118,8 +139,9 @@ export class Props {
   // jeden krok: pohyb objektů, srážky s auty, srážky objektů mezi sebou
   step(karts, T, time, dt) {
     const L = this.list;
+    for (const k of karts) if (k.gooT > 0) k.gooT -= dt;
     for (let i = 0; i < L.length; i++) {
-      const p = L[i]; p.px = p.x; p.py = p.y; p.pz = p.z;
+      const p = L[i]; p.px = p.x; p.py = p.y; p.pz = p.z; if (p.inside > 0) p.inside -= dt;
       if (p.away) {
         p.awayT += dt;
         if (p.awake) this.moveFree(p, T, dt);
@@ -169,9 +191,22 @@ export class Props {
 
   wake(p) { if (!p.away) { p.away = true; p.awayT = 0; } p.awake = true; p.s = NaN; }
 
+  // želé kostka: čtverec natočený po trati, dá se jí projet; uvnitř auto jede nejvýš GOO_V a hmota ho brzdí i do stran.
+  // Rychlost při vjetí (jx, jz) a tlak uvnitř si kostka pamatuje pro vykreslení (prohne se a rozvlní).
+  hitGoo(k, p, T, dx, dz) {
+    if (k.y >= p.y + p.h || k.y + KART_H <= p.y) return;
+    const c = Math.cos(p.yaw || 0), sn = Math.sin(p.yaw || 0), u = dx * c - dz * sn, v = dx * sn + dz * c, e = GOO_HALF + T.radius * 0.6;
+    if (Math.abs(u) >= e || Math.abs(v) >= e) return;
+    if (!p.inside) { p.hits++; p.jx = k.vx; p.jz = k.vz; }
+    const sp = Math.hypot(k.vx, k.vz);
+    if (sp > GOO_V) { const f = Math.max(GOO_V / sp, Math.exp(-10 / 120)); k.vx *= f; k.vz *= f; }
+    k.boostT = 0; k.gooT = 0.25; p.inside = 0.25;
+  }
+
   // srážka auta s objektem: kruhy v půdorysu s kontrolou výšky
   hitKart(k, p, T) {
     const dx = k.x - p.x, dz = k.z - p.z, rr = T.radius + p.r, d2 = dx * dx + dz * dz;
+    if (p.K.goo) return this.hitGoo(k, p, T, dx, dz);
     if (d2 >= rr * rr || k.y >= p.y + p.h || k.y + KART_H <= p.y) return;
     const K = p.K, dist = Math.sqrt(d2), m = K.mass / k.spec.mass;
     // normála od objektu k autu; když leží přesně na sobě, proti směru jízdy auta

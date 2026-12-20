@@ -943,9 +943,9 @@ const stepN = (w, secs, each) => { for (let i = 0, n = Math.round(secs / STEP); 
 test('předměty: losování dává v čele hlavně obranu, vzadu hlavně zrychlení a střelu', () => {
   const count = (g) => { const c = Array(ITEM.length).fill(0); for (let i = 0; i < 2000; i++) c[pickItem((i + 0.5) / 2000, g)]++; return c; };
   const front = count(0), back = count(1);
-  ok(ITEM.length === 9 && front[0] === 0 && back[0] === 0 && front.slice(1).every((n,i)=>n>0 && back[i+1]>0), 'všech osm předmětů lze získat');
+  ok(ITEM.length === 10 && front[0] === 0 && back[0] === 0 && front.slice(1).every((n,i)=>n>0 && back[i+1]>0), 'všech devět předmětů lze získat');
   ok(front[2] + front[4] + front[7] > 1050 && front[1] < 500, 'v čele převažují obranné předměty: ' + front.join(','));
-  ok(back[1] + back[3] + back[6] > 1150 && back[1] > back[2] * 3, 'vzadu převažují turba a klubíčko: ' + back.join(','));
+  ok(back[1] + back[3] + back[6] + back[9] > 1150 && back[1] > back[2] * 3, 'vzadu převažují turba, klubíčko a zeď: ' + back.join(','));
   ok(new World(zkusebni, 2).items.boxes.length === 0 && FREQ[0] === 0, 'bez nastavení četnosti na trati krabice nejsou');
 });
 

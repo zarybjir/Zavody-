@@ -26,7 +26,7 @@ const L = { u: 0, ur: 0, d: 0, ys: 0, hw: 0, rhx: 0, rhz: 0, rl: 1 };   // praco
 // (skok přes propast), pás přes něj vede jen myšleně – pro polohu na trati a pro počítačové jezdce.
 // Kladná odchylka d a strana R jsou vpravo ve směru jízdy. Kladné klopení sklání pravý okraj dolů.
 export class Ribbon {
-  constructor(def, id) {
+  constructor(def, id, fit) {
     this.id = id; this.closed = !!def.closed; this.ramp = !!def.ramp; this.glide = !!def.glide; this.kind = def.kind || 'main';
     const P = []; let prev = { w: 12, bank: 0, surf: 'cookie', L: 'none', R: 'none', bridge: false, drop: false, deco: '', gap: false };
     for (const p of def.points) { prev = { ...prev, ...p }; P.push(prev); }
@@ -43,6 +43,7 @@ export class Ribbon {
         surf.push(surfId(b.surf)); eL.push(EDGE[b.L] || 0); eR.push(EDGE[b.R] || 0); br.push(b.bridge ? 1 : 0); dr.push(b.drop ? 1 : 0); dc.push(DECO[b.deco] || 0); gp.push(b.gap ? 1 : 0);
       }
     }
+    if (fit) fit(px, py, pz, hw);   // odbočka: výška srovnaná s hlavní tratí tam, kde se silnice překrývají
     const N = this.n = px.length, F = (a) => Float64Array.from(a);
     for (let i = 0; i < N - (this.closed ? 0 : 1); i++) {   // dva vzorky nad sebou by v dotazech dělily nulou
       const j = (i + 1) % N;
@@ -114,13 +115,41 @@ export class Ribbon {
 
 // ---------- trať ----------
 export class Track {
+  // Kde se odbočka (souběžná cesta) v půdorysu překrývá s hlavní tratí, musí mít povrch stejnou výšku; jinak jedna silnice
+  // visí nad druhou a auto projíždí povrchem. Výška odbočky se v překryvu plynule přiblíží povrchu hlavní trati
+  // (v nejbližším místě jejího povrchu); mosty a podjezdy (rozdíl nad 3 m) zůstanou.
+  fitBranch(px, py, pz, hw) {
+    const m = this.main, n = px.length, dy = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      let bk = 0, bd = Infinity;
+      for (let k = 0; k < m.n; k++) { const d = (m.px[k] - px[i]) ** 2 + (m.pz[k] - pz[i]) ** 2; if (d < bd) { bd = d; bk = k; } }
+      const lim = m.hw[bk] + hw[i] + 3; if (bd > lim * lim) continue;   // plně srovnáno, dokud se okraje dotýkají; stoupání začne až 3 m od okraje
+      let ys = NaN, dd = Infinity;
+      for (const k of [bk - 1, bk]) {
+        const kk = m.closed ? (k + m.n) % m.n : clamp(k, 0, m.segs - 1);
+        if (m.locate(kk, px[i], pz[i]) && Math.abs(L.d) < dd) { dd = Math.abs(L.d); const c = lerp(m.py[kk], m.py[kk + 1 === m.n ? 0 : kk + 1], L.ur); ys = c + (L.ys - c) * (L.d ? clamp(L.d, -L.hw, L.hw) / L.d : 1); }   // klopení jen po okraj
+      }
+      if (ys !== ys) continue;
+      // záměrná druhá úroveň (cesta nad tratí, víc než 1,4 m) zůstane; malý rozdíl se srovná úplně
+      const g = 1 - smooth((Math.abs(py[i] - ys) - 0.8) / 0.6);
+      dy[i] = (ys - py[i]) * smooth((lim - dd) / 4) * g;
+    }
+    // vyhlazení úpravy (trojúhelníkové okno ±4 vzorky), aby povrch neměl zlomy
+    for (let i = 0; i < n; i++) {
+      let sum = 0, w = 0;
+      for (let k = -4; k <= 4; k++) { const j = i + k; if (j < 0 || j >= n) continue; const q = 5 - Math.abs(k); sum += dy[j] * q; w += q; }
+      py[i] += sum / w;
+    }
+  }
+
+
   constructor(def) {
     this.def = def;
     this.def = def; this.id = def.id; this.name = def.name;
     this.ribs = [new Ribbon({ ...def.main, kind: 'main' }, 0)];
     this.main = this.ribs[0]; this.len = this.main.len;
     for (const b of def.branches || []) {
-      const r = new Ribbon({ ...b, kind: 'branch' }, this.ribs.length); this.ribs.push(r);
+      const r = new Ribbon({ ...b, kind: 'branch' }, this.ribs.length, (px, py, pz, hw) => this.fitBranch(px, py, pz, hw)); this.ribs.push(r);
       // místo na hlavní trati, kde odbočka začíná a končí: poloha na odbočce se přepočítává na vzdálenost po hlavní trati
       r.ms0 = this.nearestMain(r.px[0], r.py[0], r.pz[0]); r.ms1 = this.nearestMain(r.px[r.n - 1], r.py[r.n - 1], r.pz[r.n - 1]);
       if (this.main.closed && r.ms1 < r.ms0) r.ms1 += this.len;

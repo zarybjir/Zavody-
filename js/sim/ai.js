@@ -26,7 +26,7 @@ function dodge(k, track, T, props, karts, look, aim, ents, see = 1) {
   };
   if (props) for (const p of props.list) if (p.s === p.s) test(p.s, p.d, p.r);   // odstrčený objekt (NaN) se neřeší
   // past: každý jezdec si jí buď všimne, nebo ne (stálé rozhodnutí podle čísla pasti a auta); vlastní čerstvě položenou neřeší
-  if (ents) for (const e of ents) if (e.s === e.s && !(e.arm > 0 && e.owner === k.id) && ((Math.imul(e.id, 2654435761) + Math.imul(k.id + 1, 40503)) >>> 0) % 1000 < see * 1000) test(e.s, e.d, 0.9);
+  if (ents) for (const e of ents) if (e.s === e.s && !(e.arm > 0 && e.owner === k.id) && (e.type === 'wall' || ((Math.imul(e.id, 2654435761) + Math.imul(k.id + 1, 40503)) >>> 0) % 1000 < see * 1000)) test(e.s, e.d, e.r || 0.9);   // zeď vidí každý
   if (karts) for (const o of karts) if (o !== k && o.rib === 0 && o.resT <= 0 && Math.hypot(o.vx, o.vz) < Math.hypot(k.vx, k.vz) - 1) test(o.prog, o.d, T.kartR || T.radius);
   return [out, best];
 }

@@ -19,7 +19,8 @@ export const ITEM = [null,
   { id:'magnet', name:'magnet', w:[1.5,2], hint:'10 s přitahuje rybičky (a krabici, když nic nedržíš) do 10 m' },
   { id:'trojka', name:'trojité turbo', w:[.7,4], hint:'tři samostatná zrychlení' },
   { id:'vlna', name:'cukrová vlna', w:[1.7,2], hint:'odstraní pasti a zasáhne soupeře do 12 m' },
-  { id:'gumy', name:'želé gumy', w:[1.5,2.4], hint:'8 s přilnavost i na polevě a ledu' }
+  { id:'gumy', name:'želé gumy', w:[1.5,2.4], hint:'8 s přilnavost i na polevě a ledu' },
+  { id:'zed', name:'zeď', w:[.6,2.2], hint:'před nejbližším soupeřem vyroste zeď' }
 ];
 export const FREQ = [0, 8, 2, 0.7];   // doba obnovy krabice (s) podle nastavení četnosti: vypnuto, málo, běžně, hodně
 export const ROLL = 1, BOOST = 2.2, SHIELD = 8, SPIN = 1, SAFE = 2;   // losování, zrychlení bonbónem, štít, roztočení, nezranitelnost po něm (s)
@@ -29,6 +30,8 @@ const GAP = 120;          // odstup od prvního (m), od kterého se losuje jako 
 const BOX_R = 1.7, PUD_R = 2, BALL_R = 1.7, PUD_LIFE = 40, BALL_LIFE = 10, MAX_ENTS = 40;
 const BALL_TURN = 2.6, BALL_SEE = 70, BALL_CONE = 1.1, RAM_R = 2.9;   // klubíčko: zatáčení (rad/s), dohled (m), úhel hledání (rad); dosah nárazu štítem (m)
 const Q = {}, A0 = {}, A1 = {};
+// zeď: vyroste před nejbližším soupeřem (v jeho stopě, s odstupem na zareagování), po WALL_LIFE s zmizí
+export const WALL_AHEAD = 42, WALL_W = 7, WALL_D = 1.8, WALL_H = 2.6, WALL_RISE = 0.5, WALL_LIFE = 9, WALL_BREAK = 12;   // WALL_BREAK: rychlost nárazu (m/s), která zeď rozbije
 
 // g = 0 v čele … 1 daleko vzadu; r = náhodné číslo 0–1
 export function pickItem(r, g) {
@@ -84,6 +87,7 @@ export class Items {
       for(const o of world.karts)if(o!==k && o.resT<=0 && close(o))this.hit(o,world.race);
     }
     else if (it === 8) k.gripT=8;
+    else if (it === 9) this.wall(k, world);
     else {
       const dir = it === 3 && !back ? 1 : -1, sp = Math.hypot(k.vx, k.vz), v = it === 2 ? 0 : dir > 0 ? Math.max(32, sp + 14) : 22;
       const e = { id: this.nextId++, s: NaN, d: 0, type: it === 2 ? 'pud' : 'ball', x: k.x + fx * dir * 2.6, y: k.y, z: k.z + fz * dir * 2.6, vx: fx * dir * v, vz: fz * dir * v, sp: v, life: it === 2 ? PUD_LIFE : BALL_LIFE, owner: k.id, arm: 0.6, bounces: 0 };
@@ -92,6 +96,42 @@ export class Items {
       this.ents.push(e);
       if (this.ents.length > MAX_ENTS) this.ents.splice(this.ents.findIndex((x) => x.type === 'pud'), 1);   // nejstarší past zmizí
     }
+  }
+
+  // zeď před nejbližším soupeřem (přednostně před autem, jinak za ním), v jeho stopě na hlavní trati
+  wall(k, world) {
+    const m = this.track.main; let best = null, bd = Infinity;
+    for (const o of world.karts) {
+      if (o === k || o.resT > 0) continue;
+      const d = o.dist - k.dist, score = d > 0 ? d : 400 - d;   // soupeř před autem má přednost
+      if (score < bd) { bd = score; best = o; }
+    }
+    if (!best) return;
+    this.track.ground(best.x, best.y + 1, best.z, 0, Q);
+    const ms = Q.ms === Q.ms ? Q.ms : best.prog, s = (ms + WALL_AHEAD) % m.len, i = m.index(s), hw = m.hw[i];
+    // na úzké silnici je zeď užší: vedle ní musí zůstat aspoň 4,5 m na objetí
+    const w = clamp(2 * hw - 9, 3, WALL_W), edge = hw - w / 2 - 0.3, d = clamp(Q.rib === 0 ? Q.d : 0, -edge, edge);
+    m.at(s, d, A0);
+    this.ents.push({ id: this.nextId++, type: 'wall', s, d, w, r: w / 2, x: A0.x, y: A0.y, z: A0.z, yaw: A0.yaw, vx: 0, vz: 0, sp: 0, life: WALL_LIFE, owner: k.id, arm: 0, rise: 0, variant: this.rnd() < 0.5 ? 0 : 1, target: best.id });
+  }
+
+  // auto proti zdi: obdélník WALL_W × WALL_D natočený po trati; auto se odrazí jako od stěny (bez roztočení)
+  wallHit(e, k, T) {
+    if (e.rise < 0.35 || Math.abs(k.y - e.y) > WALL_H) return;
+    const c = Math.cos(e.yaw), sn = Math.sin(e.yaw), dx = k.x - e.x, dz = k.z - e.z;
+    const u = dx * c - dz * sn, v = dx * sn + dz * c;   // u napříč trati, v po trati
+    const hu = e.w / 2 + T.radius, hv = WALL_D / 2 + T.radius;
+    if (Math.abs(u) >= hu || Math.abs(v) >= hv) return;
+    const pu = hu - Math.abs(u), pv = hv - Math.abs(v);
+    let nx, nz, pen;
+    if (pv < pu) { const sg = Math.sign(v) || -1; nx = sn * sg; nz = c * sg; pen = pv; } else { const sg = Math.sign(u) || 1; nx = c * sg; nz = -sn * sg; pen = pu; }
+    k.x += nx * pen; k.z += nz * pen;
+    const vn = k.vx * nx + k.vz * nz;
+    // prudký náraz zeď rozbije (perník se rozdrolí, šlehačka rozprskne), auto ale ztratí většinu rychlosti
+    if (vn < -WALL_BREAK && e.life > WALL_RISE) { k.vx *= 0.3; k.vz *= 0.3; k.boostT = 0; k.drift = 0; k.charge = 0; k.hitV = Math.max(k.hitV || 0, -vn); e.life = WALL_RISE; e.broken = true; this.stat.walls = (this.stat.walls || 0) + 1; return; }
+    if (vn < 0) { k.vx -= 1.25 * vn * nx; k.vz -= 1.25 * vn * nz; k.hitV = Math.max(k.hitV || 0, -vn); if (-vn > 8) { k.drift = 0; k.charge = 0; k.boostT = 0; } }
+    // u čela zdi auto sklouzne k bližšímu konci (dá se objet, nezůstane opřené)
+    if (pv < pu) { const sg = Math.sign(u) || 1, tx = c * sg, tz = -sn * sg, vt = k.vx * tx + k.vz * tz; if (vt < 5) { k.vx += tx * (5 - vt) * 0.25; k.vz += tz * (5 - vt) * 0.25; } }
   }
 
   step(world, dt) {
@@ -136,6 +176,14 @@ export class Items {
     for (let n = this.ents.length - 1; n >= 0; n--) {
       const e = this.ents[n]; e.life -= dt; if (e.arm > 0) e.arm -= dt;
       let gone = e.life <= 0;
+      if (e.type === 'wall') {
+        e.rise = Math.min(1, e.rise + dt / WALL_RISE);
+        if (e.life < WALL_RISE) e.rise = Math.max(0, e.life / WALL_RISE);   // na konci zapadne zpět do země
+        if (!gone) for (const k of K) if (!(k.resT > 0)) this.wallHit(e, k, T);
+        if (!gone) for (const b of this.ents) if (b.type === 'ball' && Math.hypot(b.x - e.x, b.z - e.z) < e.w / 2 + 0.6) b.life = 0;   // klubíčko se o zeď rozbije
+        if (gone) this.ents.splice(n, 1);
+        continue;
+      }
       if (!gone && e.type === 'ball') {
         // cíl: nejbližší auto ve směru letu; bez cíle se klubíčko drží středu hlavní trati
         let tx = 0, tz = 0, best = BALL_SEE; const ang = Math.atan2(e.vx, e.vz);
@@ -172,6 +220,7 @@ function aiUse(world, items, i, dt) {
   if (k.itemAge < lerp(2.5, 0.7, D.skill)-D.expert*.42) return false;
   const calm = k.ground && !k.drift && Math.abs(k.steer) < 0.25;
   if(k.item===5)return !(k.magnetT>0);
+  if(k.item===9)return K.some(o=>o!==k&&!(o.resT>0)&&o.dist>k.dist+5&&o.dist<k.dist+150)||k.itemAge>8;
   if(k.item===8){   // želé gumy: když je pod autem nebo do 40 m před ním kluzký povrch
     if(k.gripT>0)return false;
     if(SURF[k.surf].grip<0.8)return true;
