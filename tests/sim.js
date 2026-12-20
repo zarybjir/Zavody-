@@ -1605,7 +1605,7 @@ test('soupeři: zkratky nad srázem bez okraje projede i zkušený jezdec v rych
   for (const [def, name] of [[spir, 'oplatka'], [longCourse(spir), 'oplatka'], [zkusebni, 'lavka'], [zkusebni, 'slehacka']]) for (const cls of [2, 3]) for (const skill of [0.55, 1]) {
     const w = new World(def, 1, T, cls, { race: true, ai: 1, laps: 2, seed: 7, skill }), k = w.karts[0], id = w.track.branches.find((b) => b.name === name).id;
     w.ai[0].only = [name]; let on = 0;
-    const falls = lakeFalls(w, 500 / STEP, () => { if (k.rib === id) on += STEP; });   // čas na zkratce (s) za obě kola
+    const falls = lakeFalls(w, 500 / STEP, () => { if (k.rib === id || (w.ai[0].branch?.id === id && w.ai[0].on)) on += STEP; });   // čas na zkratce (s) za obě kola; ve srovnaném překryvu s hlavní tratí je pod autem pás 0
     ok(w.race.phase === 'done', `${def.id} ${name}, třída ${cls}, obtížnost ${skill}: jezdec má dojet`);
     ok(falls === 0, `${def.id} ${name}, třída ${cls}, obtížnost ${skill}: jezdec spadl do jezera ${falls}×`);
     runs++; if (on > 3) used++;
@@ -1631,7 +1631,7 @@ test('soupeři: na cestu nad srázem nenajíždějí zespodu ani přes vodu, kde
     D.branch = b; D.on = true; D.decided = Math.floor(k.dist / m.len) * 16 + b.id; aiDrive(w, 0);
     ok(!!D.branch === expect, `${what}: jezdec má ${expect ? 'zůstat na' : 'opustit'} cestu ${br} (pás pod autem ${k.rib})`);
   };
-  at(spir, 1354, -6, 'oplatka', false, 'hlavní trať pod oplatkou, která je přes metr výš');
+  at(spir, 1380, -10, 'oplatka', false, 'hlavní trať vedle oplatky, která je přes metr výš');   // v překryvu mají od 0.88.0 stejnou výšku (Track.fitBranch)
   at(spir, 1333, -2, 'oplatka', true, 'hlavní trať na začátku oplatky (stejná výška)');
   at(zkusebni, 828, 10, 'lavka', false, 'násep vedle lávky za vodou');
   at(zkusebni, 806, 5, 'lavka', true, 'násep, kde se k němu lávka přimyká');

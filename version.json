@@ -1,10 +1,9 @@
 {
-  "build": 115,
-  "version": "0.87.0",
+  "build": 116,
+  "version": "0.88.0",
   "date": "2026-12-20",
   "notes": [
-    "Nový předmět zeď: před nejbližším soupeřem vyroste perník nebo kopeček šlehačky",
-    "Na tratích stojí želé kostky, které auto zpomalí a po vjetí se rozvlní",
-    "Zkratky navazují na hlavní trať ve stejné výšce a obrubník už nepřekrývá silnici"
+    "Zkratky navazují na hlavní trať ve stejné výšce i klopení, i u skoků a útesů",
+    "Stoupání zkratek začíná až po oddělení od hlavní trati"
   ]
 }
