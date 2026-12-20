@@ -207,6 +207,11 @@ export class Track {
       // name = jméno z dat trati; ai = [a, b]: s jakou pravděpodobností cestu zvolí nejslabší a nejlepší počítačový jezdec
       // (riskantní zkratka [0, 0.7], bezpečná [0.45, 0.8])
       r.name = b.id; r.ai = b.ai || [0.1, 0.75];
+      // povrch odbočky v ústí: kde střed úseku leží na hlavní silnici (stejná úroveň), platí povrch hlavní trati,
+      // takže se jízdní vlastnosti i vzhled v překryvu shodují a přechod povrchu běží napříč oběma silnicemi
+      { const m = this.main; for (let i = 0; i < r.segs; i++) { const j = (i + 1) % r.n, x = (r.px[i] + r.px[j]) / 2, y = (r.py[i] + r.py[j]) / 2, z = (r.pz[i] + r.pz[j]) / 2;
+        let bk = -1, bd = Infinity; for (let k = 0; k < m.n; k++) { const dx = m.px[k] - x, dz = m.pz[k] - z, d = dx * dx + dz * dz; if (d < bd && Math.abs(m.py[k] - y) < 1.5) { bd = d; bk = k; } }
+        if (bk >= 0 && bd < m.hw[bk] * m.hw[bk] && !m.gap[Math.min(bk, m.segs - 1)]) r.surf[i] = m.surf[Math.min(bk, m.segs - 1)]; } }
     }
     this.branches = this.ribs.filter((r) => r.kind === 'branch');
     this.pads = [];

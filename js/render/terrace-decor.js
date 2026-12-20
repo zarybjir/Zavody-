@@ -100,7 +100,7 @@ export function buildTerraceDecor(root,track){
   }
  }
  const m=track.main,posts=[];
- for(let s=0;s<m.len;s+=5){const i=m.index(s);if(!m.bridge[i])continue;for(const side of [-1,1])posts.push(m.at(s,side*(m.hw[i]+.3),{}));}
+ for(let s=0;s<m.len;s+=5){const i=m.index(s);if(!m.bridge[i])continue;for(const side of [-1,1]){const p=m.at(s,side*(m.hw[i]+.3),{});if(!track.onOtherRoad(p.x,p.y,p.z,0))posts.push(p);}}   // v ústí odbočky sloupek nestojí
  if(posts.length){const arches=new THREE.InstancedMesh(new THREE.BoxGeometry(.4,2.1,.55),new THREE.MeshLambertMaterial({map:surfaceMap('wafer'),color:0xb87742}),posts.length);
  posts.forEach((p,i)=>{dummy.position.set(p.x,p.y+1.05,p.z);dummy.rotation.set(0,p.yaw,0);dummy.scale.set(1,1,1);dummy.updateMatrix();arches.setMatrixAt(i,dummy.matrix);});
  arches.computeBoundingSphere();root.add(arches);}

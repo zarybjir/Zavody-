@@ -34,7 +34,10 @@ export function buildCourseLandmarks(root,track,quality){
     }
     if(!free)continue;
     posts.add(new T.CylinderGeometry(2,3.8,h-1,10),paint,p.x,base+(h-1)/2,p.z);
-    posts.add(new T.CylinderGeometry(6.7,2,3,10),accent,p.x,p.y-2.1,p.z);
+    // Hlavice nesmí prorazit klopenou nebo stoupající mostovku: její vrch leží pod nejnižším místem desky v dosahu.
+    let low=p.y;const q={};
+    for(const ds of [-6.7,-3.4,0,3.4,6.7])for(const dd of [-1,0,1]){const k=m.index(s+ds);m.at(s+ds,dd*Math.min(m.hw[k],6.7),q);if(q.y<low)low=q.y;}
+    posts.add(new T.CylinderGeometry(6.7,2,3,10),accent,p.x,low-2.3,p.z);
     if(h>8){
       // Patka a podélná žebra se vejdou pod původní hlavici pilíře.
       posts.add(new T.CylinderGeometry(3.96,4.35,2.4,12),ink,p.x,base+1.2,p.z);

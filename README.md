@@ -14,6 +14,13 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
 
+## Ústí zkratek ve verzi 0.93.0
+
+- Obrubník končí přesně v průsečíku hran obou silnic a sdílí tam řez s obrubníkem druhé silnice, takže plynule přechází z hlavní trati na zkratku. V klínu mezi rozbíhajícími se silnicemi se zužuje do špičky.
+- Silnice zkratek má stejný povrch jako hlavní trať včetně propečeného okraje. V ústí se tmavý okraj nekreslí a barva těsta se řídí polohou na hlavní trati.
+- Spáru mezi silnicemi v ústí zavírá lem. Povrch zkratky (led, šlehačka) platí v překryvu podle hlavní trati, pro vzhled i jízdu.
+- Sloupky mostu nestojí v ústí zkratky, hlavice pilířů viaduktu neprorážejí mostovku, žebra tunelů jsou zpola ve stěně a čela domů sledují rozšiřující se okraj silnice.
+
 ## Napojení silnic a obrubníky ve verzi 0.92.0
 
 Kde zkratka leží na hlavní silnici, leží její povrch přesně v rovině hlavní silnice (tvrdá podmínka místo

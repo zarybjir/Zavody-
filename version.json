@@ -1,10 +1,10 @@
 {
-  "build": 124,
-  "version": "0.92.0",
+  "build": 125,
+  "version": "0.93.0",
   "date": "2026-12-20",
   "notes": [
-    "Zkratky navazují na hlavní silnici přesně, bez schodů a světlejších ploch",
-    "Obrubníky jsou souvislé a na koncích se plynule ztrácejí",
-    "Soupeři méně chybují na vjezdech do zkratek"
+    "Obrubník plynule přechází z hlavní trati na zkratku, bez mezer",
+    "Silnice zkratek vypadá stejně jako hlavní trať a v ústí na ni navazuje",
+    "Sloupky, pilíře a žebra tunelů nezasahují do vozovky"
   ]
 }

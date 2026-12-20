@@ -347,7 +347,7 @@ export function buildTrack(track, quality, tex = {}) {
   }[track.id]||0xecad66;
   const extension=track.def.extension;
   const BRANCH_COL = new THREE.Color(track.id === 'cokoladova-spirala' ? 0xc4765b : 0xecad66).multiplyScalar(.94).getHex();   // odstín středu hlavní silnice
-  const road = new Quads(), plain = Array.from({length:5},()=>new Quads()), plainB = Array.from({length:5},()=>new Quads()), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
+  const road = new Quads(), roadB = new Quads(), lanesB = [], plain = Array.from({length:5},()=>new Quads()), plainB = Array.from({length:5},()=>new Quads()), deco = new Quads(), ginger = new Quads(), waffle = new Quads();   // ginger = perník (domy), waffle = oplatkový plot
   const grotto = track.id === 'zkusebni' || track.id === 'cokoladova-spirala';
   const shell = new Quads(), lights = new Quads();
   bendMarkers(track, deco);
@@ -361,10 +361,21 @@ export function buildTrack(track, quality, tex = {}) {
   }
   // leží bod okraje pásu `own` uvnitř jiné silnice? (křižovatky: tam se linky krému nekreslí)
   // bod leží přímo na jiné silnici (odbočka, souběžná cesta): obrubník by se se silnicí překrýval
-  const onRoad = (own, p) => {
-    for (const o of track.ribs) { if (o === own || o.ramp) continue; for (let k = 0; k < o.n; k++) { const dx = o.px[k] - p[0], dz = o.pz[k] - p[2]; if (dx * dx + dz * dz < o.hw[k] * o.hw[k] && Math.abs(o.py[k] - p[1]) < 1.5) return true; } }
+  const CELL = 24, cells = new Map();   // mřížka úseků silnic: test bodu prochází jen blízké úseky
+  for (const o of track.ribs) { if (o.ramp) continue; for (let k = 0; k < o.segs; k++) { if (o.gap[k]) continue; const j = (k + 1) % o.n, R = Math.max(o.hw[k], o.hw[j]) + 0.5;
+    const x0 = Math.floor((Math.min(o.px[k], o.px[j]) - R) / CELL), x1 = Math.floor((Math.max(o.px[k], o.px[j]) + R) / CELL), z0 = Math.floor((Math.min(o.pz[k], o.pz[j]) - R) / CELL), z1 = Math.floor((Math.max(o.pz[k], o.pz[j]) + R) / CELL);
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const key = x * 4096 + z; let c = cells.get(key); if (!c) cells.set(key, c = []); c.push(o, k); } } }
+  const onRoad = (own, p, tol = 0) => {
+    const c = cells.get(Math.floor(p[0] / CELL) * 4096 + Math.floor(p[2] / CELL)); if (!c) return false;
+    for (let q = 0; q < c.length; q += 2) { const o = c[q]; if (o === own) continue; const k = c[q + 1], j = (k + 1) % o.n, ax = o.px[k], az = o.pz[k], bx = o.px[j] - ax, bz = o.pz[j] - az;
+      const u = Math.min(1, Math.max(0, ((p[0] - ax) * bx + (p[2] - az) * bz) / (bx * bx + bz * bz || 1))), dx = p[0] - ax - bx * u, dz = p[2] - az - bz * u, hw = o.hw[k] + (o.hw[j] - o.hw[k]) * u + tol;
+      if (dx * dx + dz * dz < hw * hw && Math.abs(o.py[k] + (o.py[j] - o.py[k]) * u - p[1]) < 1.5) return true; }
     return false;
   };
+  const openCache = new Map();   // leží okrajový bod uzlu na jiné silnici? (ústí odbočky, křižovatka)
+  const open = (r, n, side) => { let c = openCache.get(r); if (!c) openCache.set(r, c = [new Int8Array(r.n).fill(-1), new Int8Array(r.n).fill(-1)]); const t = c[side < 0 ? 0 : 1]; if (t[n] < 0) t[n] = onRoad(r, edgeP(r, n, side)) ? 1 : 0; return t[n] === 1; };
+  const mainSCache = new Map();
+  const mainS = (r, n) => { let c = mainSCache.get(r); if (!c) mainSCache.set(r, c = new Float64Array(r.n).fill(NaN)); if (c[n] !== c[n]) c[n] = track.nearestMain(r.px[n], r.py[n], r.pz[n]); return c[n]; };
   const inRoad = (own, p) => {
     for (const o of track.ribs) { if (o === own || o.ramp) continue; for (let k = 0; k < o.n; k += 2) { const dx = o.px[k] - p[0], dz = o.pz[k] - p[2]; if (dx * dx + dz * dz < (o.hw[k] + 1) * (o.hw[k] + 1) && Math.abs(o.py[k] - p[1]) < 3) return true; } }
     return false;
@@ -396,8 +407,14 @@ export function buildTrack(track, quality, tex = {}) {
       for (let j = 0; j < g && L > 1; j++) {
         const a = k + Math.round(j * L / g), e = k + Math.round((j + 1) * L / g), cnt = e - a;
         const p0 = edgeP(r, a, side), p1 = edgeP(r, e % r.n, side), len = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]), mi = (a + (cnt >> 1)) % r.n;
-        const ol = Math.hypot(r.rx[mi], r.rz[mi]) || 1, zx = -side * r.rx[mi] / ol, zz = -side * r.rz[mi] / ol, sx = Math.min(1.35, len / 8.1);   // čelo míří k silnici
-        const M = new THREE.Matrix4().set(zz * sx, 0, zx, (p0[0] + p1[0]) / 2, 0, 1, 0, Math.min(p0[1], p1[1]), -zx * sx, 0, zz, (p0[2] + p1[2]) / 2, 0, 0, 0, 1);
+        const ol = Math.hypot(r.rx[mi], r.rz[mi]) || 1, sx = Math.min(1.35, len / 8.1);
+        // Čelo domu leží na spojnici krajních bodů okraje (kde se silnice rozšiřuje, není rovnoběžná s osou) a míří
+        // k silnici. Na vnější straně zatáčky se dům odsune o prohnutí okraje, aby čelo nikde nezasáhlo do vozovky.
+        let zx = -(p1[2] - p0[2]) / (len || 1), zz = (p1[0] - p0[0]) / (len || 1);
+        if (len < 0.5 || zx * -side * r.rx[mi] + zz * -side * r.rz[mi] < 0) { zx = -zx; zz = -zz; }
+        if (len < 0.5) { zx = -side * r.rx[mi] / ol; zz = -side * r.rz[mi] / ol; }
+        let back = 0; for (let q = a + 1; q < e; q++) { const pq = edgeP(r, q % r.n, side); back = Math.max(back, (p0[0] - pq[0]) * zx + (p0[2] - pq[2]) * zz); }
+        const M = new THREE.Matrix4().set(zz * sx, 0, zx, (p0[0] + p1[0]) / 2 - zx * back, 0, 1, 0, Math.min(p0[1], p1[1]), -zx * sx, 0, zz, (p0[2] + p1[2]) / 2 - zz * back, 0, 0, 0, 1);
         let v = (a * 7 + (side > 0 ? 1 : 0) + r.id * 3 + j) % 3;
         if (!HG[v]) v = HG.findIndex(Boolean);
         const key = v + ':' + Math.floor(p0[0] / 90) + ':' + Math.floor(p0[2] / 90);
@@ -445,19 +462,29 @@ export function buildTrack(track, quality, tex = {}) {
     const hidden = r.kind === 'branch' && onRoad(r, a) && onRoad(r, b) && onRoad(r, c) && onRoad(r, d);
     if (r.kind === 'branch') for (const p of [a, b, c, d]) p[1] -= 0.02;
     // rampa je růžová, rampa pro plachtění modrá s bílými pruhy
-    if (r === track.main && !r.ramp && r.surf[i] === 0) {
-      // Propečený okraj piškotu, světlejší střed. Stejná výška a průběžné UV.
+    if ((r === track.main || r.kind === 'branch') && !r.ramp && r.surf[i] === 0) {
+      if (hidden) continue;
+      // Propečený okraj piškotu, světlejší střed. Stejná výška a průběžné UV. Zkratka vypadá stejně jako hlavní
+      // trať. Kde okraj leží na jiné silnici (ústí odbočky), tmavá kůrka se nekreslí: povrchy na sebe navazují.
+      const br = r.kind === 'branch', Q = br ? roadB : road, LN = br ? lanesB : lanes;
+      const oL = [open(r, i, -1), open(r, j, -1)], oR = [open(r, i, 1), open(r, j, 1)];
+      const ms = br ? (r.ms0 + r.s[i] / r.len * (r.ms1 - r.ms0)) % track.len : r.s[i];
+      const s0 = br ? ms : r.s[i], s1 = br ? ms + (r.s[i + 1] - r.s[i]) * (r.ms1 - r.ms0) / r.len : j ? r.s[j] : r.len;
+      // barva těsta odbočky podle nejbližšího místa hlavní trati (přechod barvy běží napříč oběma silnicemi)
+      const inExt = br && extension ? [i, j].map((n) => { const v = mainS(r, n); return v >= extension.a && v < extension.b; }) : null;
       const strip = (l,h,left,right) => {
-        road.quad(mix(a,b,l),mix(a,b,h),mix(d,c,h),mix(d,c,l),0xffffff);
+        Q.quad(mix(a,b,l),mix(a,b,h),mix(d,c,h),mix(d,c,l),0xffffff);
         const section = grotto && r.deco[i] === DECO.tunnel ? 2 : track.id==='bonbonove-mesto' && r.deco[i]===DECO.tunnel ? 1.4 : 1;
-        const u = l*2-1, v = h*2-1, s0=r.s[i], s1=j?r.s[j]:r.len;
-        while (lanes.length < road.pos.length-18) lanes.push(0);
-        lanes.push(u,s0,section, v,s0,section, v,s1,section, u,s0,section, v,s1,section, u,s1,section);
-        let offset = road.col.length-18;
-        for (const shade of [left,right,right,left,right,left]) {
+        // u otevřeného okraje se příčná souřadnice drží dál od kraje (stínování okraje v glaze.js slábne)
+        const lane = (t, e) => Math.max(oL[e] ? -.55 : -1, Math.min(oR[e] ? .55 : 1, t*2-1));
+        const sh = (v, t, e) => v < .9 && (t < .5 ? oL[e] : oR[e]) ? .93 : v;
+        while (LN.length < Q.pos.length-18) LN.push(0);
+        LN.push(lane(l,0),s0,section, lane(h,0),s0,section, lane(h,1),s1,section, lane(l,0),s0,section, lane(h,1),s1,section, lane(l,1),s1,section);
+        let offset = Q.col.length-18;
+        for (const [shade, e] of [[sh(left,l,0),0],[sh(right,h,0),0],[sh(right,h,1),1],[sh(left,l,0),0],[sh(right,h,1),1],[sh(left,l,1),1]]) {
           const inCave = grotto && r.deco[i] === DECO.tunnel;
-          C.set(inCave ? 0x583865 : extension && s0>=extension.a && s0<extension.b ? pastry : track.id === 'cokoladova-spirala' ? 0xc4765b : 0xecad66).multiplyScalar(shade*(stripe ? .98 : 1));
-          C.toArray(road.col,offset);
+          C.set(inCave ? 0x583865 : extension && (br ? inExt[e] : ms>=extension.a && ms<extension.b) ? pastry : track.id === 'cokoladova-spirala' ? 0xc4765b : 0xecad66).multiplyScalar(shade*(stripe ? .98 : 1));
+          C.toArray(Q.col,offset);
           offset+=3;
         }
       };
@@ -470,6 +497,16 @@ export function buildTrack(track, quality, tex = {}) {
         strip(.61,.71,.94,1.08); strip(.71,.91,1.08,.93);
       }
       strip(.91,1,.93,.43);
+      // U otevřeného okraje (ústí odbočky) zavřít spáru mezi silnicemi svislým lemem, aby jí nebylo vidět skrz.
+      for (const [e0, e1, o] of [[a, d, oL], [b, c, oR]]) if (o[0] || o[1]) {
+        const lo0 = [e0[0], e0[1] - 0.3, e0[2]], lo1 = [e1[0], e1[1] - 0.3, e1[2]], u = e0 === a ? -.55 : .55;
+        for (const quad of [[e0, e1, lo1, lo0], [e1, e0, lo0, lo1]]) {
+          Q.quad(...quad, 0xffffff); while (LN.length < Q.pos.length-18) LN.push(0);
+          const ss = quad[0] === e0 ? [s0, s1, s1, s0, s1, s0] : [s1, s0, s0, s1, s0, s1]; for (const sv of ss) LN.push(u, sv, 1);
+          C.set(extension && ms>=extension.a && ms<extension.b ? pastry : track.id === 'cokoladova-spirala' ? 0xc4765b : 0xecad66).multiplyScalar(.93);
+          for (let q = 0, off = Q.col.length-18; q < 6; q++, off += 3) C.toArray(Q.col, off);
+        }
+      }
     } else if (!hidden) (r.ramp ? plain[r.glide ? 1 : 4] : r.kind === 'branch' ? plainB[r.surf[i]] : r.surf[i] !== 0 ? plain[r.surf[i]] : road).quad(a, b, c, d, r.glide ? (i % 2 ? 0xffffff : 0x7fd0ff) : r.ramp ? (i % 2 ? 0xffb3cb : 0xff7fa8) : r.kind === 'branch' && r.surf[i] === 0 ? BRANCH_COL : SURF_COL[r.surf[i]], stripe ? 0.98 : 1);   // díry v piškotu jen na piškotu
     if (r.ramp) {   // boky rampy až k silnici
       const y0 = r.py[0] - 0.1, side = r.glide ? 0x4fa8e0 : 0xe0608c;
@@ -546,7 +583,7 @@ export function buildTrack(track, quality, tex = {}) {
         const k0 = up(mix(p0, c0, 0.3), 5.3 - (c0[1] - p0[1]) * 0.3), k1 = up(mix(p1, c1, 0.3), 5.3 - (c1[1] - p1[1]) * 0.3);
         deco.quad(p0, p1, up(p1, 4), up(p0, 4), col); deco.quad(up(p0, 4), up(p1, 4), k1, k0, col, 0.95); deco.quad(k0, k1, c1, c0, col, 0.9);
         const ends = i === 0 || r.deco[i - 1] !== DECO.tunnel || r.deco[j] !== DECO.tunnel;
-        if (MG.zebro && side < 0 && i % 3 === 1) { const tl = Math.hypot(r.tx[i], r.tz[i]) || 1, zx = r.tx[i] / tl, zz = r.tz[i] / tl, sx = r.hw[i] / 8;   // žebra klenby po 6 m
+        if (MG.zebro && side < 0 && i % 3 === 1) { const tl = Math.hypot(r.tx[i], r.tz[i]) || 1, zx = r.tx[i] / tl, zz = r.tz[i] / tl, sx = (r.hw[i] + 0.6) / 8;   // žebra klenby po 6 m; nohy žeber jsou zpola ve stěně, do jízdního prostoru nezasahují
           addInst('zebro', basis([r.px[i], r.py[i], r.pz[i]], [zz * sx, 0, -zx * sx], [0, 1, 0], [zx, 0, zz])); }
         if (ends && MG.portal) {
           if (side < 0) { const out = r.deco[j] !== DECO.tunnel, n = out ? j : i, tl = Math.hypot(r.tx[n], r.tz[n]) || 1, zx = (out ? 1 : -1) * r.tx[n] / tl, zz = (out ? 1 : -1) * r.tz[n] / tl, sx = r.hw[n] / 8;
@@ -580,40 +617,82 @@ export function buildTrack(track, quality, tex = {}) {
   const A = {}, B = {}, m = track.main;
   // ---------- obrubníky ----------
   // Jeden profil pro celý okraj: u úseků s obrubníkem (EDGE.curb) leží 0,8 m vně hrany silnice, u otevřeného okraje
-  // (EDGE.none) 0,8 m uvnitř (za hranou nemusí být zem). Staví se jako souvislé pásy: pás končí tam, kde okraj leží
-  // na jiné silnici (odbočka, křižovatka), u mezery, stěny a rampy, a na obou koncích se na délce jednoho úseku
-  // plynule zužuje a snižuje do ztracena. V ostré zatáčce se vnější hrana nesmí překřížit (uzel se přimkne k předchozímu).
+  // (EDGE.none) 0,8 m uvnitř (za hranou nemusí být zem). Staví se jako souvislé pásy. Kde okraj vstoupí na jinou
+  // silnici (odbočka, křižovatka), pás končí přesně v průsečíku hran a se sousedním pásem druhé silnice sdílí
+  // koncový řez (pokos), takže obrubník plynule přechází z jedné silnice na druhou. V klínu mezi rozbíhajícími se
+  // silnicemi se obrubník zužuje na necelou polovinu mezery (špička ostrůvku). U mezery, stěny a na volném konci
+  // se na délce jednoho úseku zužuje a snižuje do ztracena.
   {
-    const W = 0.8, H = 0.16, PROF = [[0, 0.02], [0.2, 1], [0.6, 1], [0.8, 0.02]];   // [poloha napříč, podíl výšky]
+    const W = 0.8, H = 0.16, PROF = [[0, 0], [0.25, 1], [0.75, 1], [1, 0]];   // [poloha napříč 0–1, podíl výšky]
+    const lerp3 = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+    const all = [], crossEnds = [];
     for (const r of track.ribs) { if (r.ramp) continue; for (const side of [-1, 1]) {
       const es = side < 0 ? r.eL : r.eR, kind = (i) => r.gap[i] ? 0 : es[i] === EDGE.curb ? 1 : es[i] === EDGE.none ? -1 : 0;
-      const base = (k) => k > 0 ? 0 : -W;   // vně, nebo uvnitř hrany
-      const free = (i, k) => { for (const n of [i, (i + 1) % r.n]) for (const o of [0, W / 2, W]) if (onRoad(r, edgeP(r, n, side, base(k) + o))) return false; return true; };
-      const has = new Int8Array(r.segs); for (let i = 0; i < r.segs; i++) { const k = kind(i); has[i] = k && free(i, k) ? k : 0; }
-      // souvislé běhy stejného druhu
-      const runs = []; let i = 0;
-      const all = r.closed && has.every((v) => v === has[0] && v !== 0);
-      if (all) runs.push({ from: 0, len: r.segs, k: has[0], loop: true });
-      else {
-        let start = 0; if (r.closed) while (start < r.segs && has[start] !== 0 && has[(start + r.segs - 1) % r.segs] === has[start]) start++;   // začít na hranici běhu
-        for (let c = 0; c < r.segs;) { const i0 = (start + c) % r.segs, k = has[i0]; let len = 1; while (c + len < r.segs && has[(start + c + len) % r.segs] === k && (r.closed || i0 + len < r.segs)) len++; if (k) runs.push({ from: i0, len, k, loop: false }); c += len; }
-      }
+      const edge = (i, t, out = 0) => { const j = (i + 1) % r.n; return t <= 0 ? edgeP(r, i, side, out) : t >= 1 ? edgeP(r, j, side, out) : lerp3(edgeP(r, i, side, out), edgeP(r, j, side, out), t); };
+      // řez obrubníkem v místě (úsek i, poloha t), f = zúžení konce
+      const station = (i, t, k, f) => {
+        let w = W * f;
+        if (k > 0 && w > 0) { let g = 1e9; for (let o = 0.1; o < 2.3 * W; o += 0.1) if (onRoad(r, edge(i, t, o))) { g = o - 0.1; break; } w = Math.min(w, 0.45 * g); }
+        const q = w / W;
+        return { pts: PROF.map(([o, h]) => { const e = edge(i, t, k > 0 ? o * w : (o - 1) * w); e[1] += 0.02 + h * (H - 0.02) * q; return e; }), seg: i, w };
+      };
+      // kusy pásu po úsecích: [úsek, t0, t1]; v úseku s jedním uzlem na jiné silnici se průsečík hledá půlením
+      const pieces = [];
+      for (let i = 0; i < r.segs; i++) { const k = kind(i); if (!k) { pieces.push(null); continue; } const j = (i + 1) % r.n, a = open(r, i, side), b = open(r, j, side);
+        if (a && b) { pieces.push(null); continue; }
+        if (!a && !b) { pieces.push([i, 0, 1, k]); continue; }
+        let lo = 0, hi = 1; for (let q = 0; q < 12; q++) { const mid = (lo + hi) / 2; if (onRoad(r, edge(i, mid)) === a) lo = mid; else hi = mid; }
+        pieces.push(a ? [i, hi, 1, k] : [i, 0, lo, k]); }
+      // souvislé běhy
+      const runs = []; let cur = null;
+      const order = []; let start = 0;
+      if (r.closed) { while (start < r.segs && pieces[start] && pieces[(start + r.segs - 1) % r.segs] && pieces[start][1] === 0 && pieces[(start + r.segs - 1) % r.segs][2] === 1 && pieces[start][3] === pieces[(start + r.segs - 1) % r.segs][3]) start++; }
+      const loop = r.closed && start === r.segs;
+      if (loop) start = 0;
+      for (let c = 0; c < r.segs; c++) { const pc = pieces[(start + c) % r.segs];
+        if (pc && cur && cur.k === pc[3] && pc[1] === 0 && cur.list[cur.list.length - 1][2] === 1 && (r.closed || pc[0] > cur.list[cur.list.length - 1][0])) cur.list.push(pc);
+        else { cur = pc ? { k: pc[3], list: [pc] } : null; if (cur) runs.push(cur); } }
       for (const run of runs) {
-        if (!run.loop && run.len < 2) continue;   // osamocený úsek by byl jen střípek
+        const L = run.list, first = L[0], last = L[L.length - 1], total = L.reduce((v, pc) => v + pc[2] - pc[1], 0);
+        const c0 = !loop && first[1] > 0, c1 = !loop && last[2] < 1;   // konec v průsečíku s jinou silnicí
+        if (!loop && total < (c0 || c1 ? 0.25 : 2)) continue;   // osamocený střípek
         const nodes = [];
-        for (let q = 0; q <= run.len; q++) {
-          const n = (run.from + q) % r.n, f = run.loop ? 1 : q === 0 || q === run.len ? 0 : 1, b0 = base(run.k);
-          const pts = PROF.map(([o, h]) => edgeP(r, n, side, b0 + W / 2 + (o - W / 2) * f, h === 1 ? H * f + 0.02 * (1 - f) : 0.02));
+        const add = (i, t, f, cross) => {
+          const st = station(i, t, run.k, f);
           // překřížení vnější hrany v ostré zatáčce: uzel se přimkne k předchozímu
-          if (nodes.length) { const pv = nodes[nodes.length - 1], tx = r.px[n] - r.px[(n + r.n - 1) % r.n], tz = r.pz[n] - r.pz[(n + r.n - 1) % r.n]; for (let c = 0; c < 4; c++) if ((pts[c][0] - pv.pts[c][0]) * tx + (pts[c][2] - pv.pts[c][2]) * tz <= 0) pts[c] = [pv.pts[c][0], pts[c][1], pv.pts[c][2]]; }
-          nodes.push({ pts, seg: (run.from + q) % r.segs });
-        }
-        for (let q = 0; q < run.len; q++) {
-          const A = nodes[q].pts, B = nodes[q + 1].pts, col = (nodes[q].seg >> 1) % 2 ? 0xff6095 : 0xfffaf0;
-          for (let c = 0; c < 3; c++) { const [a0, a1, b0, b1] = side > 0 ? [A[c], A[c + 1], B[c], B[c + 1]] : [A[c + 1], A[c], B[c + 1], B[c]]; deco.quad(a0, b0, b1, a1, col, c === 1 ? 1 : 0.9); }
-        }
+          if (nodes.length) { const pv = nodes[nodes.length - 1], n = (i + 1) % r.n, tx = r.px[n] - r.px[i], tz = r.pz[n] - r.pz[i]; for (let c = 0; c < 4; c++) if ((st.pts[c][0] - pv.pts[c][0]) * tx + (st.pts[c][2] - pv.pts[c][2]) * tz <= 0) st.pts[c] = [pv.pts[c][0], st.pts[c][1], pv.pts[c][2]]; }
+          st.cross = cross; nodes.push(st); return st;
+        };
+        // volný konec pásu na konci odbočky (její čelo vyčnívá z hlavní silnice) se páruje stejně jako průsečík
+        const h0 = !loop && !c0 && !r.closed && first[0] === 0 && first[1] === 0, h1 = !loop && !c1 && !r.closed && last[0] === r.segs - 1 && last[2] === 1;
+        add(first[0], first[1], loop || c0 || h0 ? 1 : 0, c0);
+        for (let q = 0; q < L.length; q++) { const endF = q === L.length - 1 && !loop && !c1 && !h1 ? 0 : 1; add(L[q][0], L[q][2], endF, q === L.length - 1 && c1); }
+        const rec = { nodes, side, k: run.k, r };
+        all.push(rec);
+        if (c0 || h0) crossEnds.push({ rec, at: 0 }); if (c1 || h1) crossEnds.push({ rec, at: nodes.length - 1 });
       }
     } }
+    // párování konců v průsečíku: společný pokosový řez; nespárovaný konec se zúží do ztracena
+    const used = new Set(), run_edge = (k) => k > 0 ? 0 : 3;
+    for (let a = 0; a < crossEnds.length; a++) { if (used.has(a)) continue; const A = crossEnds[a], na = A.rec.nodes[A.at]; let best = -1, bd = 3;
+      for (let b = a + 1; b < crossEnds.length; b++) { if (used.has(b)) continue; const B = crossEnds[b]; if (B.rec.r === A.rec.r || B.rec.k !== A.rec.k) continue; const nb = B.rec.nodes[B.at], d = Math.hypot(na.pts[0][0] - nb.pts[0][0], na.pts[0][1] - nb.pts[0][1], na.pts[0][2] - nb.pts[0][2]); if (d < bd) { bd = d; best = b; } }
+      if (best < 0) continue; used.add(a); used.add(best);
+      const B = crossEnds[best], nb = B.rec.nodes[B.at], e = (n) => n.pts[run_edge(A.rec.k)], o = (n) => n.pts[3 - run_edge(A.rec.k)];
+      const X = lerp3(e(na), e(nb), 0.5), da = [o(na)[0] - e(na)[0], o(na)[2] - e(na)[2]], db = [o(nb)[0] - e(nb)[0], o(nb)[2] - e(nb)[2]];
+      const la = Math.hypot(...da), lb = Math.hypot(...db), w = (la + lb) / 2;
+      if (la < 1e-4 || lb < 1e-4) { for (const n of [na, nb]) n.pts = n.pts.map(() => X.slice()); continue; }
+      let bx = da[0] / la + db[0] / lb, bz = da[1] / la + db[1] / lb; const bl = Math.hypot(bx, bz);
+      if (bl < 0.2) { for (const n of [na, nb]) n.pts = n.pts.map(() => X.slice()); continue; }   // protisměrné řezy: špička
+      bx /= bl; bz /= bl; const cosH = Math.max(0.6, (bx * da[0] + bz * da[1]) / la), len = w / cosH;
+      const yo = (o(na)[1] + o(nb)[1]) / 2 - 0.02 - X[1] + 0.02;   // sklon napříč
+      const sec = PROF.map(([f, h]) => [X[0] + bx * len * f, X[1] + yo * f + h * (H - 0.02) * (w / W), X[2] + bz * len * f]);
+      for (const n of [na, nb]) n.pts = A.rec.k > 0 ? sec.map((v) => v.slice()) : sec.map((v) => v.slice()).reverse();
+    }
+    crossEnds.forEach((E, q) => { if (used.has(q)) return; const n = E.rec.nodes[E.at], k = E.rec.k, e = n.pts[k > 0 ? 0 : 3]; n.pts = n.pts.map(() => [e[0], e[1] - 0.0, e[2]]); });
+    for (const { nodes, side } of all) for (let q = 0; q + 1 < nodes.length; q++) {
+      const A = nodes[q].pts, B = nodes[q + 1].pts, col = (nodes[q + 1].seg >> 1) % 2 ? 0xff6095 : 0xfffaf0;
+      for (let c = 0; c < 3; c++) { const [a0, a1, b0, b1] = side > 0 ? [A[c], A[c + 1], B[c], B[c + 1]] : [A[c + 1], A[c], B[c + 1], B[c]]; deco.quad(a0, b0, b1, a1, col, c === 1 ? 1 : 0.9); }
+    }
   }
   const strip = (s0, s1, d, hw, color, r = m) => {
     for (let s = s0; s < s1 - 1e-6; s += 2) {
@@ -661,6 +740,13 @@ export function buildTrack(track, quality, tex = {}) {
   rm.geometry.setAttribute('lane',new THREE.BufferAttribute(lane,3));
   const rain=track.id==='bonbonove-mesto'&&quality!=='low'?{value:0}:null;
   glazeRoad(roadMat,track.id,rain);
+  if (roadB.pos.length) {   // silnice zkratek: stejný povrch, v překryvu s hlavní tratí prohrává (posun hloubky)
+    const matB = surfaceMaterial('cookie',quality,{...opts,map:tex.road||null,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2});
+    const bm = roadB.mesh(matB), laneB = new Float32Array(roadB.pos.length); laneB.set(lanesB);
+    bm.geometry.setAttribute('lane',new THREE.BufferAttribute(laneB,3));
+    if (track.id==='bonbonove-mesto') bm.geometry.setAttribute('pool',new THREE.BufferAttribute(new Float32Array(laneB.length/3*2),2));
+    glazeRoad(matB,track.id,rain); bm.receiveShadow = true; bm.name = 'silnice zkratek'; group.add(bm);
+  }
   const side2 = (q, texture, profile) => { if(q.pos.length) group.add(q.mesh(surfaceMaterial(profile,quality,{...opts,map:texture||null}))); };
   side2(ginger,tex.cookie,'cookie');side2(waffle,tex.waffle,'waffle');
   const maps=[tex.road,tex.ice,tex.ground,tex.lake,tex.cream];

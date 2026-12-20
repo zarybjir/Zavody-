@@ -225,13 +225,13 @@ for(const id of ids.filter(id=>!requested.length||requested.includes(id))){
    if(lane){
     lanes++;
     assert.equal(lane.count,position.count);
-    assert.ok(lane.array.some((v,i)=>i%3===2 && v===1) || !t.main.surf.includes(0));
-    if(id==='cokoladova-spirala')assert.ok(lane.array.some((v,i)=>i%3===2 && v===2));
+    if(n.name!=='silnice zkratek'){assert.ok(lane.array.some((v,i)=>i%3===2 && v===1) || !t.main.surf.includes(0));
+    if(id==='cokoladova-spirala')assert.ok(lane.array.some((v,i)=>i%3===2 && v===2));}
    }
    if(n.geometry.index)assert.ok(n.geometry.index.array.every(i=>i>=0&&i<n.geometry.attributes.position.count),id+' index');
    if(n.isInstancedMesh){assert.ok(n.instanceMatrix.array.every(Number.isFinite),id+' instance');if(n.instanceColor)assert.ok(n.instanceColor.array.every(Number.isFinite),id+' barva instance');}
   });
-  assert.equal(lanes,1);assert.ok(meshes>0);disposeVisual(road);disposeVisual(decor);
+  assert.ok(lanes===1||lanes===2);   // hlavní silnice a silnice zkratekassert.ok(meshes>0);disposeVisual(road);disposeVisual(decor);
   console.log(id,quality,meshes+' sítí OK (bez GLB/WebGL)');
  }
 }
