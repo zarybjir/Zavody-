@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.88.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 0.88.1 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -20,7 +20,9 @@ Kde se zkratka v půdorysu překrývá s hlavní tratí, má stejnou výšku i k
 klesání zkratky začíná až po oddělení obou silnic. Týká se to hlavně římsy na Cukrové hoře, oplatky na Čokoládové
 spirále, sesuvu na Karamelových terasách, lesní cesty na Piškotové louce a nájezdů na skoky. Výškový průběh zkratky
 se v okolí přepočítá tak, aby sklon nebyl strmější než nutné. Skutečné nadjezdy (víc než 3 m nad tratí) a okolí
-skoků zůstaly beze změny. Ve společném úseku se auto počítá na hlavní trati.
+skoků zůstaly beze změny. Ve společném úseku se auto počítá na hlavní trati. Od verze 0.88.1 se výška a klopení
+zkratky počítají jen z té části, která leží přímo na hlavní silnici, takže povrchy sedí i na hraně klopené trati
+a u šikmých napojení. Terén pod srovnaným úsekem nevyčnívá nad okraj zkratky.
 
 ## Zeď a želé kostky ve verzi 0.87.0
 

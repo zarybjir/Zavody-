@@ -1,9 +1,9 @@
 {
-  "build": 116,
-  "version": "0.88.0",
+  "build": 117,
+  "version": "0.88.1",
   "date": "2026-12-20",
   "notes": [
-    "Zkratky navazují na hlavní trať ve stejné výšce i klopení, i u skoků a útesů",
-    "Stoupání zkratek začíná až po oddělení od hlavní trati"
+    "Zkratky sedí na hlavní trati i na hranách klopených úseků a u šikmých napojení",
+    "Terén pod napojením zkratek nevyčnívá nad silnici"
   ]
 }

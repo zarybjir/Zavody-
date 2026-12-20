@@ -779,7 +779,9 @@ test('skoky: mezeru na šlehačce přeskočí jen rozjeté auto, pomalé spadne 
   ok(!a.fell && !a.glide && fast.k.ground && fast.k.rib === fast.b.id, `rozjeté auto má mezeru přeskočit a dopadnout na cestu (pás ${fast.k.rib})`);
   between(a.far, 8.5, 16, 'délka skoku v dětské třídě');
   const top = onBranch('slehacka', 14, 38, 3), c = jump(top);
-  ok(!c.fell && top.k.ground && top.k.rib === top.b.id, 'v závodní třídě má auto po skoku dopadnout ještě na cestu');
+  // dopad do společného úseku na konci cesty (srovnaného s hlavní tratí, pás 0) je také dopad na cestu
+  const onPath = (o) => { const b = o.b; for (let i = 0; i < b.n; i++) if (Math.hypot(b.px[i] - o.k.x, b.pz[i] - o.k.z) < b.hw[i]) return true; return false; };
+  ok(!c.fell && top.k.ground && (top.k.rib === top.b.id || (top.k.rib === 0 && onPath(top))), `v závodní třídě má auto po skoku dopadnout ještě na cestu (pás ${top.k.rib})`);
   const slow = onBranch('slehacka', 14, 16, 0), b = jump(slow, (c) => { c.gas = 0; });
   ok(b.fell, 'pomalé auto má spadnout do mezery a vrátit se na trať');
   slow.TR.ground(slow.k.x, slow.k.y + 0.5, slow.k.z, T.stepUp, {}); ok(slow.k.rib === 0, 'po pádu stojí auto na hlavní trati');
