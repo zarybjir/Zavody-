@@ -1,3 +1,4 @@
+import {slideWall} from './contact.js';
 // Pouze tratě s def.orloj. Deterministický čas simulace, nikdy čas prohlížeče.
 const mod=(x,n)=>((x%n)+n)%n;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -53,6 +54,32 @@ export function orlojEffect(machine,track,k,time){
   return {speed:state.speed,force:state.dir*7,tx:p.tx,tz:p.tz,kind:z.kind};
  }
  return null;
+}
+// Tlakové desky lisu (stejné rozměry jako ve vykreslení js/render/orloj.js): na straně state.side od 3 m od středu po
+// okraj, 7,8 m po trati, středy po 9 m od z.from + 5. Deska pod výškou auta (amount > PRESS_SOLID) je pevná překážka.
+export const PRESS_SOLID = .85;   // spodní hrana desky (4,32 − 3·amount m) pod 1,8 m: auto s jezdcem pod ni nevjede
+export function pressHeads(z){const out=[];for(let s=z.from+5;s<z.to;s+=9)out.push(s);return out;}
+export function orlojBlock(machine,track,k,time,T){
+ if(!machine||k.resT>0)return 0;
+ let hit=0;
+ for(const z of machine.zones){
+  if(z.kind!=='press')continue;
+  const state=mechanismState(z,time,machine.period);if(state.amount<PRESS_SOLID)continue;
+  const r=z.ribbon,Q={};track.ground(k.x,k.y+.35,k.z,.4,Q);
+  if(Q.rib!==r.id||Q.s<z.from-6||Q.s>z.to+6||Math.abs(Q.y-k.y)>1.5)continue;
+  const R=T.radius,hw=r.hw[r.index(Q.s)],side=state.side,dd=Q.d*side;   // dd > 0 = na straně lisu
+  for(const sh of pressHeads(z)){
+   const ds=Q.s-sh,inS=3.9+R-Math.abs(ds),inD=dd-(3-R);
+   if(inS<=0||inD<=0||dd>hw+R)continue;
+   const A=r.at(Q.s,0,{}),tl=Math.hypot(A.tx,A.tz)||1,tx=A.tx/tl,tz=A.tz/tl,rx=-tz,rz=tx;   // vodorovně vpravo (kladné d)
+   let nx,nz,pen;
+   if(inD<=inS){nx=-rx*side;nz=-rz*side;pen=inD;}   // ven ke středu vozovky
+   else{const g=Math.sign(ds)||-1;nx=tx*g;nz=tz*g;pen=inS;}   // před desku nebo za ni
+   k.x+=nx*pen;k.z+=nz*pen;
+   const vo=-(k.vx*nx+k.vz*nz);if(vo>0){slideWall(k,nx,nz,vo,T);hit=Math.max(hit,vo);}
+  }
+ }
+ return hit;
 }
 export function orlojBranchAllowed(machine,r,time,speed,distance){
  if(!machine)return true;

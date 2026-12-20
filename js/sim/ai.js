@@ -5,7 +5,7 @@
 import { angDiff, clamp, lerp, mulberry32 } from '../core/util.js';
 import { TUNE, SURF } from './tune.js';
 import { turnRate, driftRate } from './kart.js';
-import {orlojBranchAllowed} from './orloj.js';
+import {orlojBranchAllowed,mechanismState,pressHeads,PRESS_SOLID} from './orloj.js';
 
 const A = {}, B = {}, G = {};
 const DRIFT_V = 1.45;  // nejvyšší rychlost, ve které jezdec zatáčku smykem ještě jede (násobek rychlosti dětské třídy); rychlejší přibrzdí
@@ -13,7 +13,7 @@ const FADE_K = 0.8;   // rezerva jezdce v zatáčkách, kde zatáčení slábne 
 
 // boční poloha, kterou má auto mířit, aby minulo objekty (a volitelně auta) před sebou; vrací [odchylka, vzdálenost překážky]
 // ents = pasti na trati (items.js), see = podíl pastí, kterých si jezdec všimne (podle obtížnosti)
-function dodge(k, track, T, props, karts, look, aim, ents, see = 1) {
+function dodge(k, track, T, props, karts, look, aim, ents, see = 1, machine = null, time = 0) {
   const m = track.main; let best = 1e9, out = aim;
   const test = (s, d, r) => {
     let ds = s - k.prog; if (m.closed) { if (ds < -m.len / 2) ds += m.len; else if (ds > m.len / 2) ds -= m.len; }
@@ -27,6 +27,16 @@ function dodge(k, track, T, props, karts, look, aim, ents, see = 1) {
   if (props) for (const p of props.list) if (p.s === p.s) test(p.s, p.d, p.r);   // odstrčený objekt (NaN) se neřeší
   // past: každý jezdec si jí buď všimne, nebo ne (stálé rozhodnutí podle čísla pasti a auta); vlastní čerstvě položenou neřeší
   if (ents) for (const e of ents) if (e.s === e.s && !(e.arm > 0 && e.owner === k.id) && (e.type === 'wall' || ((Math.imul(e.id, 2654435761) + Math.imul(k.id + 1, 40503)) >>> 0) % 1000 < see * 1000)) test(e.s, e.d, e.r || 0.9);   // zeď vidí každý
+  // lis orloje: deska, která bude při příjezdu dole nebo právě sjíždí, je překážka na své polovině vozovky
+  if (machine) for (const z of machine.zones) if (z.kind === 'press' && z.ribbon === m) {
+    const v = Math.max(8, Math.hypot(k.vx, k.vz));
+    for (const sh of pressHeads(z)) {
+      let ds = sh - k.prog; if (m.closed) { if (ds < -m.len / 2) ds += m.len; else if (ds > m.len / 2) ds -= m.len; }
+      if (ds < -4 || ds > look + 15) continue;
+      const st = mechanismState(z, time + Math.max(0, ds) / v, machine.period), now = mechanismState(z, time, machine.period);
+      for (const S of [st, now]) if (S.amount > PRESS_SOLID * 0.5 || S.warning) { const hw = m.hw[m.index(sh)]; test(sh, S.side * (hw + 3) / 2, (hw - 3) / 2 + 0.6); }
+    }
+  }
   if (karts) for (const o of karts) if (o !== k && o.rib === 0 && o.resT <= 0 && Math.hypot(o.vx, o.vz) < Math.hypot(k.vx, k.vz) - 1) test(o.prog, o.d, T.kartR || T.radius);
   return [out, best];
 }
@@ -163,7 +173,7 @@ export function aiDrive(world, i) {
       for(const p of world.devices)if(p.kind==='bumper' && Math.hypot(p.x-k.x,p.z-k.z)<38 && line*p.d>0)line=-Math.sign(p.d);   // buben objede druhou stranou
       aim=lerp(aim,line,D.expert);
     }
-    const [d, near] = dodge(k, track, T, world.props, world.karts, look, aim, world.items.ents, lerp(0.45, 0.97, D.skill)); aim = d; if (near < 1e9) look = clamp(near, 6, look);
+    const [d, near] = dodge(k, track, T, world.props, world.karts, look, aim, world.items.ents, lerp(0.45, 0.97, D.skill), world.orloj, world.time); aim = d; if (near < 1e9) look = clamp(near, 6, look);
     m.at(k.prog + look, aim, A);
   }
   // řídí se podle směru pohybu, ne podle natočení auta: na kluzkém povrchu se auto veze bokem a mířit jen přídí nestačí

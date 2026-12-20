@@ -11,7 +11,7 @@ import { Props } from './props.js';
 import { Race } from './race.js';
 import { Items } from './items.js';
 import { aiDrive, makeDriver } from './ai.js';
-import {compileOrloj,orlojEffect} from './orloj.js';
+import {compileOrloj,orlojEffect,orlojBlock} from './orloj.js';
 
 // Jezdci: prvních osm zvířátek z docs/NAVRH.md (oddíl 13). Zatím se liší jen jménem a barvou.
 export const DRIVERS = ['zrzavé kotě', 'mourovaté kotě', 'černobílé kotě', 'štěně', 'králíček', 'liška', 'ježek', 'medvídek', 'mýval', 'panda červená', 'dráček'];
@@ -80,6 +80,7 @@ export class World {
       k.touch=false;
       const r0 = k.resT;
       stepKart(k, c, this.track, this.T, STEP,orlojEffect(this.orloj,this.track,k,this.time));
+      if(this.orloj)orlojBlock(this.orloj,this.track,k,this.time,this.T);   // spuštěný lis je pevný
       if(this.devices.length)interact(this.devices,k,STEP);
       if (k.resT > r0) this.freeSpot(k);
     }

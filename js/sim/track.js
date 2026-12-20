@@ -456,6 +456,17 @@ export class Track {
       const r = this.ribs[cell[c] >> 16], i = cell[c] & 65535;
       if (!r.locate(i, k.x, k.z)) continue;
       const side = L.d >= 0 ? 1 : -1;
+      if (r.ramp) {   // rampa je plný klín: najet se na ni dá jen zepředu, boky a zadní čelo jsou pevné
+        const dy = k.y - L.ys; if (dy > -0.45 || dy < -3 || L.ur < 0 || L.ur > 1) continue;
+        const sideIn = L.hw + T.radius - Math.abs(L.d); if (sideIn <= 0) continue;
+        const along = r.s[i] + L.u * (r.s[i + 1] - r.s[i]), backIn = r.len - along + T.radius;
+        const tl = Math.hypot(r.tx[i], r.tz[i]) || 1;
+        let nx = L.rhx * side, nz = L.rhz * side, pen = sideIn;
+        if (backIn < pen && i === r.segs - 1) { nx = r.tx[i] / tl; nz = r.tz[i] / tl; pen = backIn; }
+        const push = Math.min(0.3, pen); k.x += nx * push; k.z += nz * push;
+        const vo = -(k.vx * nx + k.vz * nz); if (vo > 0) { slideWall(k, nx, nz, vo, T); if (vo > hit) { hit = vo; k.wtx = nz; k.wtz = -nx; } }
+        continue;
+      }
       const real = (side > 0 ? r.eR[i] : r.eL[i]) === EDGE.wall, solid = (m) => (side > 0 ? r.eR[m] : r.eL[m]) === EDGE.wall || (k.assist && (side > 0 ? r.gR[m] : r.gL[m]) === 1);
       // Virtuální zábradlí drží vůz zevnitř, ale nezablokuje návrat zvenku.
       if (!solid(i)) continue;
