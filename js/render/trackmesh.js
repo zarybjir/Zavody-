@@ -1,5 +1,5 @@
 import { sceneryMap } from './scenery-maps.js';
-import { project, finishMaterial } from './workshop-surfaces.js';
+import { project, finishMaterial, boxUV } from './workshop-surfaces.js';
 import {airEffects} from './air.js';
 import {routeLights} from './route-lights.js';
 import {buildCourseLandmarks} from './course-landmarks.js';
@@ -373,8 +373,8 @@ export function buildTrack(track, quality, tex = {}) {
   // Mezi cukrárnami zůstává každý třetí dům původní.
   const HG = TH.houseModels.map((name,i) => {
     const parts=i===2 && modelParts(name);
-    if(parts && (!name.startsWith('mdum') || Assets.models[name+'-t']))return mergeParts(parts);
-    return patisserie(i%2, name.startsWith('mdum'), quality==='low');
+    if(parts && (!name.startsWith('mdum') || Assets.models[name+'-t']))return boxUV(mergeParts(parts),2.5);   // UV pro malovanou omítku
+    return boxUV(patisserie(i%2, name.startsWith('mdum'), quality==='low'),2.5);
   });
   // další stavby z modelů (tools/blender/trat.py): díl plotu, portál tunelu, startovní brána, zábradlí rampy
   const GEO = (n) => { let g = null; if (Assets.models[n]) Assets.models[n].traverse((o) => { if (o.isMesh && !g) g = o.geometry; }); return g; };
@@ -565,7 +565,7 @@ export function buildTrack(track, quality, tex = {}) {
       }
       if (e === EDGE.curb && !onRoad(r, edgeP(r, i, side, 0.4)) && !onRoad(r, edgeP(r, j, side, 0.4))) { const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i), ha), edgeP(r, j, side, a + wav(j), ha), edgeP(r, j, side, b + wav(j), hb), edgeP(r, i, side, b + wav(i), hb), stripe ? 0xff6095 : 0xfffaf0, sh); q(0, 0.02, 0.2, 0.16, 0.9); q(0.2, 0.16, 0.6, 0.16, 1); q(0.6, 0.16, 0.8, 0.02, 0.9); }   // obrubník: plastický pruh krému, střídavě bílý a růžový
       // otevřený okraj: světlá krajnice, aby byla hrana silnice čitelná i bez plotu
-      if (e === EDGE.none && !r.ramp) if (!inRoad(r, p0) && !inRoad(r, p1)) for (const [o0, o1, hh] of [[-0.95, 0, 0.24], [-2.45, -1.95, 0.16]]) {   // dvě plastické linky krému (jen na pohled)
+      if (e === EDGE.none && !r.ramp) if (!inRoad(r, p0) && !inRoad(r, p1)) for (const [o0, o1, hh] of [[-0.95, 0, 0.24]]) {   // jeden pruhovaný obrubník z krému u okraje (jen na pohled)
         const q = (a, ha, b, hb, sh) => deco.quad(edgeP(r, i, side, a + wav(i + 3), ha), edgeP(r, j, side, a + wav(j + 3), ha), edgeP(r, j, side, b + wav(j + 3), hb), edgeP(r, i, side, b + wav(i + 3), hb), stripe && o1 === 0 ? 0xff6291 : 0xfffaf0, sh);
         const m = (o1 - o0) * 0.25; q(o0, 0.02, o0 + m, hh, 0.9); q(o0 + m, hh, o1 - m, hh, 1); q(o1 - m, hh, o1, 0.02, 0.9);
       }

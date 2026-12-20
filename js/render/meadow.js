@@ -1,5 +1,5 @@
 import { sceneryMap } from './scenery-maps.js';
-import { project } from './workshop-surfaces.js';
+import { project, boxUV, surfaceMap } from './workshop-surfaces.js';
 // Jednotkové modely pro existující instance. Kmen zachovává poloměr lízátka 0,1 s.
 // Barva instance mění jen korunu, polevu nebo okvětní lístky.
 import * as THREE from 'three';
@@ -32,7 +32,8 @@ export function meadowModels(G, materials, low,kind='fruit') {
       const {uv,tintK}=project(G[name],.93).attributes;
       for(let i=0;i<uv.count;i++)if(!tintK.getX(i))uv.setXY(i,1/256,1/256);
     }
-    materials[name] = tintMat(!low,name==='hill'?'cake':'foliage',crown?sceneryMap(kind==='fir'?'fir':'leaves'):null);
+    if(!crown)boxUV(G[name],name==='hill'?1.2:.3);   // květiny a kopce: jemný vzor povrchu
+    materials[name] = tintMat(!low,name==='hill'?'cake':'foliage',crown?sceneryMap(kind==='fir'?'fir':'leaves'):surfaceMap(name==='hill'?'sponge':'sugar'));
     for (const part of parts) part.geo.dispose();
     parts.length = 0;
   }

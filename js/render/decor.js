@@ -1,4 +1,4 @@
-import { project, surfaceMap } from './workshop-surfaces.js';
+import { project, surfaceMap, boxUV, surfaceGain } from './workshop-surfaces.js';
 import { contactShadow } from './contact-shadow.js';
 import {breeze} from './breeze.js';
 import {ridges} from './ridges.js';
@@ -210,7 +210,7 @@ export function buildDecor(track, quality) {
   basket.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({length:basket.attributes.position.count}, () => brown.toArray()).flat(),3));
   parts.push({geo:basket, k:0});
   for (const side of [-1,1]) parts.push({geo:new THREE.CylinderGeometry(.022,.022,.42,4).translate(.16*side,-1.18,0), k:0});
-  G.balloon=mergeParts(parts);for(const p of parts)p.geo.dispose();MATS.balloon=tintMat(!low,'fabric');
+  G.balloon=boxUV(mergeParts(parts),.8);for(const p of parts)p.geo.dispose();MATS.balloon=tintMat(!low,'fabric',surfaceMap('glaze'));
   grid(low ? 108 : 76, 60, (x, z, d, ix, iz, h) => {
     if (d > 160 || h(3) > (meadow ? .26 : .67)) return;
     const y = track.terrainH(x,z) + 24 + 20*h(4), s = 3 + 2*h(5);
@@ -244,19 +244,20 @@ export function buildDecor(track, quality) {
   const simpleMats = new Map(), smat = contactShadow(.49);
   // Náhradní tvary při nedostupném GLB mají vlastní UV z geometrie Three.js.
   const skins={cupBase:'wafer',cupTop:'glaze',waffle:'wafer',cake:'sponge',icing:'glaze',
-    head:'sugar',stick:'sugar',ball:'glaze',bean:'jelly',drop:'jelly',mound:'jelly',kiss:'sugar'};
+    head:'sugar',stick:'sugar',ball:'glaze',bean:'jelly',drop:'jelly',mound:'jelly',kiss:'sugar',flower:'sugar'};
   const materialFor = kind => {
     if(kind==='shadow')return smat;
     if(MATS[kind])return MATS[kind];
     const profile=decorProfile(kind);
     const skin=skins[kind],key=profile+'/'+(skin||'');
-    if(!simpleMats.has(key))simpleMats.set(key,surfaceMaterial(profile,quality,{map:skin?surfaceMap(skin):null}));
+    if(!simpleMats.has(key)){const m=surfaceMaterial(profile,quality,{map:skin?surfaceMap(skin):null});if(kind==='flower')m.color.multiplyScalar(surfaceGain(skin));simpleMats.set(key,m);}   // květiny: vzor nezmění jas okvětí
     return simpleMats.get(key);
   };
   const list = [], detailed = [];
   let count = 0;
   for (const t of tiles.values()) {
-    const m = new THREE.InstancedMesh(G[t.kind], materialFor(t.kind), t.m.length / 16);
+    const mat = materialFor(t.kind); if (mat.map) boxUV(G[t.kind], .5);   // texturovaný druh bez UV dostane projekci
+    const m = new THREE.InstancedMesh(G[t.kind], mat, t.m.length / 16); m.name = t.kind;   // druh dekorace (ladění, soupisy)
     m.instanceMatrix.array.set(t.m); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(t.c), 3);
     m.computeBoundingSphere(); root.add(m); count += m.count;
     if(t.far&&(t.kind==='ball'||t.kind==='balloon')){floating.push(m);m.boundingSphere.radius+=4;}

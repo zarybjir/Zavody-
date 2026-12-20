@@ -1,3 +1,4 @@
+import { boxUV, surfaceMap, skinMat, surfaceGain } from './workshop-surfaces.js';
 import * as THREE from 'three';
 import {styleOf,hillData} from './landscape-data.js';
 import {surfaceMaterial} from './materials.js';
@@ -49,7 +50,8 @@ export function landscapeModels(G,MATS,track,quality){
   }
   G[key].setAttribute('uv',new THREE.BufferAttribute(uv,2));
   const sweet=['jelly','cake','meadow','cloud'].includes(style.type);
-  MATS[key]=surfaceMaterial(style.type==='jelly'?'jelly':style.type==='crystal'?'ice':'cake',quality,{vertexColors:true,map:sweet?sprinkles():null});
+  MATS[key]=surfaceMaterial(style.type==='jelly'?'jelly':style.type==='crystal'?'ice':'cake',quality,{vertexColors:true,map:sweet?sprinkles():surfaceMap(style.type==='crystal'?'sugar':'cocoa')});
+  if(!sweet)MATS[key].color.multiplyScalar(surfaceGain(style.type==='crystal'?'sugar':'cocoa'));   // vzor nezmění jas skal
  }
  return style;
 }
@@ -74,7 +76,7 @@ export function themedHorizon(root,half,style,low,trackId){
    for(const q of data.index)all.index.push(q+offset);
   }
  }
- root.add(new THREE.Mesh(meshGeo(all),new THREE.MeshLambertMaterial({vertexColors:true})));
+ root.add(new THREE.Mesh(boxUV(meshGeo(all),18),skinMat(new THREE.MeshLambertMaterial({vertexColors:true}),style.type==='crystal'?'sugar':'sponge')));   // vzdálené hory: jemná struktura
 }
 
 // Posyp z barevných tyčinek. Stín a světlý okraj se vykreslí jednou do společné mapy.

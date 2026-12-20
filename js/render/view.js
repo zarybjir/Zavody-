@@ -8,6 +8,7 @@ import { balloons } from './fort.js';
 import { buildArena, arenaSky } from './arena-build.js';
 import { scarfRibbon, turboLights, racer, tyre, trim, cakeKart, steeringGear, brakeStrip } from './racers.js';
 import { glazeBody } from './glaze.js';
+import { boxUV, skinMat } from './workshop-surfaces.js';
 // ---------- Vykreslení: scéna, auta, kamera za autem ----------
 // Čte stav simulace (World) a mezi dvěma kroky interpoluje podle alpha. Do simulace nezapisuje.
 import * as THREE from 'three';
@@ -60,9 +61,9 @@ function tyreGeo(kind,side){
   const [simple,color,car]=kind.split(':');
   let g=tyre(simple==='true',+color,+car);
   if(side<0){g=g.clone().scale(-1,1,1);if(g.index){const a=g.index.array;for(let i=0;i<a.length;i+=3){const t=a[i+1];a[i+1]=a[i+2];a[i+2]=t;}}else{const flip=attr=>{const a=attr.array,n=attr.itemSize;for(let i=0;i<attr.count;i+=3)for(let c=0;c<n;c++){const t=a[(i+1)*n+c];a[(i+1)*n+c]=a[(i+2)*n+c];a[(i+2)*n+c]=t;}};for(const k in g.attributes)flip(g.attributes[k]);}}
-  tyreGeos.set(key,g);return g;
+  boxUV(g,.4);tyreGeos.set(key,g);return g;
 }
-const vcMat = (color = 0xffffff) => (GLOSS ? glazeBody(new THREE.MeshPhongMaterial({ vertexColors: true, color, specular: 0xbbbadb, shininess: 42 })) : new THREE.MeshLambertMaterial({ vertexColors: true, color }));
+const vcMat = (color = 0xffffff) => skinMat(GLOSS ? glazeBody(new THREE.MeshPhongMaterial({ vertexColors: true, color, specular: 0xbbbadb, shininess: 42 })) : new THREE.MeshLambertMaterial({ vertexColors: true, color }), 'glaze');   // karosérie a lemy: polevová struktura
 const bodyGeo = new Map();   // spojená a zabarvená síť korby podle druhu a barvy
 // car = index korby, hero = auto hráče (obrys i na kolech)
 export function buildKart(look, car = look.id % 2, hero = true, standalone = false) {
@@ -85,12 +86,13 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
     shell.castShadow=true;
     body.add(shell);
   }else if (bg === undefined) { const parts = modelParts('auto-' + CARS[car]); bg = car===3 ? cakeKart(color,simple) : parts ? mergeParts(parts, color) : fallbackKartGeo(car,color); bodyGeo.set(key, bg); }
-  if (!shell && bg) { const m = new THREE.Mesh(bg, vcMat()); m.castShadow = true; m.userData.shared = true; const ol = new THREE.Mesh(bg, outlineMat(0.009)); ol.userData.shared = true; m.add(ol); body.add(m); }
+  if (!shell && bg) { boxUV(bg, .6); const m = new THREE.Mesh(bg, vcMat()); m.castShadow = true; m.userData.shared = true; const ol = new THREE.Mesh(bg, outlineMat(0.009)); ol.userData.shared = true; m.add(ol); body.add(m); }
   const seatY = SEAT[car];
   // Jezdec se naklání kolem bodu u sedadla.
   const drv = new THREE.Group(); drv.userData.seatY = seatY + 0.03; body.add(drv);   // jezdec s čepičkou zvlášť: výstavní scéna ho umí postavit vedle auta
   drv.scale.setScalar([.97,.94,.93,.9,.95,.9,.95,.94,.94][car]);
   const fitted=(geo,parent,mat)=>{
+    if(mat.map)boxUV(geo,.45);
     const mesh=new THREE.Mesh(geo,mat);
     mesh.castShadow=hero;mesh.userData.shared=true;parent.add(mesh);
     return mesh;
@@ -102,7 +104,7 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
     steering.position.set(0,car===3?.902:seatY+.26,car===3?.356:.18);
   }
   const brakeLight=fitted(brakeStrip(car),body,new THREE.MeshBasicMaterial({color:0xc01837}));
-  const fur=new THREE.MeshPhongMaterial({vertexColors:true,shininess:18,specular:0x271c2f});
+  const fur=skinMat(new THREE.MeshPhongMaterial({vertexColors:true,shininess:18,specular:0x271c2f}),'ginger');   // srst: jemná struktura
   fitted(racer(look,simple,!!steering,'body'),drv,fur);
   const model=look.id>=8 && paintedModel(['myval','panda','dracek'][look.id-8]);
   const head=model||fitted(racer(look,simple,!!steering,'head'),drv,fur);
@@ -121,7 +123,7 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   // Nová kola se otáčejí ve stejném závěsu jako původní.
   const wheels = [[0.74, 0.6], [-0.74, 0.6], [0.74, -0.6], [-0.74, -0.6]].map(([x, z]) => {
     const piv = new THREE.Group(); piv.position.set(x, 0.4, z); body.add(piv);
-    const rubber=new THREE.MeshPhongMaterial({vertexColors:true,shininess:31,specular:0x393146});
+    const rubber=skinMat(new THREE.MeshPhongMaterial({vertexColors:true,shininess:31,specular:0x393146}),'sponge');
     const w=standalone?fitted(tyre(simple,color,car),piv,rubber):new THREE.Object3D();piv.add(w);   // v závodě kreslí kola instancované sítě (View.tyres), ve výstavní scéně vlastní
     piv.scale.x=Math.sign(x);
     return { piv, w, front: z > 0, side:Math.sign(x) };
@@ -283,7 +285,7 @@ export class View {
     for(const key of kinds)for(const side of [1,-1]){
       const list=[];for(const m of this.karts)if(m.tyreKey===key)for(const w of m.wheels)if(w.side===side)list.push(w.w);
       if(!list.length)continue;
-      const mesh=new THREE.InstancedMesh(tyreGeo(key,side),this.tyreMat||(this.tyreMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:31,specular:0x393146})),list.length);
+      const mesh=new THREE.InstancedMesh(tyreGeo(key,side),this.tyreMat||(this.tyreMat=skinMat(new THREE.MeshPhongMaterial({vertexColors:true,shininess:31,specular:0x393146}),'sponge')),list.length);
       mesh.userData.list=list;mesh.frustumCulled=false;mesh.castShadow=this.shadows;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.scene.add(mesh);this.tyres.push(mesh);
     }

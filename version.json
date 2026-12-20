@@ -1,9 +1,9 @@
 {
-  "build": 122,
-  "version": "0.90.0",
+  "build": 123,
+  "version": "0.91.0",
   "date": "2026-12-20",
   "notes": [
-    "Dětská asistence nedovolí natočit auto ke zdi ani proti směru trati",
-    "Asistence vede auto kolem překážek a z uvíznutí ho rychle vrátí na trať"
+    "Auta, jezdci, domy, květiny, tráva a krajina mají jemný vzor povrchu",
+    "Okraj silnice má jediný obrubník"
   ]
 }

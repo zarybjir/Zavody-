@@ -127,6 +127,27 @@ export function project(g,size=4){
   g.setAttribute('uv',new T.BufferAttribute(uv,2));return g;
 }
 export const surfaceMap=kind=>pattern(kind).map;
+// zesílení barvy materiálu, které vyrovná průměrný jas vzoru (vzor jen přidá strukturu, barvu nezmění)
+const gains=new Map();
+export function surfaceGain(kind){
+  if(!gains.has(kind)){const d=pattern(kind).map.image.data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]+d[i+1]+d[i+2];gains.set(kind,255*3*(d.length/4)/s);}
+  return gains.get(kind);
+}
+// přidá materiálu vzor povrchu se zachováním jasu
+export function skinMat(mat,kind){mat.map=surfaceMap(kind);mat.color.multiplyScalar(surfaceGain(kind));mat.needsUpdate=true;return mat;}
+// UV pro síť bez nich: projekce podle převládajícího směru normály každého vrcholu (i indexovaná síť); size = metry na
+// jedno opakování vzoru. Síť s UV se nemění.
+export function boxUV(g,size=1){
+  if(!g||g.attributes.uv)return g;
+  if(!g.attributes.normal)g.computeVertexNormals();
+  const p=g.attributes.position,n=g.attributes.normal,uv=new Float32Array(p.count*2);
+  for(let i=0;i<p.count;i++){
+    const x=Math.abs(n.getX(i)),y=Math.abs(n.getY(i)),z=Math.abs(n.getZ(i));
+    uv[i*2]=(x>z&&x>y?p.getZ(i):p.getX(i))/size;
+    uv[i*2+1]=(y>=x&&y>=z?p.getZ(i):p.getY(i))/size;
+  }
+  g.setAttribute('uv',new T.BufferAttribute(uv,2));return g;
+}
 export function finishMaterial(kind,quality='high',gloss=.18){
   const t=pattern(kind),low=quality==='low';
   const m=new T.MeshPhongMaterial({map:t.map,normalMap:low?null:t.normal(),vertexColors:true,

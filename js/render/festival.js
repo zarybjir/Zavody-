@@ -1,3 +1,4 @@
+import { boxUV, skinMat } from './workshop-surfaces.js';
 // Jediná síť pro celý pás hor. Vnitřní okraj je až za čtvercem terénu.
 import * as THREE from 'three';
 import { hash } from '../sim/scenery.js';
@@ -53,8 +54,8 @@ export function mint(clock) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors,3));
-  g.computeVertexNormals();
-  const mat = new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide });
+  g.computeVertexNormals(); boxUV(g, .45);
+  const mat = skinMat(new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide }), 'jelly');   // jemná struktura listu
   mat.onBeforeCompile = shader => {
     shader.uniforms.windTime = clock;
     shader.vertexShader = 'uniform float windTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
