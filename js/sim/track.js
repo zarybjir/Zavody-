@@ -289,9 +289,10 @@ export class Track {
     for (let v = 0; v < h.length; v++) h[v] = lerp(h[v], tg[v], w[v]);
     // pod úsekem odbočky srovnaným s hlavní tratí (a buňku za jejím okrajem) terén nesmí přečnívat povrch odbočky:
     // vrchol mřížky, kterému dala výšku hlavní trať, by jinak mezi vrcholy vystoupil nad okraj odbočky
-    for (const r of this.ribs) if (r.fitted) for (let i = 0; i < r.n; i++) {
-      let near = false; for (let k = -8; k <= 8 && !near; k++) near = r.fitted[i + k] > 0;   // i přechod těsně za překryvem
-      if (!near || r.gap[i]) continue;   // i most: terén nad mostovku vyčnívat nesmí
+    // Totéž pod mostem: u konce mostu na svahu by přirozený terén mezi vrcholy vystoupil nad mostovku.
+    for (const r of this.ribs) if (!r.ramp) for (let i = 0; i < r.n; i++) {
+      let near = !!r.bridge[i]; if (r.fitted) for (let k = -8; k <= 8 && !near; k++) near = r.fitted[i + k] > 0;   // i přechod těsně za překryvem
+      if (!near || r.gap[i]) continue;
       const rl = Math.hypot(r.rx[i], r.rz[i]), rhx = r.rx[i] / rl, rhz = r.rz[i] / rl, hw = r.hw[i], R = hw + cell;
       const x0 = Math.max(0, Math.ceil((r.px[i] - R + size / 2) / cell)), x1 = Math.min(res, Math.floor((r.px[i] + R + size / 2) / cell));
       const z0 = Math.max(0, Math.ceil((r.pz[i] - R + size / 2) / cell)), z1 = Math.min(res, Math.floor((r.pz[i] + R + size / 2) / cell));

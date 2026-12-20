@@ -1,9 +1,8 @@
 {
-  "build": 117,
-  "version": "0.88.1",
+  "build": 118,
+  "version": "0.88.2",
   "date": "2026-12-20",
   "notes": [
-    "Zkratky sedí na hlavní trati i na hranách klopených úseků a u šikmých napojení",
-    "Terén pod napojením zkratek nevyčnívá nad silnici"
+    "Terén u konců mostů nevyčnívá nad vozovku (most v kráteru Čokoládové sopky)"
   ]
 }
