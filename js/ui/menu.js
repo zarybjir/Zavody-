@@ -1,6 +1,17 @@
 // ---------- Menu: seznam položek ovládaný klávesnicí, ovladačem i dotykem ----------
 // Položka: { label, act } = akce po potvrzení, nebo { label, value(), step(krok, dokola) } = hodnota měněná do stran.
 const ICON = { results: 'assets/ui/pohar.png' };
+// Jednobarevné značky režimů, bez externího písma nebo stahování obrázků.
+const symbols = [
+  'M4 21V4Q8 1 13 4T21 4V15Q17 18 13 15T4 15M4 9Q8 6 13 9T21 9M12 4V14',
+  'M6 3H18V8C18 17 6 17 6 8ZM6 5H2Q2 11 7 11M18 5H22Q22 11 17 11M12 15V20M7 21H17',
+  'M12 2L15 7L21 5L19 11L23 15L17 16L16 22L12 18L7 22L6 16L1 15L5 11L3 5L9 7Z',
+  'M3 17V12L6 5H18L21 12V17ZM3 12H21M6 15H8M16 15H18M5 18V20M19 18V20',
+  'M13 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0M2 20a7 6 0 0 1 14 0M16 5a4 4 0 0 1 0 7M18 15Q22 16 22 20',
+  'M3 7H7M13 7H21M3 17H11M17 17H21M13 7a3 3 0 1 1-6 0a3 3 0 1 1 6 0M17 17a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
+  'M12 2V11M6 5a9 9 0 1 0 12 0'
+];
+const symbol = i => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="${symbols[i]}"/></svg>`;
 export class Menu {
   constructor() {
     const el = this.el = document.createElement('div'); el.id = 'menu'; el.hidden = true;
@@ -18,11 +29,13 @@ export class Menu {
   get isOpen() { return !this.el.hidden; }
   // id = název obrazovky (pro stavovou logiku, vzhled a testy), extra = HTML nad položkami (např. tabulka výsledků);
   // u výsledků je před nadpisem obrázek
-  open(id, title, items, extra = '', note = '') { if (this.id) this.mem[this.id] = this.sel; this.preview=null; this.id = id; this.items = items; this.sel = Math.max(0, Math.min(this.mem[id] || 0, items.length - 1)); this.el.dataset.id = id; this.h.textContent = title; if (ICON[id]) { const im = new Image(); im.alt = ''; im.src = ICON[id]; this.h.prepend(im); } this.extra.innerHTML = extra; this.note.textContent = note; this.el.hidden = false; document.body.classList.add('menu'); this.render(); }
+  open(id, title, items, extra = '', note = '') { if (this.id) this.mem[this.id] = this.sel; this.preview=null; this.id = id; this.items = items; this.sel = Math.max(0, Math.min(this.mem[id] || 0, items.length - 1)); this.el.dataset.id = id; this.h.textContent = title;
+    if (id === 'start') this.h.innerHTML = 'Sladké <strong>závody</strong>';
+    if (ICON[id]) { const im = new Image(); im.alt = ''; im.src = ICON[id]; this.h.prepend(im); } this.extra.innerHTML = extra; this.note.textContent = note; this.el.hidden = false; document.body.classList.add('menu'); this.render(); }
   close() { this.el.hidden = true; this.id = ''; this.mem = {}; document.body.classList.remove('menu'); }
   render() {
     if(this.preview)this.extra.innerHTML=this.preview();
-    this.rows.innerHTML = this.items.map((it, i) => `<div class="row${i === this.sel ? ' sel' : ''}" data-i="${i}"><span>${it.label}</span>`
+    this.rows.innerHTML = this.items.map((it, i) => `<div class="row${i === this.sel ? ' sel' : ''}" data-i="${i}">${this.id === 'start' ? symbol(i) : ''}<span>${it.label}</span>`
       + (it.value ? `<span class="val"><button data-d="-1">◀</button><b>${it.value()}</b><button data-d="1">▶</button></span>` : '') + '</div>').join('');
     // první položka: panel ukáže začátek (nadpis a případnou tabulku), jinak se posune k vybrané položce
     const s = this.rows.children[this.sel], box = this.rows.parentNode; if (this.sel === 0) box.scrollTop = 0; else if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
