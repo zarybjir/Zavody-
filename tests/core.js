@@ -168,3 +168,22 @@ test('náhledy: každá trať a každý závod poháru má ilustraci a obě mapy
   }
   for(const cup of CUPS) ok(cup.tracks.every(id=>ids.includes(id)&&trackArt(id)),cup.name);
 });
+
+test('sestava: čtyři hráči vybírají postupně, změny se uloží až po potvrzení',async()=>{
+  const {Lineup}=await import('../js/ui/lineup.js');
+  const s=new Lineup(null,11), cfg={drv:0,car:3,assist:false};
+  for(const dev of ['kb','pad:0','pad:0','pad:1','pad:2','pad:3']) s.join(dev,cfg);
+  ok(s.players.length===4 && s.active===0 && !s.done);
+  s.cycle(1); ok(s.current.drv===4 && s.current.car===3);
+  s.current.assist=true;
+  s.confirm(); ok(s.active===1);
+  s.current.car=8; s.confirm(); s.confirm(); s.confirm();
+  ok(s.done && s.players[1].car===8 && !s.players[1].assist);
+  const saved=s.save(), edit=new Lineup(saved,11);
+  edit.remove(0); edit.cycle(-1); edit.current.car=2;
+  ok(saved.length===4 && saved[1].car===8 && saved[0].assist && !('ready' in saved[0]));
+  s.edit(1); ok(!s.done && s.current.dev==='pad:0');
+  s.confirm(); ok(s.done);
+  s.remove(2); ok(s.players.length===3 && s.done);
+  s.join('pad:3',cfg); ok(!s.done && s.active===3);
+});

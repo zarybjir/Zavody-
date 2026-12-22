@@ -1,3 +1,4 @@
+import {playerColors} from './lineup.js';
 import {gear} from '../sim/weapons.js';
 import { target, bounds, SHOOT } from '../sim/arena.js';
 import { toLocal } from '../sim/plan.js';
@@ -36,7 +37,7 @@ export class Hud {
       + `<div class="item" hidden><i></i><span></span><small></small></div><div class="big"${i ? '' : ' id="big"'}></div><div class="line"${i ? '' : ' id="hud"'}></div></div>`).join('');
     this.panels = [...this.root.children].map((p, i) => {
       const race = p.children[0]; race.hidden = !world.race;
-      if (n > 1) race.children[4].style.color = hex(LOOK[world.karts[i].look].kart);
+      if (n > 1) p.style.setProperty('--team',playerColors[i]);
       return { race, item: p.children[1], big: p.children[2], line: p.children[3], it: -2 };
     });
     // minimapa: jeden hráč vlevo nahoře; dva hráči na dělicí čáře (vedle sebe dole, nad sebou vlevo), kde nepřekrývá údaje;

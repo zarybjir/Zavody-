@@ -29,7 +29,13 @@ export class Menu {
   get isOpen() { return !this.el.hidden; }
   // id = název obrazovky (pro stavovou logiku, vzhled a testy), extra = HTML nad položkami (např. tabulka výsledků);
   // u výsledků je před nadpisem obrázek
-  open(id, title, items, extra = '', note = '') { if (this.id) this.mem[this.id] = this.sel; this.preview=null; this.lastPreview=null; this.id = id; this.items = items; this.sel = Math.max(0, Math.min(this.mem[id] || 0, items.length - 1)); this.el.dataset.id = id; this.h.textContent = title;
+  open(id, title, items, extra = '', note = '') { if (id !== this.id && this.box) {
+      const inner = this.box.firstElementChild;
+      inner.classList.remove('enter');
+      void inner.offsetWidth;
+      inner.classList.add('enter');
+    }
+    if (this.id) this.mem[this.id] = this.sel; this.preview=null; this.lastPreview=null; this.id = id; this.items = items; this.sel = Math.max(0, Math.min(this.mem[id] || 0, items.length - 1)); this.el.dataset.id = id; this.h.textContent = title;
     if (id === 'start') this.h.innerHTML = 'Sladké <strong>závody</strong>';
     if (ICON[id]) { const im = new Image(); im.alt = ''; im.src = ICON[id]; this.h.prepend(im); } this.extra.innerHTML = extra; this.note.textContent = note; this.el.hidden = false; document.body.classList.add('menu'); this.render(); }
   close() { this.el.hidden = true; this.id = ''; this.mem = {}; document.body.classList.remove('menu'); }

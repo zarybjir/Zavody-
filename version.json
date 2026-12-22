@@ -1,10 +1,10 @@
 {
-  "build": 128,
-  "version": "0.96.0",
+  "build": 129,
+  "version": "0.97.0",
   "date": "2026-12-22",
   "notes": [
-    "V rychlém závodě má každá z 11 tratí vlastní ilustraci vedle nastavení",
-    "U obrázku je mapa a délka vybrané varianty trati",
-    "Grand Prix ukazuje všechny tři tratě poháru v pořadí závodů"
+    "Hráči postupně vybírají jezdce, auto a asistenta s živým 3D náhledem",
+    "V garáži i při přihlašování lze vybírat z portrétů zvířátek",
+    "Barvy hráčů se přenášejí do závodu a výsledků, stupně vítězů mají medailové lemy"
   ]
 }

@@ -75,6 +75,15 @@ export class Stage {
     this.booth.add(shade);
     scene.add(this.booth);
     this.podium = this.model('stupne'); if (this.podium) scene.add(this.podium);
+    // Zlatý, stříbrný a bronzový lem zůstává pod autem i při jeho pohybu.
+    this.medals = STEPS.map(([x,y],i)=>{
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.48,1.66,64),
+        new THREE.MeshBasicMaterial({color:[0xffcb43,0xe3efff,0xe99056][i]}));
+      ring.rotation.x=-Math.PI/2;
+      ring.position.set(x,y+.045,0);
+      scene.add(ring);
+      return ring;
+    });
     this.stand = null;
     // padající cukrové zdobení (jen u stupňů vítězů)
     const n = 90, conf = this.conf = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.09, 0.09), new THREE.MeshBasicMaterial(), n); conf.frustumCulled = false;
@@ -94,6 +103,7 @@ export class Stage {
     for(const m of this.scenery)m.visible=!pick;
     if (pick && list[0]) { this.stand = this.model('podstavec', this.LOOK[list[0].look].kart); if (this.stand) { this.stand.scale.set(0.82, 1, 0.82); this.scene.add(this.stand); } }
     if (this.podium) this.podium.visible = !pick;
+    this.medals.forEach((ring,i)=>{ring.visible=!pick && !!this.podium && i<list.length;});
     this.conf.visible = !pick;
     this.karts = list.slice(0, pick ? 1 : 3).map((k, i) => {
       const m = this.build(this.LOOK[k.look], k.car, true), [x, y] = pick ? [0, this.stand ? 0.58 : 0] : this.podium ? STEPS[i] : [STEPS[i][0], 0];

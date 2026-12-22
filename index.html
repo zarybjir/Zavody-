@@ -121,8 +121,8 @@
     border:solid currentColor;border-width:.12em .12em 0 0;transform:rotate(45deg);
   }
   #menu[data-id=start] .note {text-align:left;margin:3vh 0 0 1.5em;font-size:.63em;font-weight:600}
-  #menu[data-id=garage] {background:linear-gradient(90deg,#181431e8,transparent 65%);justify-content:flex-start;padding-left:3vw;font-size:min(1.75vw,3.8vh,26px)}
-  #menu[data-id=garage] .box {width:47vw}
+  #menu:is([data-id=garage],[data-id=lobby]) {background:linear-gradient(90deg,#181431e8,transparent 65%);justify-content:flex-start;padding-left:3vw;font-size:min(1.75vw,3.8vh,26px)}
+  #menu:is([data-id=garage],[data-id=lobby]) .box {width:47vw}
   #menu .rules {padding:.72em;background:#ffe5c8;border-radius:.8em;font-size:.83em;line-height:1.4}
   #menu .rules b {color:var(--berry)}
   /* Náhled zůstává na místě i při rolování delšího seznamu nastavení. */
@@ -173,8 +173,8 @@
   #menu .val b {min-width:0;overflow-wrap:anywhere}
   #menu button {flex:none}
   @media(max-aspect-ratio:1/1){
-    #menu[data-id=garage]{align-items:flex-end;justify-content:center;padding:0 0 1vh;font-size:min(4vw,2.4vh);background:linear-gradient(transparent,#151133 78%)}
-    #menu[data-id=garage] .box{width:96vw;max-height:55vh}
+    #menu:is([data-id=garage],[data-id=lobby]){align-items:flex-end;justify-content:center;padding:0 0 1vh;font-size:min(4vw,2.4vh);background:linear-gradient(transparent,#151133 78%)}
+    #menu:is([data-id=garage],[data-id=lobby]) .box{width:96vw;max-height:55vh}
     #menu[data-id=start] {align-items:flex-end;justify-content:center;font-size:min(5.5vw,3.35vh)}
     #menu[data-id=start]::before,#menu[data-id=start] .note {display:none}
     #menu[data-id=start] .box {width:100%;max-height:62vh;background:var(--paper);border-radius:1.3em 1.3em 0 0;border-top:.2em solid var(--berry)}
@@ -201,14 +201,35 @@
   #devB input { width: 100%; touch-action: none; }
   #devB pre { margin: 0 0 6px; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
   #devB textarea { width: 100%; margin-top: 6px; box-sizing: border-box; font: 11px ui-monospace, Menlo, Consolas, monospace; user-select: text; -webkit-user-select: text; }
-  #menu[data-id=lobby] .box {width:min(720px,95vw)}
-  #menu[data-id=lobby] h3 {margin:.3em 0;color:var(--cocoa)}
-  #menu[data-id=lobby] table {width:100%;border-collapse:separate;border-spacing:0 .25em;font-size:clamp(12px,2.5vh,20px)}
-  #menu[data-id=lobby] tr.me td {border:0;background:#f8e3cc;color:var(--cocoa);padding:.48em .3em}
-  #menu[data-id=lobby] tr.active td {background:#ffcf66;color:var(--cocoa)}
-  #menu[data-id=lobby] td:first-child {border-radius:.5em 0 0 .5em;font-weight:900}
-  #menu[data-id=lobby] td:last-child {border-radius:0 .5em .5em 0}
-  #menu[data-id=lobby] .join {padding:.65em;border:1px dashed #ba795e;border-radius:.6em;color:#754455;font-size:.84em}
+  #menu .portraits {display:grid;grid-template-columns:repeat(6,1fr);gap:.38em;margin:.55em 0}
+  #menu .portraits button {display:grid;place-items:center;width:100%;height:auto;aspect-ratio:1;border-radius:32%;background:#ffe5c8;box-shadow:inset 0 -3px #f4cba7}
+  #menu .portraits img {width:93%;height:93%;object-fit:contain;min-width:0}
+  #menu .portraits [aria-pressed=true] {background:#ffcf66;outline:3px solid var(--berry)}
+  #menu .portraits button:disabled {opacity:.33;cursor:default}
+  #menu .seats {display:flex;gap:.45em;justify-content:center}
+  #menu .seat {width:24%;height:auto;display:flex;flex-direction:column;align-items:center;background:var(--team);color:white;line-height:1.15;padding:.38em 0;border-radius:.85em}
+  #menu .seat img {width:3.1em;height:3.1em;object-fit:contain}
+  #menu .seat[aria-pressed=true] {outline:3px solid #ffbc26;outline-offset:1px}
+  #menu .seat small {font-weight:500}
+  #menu .join {text-align:center;color:#754455;font-size:.81em;margin:.35em 0}
+  #menu[data-id=lobby] .row {margin:.3vh 0;padding:.48vh 1.4vh}
+  #menu[data-id=lobby] .in {padding-top:0}
+  #menu[data-id=lobby] h2 {margin-bottom:.55vh;font-size:1.23em}
+  #menu:is([data-id=lobby],[data-id=garage]) .portraits button {max-height:9vh}
+  #menu .portraits img {max-height:8.6vh}
+  #menu .seat img {max-height:7vh}
+  #menu[data-id=results] tr.me td:first-child {border-left:.32em solid var(--team,var(--berry))}
+  #menu[data-id=results] tr.me td {background:#ffe5bd}
+  .pv .race {background:#371a30df;border-radius:1em;padding:.1em .55em .19em;box-shadow:0 2px #fff3d950}
+  .pv.multi .rTag {padding:.08em .38em;border-radius:.55em;background:var(--team);color:white}
+  .pv .item,.pv .line {background:#371a30e8}
+  .pv .rPos {color:#ffd26e}
+  @media(prefers-reduced-motion:no-preference){
+    @keyframes arrive {from {opacity:0;transform:translateY(.45em)} to {opacity:1;transform:none}}
+    #menu .in.enter {animation:arrive .16s ease-out}
+    #menu .portraits button {transition:background .12s,transform .12s}
+    #menu .portraits [aria-pressed=true] {transform:scale(1.05)}
+  }
 </style>
 </head>
 <body>
