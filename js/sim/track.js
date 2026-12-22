@@ -224,7 +224,7 @@ export class Track {
       if (o.t === 'ramp') {   // rampa = krátký rovný pás položený na hlavní trať nebo na odbočku (rib = její jméno)
         // glide = po odrazu z rampy auto plachtí (viz kart.js); taková rampa stojí před větší propastí
         const r = o.rib ? this.branches.find((b) => b.name === o.rib) : this.main;
-        const len = o.len || 7; r.at(o.s, o.d || 0, A); r.at(o.s + len, o.d || 0, B);
+        const len = o.len || 7, start = o.atGap ? r.gap0 - len : o.s; r.at(start, o.d || 0, A); r.at(start + len, o.d || 0, B);
         this.ribs.push(new Ribbon({ ramp: true, glide: !!o.glide, kind: 'ramp', points: [
           { p: [A.x, A.y - 0.05, A.z], w: o.w || 4, L: 'none', R: 'none' }, { p: [B.x, B.y + (o.h || 1.6), B.z] }] }, this.ribs.length));
       }

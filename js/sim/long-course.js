@@ -86,6 +86,7 @@ function distance(r,p){
 }
 const cache=new WeakMap();
 export function longCourse(def){
+  if(def.extend){if(!cache.has(def))cache.set(def,def.extend());return cache.get(def);}
   const plan=routes[def.id];
   if(!plan||def.extension)return def;
   if(cache.has(def))return cache.get(def);
