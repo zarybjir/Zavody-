@@ -83,7 +83,8 @@ export function buildCavern(track,quality,Quads,tex={}){
           continue;
         }
         // Na styku dvou pater nekreslit svislý řez přes druhou silnici.
-        if(!track.onOtherRoad(a[0],a[1],a[2],r.id)){
+        const margin=r.link || r.name==='galerie'?4:1;
+        if(!track.onOtherRoad(...a,r.id,margin) && !track.onOtherRoad(...b,r.id,margin)){
           const depth=upper?2.8:9;
           rock.quad(a,b,at(j,side*.93,-depth),at(i,side*.93,-depth),0xbb74ae,.8+.3*rand());
         }
@@ -95,7 +96,7 @@ export function buildCavern(track,quality,Quads,tex={}){
         function section(k){
           const u=r.s[k], ripple=Math.sin(u*.32+side)+.46*Math.cos(u*.81);
           const bulge=1.3+ripple*.72, crown=17+2*Math.cos(u*.14);
-          const v=(f,h)=>at(k,side*f,h);
+          const v=(f,h)=>at(k,side*(r.link && f>1?1+(f-1)*.34:f),h);
           const inner=[v(1,-43),v(1,0),v(1+.045*bulge,3+bulge),v(1+.1*bulge,8+ripple),
             v(vault?.84:1.32,crown-4+ripple),v(vault?.5:1.46,crown-1),v(vault?0:1.62,crown)];
           const outer=[v(2.2,-43),v(2.55,0),v(2.7,7),v(2.5+.13*ripple,18),
@@ -133,8 +134,32 @@ export function buildCavern(track,quality,Quads,tex={}){
     }
   }
   const main=track.main;
+  for(const p of track.def.spires){
+    twist(p.x,p.y-.3,p.z,9.3,p.r*1.35,true);
+    for(let i=0;i<8;i++){
+      const foot=(n,r)=>[p.x+r*Math.cos(n*tau/8),p.y+.09,p.z+r*Math.sin(n*tau/8)];
+      light.quad(foot(i,1.8),foot(i,2.4),foot(i+1,2.4),foot(i+1,1.8),i%2?0xff315c:0xffe399);
+    }
+  }
   for(let i=0;i<12;i++)for(let row=0;row<2;row++)
     panel(light,main,row*.92,(row+1)*.92,(i/6-1)*11,((i+1)/6-1)*11,(i+row)%2?0xffffff:0x150d23);
+  // Na vnější stěně ostrých oblouků sledují šipky směr jízdy.
+  let lastArrow=-Infinity;
+  for(let i=0;i<main.segs;i++){
+    const s=main.s[i];
+    if(s-lastArrow<36)continue;
+    const a=main.at(s-10,0,{}),b=main.at(s+10,0,{});
+    const turn=a.tx*b.tz-a.tz*b.tx;
+    if(Math.abs(turn)<.45)continue;
+    const side=turn>0?-1:1, edges=side<0?main.eL:main.eR;
+    if(edges[i]!==EDGE.wall || edges[i-2]!==EDGE.wall || edges[i+2]!==EDGE.wall)continue;
+    for(const offset of [-3,0,3]){
+      const mark=(ds,h)=>point(main,s+offset+ds,side*(main.hw[i]-.55),2.3+h);
+      for(const sign of [-1,1])
+        light.quad(mark(-1,sign*1.1),mark(-.24,sign*1.1),mark(1,0),mark(.24,0),0xffce52);
+    }
+    lastArrow=s;
+  }
   for(const pad of track.pads){
     const r=track.ribs[pad.rib];
     for(let i=0;i<3;i++)panel(light,r,pad.s0+i*2,pad.s0+i*2+1.3,pad.d-pad.hw,pad.d+pad.hw,0x24e6e8,.095);

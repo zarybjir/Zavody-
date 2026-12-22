@@ -203,6 +203,12 @@ export class Track {
       r.fitted = fitted;   // váha srovnání s hlavní tratí po vzorcích (pro terén)
       // místo na hlavní trati, kde odbočka začíná a končí: poloha na odbočce se přepočítává na vzdálenost po hlavní trati
       r.ms0 = this.nearestMain(r.px[0], r.py[0], r.pz[0]); r.ms1 = this.nearestMain(r.px[r.n - 1], r.py[r.n - 1], r.pz[r.n - 1]);
+      if(b.linkFrom){
+        const src=this.ribs.find(other=>other.name===b.linkFrom);
+        const start=this.nearestMain(r.px[0],r.py[0],r.pz[0],src);
+        r.ms0=src.ms0+start/src.len*(src.ms1-src.ms0);
+        r.link=true;
+      }
       if (this.main.closed && r.ms1 < r.ms0) r.ms1 += this.len;
       // name = jméno z dat trati; ai = [a, b]: s jakou pravděpodobností cestu zvolí nejslabší a nejlepší počítačový jezdec
       // (riskantní zkratka [0, 0.7], bezpečná [0.45, 0.8])
@@ -237,8 +243,8 @@ export class Track {
   }
 
   // nejbližší místo hlavní trati k bodu (celá trať, jen při stavbě)
-  nearestMain(x, y, z) {
-    const m = this.main; let best = Infinity, bs = 0;
+  nearestMain(x, y, z, m=this.main) {
+    let best = Infinity, bs = 0;
     for (let i = 0; i < m.n; i++) { const d = Math.hypot(m.px[i] - x, (m.py[i] - y) * 3, m.pz[i] - z); if (d < best) { best = d; bs = m.s[i]; } }
     return bs;
   }
@@ -437,11 +443,11 @@ export class Track {
   }
 
   // pás jiný než id, na jehož povrchu leží bod (x, y, z), bez ohledu na přednost v ground (rampy se nepočítají); jinak null
-  onOtherRoad(x, y, z, id) {
+  onOtherRoad(x, y, z, id, margin=0) {
     const cell = this.grid.get(key(x, z)); if (!cell) return null;
     for (let c = 0; c < cell.length; c++) {
       const r = this.ribs[cell[c] >> 16]; if (r.id === id || r.ramp) continue;
-      if (r.locate(cell[c] & 65535, x, z) && Math.abs(L.d) < L.hw && Math.abs(L.ys - y) < 2.5) return r;
+      if (r.locate(cell[c] & 65535, x, z) && Math.abs(L.d) < L.hw+margin && Math.abs(L.ys - y) < 2.5+margin) return r;
     }
     return null;
   }
@@ -530,7 +536,7 @@ export class Track {
   // Stavby nejsou v seznamu pro vykreslení sladkostí. Sdílejí s nimi
   // prostorovou mřížku, takže náklady dotazu nezávisí na velikosti mapy.
   structures(){
-    const out=[],m=this.main;
+    const out=[...(this.def.spires||[])],m=this.main;
     if(this.def.scenery===false||this.def.arena)return out;
     const data=solids[this.id+(this.def.extension?'+':'')]||[];
     for(let i=0;i<data.length;i+=3){

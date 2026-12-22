@@ -128,6 +128,7 @@ export function aiDrive(world, i) {
   let look = 8 + sp * 0.55, aim = D.lane * Math.max(0, hw - 2); const edge = Math.max(0, hw - (m.drop[m.index(k.prog + look)] ? 4.5 : 2)); aim = clamp(aim, -edge, edge);
   // souběžné cesty: rozhodnutí jednou za kolo kus před odbočkou; riskantní zkratky berou jen zdatnější jezdci (viz ai v datech trati)
   for (const r of track.branches) {
+    if(r.link)continue;
     let ds = r.ms0 - k.prog; if (ds < -m.len / 2) ds += m.len; else if (ds > m.len / 2) ds -= m.len;
     const key = Math.floor(k.dist / m.len) * 16 + r.id;
     if (ds > 0 && ds < 30 + sp * 1.5 && D.decided !== key && !D.branch) {
@@ -174,6 +175,14 @@ export function aiDrive(world, i) {
       aim=lerp(aim,line,D.expert);
     }
     const [d, near] = dodge(k, track, T, world.props, world.karts, look, aim, world.items.ents, lerp(0.45, 0.97, D.skill), world.orloj, world.time); aim = d; if (near < 1e9) look = clamp(near, 6, look);
+    if(track.def.spires)for(const o of track.def.spires){
+      const ds=o.s-k.prog;
+      if(ds>0 && ds<look+16){
+        aim=-Math.sign(o.d)*2.5;
+        look=Math.min(look,Math.max(7,ds));
+        break;
+      }
+    }
     m.at(k.prog + look, aim, A);
   }
   // řídí se podle směru pohybu, ne podle natočení auta: na kluzkém povrchu se auto veze bokem a mířit jen přídí nestačí

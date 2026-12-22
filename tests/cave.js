@@ -18,6 +18,21 @@ for(const def of [base,longCourse(base)])for(const cls of [0,3]){
     track.ground(p.x,p.y,p.z,.1,q);
     assert.ok(q.y<track.lakeY);
   }
+  assert.equal(track.branches.filter(r=>r.link).length,2);
+  for(const r of track.branches.filter(r=>r.link)){
+    assert.ok(r.ms0<r.ms1);
+    for(let s=0;s<r.len;s+=1){
+      const p=r.at(s,0,{}),q={};
+      track.ground(p.x,p.y+.1,p.z,.5,q);
+      assert.ok(Math.abs(q.y-p.y)<.8,'nespojitá spojka '+r.name+' '+s);
+    }
+  }
+  assert.equal(def.spires.length,5);
+  for(const o of def.spires){
+    const kart={x:o.x+1,z:o.z,y:o.y,vx:-10,vz:0};
+    assert.ok(track.bump(kart,world.T)>0);
+    assert.ok(kart.x-o.x>=o.r);
+  }
   let gallery=false, airborne=false;
   for(let i=0;i<200/STEP && world.race.phase!=='done';i++){
     world.step();
