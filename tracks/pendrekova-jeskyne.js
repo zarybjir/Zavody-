@@ -36,8 +36,8 @@ function cave(long){
   // Delší bezpečná cesta kolem skoku k hladině podzemního jezera.
   const lagoon={id:'laguna',ai:[.26,.42],points:[
     [174,22,-180,'',18],[140,22,-195,'R'],[106,16,-226,'R',22],
-    [64,8,-244,'R',22],[18,5,-236,'R',22],[-13,10,-206,'R',22],
-    [-48,20,-184,'',20],[-93,23,-176,'',19]
+    [64,8,-244,'R',22],[18,5,-236,'R',22],[-13,15,-211,'R',22],
+    [-48,21,-184,'',20],[-93,23,-176,'',19]
   ].map(point)};
   const road=new Ribbon(main,0);
   const gap=road.gap0, leap=new Ribbon(ledge,1).gap0;

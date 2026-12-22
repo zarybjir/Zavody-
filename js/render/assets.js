@@ -15,13 +15,13 @@ const withTimeout=(p,ms)=>new Promise(resolve=>{
 });
 
 // obrázek → opakovatelná textura detailu
-function detail(img, aniso, gray, maxSize) {
+function detail(img, aniso, gray, maxSize, target=242) {
   const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, c.width, c.height);
   const d = g.getImageData(0, 0, c.width, c.height), p = d.data, m = [0, 0, 0];
   for (let i = 0; i < p.length; i += 4) { m[0] += p[i]; m[1] += p[i + 1]; m[2] += p[i + 2]; }
-  for (let k = 0; k < 3; k++) m[k] = 242 / (m[k] / (p.length / 4) || 1);
+  for (let k = 0; k < 3; k++) m[k] = target / (m[k] / (p.length / 4) || 1);
   for (let i = 0; i < p.length; i += 4) { p[i] = Math.min(255, p[i] * m[0]); p[i + 1] = Math.min(255, p[i + 1] * m[1]); p[i + 2] = Math.min(255, p[i + 2] * m[2]); }
   // vozovka: jen jas, aby textura nešpinila jinak barevné povrchy (poleva, led)
   if (gray) for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = 255 - (255 - Math.min(255, 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2])) * 0.55;
@@ -117,9 +117,9 @@ export const Assets = {
     this.tex.road = sponge(aniso, Math.min(cap, 1024));
     this.tex.ice = softDetail('ice',Math.min(cap,512),aniso);
     this.tex.cream = softDetail('cream',Math.min(cap,512),aniso);
-    for (const [key, file] of [['zele', 'tex/zele.jpg'], ['karamel', 'tex/karamel.jpg'], ['ground', 'tex/poleva.jpg'], ['lake', 'tex/cokolada.jpg'], ['waffle', 'tex/oplatka.jpg'], ['cookie', 'tex/susenka.jpg']])
+    for (const [key, file] of [['cave', 'tex/skala.webp'], ['zele', 'tex/zele.jpg'], ['karamel', 'tex/karamel.jpg'], ['ground', 'tex/poleva.jpg'], ['lake', 'tex/cokolada.jpg'], ['waffle', 'tex/oplatka.jpg'], ['cookie', 'tex/susenka.jpg']])
       jobs.push(withTimeout(image(file), 25000).then((img) => {
-        try { if (img) { this.tex[key] = detail(img, aniso, false, cap); return; } } catch (e) { console.warn(file, e); }
+        try { if (img) { this.tex[key] = detail(img, aniso, false, cap, key==='cave'?155:242); return; } } catch (e) { console.warn(file, e); }
         this.missing.push(file);
       }));
     // Obloha je procedurální, bez externí textury.

@@ -45,3 +45,17 @@ for(const cls of [0,3]){
   }
   assert.ok(flight>12 && k.dist>=450);
 }
+
+// Sjezd do laguny musí být průjezdný bez skoku na obou délkách.
+for(const def of [base,longCourse(base)])for(const cls of [0,3]){
+  const w=new World(def,1,undefined,cls,{race:true,ai:1,laps:1});
+  w.ai[0].only=['laguna'];
+  const k=w.karts[0];
+  let bottom=false;
+  for(let i=0;i<200/STEP && w.race.phase!=='done';i++){
+    w.step();
+    if(k.rib===2 && k.y<9)bottom=true;
+    assert.ok(k.resT<=0,'pád při cestě přes lagunu');
+  }
+  assert.ok(bottom && w.race.phase==='done');
+}

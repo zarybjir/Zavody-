@@ -39,3 +39,16 @@ for(const def of [base,longCourse(base)])for(const quality of ['low','medium','h
   console.log(quality,Math.round(t.len),'m',count(),'/',total);
   disposeVisual(group);
 }
+
+// S načtenou horninou musí reliéf používat stejnou kresbu jako barva skály.
+const cave=new T.Texture();
+for(const quality of ['low','high']){
+  const group=buildTrack(new Track(base),quality,{cave});
+  const m=group.getObjectByName('Klenba a skály').material;
+  assert.equal(m.map,cave);
+  assert.equal(m.normalMap,null);
+  assert.equal(m.bumpMap,quality==='low'?null:cave);
+  group.userData.flow(1);
+  assert.ok(group.getObjectByName('Tyrkysové vodopády').material.map.offset.y>0);
+  disposeVisual(group);
+}

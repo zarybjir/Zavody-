@@ -1,11 +1,10 @@
 {
-  "build": 135,
-  "version": "1.1.0",
+  "build": 136,
+  "version": "1.2.0",
   "date": "2026-12-22",
   "notes": [
-    "Pendreková jeskyně – podzemní trať bez obrubníků ve dvou délkách",
-    "Dvě výškové úrovně, otevřené křížení a skoky přes propasti",
-    "Texturované krápníky, stěny, krystaly a vozovka s odlesky",
-    "V nabídce hledej Rychlý závod → Trať → Pendreková jeskyně"
+    "Pendreková jeskyně – před skokem můžeš odbočit doprava a sjet k laguně",
+    "Skalní klenby s hlubokými portály, nová textura horniny a tyrkysové vodopády",
+    "Pletený pendrekový oblouk označuje doskok na přímé cestě"
   ]
 }
