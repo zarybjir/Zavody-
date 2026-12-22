@@ -334,7 +334,7 @@ function cavern(r, i, j, side, shell, lights, mint) {
 }
 
 export function buildTrack(track, quality, tex = {}) {
-  if(track.id==='pendrekova-jeskyne')return buildCavern(track,quality,Quads,tex);
+  if(track.id==='pendrekova-jeskyne')return buildCavern(track,quality,Quads,tex,Assets.models.geoda);
   const TH = themeOf(track), HC = new THREE.Color(), patchColors = TH.patches.map(c=>new THREE.Color(c));
   const landscape=styleOf(track.id), strataColor=new THREE.Color(landscape.colors[2]);   // téma trati (barvy krajiny, hladiny a domů)
   const wav = (n) => 0.14 * Math.sin(n * 0.83) + 0.07 * Math.sin(n * 2.1);   // ručně stříkaný krém: linka se mírně vlní

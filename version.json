@@ -1,10 +1,9 @@
 {
-  "build": 144,
-  "version": "1.9.0",
+  "build": 145,
+  "version": "1.10.0",
   "date": "2026-12-22",
   "notes": [
-    "Pendreková jeskyně – čtyři přírodní skalní mosty nad hlavní trasou",
-    "Asymetrické klenby s převisy, puklinami a vrstvami horniny",
-    "Ztmavení povrchu při úpatí stěn"
+    "Pendreková jeskyně – lékořicové geody s rubínovými a tyrkysovými krystaly",
+    "Sdílený model s texturami kamene, reliéfu a drsnosti"
   ]
 }

@@ -9,7 +9,7 @@ import {ropeModel,cutGem} from './licorice-models.js';
 import {EDGE} from '../sim/track.js';
 import {mulberry32} from '../core/util.js';
 
-export function buildCavern(track,quality,Quads,tex={}){
+export function buildCavern(track,quality,Quads,tex={},geode){
   const root=new T.Group(), low=quality==='low', rand=mulberry32(712);
   const road=new Quads(),rock=new Quads(),spires=new Map(),light=new Quads(),crystals=new Quads();
   const tau=Math.PI*2;
@@ -316,6 +316,31 @@ export function buildCavern(track,quality,Quads,tex={}){
   }
   // Nad otevřenými římsami visí nižší skalní žebra. Tlusté pendreky
   // a drúzy mají vlastní skalní patku mimo průjezdný profil obou cest.
+  // Jedna sdílená síť a materiál pro všechny výskyty geody.
+  const source=geode?.getObjectByProperty('isMesh',true);
+  const geodeMat=source?.material.clone();
+  if(geodeMat){
+    geodeMat.emissiveMap=geodeMat.map;
+    geodeMat.emissive.setScalar(.52);
+    geodeMat.metalness=.14;
+    if(low)geodeMat.normalMap=geodeMat.roughnessMap=geodeMat.metalnessMap=null;
+  }
+  const geodes=[];
+  let lastGeode=-Infinity;
+  function geodeAt(r,s,x,y,z,side){
+    const p=r.at(s-19,0,{}),angle=Math.atan2(p.x-x,p.z-z);
+    const mesh=new T.Mesh(source.geometry,geodeMat);
+    mesh.name='Pendreková geoda';mesh.userData.shared=true;
+    mesh.rotation.y=angle;
+    mesh.scale.set(8.3,9.3+Math.sin(s),6.4);
+    mesh.position.set(x,y+mesh.scale.y*.44,z);
+    root.add(mesh);
+    geodes.push(mesh);lastGeode=s;
+    const col=side<0?0xff064b:0x18efff;
+    const at=(u,h,d)=>[x+u*Math.cos(angle)+d*Math.sin(angle),y+h,z-u*Math.sin(angle)+d*Math.cos(angle)];
+    for(let i=-1;i<=1;i++)gem(at(i*.91,1.3,1.4),i?2.45:4.15,col,i*.51);
+    glows.push({p:at(0,3.8,2.4),color:col,r:6,gain:.39});
+  }
   const layout=mulberry32(741);
   function vacant(x,z,margin){
     for(const r of roads)for(let k=0;k<r.n;k+=2)
@@ -336,6 +361,9 @@ export function buildCavern(track,quality,Quads,tex={}){
         outcrop([x,floor,z],4.7,y-floor+1);
         const height=10+layout()*9;
         if(red && r===main && Math.sin(s*.042)>-.25)fern(root,r,s,[x,y,z],gloss,low,height,side);
+        else if(source && r===main && !red && s-lastGeode>260 && s<main.len-100 &&
+          side===(geodes.length%2?1:-1) && vacant(x,z,5.25))
+          geodeAt(r,s,x,y,z,side);
         else twist(x,y-1.6,z,height,3.8,red);
         for(let j=0;j<6;j++){
           const [a,b,c]=point(r,s+3+j*.98,side*(r.hw[i]+2.5+layout()));
@@ -559,6 +587,7 @@ export function buildCavern(track,quality,Quads,tex={}){
     cam.updateMatrixWorld();
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
     const eye=cam.position;
+    for(const mesh of geodes)mesh.visible=mesh.position.distanceToSquared(eye)<155*155;
     for(const {levels,items} of spires.values()){
       for(const m of levels)m.count=0;
       for(const {matrix,sphere,radius,y,end} of items){
