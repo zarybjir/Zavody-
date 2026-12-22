@@ -170,3 +170,7 @@ vykreslení používá osm.
 ## Pendreková geoda (22. 12. 2026)
 
 `geoda.glb` – vlastní zadání pro Meshy T3 Preview (01a29ee9-9759-767e-8f9e-6f24b6da2920), textura Meshy 7 PBR (01a29eea-1b66-77d1-97ec-9a73a3dc7a84). 18 318 trojúhelníků, 16bitové indexy, barva 1024 px, normály a drsnost s kovovostí 512 px, JPEG. Vějíř krystalů doplňuje hra.
+
+## Karamelový hřeben (22. 12. 2026)
+
+`masiv.glb` – vlastní předloha vytvořená v Meshy (01a29ef2-b71c-73fb-94cb-f0deb232502d), převod Meshy T3 Preview s materiálem Meshy 7 PBR (01a29ef4-b48f-7427-9f0d-b3b3ca474c38). 14 764 trojúhelníků, 16bitové indexy, barva 1024 px, normály a drsnost s kovovostí 512 px, JPEG.

@@ -38,7 +38,27 @@ export function fallingWater(shader){
 }
 
 // Měkké světlo krystalů v jednom průchodu, bez dalších bodových světel.
-export function halos(sources){
+export function halos(sources,clock,main,low){
+  const lights=sources.slice();
+  // Výška, sklon a druh částice se přenášejí v jednom atributu.
+  const rand=mulberry32(461);
+  for(let s=8;s<main.len;s+=11){
+    const w=main.hw[main.index(s)],side=rand()<.5?-1:1;
+    function put(d,h,r,height,color,gain,kind,lean=0){
+      const p=main.at(s,d,{});
+      lights.push({p:[p.x,p.y+h,p.z],color,r,gain,height,kind,lean});
+    }
+    if(!low){
+      for(let j=0;j<6;j++)
+        put((rand()-.5)*w*2,rand()*8,.066,.074,0xffebb2,1.9,1);
+      put((rand()-.5)*w*1.7,0,.045,.36,0x84e8ff,1.7,2);
+    }
+    if(s%55===8){
+      put(side*(w+6),-4,25,6,0x10dfed,.49,0);
+      if(!low)for(let k=0;k<4;k++)
+        put(side*(w-.9*k),12,k?.48:4.7,17,0x62f5ff,k?.086:.27,3,side*.26);
+    }
+  }
   const n=64, data=new Uint8Array(n*n*4);
   for(let i=0;i<n*n;i++){
     const x=(i%n+.5)/n*2-1,y=(Math.floor(i/n)+.5)/n*2-1;
@@ -50,20 +70,34 @@ export function halos(sources){
   const mat=new T.MeshBasicMaterial({map,transparent:true,blending:T.AdditiveBlending,
     fog:false,depthWrite:false,vertexColors:true,side:T.DoubleSide});
   mat.forceSinglePass=true;mat.userData.ownedTextures=[map];
-  const geo=new T.BufferGeometry(),pos=[],uv=[],colors=[],radius=[];
-  for(const {p,r,color,gain} of sources){
+  const geo=new T.BufferGeometry(),pos=[],uv=[],colors=[],radius=[],effects=[];
+  for(const {p,r,color,gain,height=r,kind=0,lean=0} of lights){
     const c=new T.Color(color).multiplyScalar(gain);
     for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
-      pos.push(...p);uv.push(u,v);colors.push(c.r,c.g,c.b);radius.push(r);
+      pos.push(...p);uv.push(u,v);colors.push(c.r,c.g,c.b);radius.push(r);effects.push(height,kind,lean);
     }
   }
-  for(const [name,arr,k] of [['position',pos,3],['uv',uv,2],['color',colors,3],['radius',radius,1]])
+  for(const [name,arr,k] of [['position',pos,3],['uv',uv,2],['color',colors,3],['radius',radius,1],['effect',effects,3]])
     geo.setAttribute(name,new T.Float32BufferAttribute(arr,k));
   mat.onBeforeCompile=s=>{
-    s.vertexShader='attribute float radius;\n'+s.vertexShader.replace('#include <project_vertex>',`
+    s.uniforms.caveTime=clock;
+    s.vertexShader='attribute float radius;attribute vec3 effect;uniform float caveTime;\n'+s.vertexShader.replace('#include <project_vertex>',`
       vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);
-      float fade=1.-smoothstep(50.,155.,-mvPosition.z);
-      mvPosition.xy+=(uv*2.-1.)*radius*fade*smoothstep(1.,6.,-mvPosition.z);
+      float phase=fract(dot(position,vec3(.317,.511,.73)));
+      float alpha=1.;
+      if(effect.y==1.){
+        float t=phase*43.+caveTime*.67;
+        mvPosition.xy+=vec2(.65*sin(t),.51*cos(.83*t));
+        alpha=.65+.35*sin(t*3.);
+      }else if(effect.y==2.){
+        float t=fract(caveTime*.54+phase);
+        mvPosition.y+=12.*(1.-t*t);
+        alpha=smoothstep(.15,.55,t);
+      }
+      float fade=alpha*(1.-smoothstep(50.,155.,-mvPosition.z));
+      vec2 extent=(uv*2.-1.)*vec2(radius,effect.x);
+      extent.x+=effect.z*extent.y;
+      mvPosition.xy+=extent*fade*smoothstep(1.,effect.y==3.?18.:6.,-mvPosition.z);
       gl_Position=projectionMatrix*mvPosition;
     `);
   };
@@ -96,12 +130,12 @@ export function rockLayers(shader){
 
 // Mapa světelných zdrojů pro protáhlé odlesky. Směr odrazu se počítá
 // zvlášť pro každou kameru, mapa je společná pro všechny hráče.
-export function polish(mat,lights,low){
+export function polish(mat,lights,low,noise){
   const n=low?512:1024, data=new Uint8ClampedArray(n*n*4);
   for(const {p:[x,,z],color,r,gain} of lights){
     if(gain<.1)continue;
     const u=n*(.5+x/1024),v=n*(.5+z/1024);
-    const size=Math.max(2.4,Math.min(7,r*.55))*n/1024;
+    const size=Math.max(1.7,Math.min(4.2,r*.39))*n/1024;
     const c=new T.Color(color);
     for(let i=Math.max(0,Math.floor(u-size));i<Math.min(n,u+size);i++)
       for(let j=Math.max(0,Math.floor(v-size));j<Math.min(n,v+size);j++){
@@ -117,12 +151,22 @@ export function polish(mat,lights,low){
   mat.customProgramCacheKey=()=>key+'-cave-polish';
   mat.onBeforeCompile=function(s,renderer){
     base.call(this,s,renderer);
-    s.uniforms.pool={value:pool};
+    s.uniforms.pool={value:pool};s.uniforms.slate={value:noise};
     s.vertexShader='varying vec3 floorP;\n'+s.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nfloorP=position;');
-    s.fragmentShader='varying vec3 floorP; uniform sampler2D pool;\n'+s.fragmentShader
+    s.fragmentShader='varying vec3 floorP; uniform sampler2D pool;uniform sampler2D slate;\n'+s.fragmentShader
       .replace('#include <map_fragment>',`#include <map_fragment>
-        diffuseColor.rgb=mix(vec3(.62,.54,.75),diffuseColor.rgb,.28);`)
+        vec2 rockUV=floorP.xz;
+        vec3 cells=texture2D(slate,rockUV*.029).rgb;
+        float detail=texture2D(slate,rockUV*.17).r;
+        float fault=cells.g+.14*cells.b+.063*detail;
+        float aa=min(.09,fwidth(fault));
+        float seam=abs(fault-.59);
+        float crack=(1.-smoothstep(.001,.008+aa,seam))*(1.-smoothstep(.02,.09,aa));
+        float damp=smoothstep(.38,.66,cells.r+.22*detail);
+        diffuseColor.rgb=mix(vec3(.33,.31,.47),diffuseColor.rgb,.52)
+            *(.58+.67*cells.r+.36*detail-.38*damp-.46*crack);
+        diffuseColor.rgb+=vec3(.62,.31,.095)*crack*smoothstep(.46,.79,cells.b);`)
       .replace('#include <opaque_fragment>',`
         vec2 delta=floorP.xz-cameraPosition.xz;
         float dist=length(delta);
@@ -130,18 +174,20 @@ export function polish(mat,lights,low){
         vec2 perp=vec2(-axis.y,axis.x);
         vec2 p=floorP.xz;
         float grain=texture2D(map,p*.31).g-.55;
-        float ripple=sin(dist*18.+grain*3.)*.075+grain*.42;
+        // Odraz rozbíjí struktura kamene ve světových souřadnicích.
+        float chips=texture2D(slate,p*.73).r-.45;
+        float ripple=grain*.65+chips*1.1+(detail-.48)*.57;
         vec2 origin=p+perp*ripple;
         vec3 reflection=vec3(0.);
         for(int i=0;i<7;i++){
-          float stepD=.22+.29*float(i);
+          float stepD=.035+.046*float(i*i)+.11*chips;
           reflection+=texture2D(pool,.5+(origin+delta*stepD)/1024.).rgb;
         }
         float sheen=smoothstep(.3,5.,dist)*(1.-smoothstep(15.,52.,dist));
-        vec3 streak=reflection*sheen*(.17+.12*grain);
+        vec3 streak=reflection*sheen*(.31+.23*grain)*(.46+1.92*damp)*(.36+1.47*smoothstep(-.16,.22,chips+grain*.35));
         outgoingLight+=streak/(1.+streak*.65);
-        outgoingLight*=.95;
-        outgoingLight+=vec3(.11,.075,.22)*smoothstep(4.,38.,dist);
+        outgoingLight*=.55+.37*detail+.24*chips;
+        outgoingLight+=vec3(.052,.038,.115)*smoothstep(4.,38.,dist);
         outgoingLight/=1.+.62*max(0.,max(outgoingLight.g,min(outgoingLight.r,outgoingLight.b))-.65);
         #include <opaque_fragment>`);
   };

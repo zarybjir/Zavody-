@@ -9,7 +9,7 @@ import {ropeModel,cutGem} from './licorice-models.js';
 import {EDGE} from '../sim/track.js';
 import {mulberry32} from '../core/util.js';
 
-export function buildCavern(track,quality,Quads,tex={},geode){
+export function buildCavern(track,quality,Quads,tex={},geode,massif){
   const root=new T.Group(), low=quality==='low', rand=mulberry32(712);
   const road=new Quads(),rock=new Quads(),spires=new Map(),light=new Quads(),crystals=new Quads();
   const tau=Math.PI*2;
@@ -341,6 +341,26 @@ export function buildCavern(track,quality,Quads,tex={},geode){
     for(let i=-1;i<=1;i++)gem(at(i*.91,1.3,1.4),i?2.45:4.15,col,i*.51);
     glows.push({p:at(0,3.8,2.4),color:col,r:6,gain:.39});
   }
+  const crest=massif?.getObjectByProperty('isMesh',true);
+  const peaks=[],stone=crest?.material.clone();
+  if(stone){
+    stone.emissiveMap=stone.map;
+    stone.emissive.setScalar(.42);
+    stone.metalness=.12;
+    if(low)stone.normalMap=stone.roughnessMap=stone.metalnessMap=null;
+  }
+  let nextPeak=480;
+  function peakAt(s,x,y,z){
+    const p=main.at(s-24,0,{}),angle=Math.atan2(p.x-x,p.z-z);
+    const mesh=new T.Mesh(crest.geometry,stone);
+    mesh.name='Karamelový hřeben';mesh.userData.shared=true;
+    mesh.rotation.y=angle;
+    mesh.scale.set(11.6,15.4+1.5*Math.sin(s),8.1);
+    mesh.position.set(x,y+mesh.scale.y*.44,z);
+    root.add(mesh);peaks.push(mesh);
+    nextPeak=s+555;
+    glows.push({p:[x-2.6*Math.cos(angle),y+8,z+2.6*Math.sin(angle)],color:0x29ffe5,r:9,gain:.36});
+  }
   const layout=mulberry32(741);
   function vacant(x,z,margin){
     for(const r of roads)for(let k=0;k<r.n;k+=2)
@@ -364,6 +384,8 @@ export function buildCavern(track,quality,Quads,tex={},geode){
         else if(source && r===main && !red && s-lastGeode>260 && s<main.len-100 &&
           side===(geodes.length%2?1:-1) && vacant(x,z,5.25))
           geodeAt(r,s,x,y,z,side);
+        else if(crest && r===main && side===1 && s>=nextPeak && vacant(x,z,5.25))
+          peakAt(s,x,y,z);
         else twist(x,y-1.6,z,height,3.8,red);
         for(let j=0;j<6;j++){
           const [a,b,c]=point(r,s+3+j*.98,side*(r.hw[i]+2.5+layout()));
@@ -507,7 +529,8 @@ export function buildCavern(track,quality,Quads,tex={},geode){
     uv.setXY(i,(Math.floor(q/12)+Number([1,2,4].includes(corner)))/13,
       -(q%12+Number([2,4,5].includes(corner)))/5.2);
   }
-  root.add(halos(glows));
+  const clock={value:0};
+  root.add(halos(glows,clock,main,low));
   const rolls=add(coils,gloss,'Lékořicové spirály');
   rolls.geometry.setAttribute('uv',new T.Float32BufferAttribute(coilUV,2));
   const braid=add(arch,gloss,'Pendrekové oko');
@@ -520,7 +543,7 @@ export function buildCavern(track,quality,Quads,tex={},geode){
   }
   const icing=tex.amethyst?surfaceMaterial('ground',quality,{...material,relief:true,keepMap:true,bump:false,map:tex.amethyst}):
     surface('glaze',.095,0x72597f,27);
-  polish(icing,glows,low);
+  polish(icing,glows,low,spray);
   const path=add(road,icing,'Ametystové dno jeskyně');
   const {color:colors,position:vertices,uv:floorUV}=path.geometry.attributes;
   for(let i=0;i<colors.count;i++){
@@ -587,6 +610,7 @@ export function buildCavern(track,quality,Quads,tex={},geode){
     cam.updateMatrixWorld();
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
     const eye=cam.position;
+    for(const mesh of peaks)mesh.visible=mesh.position.distanceToSquared(eye)<155*155;
     for(const mesh of geodes)mesh.visible=mesh.position.distanceToSquared(eye)<155*155;
     for(const {levels,items} of spires.values()){
       for(const m of levels)m.count=0;
@@ -621,6 +645,6 @@ export function buildCavern(track,quality,Quads,tex={},geode){
   pit.name='Podzemní jezero';
   pit.rotation.x=-Math.PI/2;pit.position.y=track.lakeY;root.add(pit);
   const gain=surfaceGain('gem');
-  root.userData.flow=t=>{swim(t);spray.offset.y=t*.26;gems.material.color.setScalar(gain*(1+.09*Math.sin(t*2)));};
+  root.userData.flow=t=>{clock.value=t;swim(t);spray.offset.y=t*.26;gems.material.color.setScalar(gain*(1+.09*Math.sin(t*2)));};
   return root;
 }
