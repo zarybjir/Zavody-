@@ -161,7 +161,7 @@ export function buildCavern(track,quality,Quads,tex={}){
           if(!track.onOtherRoad(...foot,r.id,4))outcrop(foot,1.5+noise()*.78,1.2+noise()*3);
         }
         if(i%7===0)for(let n=-1;n<=1;n++){
-          const p=at(i,side*1.04,-.35);
+          const p=at(i,side*(r.link?1.26:1.04),-.35);
           p[0]+=n*r.rz[i]*1.3;p[2]-=n*r.rx[i]*1.3;
           gem(p,(n?2:4)+rand()*2,side>0?0x36efff:0xff3378,n*1.2);
         }
@@ -183,9 +183,10 @@ export function buildCavern(track,quality,Quads,tex={}){
   const main=track.main;
   for(const p of track.def.spires){
     twist(p.x,p.y-.3,p.z,9.3,p.r*1.35,true);
-    for(let i=0;i<8;i++){
-      const foot=(n,r)=>[p.x+r*Math.cos(n*tau/8),p.y+.09,p.z+r*Math.sin(n*tau/8)];
-      light.quad(foot(i,1.8),foot(i,2.4),foot(i+1,2.4),foot(i+1,1.8),i%2?0xff315c:0xffe399);
+    // Prstenec kopíruje sklon i zakřivení vozovky pod krápníkem.
+    const foot=(n,r)=>point(main,p.s+r*Math.cos(n*tau/16),p.d+r*Math.sin(n*tau/16),.065);
+    for(let i=0;i<16;i++){
+      light.quad(foot(i,1.8),foot(i,2.4),foot(i+1,2.4),foot(i+1,1.8),i%4<2?0xff315c:0xffe399);
     }
   }
   for(let i=0;i<12;i++)for(let row=0;row<2;row++)
@@ -209,7 +210,39 @@ export function buildCavern(track,quality,Quads,tex={}){
   }
   for(const pad of track.pads){
     const r=track.ribs[pad.rib];
-    for(let i=0;i<3;i++)panel(light,r,pad.s0+i*2,pad.s0+i*2+1.3,pad.d-pad.hw,pad.d+pad.hw,0x24e6e8,.095);
+    const half=Math.min(pad.hw,r.hw[r.index(pad.s0)]-Math.abs(pad.d)-.24,
+      r.hw[r.index(pad.s1)]-Math.abs(pad.d)-.24);
+    for(let i=0;i<3;i++)panel(light,r,pad.s0+i*2,pad.s0+i*2+1.3,pad.d-half,pad.d+half,0x24e6e8,.095);
+  }
+  // Společný barevný klíč na rozcestích: rubín ke skoku, tyrkys k objížďce.
+  const lagoon=track.branches.find(r=>r.name==='laguna');
+  const gallery=track.branches.find(r=>r.name==='galerie');
+  function trail(r,s,color,offset=0){
+    for(let n=0;n<3;n++){
+      const mark=(ds,d)=>point(r,s+3*n+ds,d+offset,r.id ? .13 : .09);
+      for(const side of [-1,1])
+        light.quad(mark(0,side*1.7),mark(.65,side*1.7),mark(1.8,0),mark(1.15,0),color);
+    }
+  }
+  for(const [fork,side] of [[gallery,-1],[lagoon,1]]){
+    const color=side<0?0xff427a:0x4fffff;
+    trail(main,fork.ms0-22,color,side*4);
+    trail(main,fork.ms0-22,side<0?0x4fffff:0xff427a,-side*4);
+  }
+  trail(gallery,28,0xff427a);
+  trail(main,gallery.ms0+28,0x4fffff);
+  trail(lagoon,31,0x4fffff);
+  trail(main,lagoon.ms0+31,0xff427a);
+  for(const link of track.branches.filter(r=>r.link))trail(link,link.len*.45,0x4fffff);
+
+  // V laguně se pod klenbou střídají řady broušených krystalů.
+  // Každá řada má jiný profil, průjezd i kamera mají přes 9 m místa.
+  for(let row=0;row<5;row++){
+    const s=92+row*15;
+    for(let j=-4;j<=4;j++){
+      const length=8+2.6*Math.cos(row*1.4+j*.85)+Math.abs(j)*.42;
+      gem(point(lagoon,s,2*j,22),-length,Math.abs(j)===row?0xff609c:0x42ebff,.35*j);
+    }
   }
   // Hrubá klenba celé síně. Proti obloze je uzavřená i při pohledu ze skoku.
   const ceiling=(x,z)=>[x,78+5*Math.sin(x*.056)*Math.cos(z*.084),z];
