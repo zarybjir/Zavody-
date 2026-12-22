@@ -41,9 +41,28 @@ for(const def of [base,longCourse(base)])for(const quality of ['low','medium','h
 }
 
 // S načtenou horninou musí reliéf používat stejnou kresbu jako barva skály.
-const cave=new T.Texture();
-for(const quality of ['low','high']){
-  const group=buildTrack(new Track(base),quality,{cave});
+const cave=new T.Texture(), amethyst=new T.Texture(), licorice=new T.Texture();
+for(const quality of ['low','medium','high']){
+  const group=buildTrack(new Track(base),quality,{cave,amethyst,licorice});
+  const bed=group.getObjectByName('Skalní podloží');
+  const pos=bed.geometry.attributes.position;
+  assert.equal(bed.material.map,cave);
+  // Každý profil útesu musí pokračovat pod hladinu.
+  for(let i=0;i<pos.count;i+=30){
+    assert.ok(pos.getY(i+26)<base.terrain.lake);
+    assert.ok(pos.getY(i+29)<base.terrain.lake);
+  }
+  const floor=group.getObjectByName('Ametystové dno jeskyně').material;
+  assert.equal(floor.map,amethyst);
+  if(quality!=='low'){
+    const shader={...T.ShaderLib.phong};
+    floor.onBeforeCompile(shader);
+    assert.match(shader.fragmentShader,/#define SF_GROUND/);
+    assert.match(shader.fragmentShader,/#include <map_fragment>/);
+    assert.doesNotMatch(shader.fragmentShader,/#if 0\s*#include <map_fragment>/);
+  }
+  for(const o of group.children.filter(o=>o.isInstancedMesh||o.name==='Pendrekové oko'))
+    assert.equal(o.material.map,licorice);
   const m=group.getObjectByName('Klenba a skály').material;
   assert.equal(m.map,cave);
   assert.equal(m.normalMap,null);

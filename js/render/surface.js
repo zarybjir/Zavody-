@@ -436,11 +436,11 @@ function inject(source, name, code, before = false, disable = false) {
   return source.slice(0, index) + replacement + source.slice(index + token.length);
 }
 
-export function enhanceSurface(material, kind, quality) {
+export function enhanceSurface(material, kind, quality, keepMap=false) {
   if (!kinds.has(kind)) return material;
   const high = quality === 'high';
   const tier = high ? 'high' : 'medium';
-  const variant = `${revision}:${kind}:${tier}`;
+  const variant = `${revision}:${kind}:${tier}` + (keepMap ? ':map' : '');
 
   let original = originalHooks.get(material);
   if (!original) {
@@ -465,7 +465,7 @@ export function enhanceSurface(material, kind, quality) {
     vs = inject(vs, 'worldpos_vertex', vertexBody);
     fs = inject(fs, 'common', defines + fragmentPars);
     // Pečený vzor doplňuje procedurální póry a odlesky i ve vysoké kvalitě.
-    if (kind !== 'cookie') fs = inject(fs, 'map_fragment', '', false, true);
+    if (!keepMap && kind !== 'cookie') fs = inject(fs, 'map_fragment', '', false, true);
     fs = inject(fs, 'color_fragment', surfaceBody);
     fs = inject(fs, 'normal_fragment_maps', normalBody, false, true);
     fs = inject(fs, 'lights_phong_fragment', phongBody);
