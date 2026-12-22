@@ -1,3 +1,4 @@
+import { Records, medals } from './core/records.js';
 import { introDuration, introSpot } from './render/intro.js';
 import { Lineup, playerColors } from './ui/lineup.js';
 import { battles } from './sim/battle.js';
@@ -70,6 +71,8 @@ let cup=null, arena=null, cupIndex=0, angle=0;
 let world = null, view = null, seed = ARGS.has('seed') ? +ARGS.get('seed') || 1 : Date.now() % 1e6, last = null, finT = -1, endHold = 0;
 
 // nový závod podle nastavení, nebo přehrání záznamu posledního závodu
+const records=new Records();
+let award='';
 const introBanner=document.createElement('button');
 introBanner.id='intro'; introBanner.hidden=true;
 document.body.appendChild(introBanner);
@@ -125,6 +128,7 @@ function start(replay = false) {
   app.intro = app.world && S.intro && !FREE && !AUTO && !arena && !replay && !ARGS.has('hned') &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches ? {time:0,spot:introSpot(world.track.main)} : null;
   if(app.intro) introBanner.innerHTML=`<strong>${NAMES[trackDef.id] || trackDef.name}</strong><span>A / Enter · Přeskočit</span>`;
+  award='';
   lost.clear();
   loop.acc = 0; finT = -1; endHold=0; menu.close();
   Object.assign(app, { world, view, state: 'race', replay });
@@ -186,8 +190,10 @@ function quick(){
   menu.preview=()=>{
     const def=TRACKS[Settings.data.trat],long=longCourse(def),e=long.extension,full=Settings.data.course==='long';
     const id=Settings.data.trat, km=((full?e.length:e.oldLength)/1000).toFixed(2).replace('.',',');
+    const rec=records.get({track:id,course:Settings.data.course,cls:classIndex(Settings.data.cls)});
+    const best=rec.best?`<small>Rekord kola · ${fmtTime(rec.best)} ${medals[rec.medal]}</small>`:'';
     return trackArt(id)+`<div class="track-info"><div><strong>${NAMES[id]}</strong>
-      <small>${full?e.name:'Původní okruh'} · ${km} km</small></div>${previewRoute(full?long:def)}</div>`;
+      <small>${full?e.name:'Původní okruh'} · ${km} km</small>${best}</div>${previewRoute(full?long:def)}</div>`;
   };
   menu.render();
 }
@@ -291,11 +297,11 @@ function openResults() {
         if(cup&&!cup.scored){catchUp(Infinity);cup.finish(world.race);}   // potvrzení před dojetím všech aut: zbytek závodu se dopočítá hned
         if(!cup||cup.next())start();
       } },...(arena?[{label:'Změnit arénu nebo režim',act:()=>{app.state='pause';battle();}}]:[]),{label:'Hlavní nabídka',act:openStart}
-    ],wait?resultsTable():'<table><tr><th>#</th><th>Jezdec</th><th>'+(cup?'V cíli':'')+'</th><th>'+label+'</th></tr>'+rows+'</table>',wait?'Body poháru se připíšou po dojetí všech aut.':'');
+    ],wait?resultsTable():'<table><tr><th>#</th><th>Jezdec</th><th>'+(cup?'V cíli':'')+'</th><th>'+label+'</th></tr>'+rows+'</table>',wait?'Body poháru se připíšou po dojetí všech aut.':award);
     return;
   }
   menu.open('results', app.replay ? 'Výsledky (záznam)' : 'Výsledky', [{ label: 'Nový závod', act: () => start() }, { label: 'Hlavní nabídka', act: () => openStart() }, { label: 'Přehrát záznam', act: () => start(true) },
-    lobbyRow(openResults), { label: 'Nastavení', act: () => openSettings(openResults) }], resultsTable());
+    lobbyRow(openResults), { label: 'Nastavení', act: () => openSettings(openResults) }], resultsTable(), award);
 }
 // zbytek závodu po dojetí hráčů: zrychlená simulace nejdéle ms milisekund (Infinity = až do konce);
 // 300 s po dojetí hráčů se pořadí zbylých aut doplní odhadem
@@ -457,7 +463,10 @@ function frame(now) {
     // po dojetí hráče se za chvíli ukážou výsledky; tabulka se doplňuje, jak dojíždějí ostatní
     const R = world.race;
     if (R && R.info.slice(0, Math.max(1, world.humans)).every((r) => r.fin)) {
-      if (finT < 0){finT=R.t;endHold=world.arena?.slow>0?.55:0;}
+      if (finT < 0){
+        finT=R.t; endHold=world.arena?.slow>0?.55:0;
+        if(!arena && !AUTO && !app.replay && !ARGS.has('dev')) award=records.finish(last.cfg,R.info);
+      }
       // všichni hráči jsou v cíli: po chvíli se ukážou výsledky (i v Grand Prix) a zbytek závodu se dopočítá zrychlenou simulací
       // (nejdéle 25 ms na snímek). Dopočítávání není vidět: výsledky zakrývají trať a stupně vítězů se ukážou až s konečným pořadím.
       if(endHold>0)endHold=Math.max(0,endHold-dt);

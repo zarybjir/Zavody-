@@ -1,10 +1,9 @@
 {
-  "build": 131,
-  "version": "0.99.0",
+  "build": 132,
+  "version": "0.99.1",
   "date": "2026-12-22",
   "notes": [
-    "V Bonbónovém městě se odlesky a kroužky na vozovce mění podle síly deště",
-    "Při přeháňkách se mění dohlednost ve městě i na hoře",
-    "Jiskry na sopce, třpyt cukru v oblacích a světlé lístky na louce"
+    "Nejrychlejší kolo na zařízení se ukládá pro každou trať, variantu a rychlostní třídu",
+    "Za umístění mezi prvními třemi v závodě se soupeřem získáš medaili"
   ]
 }

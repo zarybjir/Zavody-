@@ -203,3 +203,18 @@ test('přelet: kamera všech tratí míří na vozovku a pak na jezdce',async()=
     }
   }
 });
+
+test('rekordy: skutečná kola hráčů, nezávislé třídy a varianty, obnova',async()=>{
+  const {Records}=await import('../js/core/records.js');
+  const storage=memStore(), r=new Records(storage), cfg={track:'zkusebni',course:'long',cls:1,humans:2};
+  const fin=(best,place)=>({fin:true,best,place});
+  r.finish(cfg,[fin(34,3),fin(32,2),fin(27,1)]);
+  ok(r.get(cfg).medal===2 && r.get(cfg).best===32);
+  r.finish(cfg,[fin(38,1),fin(40,2)]);
+  const saved=new Records(storage);
+  ok(saved.get(cfg).best===32 && saved.get(cfg).medal===3);
+  ok(!saved.get({...cfg,cls:0}).best && !saved.get({...cfg,course:'classic'}).best);
+  saved.finish({...cfg,cls:0},[fin(25,1)]);
+  ok(saved.completed===1 && !saved.get({...cfg,cls:0}).medal);
+  const local=new Records({});ok(local.finish(cfg,[fin(23,1)]).includes('zavření'));
+});
