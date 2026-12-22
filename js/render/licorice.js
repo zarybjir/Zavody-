@@ -1,5 +1,5 @@
 import {sectionRock,layerLight,stoneBridge} from './cave-stone.js';
-import {beasts,fern} from './cave-creatures.js';
+import {beasts} from './cave-creatures.js';
 // Jediným zdrojem okrajů, stěn a mezer je fyzikální pás. Bez plotů a obrub.
 import * as T from 'three';
 import {finishMaterial,project,surfaceGain,surfaceMap} from './workshop-surfaces.js';
@@ -68,19 +68,21 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif,ledge){
   // včetně posledního a prvního vzorku uzavřeného okruhu.
   const strata=new Quads();
   const floor=track.lakeY-3;
+  // Vizuální dno je hluboko pod výškou, při které simulace vrací jezdce.
+  const abyss=-185;
   function cliff(r,k,side,lip){
     const u=r.s[k],w=r.hw[k],phase=side*1.7+r.id;
     const fault=Math.sin(u*.39+phase)+.44*Math.sin(u*1.43-phase);
-    const depth=lip[1]-floor;
+    const depth=lip[1]-abyss;
     const p=(d,h)=>[lip[0]+side*d*r.rx[k],lip[1]-h,lip[2]+side*d*r.rz[k]];
     const joint=track.onOtherRoad(...lip,r.id,.25);
     // Ve sdíleném výklenku zapustit hranu pod obě cesty.
-    return [joint?p(0,.15):lip,p(.2+.17*fault,joint?.53:.38),
-      p(.65+.38*fault,joint?2.1:1.75+.48*fault),p(-.4+.68*fault,depth*.37),
-      p(1.7+1.1*fault,depth*.71),p(Math.min(w*.7,4.7+fault),depth)];
+    return [joint?p(0,.15):lip,p(.46+.32*fault,joint?.53:.18+.066*fault),
+      p(.84+.64*fault,joint?2.1:1.42+.69*fault),p(-.4+.68*fault,12+fault*2),
+      p(1.7+1.1*fault,depth*.32),p(Math.min(w*.7,4.7+fault),depth)];
   }
   function face(A,B){
-    const colors=[0xbd89ca,0x96619c,0x5c3c75,0x543b82,0x42779c];
+    const colors=[0x825c93,0x51395f,0x342545,0x231e3e,0x101324];
     for(let n=0;n<colors.length;n++)strata.quad(A[n],B[n],B[n+1],A[n+1],colors[n]);
   }
   // Rozlámané skalní bloky u paty stěn a na ostrůvcích v jezeře.
@@ -114,7 +116,7 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif,ledge){
     }
     for(let i=1;i<6;i++)rock.quad(peak[0],peak[i],peak[i+1],peak[0],0xd5a2cf);
   }
-  const jointColors=[],edgeShade=[];
+  const jointColors=[],edgeShade=[],margins=[];
   for(const r of track.ribs){
     const upper=r.kind==='branch', lift=r.link ? .06 : upper ? .035 : 0;
     for(let i=0;i<r.segs;i++){
@@ -129,6 +131,13 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif,ledge){
       jointColors.push(fade(i),fade(j));
       const shade=k=>[r.eL[k]===EDGE.wall,r.eR[k]===EDGE.wall];
       edgeShade.push(shade(i),shade(j));
+      // Skutečná vzdálenost od stěny či srázu. V průjezdech vrstvu
+      // odsuneme za okraj, aby se uprostřed společné cesty neobjevila čára.
+      for(const k of [i,j])margins.push([-1,1].map(side=>{
+        const edge=at(k,side);
+        const shared=r.ramp||r.link||track.onOtherRoad(...edge,r.id,1.3);
+        return [r.hw[k],shared?6:0];
+      }));
       const glow=.94;
       const base=r.ramp?0xa33475:upper?0xdc86c4:0xad81d5;
       for(let n=0;n<6;n++){
@@ -174,15 +183,15 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif,ledge){
         }
         if(exposed(prev))cap(A);
         if(exposed(j))cap(B);
-        if(vault && side===1 && i%4===0){
+        if(vault && side===1 && i%13===0){
           const [x,y,z]=at(i,(rand()-.5)*1.25,18);
           twist(x,y,z,-6-rand()*3,1.3+rand(),rand()<.45);
         }
-        if(i%(low?6:3)===0){
+        if(i%19===0){
           const foot=at(i,side*(1+1.55/r.hw[i]),-.25);
           if(!track.onOtherRoad(...foot,r.id,4))outcrop(foot,1.5+noise()*.78,1.2+noise()*3);
         }
-        if(i%7===0)for(let n=-1;n<=1;n++){
+        if(vault && i%39===0)for(let n=-1;n<=1;n++){
           const p=at(i,side*(r.link?1.26:1.04),-.35);
           p[0]+=n*r.rz[i]*1.3;p[2]-=n*r.rx[i]*1.3;
           const hue=side>0?[0x0befff,0x00baff,0x44fff8]:[0xff013e,0xff1244,0xff0066];
@@ -278,42 +287,12 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif,ledge){
     rock.quad(ceiling(x,z),ceiling(x+36,z),ceiling(x+36,z+36),ceiling(x,z+36),0x37214c,.7+rand()*.45);
   for(let i=0;i<4;i++){
     const corners=[[-540,-360],[540,-360],[540,360],[-540,360]], [x,z]=corners[i],[u,v]=corners[(i+1)%4];
-    rock.quad([x,-20,z],[u,-20,v],[u,90,v],[x,90,z],0x281936);
+    rock.quad([x,abyss,z],[u,abyss,v],[u,90,v],[x,90,z],0x281936);
   }
   // Každý visící pramen končí aspoň 13 m nad nejvyšší vozovkou v okolí.
   // V blízkosti jiné police nesmí ze dna vyrůst sloup.
   const roads=track.ribs.filter(r=>!r.ramp);
-  // Mezi otevřenými okraji a vzdálenou klenbou stojí sloupy s krystaly.
-  // Ponechat prostor i nad mezerami, kterými prolétají auta.
-  for(let s=0;s<main.len;s+=low?40:27)for(const side of [-1,1]){
-    const [x,y,z]=point(main,s,side*(36+rand()*19));
-    if(roads.some(r=>r.px.some((px,i)=>(px-x)**2+(r.pz[i]-z)**2<(r.hw[i]+14)**2)))continue;
-    const h=y+rand()*17;
-    outcrop([x,floor,z],12,h+5);
-    twist(x,85,z,-62-rand()*12,7+rand()*4,rand()<.44);
-    twist(x,-14,z,h+13,8+rand()*4,rand()<.4);
-    for(let n=-1;n<=1;n++){
-      const a=s+n*3, t=side*(21+rand()*5);
-      const [cx,cy,cz]=point(main,a,t);
-      if(roads.some(r=>r.px.some((px,i)=>(px-cx)**2+(r.pz[i]-cz)**2<(r.hw[i]+10)**2)))continue;
-      gem([cx,floor,cz],cy-floor+rand()*12,n===0?0xff3262:0x21cde8,n*3);
-    }
-  }
-  for(let s=0;s<main.len;s+=low?18:12){
-    const side=rand()<.5?-1:1, d=side*(4+rand()*25);
-    const [x,y,z]=point(main,s,d);
-    let clear=true, highest=y;
-    for(const r of roads)for(let i=0;i<r.n;i++){
-      const dx=x-r.px[i],dz=z-r.pz[i],rad=r.hw[i]+8;
-      if(dx*dx+dz*dz<rad*rad){clear=false;highest=Math.max(highest,r.py[i]);}
-    }
-    const tip=highest+13+rand()*10;
-    twist(x,85,z,tip-85,2+rand()*3,rand()<.36);
-    if(clear){
-      twist(x,-15,z,y+13+rand()*10,3+rand()*3,rand()<.3);
-      for(let j=-1;j<=1;j++)gem([x+j*2,-12,z+3],y*.85+rand()*8,j===0?0xf62470:0x1de6fc,j*1.6);
-    }
-  }
+  // Volný prostor mezi římsami ponechat prázdný až po vzdálené pilíře.
   // Nad otevřenými římsami visí nižší skalní žebra. Tlusté pendreky
   // a drúzy mají vlastní skalní patku mimo průjezdný profil obou cest.
   // Jedna sdílená síť a materiál pro všechny výskyty geody.
@@ -396,33 +375,26 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif,ledge){
         const [x,y,z]=point(r,s,side*(r.hw[i]+5.6));
         if(!vacant(x,z,4.7))continue;
         const red=layout()<.52;
-        outcrop([x,y-6,z],5.4,6.8);
-        outcrop([x,floor,z],4.7,y-floor+1);
-        const height=10+layout()*9, before=geodes.length+peaks.length;
-        if(red && r===main && Math.sin(s*.042)>-.25)fern(root,r,s,[x,y,z],gloss,low,height,side);
-        else if(source && r===main && !red && s-lastGeode>260 && s<main.len-100 &&
+        // Každý výběžek patří konkrétní dominantě. Ostatní okraje
+        // zůstávají volné, včetně průhledů na spodní cestu.
+        if(r!==main)continue;
+        if(source && !red && s-lastGeode>430 && s<main.len-100 &&
           side===(geodes.length%2?1:-1) && vacant(x,z,5.25))
           geodeAt(r,s,x,y,z,side);
-        else if(crest && r===main && side===1 && s>=nextPeak && vacant(x,z,5.25))
+        else if(crest && side===1 && s>=nextPeak && vacant(x,z,5.25))
           peakAt(s,x,y,z);
-        else twist(x,y-1.6,z,height,3.8,red);
-        const landmark=before<geodes.length+peaks.length;
-        const approach=crest && r===main && side===1 && Math.abs(s-nextPeak)<28;
-        if(landmark && slate)ledgeAt(r,s-2.6,side);
-        for(let j=0;j<6;j++){
-          const [a,b,c]=point(r,s+3+j*.98,side*(r.hw[i]+2.5+layout()));
-          if(!vacant(a,c,2.4))continue;
-          outcrop([a,b-2,c],2.65,2.3);
-          gem([a,b-.45,c],(2+layout()*4)*(landmark || approach ? .32 : 1),red?0xff053f:0x0bedff,(layout()-.5)*1.6);
-        }
+        else continue;
+        outcrop([x,y-6,z],5.4,6.8);
+        outcrop([x,floor,z],4.7,y-floor+1);
+        if(slate)ledgeAt(r,s-2.6,side);
       }
     }
   }
-  for(let s=18;s<main.len;s+=41){
+  for(let s=18;s<main.len;s+=131){
     const i=main.index(s);
     if(main.eL[i]===EDGE.wall && main.eR[i]===EDGE.wall)continue;
     const [x,y,z]=point(main,s);
-    let roof=y+20;
+    let roof=y+36;
     for(const r of roads)for(let k=0;k<r.n;k+=3)
       if((x-r.px[k])**2+(z-r.pz[k])**2<34**2)roof=Math.max(roof,r.py[k]+19);
     outcrop([x,89,z],23,-(86-roof));
@@ -463,14 +435,11 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif,ledge){
     let dist=Infinity;
     for(const r of roads)for(let i=0;i<r.n;i+=4)
       dist=Math.min(dist,(cx-r.px[i])**2+(cz-r.pz[i])**2);
-    if(dist<42**2 || dist>154**2)continue;
+    if(dist<70**2 || dist>195**2)continue;
     if((cx-195)**2+(cz-215)**2<32**2 || (cx+26)**2+(cz-103)**2<32**2)continue;
-    const h=32+ridge()*46;
+    const h=46+ridge()*48;
     outcrop([cx,floor,cz],17+ridge()*10,h);
     outcrop([cx,87,cz],19+ridge()*8,-(28+ridge()*26));
-    const col=ridge()>.45?0x36dfff:0xff488e;
-    for(let i=-1;i<=1;i++)gem([cx+5*i,floor+h*.56,cz],h*(.35+ridge()*.32),col,i*9);
-    glows.push({p:[cx,floor+h,cz],r:23,color:col,gain:.62});
   }
   // Prameny vytékají ze skalní římsy a mizí v jezeře.
   const falls=new Quads(), arch=new Quads();
@@ -481,7 +450,7 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif,ledge){
       const d=n,e=n+1;
       rock.quad(lip(d,crest(d),-1),lip(e,crest(e),-1),lip(e,88,-6),lip(d,88,-6),0x9264ab);
       // Oddělené proudy se při pádu rozšiřují a na úpatí mizí v pěně.
-      const sheet=(u,t)=>lip(u*(1+.12*t),crest(u)*(1-t)-14*t,
+      const sheet=(u,t)=>lip(u*(1+.12*t),crest(u)*(1-t)+abyss*t,
         .9+1.75*Math.sin(u*.77)+4*Math.sqrt(t)+.8*Math.sin(10*t+u));
       for(let j=0;j<12;j++){
         const a=j/12,b=(j+1)/12;
@@ -565,15 +534,20 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif,ledge){
   }
   const icing=tex.amethyst?surfaceMaterial('ground',quality,{...material,relief:true,keepMap:true,bump:false,map:tex.amethyst}):
     surface('glaze',.095,0x72597f,27);
-  polish(icing,glows,low,spray);
+  polish(icing,glows,low,spray,tex.cave||icing.map);
   const path=add(road,icing,'Ametystové dno jeskyně');
   const {color:colors,position:vertices,uv:floorUV}=path.geometry.attributes;
+  const margin=new T.BufferAttribute(new Float32Array(colors.count*2),2);
+  path.geometry.setAttribute('margin',margin);
   for(let i=0;i<colors.count;i++){
     const lane=Math.floor(i/6)%6+([1,2,4].includes(i%6)?1:0);
     const x=vertices.getX(i),z=vertices.getZ(i);
     const mix=jointColors[Math.floor(i/36)*2+Number([2,4,5].includes(i%6))];
     const end=Math.floor(i/36)*2+Number([2,4,5].includes(i%6));
-    const contact=edgeShade[end][lane<3?0:1]?.56:1;
+    const side=lane<3?0:1,wallEdge=edgeShade[end][side];
+    const [width,skip]=margins[end][side];
+    margin.setXY(i,skip+width*Math.min(lane,6-lane)/3,wallEdge?1:0);
+    const contact=wallEdge&&!skip?.46:1;
     let shadow=1;
     if(lane<=1 || lane>=5)for(const {position:p} of slabs){
       const d2=(p.x-x)**2+(p.z-z)**2+(p.y-vertices.getY(i))**2;
@@ -599,10 +573,13 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif,ledge){
     const nearby=bins.get(cell(x)*1024+cell(z));
     if(!nearby)continue;
     for(const {p,tint} of nearby){
-      const f=.72*Math.max(0,1-((x-p[0])**2+(z-p[2])**2+(y-p[1])**2)/144)**3;
+      const f=.46*Math.max(0,1-((x-p[0])**2+(z-p[2])**2+(y-p[1])**2)/144)**3;
       if(f)colors.setXYZ(i,colors.getX(i)+tint.r*f,colors.getY(i)+tint.g*f,colors.getZ(i)+tint.b*f);
     }
   }
+  // Pod hladinou záchrany prodloužit paty skal až do tmy.
+  for(let j=1;j<rock.pos.length;j+=3)
+    if(rock.pos[j]<-6)rock.pos[j]=Math.max(abyss,-6+(rock.pos[j]+6)*18);
   const wall=add(rock,surface('cavern',.7,0x4c3658,19),'Klenba a skály');
   project(wall.geometry,24);
   if(tex.cave){
@@ -616,7 +593,7 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif,ledge){
   const rim=bed.geometry.attributes.color;
   for(let i=0;i<rim.count;i++){
     const layer=Math.floor(i/6)%5+Number([2,4,5].includes(i%6));
-    const a=[0,.03,.19,.68,1.8,3][layer];
+    const a=[0,.015,.05,.11,.08,0][layer];
     rim.setXYZ(i,rim.getX(i),rim.getY(i)+a*.75,rim.getZ(i)+a);
   }
   // Sdílené modely místo statisíců kopií vrcholů. Každý výřez dostane jen
@@ -667,11 +644,11 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif,ledge){
   const gems=add(crystals,crystal,'Rubíny a tyrkysové krystaly');
   project(gems.geometry,3.8);
   add(light,new T.MeshBasicMaterial({...material,map:surfaceMap('sugar')}),'Šipky a startovní čára');
-  const pit=new T.Mesh(new T.PlaneGeometry(1080,720),new T.MeshBasicMaterial({color:0x1af1ff,map:tex.zele||surfaceMap('cocoa')}));
+  const pit=new T.Mesh(new T.PlaneGeometry(1080,720),new T.MeshBasicMaterial({color:0x040a18,map:tex.zele||surfaceMap('cocoa')}));
   const coords=pit.geometry.attributes.uv;
   for(let i=0;i<coords.count;i++)coords.setXY(i,coords.getX(i)*27,coords.getY(i)*18);
   pit.name='Podzemní jezero';
-  pit.rotation.x=-Math.PI/2;pit.position.y=track.lakeY;root.add(pit);
+  pit.rotation.x=-Math.PI/2;pit.position.y=abyss;root.add(pit);
   const gain=surfaceGain('gem');
   root.userData.flow=t=>{clock.value=t;swim(t);spray.offset.y=t*.26;gems.material.color.setScalar(gain*(1+.09*Math.sin(t*2)));};
   return root;

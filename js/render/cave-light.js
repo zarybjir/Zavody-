@@ -54,8 +54,8 @@ export function halos(sources,clock,main,low){
       put((rand()-.5)*w*1.7,0,.045,.36,0x84e8ff,1.7,2);
     }
     if(s%55===8){
-      put(side*(w+6),-4,25,6,0x10dfed,.49,0);
-      if(!low)for(let k=0;k<4;k++)
+      put(side*(w+20),-25,35,13,0x1b83ad,.32,0);
+      if(!low && s%165===8)for(let k=0;k<4;k++)
         put(side*(w-.9*k),12,k?.48:4.7,17,0x62f5ff,k?.086:.27,3,side*.26);
     }
   }
@@ -123,14 +123,14 @@ export function rockLayers(shader){
     stone.rgb*=1.+mask*(.44*lip-.64*seam+.18*sin(fold*8.67));
     diffuseColor*=stone;
   `).replace('#include <opaque_fragment>',`
-    float mist=1.-smoothstep(-6.,21.,rockPos.y);
-    outgoingLight+=vec3(.005,.46,.74)*mist*mist;
+    float mist=1.-smoothstep(-6.,17.,rockPos.y);
+    outgoingLight+=vec3(.003,.052,.11)*mist*mist;
     #include <opaque_fragment>`);
 }
 
 // Mapa světelných zdrojů pro protáhlé odlesky. Směr odrazu se počítá
 // zvlášť pro každou kameru, mapa je společná pro všechny hráče.
-export function polish(mat,lights,low,noise){
+export function polish(mat,lights,low,noise,cave){
   const n=low?512:1024, data=new Uint8ClampedArray(n*n*4);
   for(const {p:[x,,z],color,r,gain} of lights){
     if(gain<.1)continue;
@@ -151,10 +151,10 @@ export function polish(mat,lights,low,noise){
   mat.customProgramCacheKey=()=>key+'-cave-polish';
   mat.onBeforeCompile=function(s,renderer){
     base.call(this,s,renderer);
-    s.uniforms.pool={value:pool};s.uniforms.slate={value:noise};
-    s.vertexShader='varying vec3 floorP;\n'+s.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nfloorP=position;');
-    s.fragmentShader='varying vec3 floorP; uniform sampler2D pool;uniform sampler2D slate;\n'+s.fragmentShader
+    s.uniforms.pool={value:pool};s.uniforms.slate={value:noise};s.uniforms.cliffMap={value:cave};
+    s.vertexShader='attribute vec2 margin;varying vec2 border;varying vec3 floorP;\n'+s.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nfloorP=position;border=margin;');
+    s.fragmentShader='varying vec2 border;uniform sampler2D cliffMap;varying vec3 floorP; uniform sampler2D pool;uniform sampler2D slate;\n'+s.fragmentShader
       .replace('#include <map_fragment>',`#include <map_fragment>
         vec2 rockUV=floorP.xz;
         vec3 cells=texture2D(slate,rockUV*.029).rgb;
@@ -163,7 +163,11 @@ export function polish(mat,lights,low,noise){
         float aa=min(.09,fwidth(fault));
         float seam=abs(fault-.59);
         float crack=(1.-smoothstep(.001,.008+aa,seam))*(1.-smoothstep(.02,.09,aa));
-        float damp=smoothstep(.38,.66,cells.r+.22*detail);
+        // Stejná projekce horniny jako na vodorovných plochách útesu.
+        vec3 rock=texture2D(cliffMap,rockUV/22.).rgb;
+        float width=.65+1.55*cells.g+.52*detail+.65*border.y;
+        float edgeStone=1.-smoothstep(.0,width,border.x+.52*(cells.b-.48));
+        float damp=smoothstep(.38,.66,cells.r+.22*detail)*(1.-edgeStone);
         diffuseColor.rgb=mix(vec3(.33,.31,.47),diffuseColor.rgb,.52)
             *(.58+.67*cells.r+.36*detail-.38*damp-.46*crack);
         diffuseColor.rgb+=vec3(.62,.31,.095)*crack*smoothstep(.46,.79,cells.b);`)
@@ -186,7 +190,12 @@ export function polish(mat,lights,low,noise){
         float sheen=smoothstep(.3,5.,dist)*(1.-smoothstep(15.,52.,dist));
         vec3 streak=reflection*sheen*(.31+.23*grain)*(.46+1.92*damp)*(.36+1.47*smoothstep(-.16,.22,chips+grain*.35));
         outgoingLight+=streak/(1.+streak*.65);
-        outgoingLight*=.55+.37*detail+.24*chips;
+        outgoingLight*=.47+.35*detail+.24*chips;
+        vec3 rimLight=mix(vec3(.065,.16,.22),vec3(.043,.021,.063),border.y);
+        vec3 mineral=rock*(vec3(.27,.16,.34)+rimLight)+.075*outgoingLight;
+        outgoingLight=mix(outgoingLight,mineral,edgeStone);
+        outgoingLight*=1.-.72*border.y*(1.-smoothstep(.0,3.8,border.x));
+        outgoingLight+=vec3(.009,.058,.081)*(1.-border.y)*exp(-border.x*3.)*(.25+cells.g);
         outgoingLight+=vec3(.052,.038,.115)*smoothstep(4.,38.,dist);
         outgoingLight/=1.+.62*max(0.,max(outgoingLight.g,min(outgoingLight.r,outgoingLight.b))-.65);
         #include <opaque_fragment>`);

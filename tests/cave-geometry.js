@@ -36,17 +36,21 @@ for(const def of [base,longCourse(base)])for(const quality of ['low','medium','h
       }
     }
   }
-  let nearUsed=false;
   for(let i=0;i<30;i++){
     const [x,y,z,tx,ty,tz]=introShot({spot,time:i/10});
     cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);
     group.userData.cullCave(cam);
-    nearUsed ||= formations.some((o,j)=>j%2===0 && o.count>0);
     for(let j=0;j<8;j+=2)assert.ok(formations[j].count+formations[j+1].count<=formations[j].instanceMatrix.count);
     assert.ok(count()>0 && count()<total);
     for(const m of formations)assert.ok(m.instanceMatrix.array.every(Number.isFinite));
   }
-  assert.ok(nearUsed);
+  // Úvodní kamera má záměrně volný výhled nad propastí.
+  // Detail zblízka ověřit přímo před překážkou v jízdní stopě.
+  const spike=base.spires[0];
+  cam.position.set(spike.x,spike.y+3,spike.z+8);
+  cam.lookAt(spike.x,spike.y+3,spike.z);
+  group.userData.cullCave(cam);
+  assert.ok(formations.some((o,j)=>j%2===0 && o.count>0));
   console.log(quality,Math.round(t.len),'m',count(),'/',total);
   disposeVisual(group);
 }
