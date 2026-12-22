@@ -218,3 +218,11 @@ test('rekordy: skutečná kola hráčů, nezávislé třídy a varianty, obnova'
   ok(saved.completed===1 && !saved.get({...cfg,cls:0}).medal);
   const local=new Records({});ok(local.finish(cfg,[fin(23,1)]).includes('zavření'));
 });
+
+test('garáž: všech devět původních aut zůstává, odměny za různé tratě',async()=>{
+  const {carCount,charmCount,rewards}=await import('../js/core/records.js');
+  const {CARSPEC}=await import('../js/sim/cars.js');
+  ok(carCount(0)===9 && charmCount(0)===1);
+  ok(rewards.every(({tracks})=>carCount(tracks)+charmCount(tracks)===carCount(tracks-1)+charmCount(tracks-1)+1));
+  ok(carCount(11)===CARSPEC.length && charmCount(11)===SCHEMA.find(s=>s.key==='charm').names.length);
+});

@@ -93,7 +93,7 @@ export class Stage {
   model(name, tint = 0xffffff) { const p = modelParts(name); return p ? new THREE.Mesh(mergeParts(p, tint), this.mat) : null; }
   // mode 'pick' = jedno auto na dortovém podstavci, 'podium' = až tři auta na stupních; list = [{ look, car }]
   set(mode, list) {
-    const sig = mode + list.map((k) => k.look + '.' + k.car).join('|'); if (sig === this.sig) return;
+    const sig = mode + list.map((k) => k.look + '.' + k.car + '.' + (k.charm||0)).join('|'); if (sig === this.sig) return;
     this.sig = sig; this.mode = mode;
     for(const m of this.karts){disposeVisual(m.g);disposeVisual(m.shadow);}
     if (this.pilot) { this.pilot.removeFromParent(); this.pilot.traverse((o) => { if (o.isMesh && !o.material.userData.keep) o.material.dispose(); }); this.pilot = null; }
@@ -106,7 +106,7 @@ export class Stage {
     this.medals.forEach((ring,i)=>{ring.visible=!pick && !!this.podium && i<list.length;});
     this.conf.visible = !pick;
     this.karts = list.slice(0, pick ? 1 : 3).map((k, i) => {
-      const m = this.build(this.LOOK[k.look], k.car, true), [x, y] = pick ? [0, this.stand ? 0.58 : 0] : this.podium ? STEPS[i] : [STEPS[i][0], 0];
+      const m = this.build(this.LOOK[k.look], k.car, true, k.charm), [x, y] = pick ? [0, this.stand ? 0.58 : 0] : this.podium ? STEPS[i] : [STEPS[i][0], 0];
       for (const o of [m.flame, m.wing, m.bubble, m.held, ...m.sparks, ...m.stars]) o.visible = false;
       m.g.position.set(x, y, 0); m.y0 = y;
       m.shadow.rotation.x = -Math.PI / 2; m.shadow.position.set(x, y + 0.055, 0); m.shadow.material.opacity = 0.45;

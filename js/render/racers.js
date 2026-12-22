@@ -346,3 +346,49 @@ export function brakeStrip(car=3){
     return finish();
   });
 }
+
+// Dvě závodní karoserie na podvozku dortíku. Všechny díly mají společnou geometrii.
+export function prizeKart(mint,simple){
+  const {box,egg,ring,finish}=workshop(simple);
+  const paint=mint?0x25d9b4:0xc01848, stripe=mint?milk:gold;
+  box(dark,0,.37,0,1.14,.28,1.77);
+  box(paint,0,.55,0,1.21,.23,1.82);
+  egg(paint,0,.64,.65,.6,.18,.49);
+  egg(dark,0,.66,-.08,.44,.07,.5);
+  egg(dark,0,.76,-.47,.36,.25,.13);
+  for(const s of [-1,1]){
+    egg(paint,s*.52,.625,0,.16,.22,.85);
+    box(stripe,s*.64,.6,0,.04,.08,1.12);
+    egg(milk,s*.34,.63,.94,.13,.09,.08);
+    box(dark,s*.32,.8,-.81,.062,.5,.08);
+    if(mint){
+      box(stripe,s*.13,.812,.73,.083,.025,.51);
+      box(paint,s*.69,1.08,-.83,.07,.23,.37);
+    }else{
+      egg(0xfc2858,s*.22,.8,.68,.14,.145,.14);
+      box(0x397635,s*.18,.98,.68,.026,.23,.026,-s*.44);
+      egg(stripe,s*.61,.97,-.8,.12,.32,.21,-s*.35);
+    }
+    ring(stripe,s*.31,.43,-.93,.11,.027);
+  }
+  box(stripe,0,1.05,-.86,1.42,.09,.29);
+  return finish();
+}
+
+export function antenna(kind){
+  return shared('antenna'+kind,()=>{
+    const {box,egg,finish}=workshop(true);
+    box(dark,.49,1.22,-.7,.026,1.21,.026);
+    if(kind===1){
+      for(let x=0;x<4;x++)for(let y=0;y<3;y++)
+        box((x+y)%2?milk:dark,.54+x*.1,1.76-y*.1,-.7,.101,.101,.022);
+    }else{
+      egg(gold,.49,1.77,-.7,.15,.15,.085);
+      for(let i=0;i<5;i++){
+        const a=i*Math.PI*.4;
+        box(gold,.49-.13*Math.sin(a),1.77+.13*Math.cos(a),-.7,.105,.18,.064,a);
+      }
+    }
+    return finish();
+  });
+}

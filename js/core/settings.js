@@ -5,7 +5,7 @@
 // Kategorie `cat` určuje obrazovku nastavení: hra, zvuk, grafika, pad (ovladač), dotyk; kategorie hraci se nastavuje na obrazovce Hráči.
 export const BTN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'VIEW', 'START', 'L3', 'R3', 'kříž nahoru', 'kříž dolů', 'kříž doleva', 'kříž doprava', 'HOME'];   // tlačítka ovladače se standardním rozložením
 const JEZDCI = ['zrzavé kotě', 'mourovaté kotě', 'černobílé kotě', 'štěně', 'králíček', 'liška', 'ježek', 'medvídek', 'mýval', 'panda červená', 'dráček'];   // stejné pořadí jako DRIVERS v js/sim/world.js
-const AUTA = ['košíček', 'kobliha', 'roláda', 'dortík', 'makronka', 'kornout', 'Karamel GT', 'Pistácie', 'Borůvkový žralok'];   // stejné pořadí jako CARS v js/render/view.js
+const AUTA = ['košíček', 'kobliha', 'roláda', 'dortík', 'makronka', 'kornout', 'Karamel GT', 'Pistácie', 'Borůvkový žralok', 'Mátový šíp', 'Višňový blesk'];   // stejné pořadí jako CARS v js/render/view.js
 const btn = (key, name, def) => ({ key, cat: 'pad', name, type: 'range', min: 0, max: 16, step: 1, def, names: BTN, wrap: true });
 export const SCHEMA = [
   { key: 'cls', cat: 'hra', name: 'Rychlostní třída', type: 'pick', opts: ['detska', 'stredni', 'rychla', 'zavodni'], def: 'stredni' },   // viz CLASSES v js/sim/tune.js
@@ -20,6 +20,7 @@ export const SCHEMA = [
   { key: 'trat', cat: 'hra', name: 'Trať', type: 'pick', opts: ['zkusebni', 'cokoladova-spirala', 'piskotova-louka', 'cokoladovy-kanon', 'pernikove-mestecko', 'bonbonove-mesto', 'cukrova-vata', 'cokoladova-sopka', 'cukrova-hora', 'karamelove-terasy', 'malinovy-motyl'], def: 'zkusebni' },   // id tratí; viz TRACKS v js/main.js
   { key: 'split', cat: 'hra', name: 'Obrazovka pro 2 hráče', type: 'pick', opts: ['side', 'stack'], def: 'side' },   // viz js/render/layout.js
   { key: 'drv', cat: 'hraci', name: 'Jezdec', type: 'range', min: 0, max: JEZDCI.length - 1, step: 1, def: 0, names: JEZDCI, wrap: true },   // jezdec při hře jednoho hráče
+  { key:'charm', cat:'hraci', name:'Anténa', type:'range', min:0, max:2, step:1, def:0, names:['Bez ozdoby','Vlaječka','Zlatá hvězda'], wrap:true },
   { key: 'car', cat: 'hraci', name: 'Auto', type: 'range', min: 0, max: AUTA.length - 1, step: 1, def: 0, names: AUTA, wrap: true },   // korba auta při hře jednoho hráče
   { key: 'assist', cat: 'hraci', name: 'Držení na trati', type: 'bool', def: false },   // asistence: neviditelné zábradlí, auto nevyjede z trati (při hře jednoho hráče)
   { key: 'autoGas', cat: 'hraci', name: 'Automatický plyn', type: 'bool', def: false },   // asistence: auto jede samo, brzda plyn přeruší

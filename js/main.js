@@ -1,4 +1,4 @@
-import { Records, medals } from './core/records.js';
+import { Records, medals, rewards, carCount, charmCount } from './core/records.js';
 import { introDuration, introSpot } from './render/intro.js';
 import { Lineup, playerColors } from './ui/lineup.js';
 import { battles } from './sim/battle.js';
@@ -73,6 +73,10 @@ let world = null, view = null, seed = ARGS.has('seed') ? +ARGS.get('seed') || 1 
 // nový závod podle nastavení, nebo přehrání záznamu posledního závodu
 const records=new Records();
 let award='';
+const availableCars=()=>carCount(records.completed);
+const availableCharms=()=>charmCount(records.completed);
+if(Settings.data.car>=availableCars()) Settings.set('car',0);
+if(Settings.data.charm>=availableCharms()) Settings.set('charm',0);
 const introBanner=document.createElement('button');
 introBanner.id='intro'; introBanner.hidden=true;
 document.body.appendChild(introBanner);
@@ -116,6 +120,8 @@ function start(replay = false) {
   const track = world && world.track.def === trackDef ? world.track : undefined;   // stejná trať se staví jen jednou
   world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, cars: cfg.cars, drivers: cfg.drivers } : { track, cars: cfg.cars, drivers: cfg.drivers, assist: cfg.assist, autoGas: cfg.autoGas, easyTurn: cfg.easyTurn, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
     arena, record: !arena && !cup && !replay, replay: replay ? last.rec : null });
+  if(!replay)cfg.charm=S.charm;
+  world.charm=cfg.charm||0;
   if (!replay) { cfg.track = trackDef.id; last = { cfg, rec: world.rec }; }
   if (FREE && ARGS.has('s')) place(world.karts[0], world.track, +ARGS.get('s') || 0, +ARGS.get('d') || 0);   // start jinde na trati (ladění)
   if (AUTO && !FREE && ARGS.has('cesta')) world.ai[0].only = ARGS.get('cesta').split(',');   // ladění: sledovaný jezdec bere jen tyto souběžné cesty
@@ -142,7 +148,10 @@ function option(key) {
   return { label: s.name, value: () => { const v = Settings.data[key]; return s.cat === 'pad' && s.names ? buttonName(v, Settings.data.layout, s.names) : s.names ? s.names[v] : v in NAMES ? NAMES[v] : String(v); },
     step: (d, wrap) => {
       const v = Settings.data[key];
-      if (s.type === 'bool') Settings.set(key, !v);
+      if(key==='car'||key==='charm'){
+        const count=key==='car'?availableCars():availableCharms();
+        Settings.set(key,(v+d+count)%count);
+      } else if (s.type === 'bool') Settings.set(key, !v);
       else if (s.type === 'pick') Settings.set(key, s.opts[(s.opts.indexOf(v) + d + s.opts.length) % s.opts.length]);
       else { const x = v + d * s.step; Settings.set(key, (wrap || s.wrap) && x > s.max + 1e-9 ? s.min : s.wrap && x < s.min - 1e-9 ? s.max : x); }
       applySettings();
@@ -201,8 +210,10 @@ function garage(){
   angle=0;
   menu.open('garage','Garáž',[option('drv'),option('car'),
     {label:'Otočit',value:()=>angle+'°',step:d=>{angle=(angle+d*30+360)%360;}},
-    backHome()],'',padHint()+' · Pro jednoho hráče.');
-  menu.preview=()=>portraits(Settings.data.drv)+'<div class="rules">'+CARSPEC[Settings.data.car].note+'</div>';
+    ...(availableCharms()>1?[option('charm')]:[]),backHome()],'',padHint()+' · Anténa platí pro všechny hráče.');
+  const next=rewards.find(r=>r.tracks>records.completed);
+  const progress=next?`<div class="join">${next.name} · dokončené tratě ${records.completed}/${next.tracks}</div>`:'';
+  menu.preview=()=>portraits(Settings.data.drv)+progress+'<div class="rules">'+CARSPEC[Settings.data.car].note+'</div>';
   menu.render();
 }
 function championship(){
@@ -242,7 +253,7 @@ function stageInfo() {
   const b = menu.box.getBoundingClientRect(), W = innerWidth, H = innerHeight, S = Settings.data;
   const free = W > H ? { x: b.right / W, y: 0, w: 1 - b.right / W, h: 1 } : { x: 0, y: 0, w: 1, h: b.top / H };
   const selected = menu.id==='lobby' && lobby.current ? lobby.current : S;
-  const list = mode === 'pick' ? [{ look: selected.drv, car: selected.car }] : (world.race.phase === 'done' ? (cup?.scored ? cup.order : world.race.order).slice(0, 3) : []).map((i) => ({ look: world.karts[i].look, car: world.karts[i].car }));
+  const list = mode === 'pick' ? [{ look: selected.drv, car: selected.car, charm:S.charm }] : (world.race.phase === 'done' ? (cup?.scored ? cup.order : world.race.order).slice(0, 3) : []).map((i) => ({ look: world.karts[i].look, car: world.karts[i].car, charm:i<world.humans?world.charm:0 }));
   return {mode,list,free,angle:menu.id==='garage'?angle:null};
 }
 // ukončení hry: jen když hra běží přes místní server (zavody.sh na Lenovu); server ukončí spouštěč i prohlížeč
@@ -357,7 +368,7 @@ function showLobby() {
     done ? [submit,...lobby.players.map((q,i)=>({label:`Upravit · ${i+1}. ${DRIVERS[q.drv]} · ${carNames[q.car]}`,act:()=>{lobby.edit(i);showLobby();}}))] : [
       {label:'Připraven',act:()=>{lobby.confirm();showLobby();}},
       {label:'Jezdec',value:()=>DRIVERS[p.drv],step:d=>lobby.cycle(d)},
-      {label:'Auto',value:()=>carNames[p.car],step:d=>p.car=(p.car+d+CARSPEC.length)%CARSPEC.length},
+      {label:'Auto',value:()=>carNames[p.car],step:d=>p.car=(p.car+d+availableCars())%availableCars()},
       {label:'Asistent',value:()=>p.assist?'zapnuto':'vypnuto',step:()=>{p.assist=!p.assist;p.assistChanged=true;}},
       {label:'Odhlásit hráče',act:()=>{lobby.remove(lobby.active);showLobby();}}
     ];
@@ -465,7 +476,12 @@ function frame(now) {
     if (R && R.info.slice(0, Math.max(1, world.humans)).every((r) => r.fin)) {
       if (finT < 0){
         finT=R.t; endHold=world.arena?.slow>0?.55:0;
-        if(!arena && !AUTO && !app.replay && !ARGS.has('dev')) award=records.finish(last.cfg,R.info);
+        if(!arena && !AUTO && !app.replay && !ARGS.has('dev')){
+          const before=records.completed;
+          award=records.finish(last.cfg,R.info);
+          const gift=rewards.find(r=>r.tracks>before && r.tracks<=records.completed);
+          if(gift)award=[award,'Odemčeno: '+gift.name].filter(Boolean).join(' · ');
+        }
       }
       // všichni hráči jsou v cíli: po chvíli se ukážou výsledky (i v Grand Prix) a zbytek závodu se dopočítá zrychlenou simulací
       // (nejdéle 25 ms na snímek). Dopočítávání není vidět: výsledky zakrývají trať a stupně vítězů se ukážou až s konečným pořadím.

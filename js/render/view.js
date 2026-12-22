@@ -7,7 +7,7 @@ import {inside,level} from '../sim/plan.js';
 import { machines } from './playground.js';
 import { balloons } from './fort.js';
 import { buildArena, arenaSky } from './arena-build.js';
-import { scarfRibbon, turboLights, racer, tyre, trim, cakeKart, steeringGear, brakeStrip } from './racers.js';
+import { prizeKart, antenna, scarfRibbon, turboLights, racer, tyre, trim, cakeKart, steeringGear, brakeStrip } from './racers.js';
 import { glazeBody } from './glaze.js';
 import { boxUV, skinMat } from './workshop-surfaces.js';
 // ---------- Vykreslení: scéna, auta, kamera za autem ----------
@@ -67,14 +67,16 @@ function tyreGeo(kind,side){
 const vcMat = (color = 0xffffff) => skinMat(GLOSS ? glazeBody(new THREE.MeshPhongMaterial({ vertexColors: true, color, specular: 0xbbbadb, shininess: 42 })) : new THREE.MeshLambertMaterial({ vertexColors: true, color }), 'glaze');   // karosérie a lemy: polevová struktura
 const bodyGeo = new Map();   // spojená a zabarvená síť korby podle druhu a barvy
 // car = index korby, hero = auto hráče (obrys i na kolech)
-export function buildKart(look, car = look.id % 2, hero = true, standalone = false) {
+export function buildKart(look, car = look.id % 2, hero = true, standalone = false, charm = 0) {
   const color = look.kart;
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
   // Původní korby mají polevu v barvě jezdce, při chybě načtení je nahradí geometrie z kódu.
+  const prize=car===9||car===10 ? car : 0;
+  if(prize)car=3;
   car = ((car % CARS.length) + CARS.length) % CARS.length;
   const simple=!hero || !GLOSS;
-  const key = car + ':' + color + (car===3 ? ':'+simple : ''); let bg = bodyGeo.get(key);
+  const key = (prize||car) + ':' + (prize?0:color) + (car===3 ? ':'+simple : ''); let bg = bodyGeo.get(key);
   const shell=car>=6 && paintedModel(car===6?'karamel-gt':CARS[car]);
   if(shell){
     if(car===6)shell.scale.set(2.04,2.38,2.1);
@@ -86,7 +88,7 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
     shell.position.set(0,car===8?.665:.55,car===8?-.018:0);
     shell.castShadow=true;
     body.add(shell);
-  }else if (bg === undefined) { const parts = modelParts('auto-' + CARS[car]); bg = car===3 ? cakeKart(color,simple) : parts ? mergeParts(parts, color) : fallbackKartGeo(car,color); bodyGeo.set(key, bg); }
+  }else if (bg === undefined) { const parts = modelParts('auto-' + CARS[car]); bg = prize ? prizeKart(prize===9,simple) : car===3 ? cakeKart(color,simple) : parts ? mergeParts(parts, color) : fallbackKartGeo(car,color); bodyGeo.set(key, bg); }
   if (!shell && bg) { boxUV(bg, .6); const m = new THREE.Mesh(bg, vcMat()); m.castShadow = true; m.userData.shared = true; const ol = new THREE.Mesh(bg, outlineMat(0.009)); ol.userData.shared = true; m.add(ol); body.add(m); }
   const seatY = SEAT[car];
   // Jezdec se naklání kolem bodu u sedadla.
@@ -98,7 +100,8 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
     mesh.castShadow=hero;mesh.userData.shared=true;parent.add(mesh);
     return mesh;
   };
-  fitted(trim(car,color,simple),body,vcMat());
+  if(!prize) fitted(trim(car,color,simple),body,vcMat());
+  if(charm) fitted(antenna(charm),body,vcMat());
   let steering=null;
   if(car===3||car>=6){
     steering=fitted(steeringGear(simple),body,vcMat());
@@ -274,7 +277,7 @@ export class View {
     if (this.items) this.items.dispose();
     this.items = new ItemsView(this.scene, world);
     for(const t of this.tyres||[]){t.removeFromParent();t.dispose();}
-    this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[k.look], k.car, i < Math.max(1, world.humans)); if(['balloons','blitz'].includes(world.arena?.mode))balloons(m); m.shadow.material.opacity = this.shadows ? 0.30 : 0.53; this.scene.add(m.g, m.shadow); return m; });
+    this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[k.look], k.car, i < Math.max(1, world.humans), false, i<world.humans ? world.charm : 0); if(['balloons','blitz'].includes(world.arena?.mode))balloons(m); m.shadow.material.opacity = this.shadows ? 0.30 : 0.53; this.scene.add(m.g, m.shadow); return m; });
     // V arénách se podlahy pohybují nebo propadají.
     if(!world.arena && GLOSS)for(const m of this.karts)if(m.hero){
       m.marks=skidMarks();this.scene.add(m.marks);
@@ -296,7 +299,7 @@ export class View {
   // alpha = podíl mezi posledními dvěma kroky simulace, dt = čas od minulého snímku
   frame(alpha, dt, ambientFx = true) {
     this.renderer.info.autoReset=false;this.renderer.info.reset();
-    if (this.show) { if (!this.stage) this.stage = new Stage((l, c, h) => buildKart(l, c, h, true), LOOK, this.quality); this.stage.set(this.show.mode, this.show.list); this.stage.render(this.renderer, this.w, this.h, this.show.free, this.show.angle); return; }
+    if (this.show) { if (!this.stage) this.stage = new Stage((l, c, h, charm) => buildKart(l, c, h, true, charm), LOOK, this.quality); this.stage.set(this.show.mode, this.show.list); this.stage.render(this.renderer, this.w, this.h, this.show.free, this.show.angle); return; }
     const T = this.world.T, track = this.world.track;
     this.world.karts.forEach((k, i) => {
       const m = this.karts[i];

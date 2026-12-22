@@ -31,3 +31,12 @@ export class Records {
     return new Set(Object.keys(this.entries).filter(key=>this.entries[key]?.best>0).map(key=>key.split('/')[0])).size;
   }
 }
+
+export const rewards=[
+  {tracks:1,name:'Vlaječka'},
+  {tracks:3,name:'Mátový šíp'},
+  {tracks:5,name:'Zlatá hvězda'},
+  {tracks:8,name:'Višňový blesk'}
+];
+export const carCount=n=>9+Number(n>=3)+Number(n>=8);
+export const charmCount=n=>1+Number(n>=1)+Number(n>=5);
