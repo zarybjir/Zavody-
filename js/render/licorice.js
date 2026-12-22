@@ -3,6 +3,7 @@ import * as T from 'three';
 import {finishMaterial,project,surfaceGain,surfaceMap} from './workshop-surfaces.js';
 import {surfaceMaterial} from './materials.js';
 import {cascadeMap,fallingWater,halos,rockLayers,polish,lacquer} from './cave-light.js';
+import {ropeModel,cutGem} from './licorice-models.js';
 import {EDGE} from '../sim/track.js';
 import {mulberry32} from '../core/util.js';
 
@@ -33,44 +34,10 @@ export function buildCavern(track,quality,Quads,tex={}){
   // Zkroucený třípramenný pendrek, dole zakončený úzkou špičkou.
   function twist(x,y,z,height,radius,red){
     const sign=Math.sign(height), key=sign*(red?2:1);
-    if(!spires.has(key))spires.set(key,{geo:strand(sign,red),items:[]});
+    if(!spires.has(key))spires.set(key,{sign,red,items:[]});
     const matrix=new T.Matrix4().makeScale(radius,Math.abs(height),radius).setPosition(x,y,z);
     const sphere=new T.Sphere(new T.Vector3(x,y+height*.5,z),Math.hypot(height*.5,radius*1.4));
-    spires.get(key).items.push({matrix,sphere});
-  }
-  function strand(sign,red){
-    const sweets=new Quads(), n=low?15:quality==='high'?30:24,steps=low?12:22;
-    const uv=[];
-    let last;
-    for(let j=0;j<=steps;j++){
-      const u=j/steps, ring=[];
-      for(let k=0;k<n;k++){
-        const a=tau*k/n, angle=a+u*7.7;
-        const r=(1-.98*u**1.55)*(.85+.18*Math.cos(3*a)-.045*Math.cos(6*a));
-        ring.push([r*Math.cos(angle)+.33*u*u,sign*u,r*Math.sin(angle)]);
-      }
-      if(last)for(let k=0;k<n;k++){
-        const l=(k+1)%n, stripe=red && (k<n/9 || k>=n-n/9);
-        // Souřadnice sledují spirálu a na zadním švu se nezrcadlí.
-        const a=k*3/n,b=(k+1)*3/n,c=(j-1)*4/steps,d=j*4/steps;
-        uv.push(a,c,b,c,b,d,a,c,b,d,a,d);
-        sweets.quad(last[k],last[l],ring[l],ring[k],stripe?0xff073c:0x281632,.8+.32*Math.cos(tau*3*k/n));
-      }
-      last=ring;
-    }
-    const geo=sweets.mesh(gloss).geometry;
-    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    // Společné normály sousedních plošek i přes šev souřadnic textury.
-    const normals=geo.attributes.normal, smooth=new Map(), keys=[];
-    for(let i=0;i<normals.count;i++){
-      const key=Math.round(uv[i*2+1]*steps/4)*n+Math.round(uv[i*2]*n/3)%n;
-      if(!smooth.has(key))smooth.set(key,new T.Vector3());
-      smooth.get(key).add(new T.Vector3().fromBufferAttribute(normals,i));
-      keys.push(key);
-    }
-    for(const v of smooth.values())v.normalize();
-    keys.forEach((key,i)=>{const v=smooth.get(key);normals.setXYZ(i,v.x,v.y,v.z);});
-    return geo;
+    spires.get(key).items.push({matrix,sphere,radius,y,end:y+height});
   }
   const glows=[], cut=mulberry32(639);
   function gem([x,y,z],h,col,lean){
@@ -81,6 +48,10 @@ export function buildCavern(track,quality,Quads,tex={}){
     }
     const n=low?5:7;
     const ring=(a,t,r)=>[x+lean*t+Math.cos(a+turn)*h*r*spread,y+h*t,z+tilt*t+Math.sin(a+turn)*h*r*spread];
+    if(!low && Math.abs(h)>=3.4 && Math.abs(h)<15){
+      cutGem(crystals,ring,n,col,turn);
+      return;
+    }
     for(let i=0;i<n;i++){
       const a=i*tau/n,b=(i+1)*tau/n;
       const shade=.23+1.15*Math.cos(a+turn)**2;
@@ -118,10 +89,26 @@ export function buildCavern(track,quality,Quads,tex={}){
       return [x+Math.cos(a)*d,y+height*(h+.17*noise()),z+Math.sin(a)*d];
     });
     const base=ring(1,-.28,0), shoulder=ring(.91,.42,.16), peak=ring(.54,.84,.38);
-    for(let i=0;i<7;i++){
-      const j=(i+1)%7;
-      rock.quad(base[i],base[j],shoulder[j],shoulder[i],0x83579d);
-      rock.quad(shoulder[i],shoulder[j],peak[j],peak[i],0xb081c7);
+    // Lomy uvnitř původního obrysu, bez posunu kamenů do jízdní stopy.
+    const seam=(lo,hi,t,depth)=>lo.map((p,i)=>{
+      const u=t+.084*Math.sin(i*2+x+z), inset=depth*(.72+.28*Math.sin(z+i*4));
+      return p.map((v,k)=>{
+        const m=v+(hi[i][k]-v)*u;
+        return k===1?m:m+((k?z:x)-m)*inset;
+      });
+    });
+    const layers=low?[base,shoulder,peak]:[
+      base,seam(base,shoulder,.48,.02),seam(base,shoulder,.54,.146),
+      seam(base,shoulder,.59,.034),shoulder,seam(shoulder,peak,.21,.096),
+      seam(shoulder,peak,.26,.012),seam(shoulder,peak,.82,.004),peak];
+    const colors=low?[0x83579d,0xb081c7]:
+      [0x73518b,0xb085b9,0x462e62,0x996caa,0xb386bd,0x574075,0xa27bb6,0xc799cf];
+    for(let l=0;l<colors.length;l++){
+      const a=layers[l],b=layers[l+1];
+      for(let i=0;i<7;i++){
+        const j=(i+1)%7;
+        rock.quad(a[i],a[j],b[j],b[i],colors[l],low?1:.9+.18*Math.cos(x+i*7+l*.42));
+      }
     }
     for(let i=1;i<6;i++)rock.quad(peak[0],peak[i],peak[i+1],peak[0],0xd5a2cf);
   }
@@ -539,24 +526,34 @@ export function buildCavern(track,quality,Quads,tex={}){
   // Sdílené modely místo statisíců kopií vrcholů. Každý výřez dostane jen
   // krápníky uvnitř záběru a před koncem mlhy.
   for(const entry of spires.values()){
-    const mesh=entry.mesh=new T.InstancedMesh(entry.geo,gloss,entry.items.length);
-    mesh.name='Krápníky z lékořice';mesh.frustumCulled=false;
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    entry.items.forEach((item,i)=>mesh.setMatrixAt(i,item.matrix));
-    root.add(mesh);
+    entry.levels=[quality,'far'].map((level,i)=>{
+      const mesh=new T.InstancedMesh(ropeModel(entry.sign,entry.red,level),gloss,entry.items.length);
+      mesh.name='Krápníky z lékořice';mesh.frustumCulled=false;
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      if(i)entry.items.forEach((item,k)=>mesh.setMatrixAt(k,item.matrix));
+      else mesh.count=0;
+      root.add(mesh);
+      return mesh;
+    });
   }
   const frustum=new T.Frustum(), vp=new T.Matrix4();
   root.userData.cullCave=cam=>{
     cam.updateMatrixWorld();
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-    for(const {mesh,items} of spires.values()){
-      let count=0;
-      for(const {matrix,sphere} of items){
-        if(cam.position.distanceToSquared(sphere.center)>(185+sphere.radius)**2)continue;
-        if(frustum.intersectsSphere(sphere))mesh.setMatrixAt(count++,matrix);
+    const eye=cam.position;
+    for(const {levels,items} of spires.values()){
+      for(const m of levels)m.count=0;
+      for(const {matrix,sphere,radius,y,end} of items){
+        if(!frustum.intersectsSphere(sphere))continue;
+        // Vzdálenost od osy kužele, ne od středu několik pater vysoké skály.
+        const dy=Math.max(0,Math.min(y,end)-eye.y,eye.y-Math.max(y,end));
+        const d2=(eye.x-sphere.center.x)**2+dy*dy+(eye.z-sphere.center.z)**2;
+        if(d2>(145+radius*1.4)**2)continue;
+        const reach=Math.min(low?26:56,14+radius*6);
+        const m=levels[d2<reach*reach?0:1];
+        m.setMatrixAt(m.count++,matrix);
       }
-      mesh.count=count;
-      if(count)mesh.instanceMatrix.needsUpdate=true;
+      for(const m of levels)if(m.count)m.instanceMatrix.needsUpdate=true;
     }
   };
   const crystal=surface('gem',.22,0xc0fbff,70);
