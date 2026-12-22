@@ -1,3 +1,4 @@
+import {beasts,fern} from './cave-creatures.js';
 // Jediným zdrojem okrajů, stěn a mezer je fyzikální pás. Bez plotů a obrub.
 import * as T from 'three';
 import {finishMaterial,project,surfaceGain,surfaceMap} from './workshop-surfaces.js';
@@ -320,7 +321,9 @@ export function buildCavern(track,quality,Quads,tex={}){
         const red=layout()<.52;
         outcrop([x,y-6,z],5.4,6.8);
         outcrop([x,floor,z],4.7,y-floor+1);
-        twist(x,y-1.6,z,10+layout()*9,3.8,red);
+        const height=10+layout()*9;
+        if(red && r===main && Math.sin(s*.042)>-.25)fern(root,r,s,[x,y,z],gloss,low,height,side);
+        else twist(x,y-1.6,z,height,3.8,red);
         for(let j=0;j<6;j++){
           const [a,b,c]=point(r,s+3+j*.98,side*(r.hw[i]+2.5+layout()));
           if(!vacant(a,c,2.4))continue;
@@ -564,6 +567,7 @@ export function buildCavern(track,quality,Quads,tex={}){
       #include <opaque_fragment>`);
   };
   if(tex.amethyst)crystal.map=tex.amethyst;
+  const swim=beasts(root,gallery,lagoon,gloss,crystal,low);
   const gems=add(crystals,crystal,'Rubíny a tyrkysové krystaly');
   project(gems.geometry,3.8);
   add(light,new T.MeshBasicMaterial({...material,map:surfaceMap('sugar')}),'Šipky a startovní čára');
@@ -573,6 +577,6 @@ export function buildCavern(track,quality,Quads,tex={}){
   pit.name='Podzemní jezero';
   pit.rotation.x=-Math.PI/2;pit.position.y=track.lakeY;root.add(pit);
   const gain=surfaceGain('gem');
-  root.userData.flow=t=>{spray.offset.y=t*.26;gems.material.color.setScalar(gain*(1+.09*Math.sin(t*2)));};
+  root.userData.flow=t=>{swim(t);spray.offset.y=t*.26;gems.material.color.setScalar(gain*(1+.09*Math.sin(t*2)));};
   return root;
 }

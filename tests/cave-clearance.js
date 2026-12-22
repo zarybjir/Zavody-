@@ -12,12 +12,17 @@ function probe(group){
   const road=group.getObjectByName('Ametystové dno jeskyně');
   const solids=['Skalní podloží','Rubíny a tyrkysové krystaly','Klenba a skály'];
   const surfaces=new Set([road,...solids.map(name=>group.getObjectByName(name))]);
+  group.updateMatrixWorld(true);
+  const creatures=group.children.filter(m=>['Dračí tlama','Medúza z laguny'].includes(m.name));
+  assert.equal(creatures.length,4);
+  for(const m of creatures)surfaces.add(m);
+  for(const m of group.children)if(m.name==="Lékořicové kapradí")surfaces.add(m);
   for(const mesh of group.children){
     assert.ok(mesh.material.map?.isTexture,mesh.name);
     const {index,attributes:{position,uv}}=mesh.geometry;
     for(let i=0;i<(index?.count??position.count);i+=3){
       const ids=[i,i+1,i+2].map(j=>index?index.getX(j):j);
-      const [a,b,c]=ids.map(j=>new T.Vector3().fromBufferAttribute(position,j));
+      const [a,b,c]=ids.map(j=>new T.Vector3().fromBufferAttribute(position,j).applyMatrix4(mesh.matrixWorld));
       if(new T.Triangle(a,b,c).getArea()<1e-6)continue;
       const [u,v,w]=ids.map(j=>new T.Vector2().fromBufferAttribute(uv,j));
       assert.ok(Math.abs(v.sub(u).cross(w.sub(u)))>1e-10,'UV '+mesh.name);
