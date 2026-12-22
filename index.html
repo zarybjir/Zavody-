@@ -239,6 +239,10 @@
     .pv .big.launch {animation:launch .72s ease-out;font-weight:800;color:#ffe599}
     @keyframes launch {0%{transform:scale(1.48);opacity:.2} 25%{transform:scale(.91);opacity:1} 55%{transform:scale(1.04)} 100%{transform:scale(1)}}
   }
+  #menu[data-id=results] h2 {flex-wrap:wrap;row-gap:.2em}
+  #menu .champion {flex-basis:100%;text-align:center;color:#663622;background:#ffdc81;
+    border-radius:.6em;font-size:.7em;padding:.22em .5em;margin-top:.25em}
+  @media(prefers-reduced-motion:no-preference){#menu .champion {animation:arrive .4s ease-out}}
 </style>
 </head>
 <body>

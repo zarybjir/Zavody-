@@ -297,7 +297,11 @@ export function buildDecor(track, quality) {
     skyline.position.copy(p);skyline.scale.setScalar(camera.far*.83);
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    for(const t of list)t.m.visible=Math.hypot(t.c.x-p.x,t.c.z-p.z)<t.radius+t.range*(t.outline?budget.outline:t.small?budget.small:1);
+    for(const t of list){
+      const dx=t.c.x-p.x,dz=t.c.z-p.z;
+      const radius=t.radius+t.range*(t.outline?budget.outline:t.small?budget.small:1);
+      t.m.visible=dx*dx+dz*dz<radius*radius;
+    }
     for (const {m,outline,spheres,matrices,colors,selected,previous} of detailed) {
       if (!m.visible || !frustum.intersectsSphere(m.boundingSphere)) {
         if (outline) outline.visible = false;

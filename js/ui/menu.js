@@ -35,7 +35,7 @@ export class Menu {
       void inner.offsetWidth;
       inner.classList.add('enter');
     }
-    if (this.id) this.mem[this.id] = this.sel; this.preview=null; this.lastPreview=null; this.id = id; this.items = items; this.sel = Math.max(0, Math.min(this.mem[id] || 0, items.length - 1)); this.el.dataset.id = id; this.h.textContent = title;
+    if (this.id) this.mem[this.id] = this.sel; this.preview=null; this.lastPreview=null; this.id = id; this.items = items; this.sel = Math.max(0, Math.min(this.mem[id] || 0, items.length - 1)); this.el.dataset.id = id; this.h.textContent = title; if(this.h.dataset) delete this.h.dataset.winner;
     if (id === 'start') this.h.innerHTML = 'Sladké <strong>závody</strong>';
     if (ICON[id]) { const im = new Image(); im.alt = ''; im.src = ICON[id]; this.h.prepend(im); } this.extra.innerHTML = extra; this.note.textContent = note; this.el.hidden = false; document.body.classList.add('menu'); this.render(); }
   close() { this.el.hidden = true; this.id = ''; this.mem = {}; document.body.classList.remove('menu'); }

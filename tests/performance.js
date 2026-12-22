@@ -21,3 +21,9 @@ assert.equal(frameSummary([10,20,30,40]).fps,40);
 assert.equal(frameSummary([10,20,30,40]).p95,40);
 assert.equal(frameSummary([]).fps,0);
 console.log('OK: adaptivní detail, výběr instancí a diagnostika');
+
+const {gridScale}=await import('../js/render/performance-data.js');
+assert.equal(gridScale(2,1920*1200),1);
+assert.equal(gridScale(4,1280*800),1);
+assert.ok(gridScale(4,1920*1200)<.85);
+assert.equal(gridScale(3,3840*2160),.8);

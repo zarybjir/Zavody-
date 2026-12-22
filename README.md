@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 0.92.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 1.0.0 nabízí jedenáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,15 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Co vyzkoušet ve verzi 1.0.0
+
+- V **Rychlém závodě** přepínej tratě a jejich varianty. Vedle ilustrace je mapa, délka a po prvním dojetí také rekord kola. **Grand Prix** ukazuje všechny tři tratě poháru.
+- Úvodní přelet přejde do záběru na každého jezdce. Přeskočíš ho tlačítkem A, Enterem nebo klepnutím na nápis **Přeskočit**. Vypnout ho lze v nastavení hry. Hra respektuje omezení pohybu v systému.
+- V **Nastavení → Ovladač** vyber Xbox nebo Nintendo. U rozložení Nintendo je A vpravo a B dole.
+- Rekordy kol platí pro daný prohlížeč, trať, variantu a rychlostní třídu. Počítá se nejlepší kolo dokončivšího hráče na zařízení. Při závodě aspoň dvou aut přináší první tři místa medaile.
+- Za dokončení 1, 3, 5 a 8 různých tratí postupně získáš vlaječku, Mátový šíp, zlatou hvězdu a Višňový blesk. Ozdobu antény nastavíš v garáži společně pro všechna hráčská auta. Obě varianty stejné trati se do odměn počítají jen jednou.
+- Na střední a vysoké kvalitě se zapnutými efekty se při přeháňkách mění dohlednost. V Bonbónovém městě se déšť projeví i v odlescích neonů na vozovce.
 
 ## Ústí zkratek ve verzi 0.93.0
 
@@ -624,10 +633,12 @@ Rybičky jdou vypnout v nastavení závodu.
 
 ### Více hráčů
 
-V hlavní nabídce vyber **Hráči**, připoj ovladače a zvol **Potvrdit hráče**. Potom vyber herní režim. Na obrazovce Hráči se každý přihlásí na svém zařízení: tlačítkem A
-na ovladači nebo klávesou Enter na klávesnici (odhlášení B nebo Backspace). Pořadí přihlášení určuje číslo hráče
-(první hráč má jezdce z řádku Jezdec, další prvního volného). Přihlášený hráč si na svém zařízení vybírá jezdce doleva
-a doprava; každý jezdec může jet jen jednou. Při hře jednoho hráče se jezdec volí na řádku **Jezdec (jeden hráč)**.
+V nabídce **Hráči** se přihlas tlačítkem A na svém ovladači nebo Enterem na klávesnici.
+Další hráči se mohou přihlásit už během výběru. Na řádcích **Jezdec**, **Auto** a **Asistent** měníš volbu doleva a doprava.
+Zvol **Připraven** a výběr se přesune k dalšímu hráči. Každý jezdec smí jet jen jednou, stejná auta mít můžete.
+B nebo Backspace vrátí připraveného hráče k výběru a při výběru ho odhlásí. Po potvrzení všech zvol **Potvrdit hráče** a vyber režim.
+Z pauzy nebo výsledků lze sestavu potvrdit přímo spuštěním závodu.
+
 **Spustit závod** začne závod pro 2–4 hráče na rozdělené obrazovce: dva hráči vedle sebe nebo nad sebou
 (volba „Obrazovka pro 2 hráče“ v nastavení závodu), tři a čtyři ve čtvrtinách. Každý hráč má vlastní pořadí, kolo,
 čas a rychlost; minimapa je společná. Zbytek pole do osmi aut doplní počítačoví soupeři podle nastavení.
@@ -641,7 +652,7 @@ Asistence má tři části, které se zapínají samostatně (výběr závodu �
 - **Automatický plyn**: auto jede samo, brzda plyn přeruší.
 - **Citlivé zatáčení**: auto zatáčí naplno i ve vysoké rychlosti, takže zatáčky jdou projet bez driftu.
 
-Při hře více hráčů si každý přihlášený hráč na obrazovce **Hráči** směrem nahoru nebo dolů zapíná asistenta, který
+Při hře více hráčů si každý přihlášený hráč na obrazovce **Hráči** na řádku **Asistent** zapíná pomocníka, který
 zapne všechny tři části najednou.
 Výsledky se ukážou, až dojedou všichni hráči. Odpojení ovladače závod pozastaví. S jedním nebo žádným přihlášeným
 hraje jeden hráč na všech zařízeních jako dřív. Dotykové ovládání je jen pro hru jednoho hráče.

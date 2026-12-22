@@ -89,11 +89,15 @@ export class Stage {
     const n = 90, conf = this.conf = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.09, 0.09), new THREE.MeshBasicMaterial(), n); conf.frustumCulled = false;
     const C = new THREE.Color(); for (let i = 0; i < n; i++) conf.setColorAt(i, C.set(SPR[i % SPR.length]));
     scene.add(conf);
+    this.reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.confPose=new THREE.Object3D();
+    this.celebration=0;
   }
   model(name, tint = 0xffffff) { const p = modelParts(name); return p ? new THREE.Mesh(mergeParts(p, tint), this.mat) : null; }
   // mode 'pick' = jedno auto na dortovém podstavci, 'podium' = až tři auta na stupních; list = [{ look, car }]
   set(mode, list) {
     const sig = mode + list.map((k) => k.look + '.' + k.car + '.' + (k.charm||0)).join('|'); if (sig === this.sig) return;
+    this.celebration=0;
     this.sig = sig; this.mode = mode;
     for(const m of this.karts){disposeVisual(m.g);disposeVisual(m.shadow);}
     if (this.pilot) { this.pilot.removeFromParent(); this.pilot.traverse((o) => { if (o.isMesh && !o.material.userData.keep) o.material.dispose(); }); this.pilot = null; }
@@ -104,7 +108,7 @@ export class Stage {
     if (pick && list[0]) { this.stand = this.model('podstavec', this.LOOK[list[0].look].kart); if (this.stand) { this.stand.scale.set(0.82, 1, 0.82); this.scene.add(this.stand); } }
     if (this.podium) this.podium.visible = !pick;
     this.medals.forEach((ring,i)=>{ring.visible=!pick && !!this.podium && i<list.length;});
-    this.conf.visible = !pick;
+    this.conf.visible = !pick && list.length>0 && !this.reduced;
     this.karts = list.slice(0, pick ? 1 : 3).map((k, i) => {
       const m = this.build(this.LOOK[k.look], k.car, true, k.charm), [x, y] = pick ? [0, this.stand ? 0.58 : 0] : this.podium ? STEPS[i] : [STEPS[i][0], 0];
       for (const o of [m.flame, m.wing, m.bubble, m.held, ...m.sparks, ...m.stars]) o.visible = false;
@@ -117,6 +121,8 @@ export class Stage {
   render(R, w, h, free, angle=null) {
     const now = performance.now(), dt = Math.min(0.1, (now - (this.last || now)) / 1000); this.last = now; this.t += dt;
     const pick = this.mode === 'pick', t = this.t;
+    if(!pick && this.karts.length)this.celebration+=dt;
+    const ceremony=this.reduced?1:Math.min(1,this.celebration/1.65);
     this.karts.forEach((m, i) => {
       m.g.rotation.y = TURN + (angle!=null ? t*.42+angle*Math.PI/180 : pick ? Math.sin(t * 0.7) * 0.12 : Math.sin(t * 0.9 + i * 2) * 0.06);   // auto je pootočené o 30°, aby byla přes příď vidět hlava zvířátka, a lehce se pohupuje
       m.g.position.y = m.y0 + (!pick && i === 0 ? Math.abs(Math.sin(t * 3.2)) * 0.22 : 0);
@@ -126,18 +132,27 @@ export class Stage {
       m.drv.position.y=m.seatPivot+.015*Math.sin(t*3+i);   // vítěz poskakuje
     });
     if (this.conf.visible) {
-      const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1);
-      for (let i = 0; i < this.conf.count; i++) {
-        const ph = (i * 0.618) % 1, sp = 1.6 + (i % 5) * 0.35, y = 9 - ((t * sp + ph * 9) % 9);
-        P.set(((i * 2.39) % 1 - 0.5) * 15 + Math.sin(t + i) * 0.3, y, ((i * 1.73) % 1 - 0.5) * 5); Q.setFromEuler(E.set(t * 2 + i, t * 1.3 + i * 2, i));
-        this.conf.setMatrixAt(i, M.compose(P, Q, S));
+      const pose=this.confPose;
+      for(let i=0;i<this.conf.count;i++){
+        const ph=(i*.618)%1, sp=1.6+i%5*.35;
+        const age=this.celebration-.25*ph;
+        if(age<1.6 && i%3!==0){
+          // Dvě salvy po stranách stupňů, pak průběžně padající zdobení.
+          const u=Math.max(0,age);
+          pose.position.set((i%2?1:-1)*(6.6-u*(3+ph*4)), .3+u*(11+ph*4)-8*u*u,Math.sin(i)*1.6);
+        }else{
+          pose.position.set(((i*2.39)%1-.5)*15+Math.sin(t+i)*.3,9-((t*sp+ph*9)%9),((i*1.73)%1-.5)*5);
+        }
+        pose.rotation.set(t*2+i,t*1.3+i*2,i);
+        pose.updateMatrix();
+        this.conf.setMatrixAt(i,pose.matrix);
       }
       this.conf.instanceMatrix.needsUpdate = true;
     }
     // záběr: celý obsah (šířka cw, výška ch, střed ve výšce cy) se musí vejít do volné části obrazovky
     const cx = 0, [cw, ch, cy] = pick ? [5.1, 4.3, 1.95] : [13.2, 6.2, 2.6], cam = this.cam, tan = Math.tan(cam.fov * Math.PI / 360), asp = w / Math.max(1, h);
     const fw = Math.max(0.15, free.w), fh = Math.max(0.15, free.h), d = Math.max(ch / (fh * 2 * tan), cw / (fw * asp * 2 * tan)) / 0.92 + 2.2;   // + hloubka: přední okraj dortu je ke kameře blíž než střed
-    cam.aspect = asp; cam.position.set(cx, cy + d * (pick ? 0.2 : 0.12), d); cam.lookAt(cx, cy, 0);
+    cam.aspect = asp; cam.position.set(cx, cy + d * (pick ? 0.2 : 0.12), d*(pick?1:1+.16*(1-ceremony)**2)); cam.lookAt(cx, cy, 0);
     cam.setViewOffset(w, h, (0.5 - (free.x + fw / 2)) * w, (0.5 - (free.y + fh / 2)) * h, w, h);   // posun středu záběru do volné části
     cam.updateProjectionMatrix();
     centerSky(this.skyDome, cam); R.setScissorTest(false); R.setViewport(0, 0, w, h); R.render(this.scene, cam);

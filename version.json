@@ -1,9 +1,10 @@
 {
-  "build": 133,
-  "version": "0.99.2",
+  "build": 134,
+  "version": "1.0.0",
   "date": "2026-12-22",
   "notes": [
-    "Za 3 a 8 různých dokončených tratí získáš Mátový šíp a Višňový blesk",
-    "Po první a páté trati najdeš v garáži vlaječku a zlatou hvězdu na anténu"
+    "Přeskočitelný přelet nad tratí, proměnlivé počasí a slavnostní vyhlášení vítěze",
+    "Rekordy kol, medaile a odměny za dokončení různých tratí",
+    "Společný přelet pro všechny hráče a úpravy výkonu při rozdělené obrazovce"
   ]
 }

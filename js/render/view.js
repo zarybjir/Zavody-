@@ -224,8 +224,9 @@ export class ChaseCam {
   }
 }
 
+const fullScreen=splitRects(1);
 export class View {
-  constructor(renderer, world, quality) {
+  constructor(renderer, world, quality, rects) {
     this.renderer = renderer; this.world = world; this.quality = quality; this.detailLevel=0; GLOSS = quality !== 'low';
     const scene = this.scene = new THREE.Scene();
     scene.background = new THREE.Color(0xbfe9ff); this.skyDome = makeSky(scene, quality); scene.fog = new THREE.Fog(SKY, quality === 'low' ? 105 : 135, quality === 'low' ? 565 : 735);
@@ -237,7 +238,7 @@ export class View {
     this.track = null; this.trackMesh = null; this.decor = null;
     this.cams = [new ChaseCam()]; this.backs = [false]; this.rects = splitRects(1); this.karts = []; this.props = null; this.items = null; this.w = this.h = 1;
     this.stage = null; this.show = null;   // show = { mode, list, free }: místo závodu se kreslí výstavní scéna (stage.js)
-    this.bind(world);
+    this.bind(world,rects);
   }
   get cc() { return this.cams[0]; }   // kamera prvního hráče (nástroje)
   // nový závod na stejné trati: auta a objekty se vytvoří znovu, trať zůstává.
@@ -445,10 +446,12 @@ export class View {
     this.trackMesh.userData.flow?.(ambientFx ? this.world.time : 0,weather);
     this.props.frame(alpha, dt); this.items.frame(dt);
     // každý hráč má svůj výřez a kameru; scéna je společná
-    const R = this.renderer, n = this.rects.length;
+    // Přelet ukazuje stejné místo všem. Výřezy se rozdělí až u detailu jezdců.
+    const rects = this.intro && this.intro.time<3 ? fullScreen : this.rects;
+    const R = this.renderer, n = rects.length;
     R.setScissorTest(n > 1);
     if (n === 3) { R.setViewport(0, 0, this.w, this.h); R.setScissor(0, 0, this.w, this.h); R.setClearColor(0x1b1020); R.clear(); }   // volná čtvrtina
-    this.rects.forEach((r, i) => {
+    rects.forEach((r, i) => {
       const cc = this.cams[i], k = this.world.karts[i], m = this.karts[i], w = Math.round(r.w * this.w), h = Math.round(r.h * this.h), x = Math.round(r.x * this.w), y = this.h - Math.round(r.y * this.h) - h;
       cc.cam.aspect = w / Math.max(1, h);
       if(this.intro){

@@ -25,3 +25,9 @@ export function frameSummary(samples){
  const sorted=Array.from(samples).sort((a,b)=>a-b),ms=sorted.reduce((a,b)=>a+b,0)/sorted.length;
  return {fps:ms>0?Math.round(1000/ms):0,ms,p95:sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]};
 }
+
+// Rezerva při prvním snímku děleného obrazu. Po startu přebírá řízení DynRes.
+export function gridScale(players,pixels){
+  if(players<3 || pixels<=1500000)return 1;
+  return Math.max(.8,Math.sqrt(1500000/pixels));
+}

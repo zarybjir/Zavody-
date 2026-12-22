@@ -17,7 +17,7 @@ import { Settings, SCHEMA } from './core/settings.js';
 import { FixedLoop, STEP } from './core/loop.js';
 import { DynRes } from './core/dynres.js';
 import { installLook } from './render/look.js';
-import { AdaptiveDetail,frameSummary } from './render/performance-data.js';
+import { AdaptiveDetail,frameSummary,gridScale } from './render/performance-data.js';
 import { World, DRIVERS } from './sim/world.js';
 import { TUNE, CLASSES, classIndex } from './sim/tune.js';
 import { place } from './sim/kart.js';
@@ -71,6 +71,8 @@ let cup=null, arena=null, cupIndex=0, angle=0;
 let world = null, view = null, seed = ARGS.has('seed') ? +ARGS.get('seed') || 1 : Date.now() % 1e6, last = null, finT = -1, endHold = 0;
 
 // nový závod podle nastavení, nebo přehrání záznamu posledního závodu
+// dynamické rozlišení se nepoužívá při automatickém testu (snímky mají být ostré a opakovatelné)
+const dyn=new DynRes(),detail=new AdaptiveDetail(),DYN=!navigator.webdriver;
 const records=new Records();
 let award='';
 const availableCars=()=>carCount(records.completed);
@@ -127,7 +129,14 @@ function start(replay = false) {
   if (AUTO && !FREE && ARGS.has('cesta')) world.ai[0].only = ARGS.get('cesta').split(',');   // ladění: sledovaný jezdec bere jen tyto souběžné cesty
   const rects = splitRects(cfg.humans, cfg.split);
   diag.hidden = rects.length > 1;   // štítek verze by při více hráčích zakrýval HUD prvního výřezu
-  if (view) view.bind(world, rects); else { view = new View(renderer, world, quality); view.bind(world, rects); }
+  if (DYN && S.dyn && view?.rects.length!==rects.length) {
+    const ratio=Math.min(devicePixelRatio||1,quality==='low'?1:2)*S.scale;
+    dyn.k=gridScale(rects.length,innerWidth*innerHeight*ratio*ratio);
+    dyn.good=dyn.hold=0;
+    detail.update(0,.5,false);
+    if(view)view.detailLevel=0;
+  }
+  if (view) view.bind(world,rects); else view=new View(renderer,world,quality,rects);
   hud.bind(world, cup ? 'GP '+(cup.round+1)+'/3' : replay ? 'záznam' : '', rects, players.map((p) => p.dev));
   Sound.bind(world, replay || !AUTO ? rects.length : 1);
   Touch.off = rects.length > 1; if (Touch.off) Touch.show(false);
@@ -254,6 +263,16 @@ function stageInfo() {
   const free = W > H ? { x: b.right / W, y: 0, w: 1 - b.right / W, h: 1 } : { x: 0, y: 0, w: 1, h: b.top / H };
   const selected = menu.id==='lobby' && lobby.current ? lobby.current : S;
   const list = mode === 'pick' ? [{ look: selected.drv, car: selected.car, charm:S.charm }] : (world.race.phase === 'done' ? (cup?.scored ? cup.order : world.race.order).slice(0, 3) : []).map((i) => ({ look: world.karts[i].look, car: world.karts[i].car, charm:i<world.humans?world.charm:0 }));
+  if(mode==='podium' && list.length){
+    const winner=(cup?.scored?cup.order:world.race.order)[0];
+    const title=(cup?.final?'Vítěz poháru':'Vítěz')+' · '+world.karts[winner].name;
+    if(menu.h.dataset.winner!==title){
+      menu.h.dataset.winner=title;
+      const label=document.createElement('span');
+      label.className='champion';label.textContent=title;
+      menu.h.appendChild(label);
+    }
+  }
   return {mode,list,free,angle:menu.id==='garage'?angle:null};
 }
 // ukončení hry: jen když hra běží přes místní server (zavody.sh na Lenovu); server ukončí spouštěč i prohlížeč
@@ -411,8 +430,7 @@ start();
 if (!FREE && !AUTO && !ARGS.has('hned')) openStart();   // hra začíná výběrem závodu (parametr hned=1 ho přeskočí)
 const devTick = ARGS.has('dev') ? (await import('./ui/dev.js')).initDev(() => world) : null;
 
-// dynamické rozlišení se nepoužívá při automatickém testu (snímky mají být ostré a opakovatelné)
-const dyn=new DynRes(),detail=new AdaptiveDetail(),DYN=!navigator.webdriver;
+
 // Změna velikosti maže obsah canvasu. Provádět jen před kreslením, nikdy po něm
 // ani z události resize mezi snímky. CSS drží velikost okna nezávisle na rozlišení.
 let lastWidth = 0, lastHeight = 0, lastRatio = 0;
