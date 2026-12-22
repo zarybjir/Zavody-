@@ -32,12 +32,13 @@ export function glazeRoad(mat, id, weather) {
   const twilight=id==='cokoladova-spirala';
   const trimColor=glaze[id]||[.94,.048,.17];
   const compile = mat.onBeforeCompile, key = mat.customProgramCacheKey();
-  mat.customProgramCacheKey = () => key + '|icing-4-' + id;
+  mat.customProgramCacheKey = () => key + '|icing-5-' + id + (weather?'|rain':'');
   mat.onBeforeCompile = function(shader,renderer) {
     compile.call(this,shader,renderer);
     if(weather){
-      shader.uniforms.rainTime=weather;
-      shader.fragmentShader='uniform float rainTime;\n'+shader.fragmentShader;
+      shader.uniforms.rainTime=weather.time;
+      shader.uniforms.rainStrength=weather.strength;
+      shader.fragmentShader='uniform float rainTime,rainStrength;\n'+shader.fragmentShader;
     }
     if(city||sunset){
       shader.vertexShader=(city?'attribute vec2 pool; varying float periods;':'')+'varying vec4 wetRoad;\n'+
@@ -67,13 +68,14 @@ export function glazeRoad(mat, id, weather) {
         ${city?`
         ${weather?`
         // Kroužky mají pevnou polohu ve světě, ve vzdálenosti mizí před vznikem moaré.
-        if(rainTime>0. && vLane.z<1.25 && ds<.19){
+        if(rainStrength>0. && vLane.z<1.25 && ds<.19){
           vec2 rainP=wetRoad.xz*.87;
           float seedR=fract(sin(dot(floor(rainP),vec2(41.37,17.13)))*1532.7);
           vec2 offsetR=vec2(seedR,fract(seedR*31.))*.56+.22;
           float ageR=fract(rainTime*(.78+seedR*.67)+seedR*12.);
           float rimR=abs(length(fract(rainP)-offsetR)-ageR*.32);
           float drops=(1.-smoothstep(.005,.022+ds*.16,rimR))*(1.-smoothstep(.0,.68,ageR))*smoothstep(.15,.55,seedR)*(1.-smoothstep(.05,.19,ds));
+          drops*=smoothstep(fract(seedR*19.)*.8,fract(seedR*19.)*.8+.18,rainStrength);
           outgoingLight+=vec3(.17,.34,.54)*drops;
         }
         `:''}
@@ -83,6 +85,11 @@ export function glazeRoad(mat, id, weather) {
         outgoingLight*=vec3(.58,.68,.94);
         outgoingLight+=vec3(.035,.075,.19)*grazing;
         outgoingLight+=vec3(.22,.39,.58)*scatter*grazing;
+        ${weather?`
+        float sheen=rainStrength*(.35+.65*grazing);
+        vec3 neon=mix(vec3(.08,.38,.9),vec3(.88,.09,.38),smoothstep(-.35,.35,sin(phase*2.7)));
+        outgoingLight+=neon*sheen*bulbs*(.52+ripple*6.);
+        `:''}
         outgoingLight+=vec3(1.,.49,.12)*(bulbs*(.11+.58*grazing)+.115*wetRoad.w);
         `:`
         outgoingLight+=vec3(1.,.43,.12)*scatter*grazing*(.5+ripple*9.);

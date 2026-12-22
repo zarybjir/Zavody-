@@ -738,7 +738,7 @@ export function buildTrack(track, quality, tex = {}) {
   const lane = new Float32Array(road.pos.length);
   lane.set(lanes);
   rm.geometry.setAttribute('lane',new THREE.BufferAttribute(lane,3));
-  const rain=track.id==='bonbonove-mesto'&&quality!=='low'?{value:0}:null;
+  const rain=track.id==='bonbonove-mesto'&&quality!=='low'?{time:{value:0},strength:{value:0}}:null;
   glazeRoad(roadMat,track.id,rain);
   if (roadB.pos.length) {   // silnice zkratek: stejný povrch, v překryvu s hlavní tratí prohrává (posun hloubky)
     const matB = surfaceMaterial('cookie',quality,{...opts,map:tex.road||null,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2});
@@ -849,7 +849,7 @@ export function buildTrack(track, quality, tex = {}) {
   buildCourseLandmarks(group,track,quality);
   if(rain){
     const flow=group.userData.flow;
-    group.userData.flow=t=>{flow?.(t);rain.value=t;};
+    group.userData.flow=(t,strength=0)=>{flow?.(t);rain.time.value=t;rain.strength.value=strength;};
   }
   return group;
 }

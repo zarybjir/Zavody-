@@ -254,7 +254,7 @@ export class View {
       const TH=themeOf(world.track), atm=atmosphereOf(world.arena?(world.arena.factory?'cokoladova-spirala':arenaSky(world.track.def.id)):world.track.id,this.quality);
       this.scene.background.set(atm.horizon);this.scene.fog.color.set(atm.horizon);
       this.weatherFar=!world.arena&&['bonbonove-mesto','cukrova-hora'].includes(world.track.id)?atm.far:0;
-      this.scene.fog.near=atm.near;this.scene.fog.far=atm.far;
+      this.weatherNear=atm.near;this.scene.fog.near=atm.near;this.scene.fog.far=atm.far;
       setSkyPalette(this.skyDome,atm);this.lightDirection=atm.direction?new THREE.Vector3(...atm.direction).normalize().multiplyScalar(100):null;
       this.sun.color.set(atm.key??(world.track.id==='pernikova-vesnicka'?0xffc089:TH.sun));this.sun.intensity=atm.sun*1.07;
       this.hemi.color.set(atm.fill??(world.track.id==='pernikova-vesnicka'?0xdad7ff:TH.sky));this.hemi.groundColor.set(atm.ground);this.hemi.intensity=atm.hemi*.9;
@@ -434,9 +434,12 @@ export class View {
     this.crumble?.update();
     this.machines.userData.update(this.world);
     const weather=this.weatherFar&&ambientFx&&this.quality!=='low'&&this.detailLevel<2?shower(this.world.time):0;
-    if(this.weatherFar)this.scene.fog.far=this.weatherFar*(1-.24*weather);
+    if(this.weatherFar){
+      this.scene.fog.near=this.weatherNear*(1-.32*weather);
+      this.scene.fog.far=this.weatherFar*(1-.24*weather);
+    }
     this.decor.userData.animate(this.world, this.karts, ambientFx);
-    this.trackMesh.userData.flow?.(ambientFx ? this.world.time : 0);
+    this.trackMesh.userData.flow?.(ambientFx ? this.world.time : 0,weather);
     this.props.frame(alpha, dt); this.items.frame(dt);
     // každý hráč má svůj výřez a kameru; scéna je společná
     const R = this.renderer, n = this.rects.length;
