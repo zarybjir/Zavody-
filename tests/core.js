@@ -148,3 +148,23 @@ test('nabídka: po návratu z podnabídky zůstane vybraný řádek, po zavřen�
     menu.close();menu.open('pause','Pauza',rows(5));ok(menu.sel===0,'po zavření (pokračování v jízdě) od začátku');
   }finally{globalThis.document=doc;}
 });
+
+test('náhledy: každá trať a každý závod poháru má ilustraci a obě mapy', async()=>{
+  const {trackArt,previewRoute}=await import('../js/ui/menu.js');
+  const {longCourse}=await import('../js/sim/long-course.js');
+  const {CUPS}=await import('../js/sim/cup.js');
+  const ids=SCHEMA.find(s=>s.key==='trat').opts;
+  ok(fs.existsSync(path.join(ROOT,'assets/ui/trate.webp')));
+  ok(new Set(ids.map(trackArt)).size===ids.length);
+  for (const id of ids) {
+    ok(trackArt(id).includes('--tile:'),id);
+    const def=(await import('../tracks/'+id+'.js')).default;
+    const long=longCourse(def);
+    for(const track of [def,long]){
+      const svg=previewRoute(track);
+      ok(svg.includes('<polygon')&&!/NaN|undefined/.test(svg),id);
+    }
+    ok(long.extension.length>long.extension.oldLength,id);
+  }
+  for(const cup of CUPS) ok(cup.tracks.every(id=>ids.includes(id)&&trackArt(id)),cup.name);
+});

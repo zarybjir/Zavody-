@@ -29,16 +29,20 @@ export class Menu {
   get isOpen() { return !this.el.hidden; }
   // id = název obrazovky (pro stavovou logiku, vzhled a testy), extra = HTML nad položkami (např. tabulka výsledků);
   // u výsledků je před nadpisem obrázek
-  open(id, title, items, extra = '', note = '') { if (this.id) this.mem[this.id] = this.sel; this.preview=null; this.id = id; this.items = items; this.sel = Math.max(0, Math.min(this.mem[id] || 0, items.length - 1)); this.el.dataset.id = id; this.h.textContent = title;
+  open(id, title, items, extra = '', note = '') { if (this.id) this.mem[this.id] = this.sel; this.preview=null; this.lastPreview=null; this.id = id; this.items = items; this.sel = Math.max(0, Math.min(this.mem[id] || 0, items.length - 1)); this.el.dataset.id = id; this.h.textContent = title;
     if (id === 'start') this.h.innerHTML = 'Sladké <strong>závody</strong>';
     if (ICON[id]) { const im = new Image(); im.alt = ''; im.src = ICON[id]; this.h.prepend(im); } this.extra.innerHTML = extra; this.note.textContent = note; this.el.hidden = false; document.body.classList.add('menu'); this.render(); }
   close() { this.el.hidden = true; this.id = ''; this.mem = {}; document.body.classList.remove('menu'); }
   render() {
-    if(this.preview)this.extra.innerHTML=this.preview();
+    if (this.preview) {
+      const html = this.preview();
+      if (this.lastPreview !== html) this.extra.innerHTML = html;
+      this.lastPreview = html;
+    }
     this.rows.innerHTML = this.items.map((it, i) => `<div class="row${i === this.sel ? ' sel' : ''}" data-i="${i}">${this.id === 'start' ? symbol(i) : ''}<span>${it.label}</span>`
       + (it.value ? `<span class="val"><button data-d="-1">◀</button><b>${it.value()}</b><button data-d="1">▶</button></span>` : '') + '</div>').join('');
     // první položka: panel ukáže začátek (nadpis a případnou tabulku), jinak se posune k vybrané položce
-    const s = this.rows.children[this.sel], box = this.rows.parentNode; if (this.sel === 0) box.scrollTop = 0; else if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
+    const s = this.rows.children[this.sel], box = this.rows.parentNode; if (this.sel === 0) { box.scrollTop = 0; this.rows.scrollTop = 0; } else if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
   }
   // událost ze vstupu: up, down, left, right, ok
   event(ev) {
@@ -65,4 +69,17 @@ export function previewRoute(track){
   ${(track.branches||[]).map(b=>'<polyline points="'+b.points.map(o=>o.p[0]+','+o.p[2]).join(' ')+'" fill="none" stroke="#55f2ed" stroke-width="8" stroke-dasharray="14 8"/>').join('')}
   <polygon points="${path}" fill="none" stroke="#ffe8b7" stroke-width="14" stroke-linejoin="round"/>
   <circle cx="${x[0]}" cy="${z[0]}" r="19" fill="#ff457e" stroke="white" stroke-width="7"/></svg>`;
+}
+
+// Pořadí obrázků v atlasu 3 × 4, nezávislé na pořadí tratí v nastavení.
+const scenery = [
+  'zkusebni','piskotova-louka','cokoladovy-kanon',
+  'pernikove-mestecko','cukrova-hora','bonbonove-mesto',
+  'cukrova-vata','cokoladova-sopka','karamelove-terasy',
+  'malinovy-motyl','cokoladova-spirala'
+];
+export function trackArt(id) {
+  const i = scenery.indexOf(id);
+  if (i < 0) return '';
+  return `<div class="track-art" aria-hidden="true" style="--tile:${(i%3)*50}% ${Math.floor(i/3)*100/3}%"></div>`;
 }

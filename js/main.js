@@ -26,7 +26,7 @@ import { Input } from './input/input.js';
 import { Touch } from './input/touch.js';
 import { mapFrom, buttonName } from './input/pad.js';
 import { Hud, fmtTime } from './ui/hud.js';
-import { Menu, previewRoute } from './ui/menu.js';
+import { Menu, previewRoute, trackArt } from './ui/menu.js';
 import { Sound } from './audio/sound.js';
 import zkusebni from '../tracks/zkusebni.js';
 import hora from '../tracks/cukrova-hora.js';
@@ -163,7 +163,9 @@ function quick(){
   ]);
   menu.preview=()=>{
     const def=TRACKS[Settings.data.trat],long=longCourse(def),e=long.extension,full=Settings.data.course==='long';
-    return previewRoute(full?long:def)+'<div class="rules">'+(full?e.name:'Původní okruh')+' · '+((full?e.length:e.oldLength)/1000).toFixed(2).replace('.',',')+' km</div>';
+    const id=Settings.data.trat, km=((full?e.length:e.oldLength)/1000).toFixed(2).replace('.',',');
+    return trackArt(id)+`<div class="track-info"><div><strong>${NAMES[id]}</strong>
+      <small>${full?e.name:'Původní okruh'} · ${km} km</small></div>${previewRoute(full?long:def)}</div>`;
   };
   menu.render();
 }
@@ -181,7 +183,8 @@ function championship(){
     {label:'Pohár',value:()=>CUPS[cupIndex].name,step:d=>{cupIndex=(cupIndex+d+CUPS.length)%CUPS.length;}},
     option('course'),option('cls'),option('diff'),option('laps'),option('opp'),lobbyRow(championship),backHome()
   ],'','Body za umístění · 15 / 12 / 10 / 8 / 6 / 4 / 2 / 1');
-  menu.preview=()=>'<div class="itinerary">'+CUPS[cupIndex].tracks.map((id,i)=>'<span>'+(i+1)+'. '+NAMES[id]+'</span>').join('')+'</div>';
+  menu.preview=()=>CUPS[cupIndex].tracks.map((id,i)=>
+    `<div class="cup-stop">${trackArt(id)}<div><small>${i+1}. závod</small>${NAMES[id]}</div></div>`).join('');
   menu.render();
 }
 function battle(){

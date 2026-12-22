@@ -1,10 +1,10 @@
 {
-  "build": 127,
-  "version": "0.95.0",
+  "build": 128,
+  "version": "0.96.0",
   "date": "2026-12-22",
   "notes": [
-    "Nová úvodní nabídka s ikonami režimů a živým náhledem jezdce",
-    "Krémové panely a malinové zvýraznění výběru v celé nabídce",
-    "Na telefonu na výšku je nabídka pod jezdcem"
+    "V rychlém závodě má každá z 11 tratí vlastní ilustraci vedle nastavení",
+    "U obrázku je mapa a délka vybrané varianty trati",
+    "Grand Prix ukazuje všechny tři tratě poháru v pořadí závodů"
   ]
 }
