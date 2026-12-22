@@ -79,6 +79,14 @@ export function rockLayers(shader){
     vec3 w=abs(normalize(cross(dFdx(rockPos),dFdy(rockPos))))+.24;
     w/=dot(w,vec3(1.));
     vec4 stone=texture2D(map,p.zy)*w.x+texture2D(map,p.xz)*w.y+texture2D(map,p.xy)*w.z;
+    // Ložné spáry pokračují přes hrany stěn i kamenných mostů.
+    float fold=rockPos.y+.7*sin(.29*rockPos.x+.14*rockPos.z)+.49*sin(.45*rockPos.z)+stone.r*.86;
+    float band=fract(fold*.69);
+    float aa=min(.24,fwidth(fold)*.65);
+    float seam=1.-smoothstep(.012,.065+aa,abs(band-.46));
+    float lip=1.-smoothstep(.018,.083+aa,abs(band-.58));
+    float mask=(1.-w.y)*(1.-smoothstep(.07,.24,aa));
+    stone.rgb*=1.+mask*(.44*lip-.64*seam+.18*sin(fold*8.67));
     diffuseColor*=stone;
   `).replace('#include <opaque_fragment>',`
     float mist=1.-smoothstep(-6.,21.,rockPos.y);

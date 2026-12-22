@@ -1,3 +1,4 @@
+import {sectionRock,layerLight,stoneBridge} from './cave-stone.js';
 import {beasts,fern} from './cave-creatures.js';
 // Jediným zdrojem okrajů, stěn a mezer je fyzikální pás. Bez plotů a obrub.
 import * as T from 'three';
@@ -113,7 +114,7 @@ export function buildCavern(track,quality,Quads,tex={}){
     }
     for(let i=1;i<6;i++)rock.quad(peak[0],peak[i],peak[i+1],peak[0],0xd5a2cf);
   }
-  const jointColors=[];
+  const jointColors=[],edgeShade=[];
   for(const r of track.ribs){
     const upper=r.kind==='branch', lift=r.link ? .06 : upper ? .035 : 0;
     for(let i=0;i<r.segs;i++){
@@ -126,6 +127,8 @@ export function buildCavern(track,quality,Quads,tex={}){
         return r.link?1:Math.max(0,1-end/33);
       };
       jointColors.push(fade(i),fade(j));
+      const shade=k=>[r.eL[k]===EDGE.wall,r.eR[k]===EDGE.wall];
+      edgeShade.push(shade(i),shade(j));
       const glow=.94;
       const base=r.ramp?0xa33475:upper?0xdc86c4:0xad81d5;
       for(let n=0;n<6;n++){
@@ -146,10 +149,9 @@ export function buildCavern(track,quality,Quads,tex={}){
         const vault=tunnel(i);
         function section(k){
           const u=r.s[k], ripple=Math.sin(u*.32+side)+.46*Math.cos(u*.81);
-          const bulge=1.3+ripple*.72, crown=17+2*Math.cos(u*.14);
+          const crown=17+2.7*Math.cos(u*.14)+1.4*Math.sin(u*.43);
           const v=(f,h)=>at(k,side*(r.link && f>1?1+(f-1)*.34:f),h);
-          const inner=[v(1,-43),v(1,0),v(1+.045*bulge,3+bulge),v(1+.1*bulge,8+ripple),
-            v(vault?.84:1.32,crown-4+ripple),v(vault?.5:1.46,crown-1),v(vault?0:1.62,crown)];
+          const inner=sectionRock(v,u,side,vault,ripple);
           const outer=[v(2.2,-43),v(2.55,0),v(2.7,7),v(2.5+.13*ripple,18),
             v(2.16,26+2*ripple),v(vault?1.18:1.94,32+ripple),v(vault?0:1.62,vault?34+3*Math.sin(u*.19):crown)];
           return {inner,outer};
@@ -157,14 +159,21 @@ export function buildCavern(track,quality,Quads,tex={}){
         const A=section(i),B=section(j),prev=(i+r.segs-1)%r.segs;
         const exposed=k=>!wall(k)||vault!==tunnel(k);
         const hue=r.name==='laguna'?0x518fd5:side>0?0x8651af:0xb54b96;
-        for(let l=0;l<6;l++){
-          const [a0,a1]=A.inner.slice(l,l+2),[b0,b1]=B.inner.slice(l,l+2);
-          const [c0,c1]=A.outer.slice(l,l+2),[d0,d1]=B.outer.slice(l,l+2);
-          rock.quad(a0,b0,b1,a1,hue,(.66+.23*Math.sin(r.s[i]*.23+side))*(l<3?1.3:.85));
-          rock.quad(c0,d0,d1,c1,0x684390);
-          if(exposed(prev))rock.quad(a0,a1,c1,c0,0xc58bda);
-          if(exposed(j))rock.quad(b0,b1,d1,d0,0xc58bda);
+        const gain=.87+.19*Math.sin(r.s[i]*.23+side);
+        for(let l=0;l<layerLight.length;l++)
+          rock.quad(A.inner[l],B.inner[l],B.inner[l+1],A.inner[l+1],hue,gain*layerLight[l]);
+        for(let l=0;l<6;l++)
+          rock.quad(A.outer[l],B.outer[l],B.outer[l+1],A.outer[l+1],0x684390);
+        function cap({inner,outer}){
+          const bands=[0,1,6,9,11,12,13];
+          for(let l=0;l<6;l++){
+            for(let k=bands[l];k<bands[l+1];k++)
+              rock.quad(inner[k],inner[k+1],outer[l],inner[k],0x9b699d);
+            rock.quad(inner[bands[l+1]],outer[l+1],outer[l],inner[bands[l+1]],0x945f9e);
+          }
         }
+        if(exposed(prev))cap(A);
+        if(exposed(j))cap(B);
         if(vault && side===1 && i%4===0){
           const [x,y,z]=at(i,(rand()-.5)*1.25,18);
           twist(x,y,z,-6-rand()*3,1.3+rand(),rand()<.45);
@@ -196,6 +205,10 @@ export function buildCavern(track,quality,Quads,tex={}){
     }
   }
   const main=track.main;
+  for(const [x,z,seed] of [[239,153,2],[269,-42,5],[-200,-98,8],[-274,-52,11]]){
+    const s=track.nearestMain(x,25,z);
+    stoneBridge(rock,main,s,point,floor,seed);
+  }
   for(const p of track.def.spires){
     twist(p.x,p.y-.3,p.z,9.3,p.r*1.35,true);
     // Prstenec kopíruje sklon i zakřivení vozovky pod krápníkem.
@@ -486,7 +499,9 @@ export function buildCavern(track,quality,Quads,tex={}){
     const lane=Math.floor(i/6)%6+([1,2,4].includes(i%6)?1:0);
     const x=vertices.getX(i),z=vertices.getZ(i);
     const mix=jointColors[Math.floor(i/36)*2+Number([2,4,5].includes(i%6))];
-    const shade=(1-.31*(1-mix)*Math.pow((lane-3)/3,4))*(.95+.07*Math.sin(x*.13+z*.09));
+    const end=Math.floor(i/36)*2+Number([2,4,5].includes(i%6));
+    const contact=edgeShade[end][lane<3?0:1]?.56:1;
+    const shade=(1-(1-contact)*Math.pow((lane-3)/3,6))*(1-.31*(1-mix)*Math.pow((lane-3)/3,4))*(.95+.07*Math.sin(x*.13+z*.09));
     colors.setXYZ(i,colors.getX(i)*shade,colors.getY(i)*shade,colors.getZ(i)*shade);
     floorUV.setXY(i,x/16+.14*Math.sin(z*.12),z/16+.13*Math.cos(x*.17));
   }
