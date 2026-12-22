@@ -150,6 +150,14 @@
   #devB input { width: 100%; touch-action: none; }
   #devB pre { margin: 0 0 6px; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
   #devB textarea { width: 100%; margin-top: 6px; box-sizing: border-box; font: 11px ui-monospace, Menlo, Consolas, monospace; user-select: text; -webkit-user-select: text; }
+  #menu[data-id=lobby] .box {width:min(720px,95vw)}
+  #menu[data-id=lobby] h3 {margin:.3em 0;color:#ffda70}
+  #menu[data-id=lobby] table {width:100%;border-spacing:0 .25em;font-size:clamp(12px,2.5vh,20px)}
+  #menu[data-id=lobby] tr.me td {background:#223553;color:#edf4ff;padding:.48em .3em}
+  #menu[data-id=lobby] tr.active td {background:#364d70;color:#ffe08b}
+  #menu[data-id=lobby] td:first-child {border-radius:.5em 0 0 .5em;font-weight:900}
+  #menu[data-id=lobby] td:last-child {border-radius:0 .5em .5em 0}
+  #menu[data-id=lobby] .join {padding:.65em;border:1px dashed #8297b6;border-radius:.6em;color:#d4e5ff;font-size:.84em}
 </style>
 </head>
 <body>

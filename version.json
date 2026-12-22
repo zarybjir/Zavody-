@@ -1,10 +1,10 @@
 {
-  "build": 125,
-  "version": "0.93.0",
-  "date": "2026-12-20",
+  "build": 126,
+  "version": "0.94.0",
+  "date": "2026-12-22",
   "notes": [
-    "Obrubník plynule přechází z hlavní trati na zkratku, bez mezer",
-    "Silnice zkratek vypadá stejně jako hlavní trať a v ústí na ni navazuje",
-    "Sloupky, pilíře a žebra tunelů nezasahují do vozovky"
+    "V nabídce Hráči se postupně přidávají jezdci a zvýrazní se ten, který právě vybírá",
+    "V nastavení ovladače lze přepnout mezi rozložením Xbox a Nintendo",
+    "Déšť v Bonbónovém městě a sněžení na Cukrové hoře postupně houstnou a slábnou"
   ]
 }

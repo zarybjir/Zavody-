@@ -5,7 +5,21 @@
 //   menu: kříž nebo levá páčka (navX, navY), A potvrdit (ok), B zpět (cancel), START pauza (pause)
 export const MAP = { gas: [7, 0], brake: [6, 1], drift: [5, 2], back: [3], rescue: [8], item: [4], dead: 0.15 };
 // mapování z nastavení (klíče bGas… viz js/core/settings.js)
-export const mapFrom = (S) => ({ gas: [S.bGas, S.bGas2], brake: [S.bBrake, S.bBrake2], drift: [S.bDrift, S.bDrift2], back: [S.bBack], rescue: [S.bRescue], item: [S.bItem], dead: S.dead });
+// Nastavení ukládá názvy tlačítek. Gamepad API vrací fyzické pozice.
+export function buttonName(i, layout, names) {
+  return (layout === 'Nintendo' && ['A','B','X','Y','L','R','ZL','ZR','−','+'][i]) || names[i];
+}
+export function mapFrom(S) {
+  const map = { gas: [S.bGas, S.bGas2], brake: [S.bBrake, S.bBrake2], drift: [S.bDrift, S.bDrift2], back: [S.bBack], rescue: [S.bRescue], item: [S.bItem], dead: S.dead };
+  if (S.layout === 'Nintendo') {
+    for (const key of Object.keys(map)) {
+      if (Array.isArray(map[key])) map[key] = map[key].map(i => i < 4 ? i ^ 1 : i);
+    }
+    map.nintendo = true;
+    map.itemLabel = S.bItem;
+  }
+  return map;
+}
 
 // memo = objekt, který si volající drží pro každý ovladač zvlášť (pamatuje, které spouště už hlásily klidovou polohu)
 export function readPad(gp, memo, c, map = MAP) {
@@ -21,13 +35,13 @@ export function readPad(gp, memo, c, map = MAP) {
     // Dokud se spoušť poprvé nepohne, hlásí ovladač 0 – to se nesmí číst jako napůl sešlápnutý plyn.
     const trig = (i) => { const a = ax(i); if (a < -0.9) memo['t' + i] = true; return memo['t' + i] ? (a + 1) / 2 : 0; };
     if (Math.abs(ax(6)) > 0.5) steer += Math.sign(ax(6));
-    gas = Math.max(trig(5), b(0)); brake = Math.max(trig(2), b(1)); rescue = b(6) > 0.5; up = ax(7) < -0.5; down = ax(7) > 0.5; left = ax(6) < -0.5; right = ax(6) > 0.5; pause = b(7) > 0.5;
+    gas = Math.max(trig(5), b(map.nintendo ? 1 : 0)); brake = Math.max(trig(2), b(map.nintendo ? 0 : 1)); rescue = b(6) > 0.5; up = ax(7) < -0.5; down = ax(7) > 0.5; left = ax(6) < -0.5; right = ax(6) > 0.5; pause = b(7) > 0.5;
   }
   c.steer = Math.max(-1, Math.min(1, steer)); c.gas = gas; c.brake = brake;
-  c.drift = std ? any(map.drift) > 0.5 : b(5) > 0.5 || b(2) > 0.5; c.back = std ? any(map.back) > 0.5 : b(3) > 0.5; c.rescue = rescue;
+  c.drift = std ? any(map.drift) > 0.5 : b(5) > 0.5 || b(map.nintendo ? 3 : 2) > 0.5; c.back = std ? any(map.back) > 0.5 : b(map.nintendo ? 2 : 3) > 0.5; c.rescue = rescue;
   c.item = std ? any(map.item) > 0.5 : b(4) > 0.5;
   c.up = up; c.down = down;   // jen kříž: ve volné jízdě přepíná rychlostní třídu
   c.navY = (down || ax(1) > 0.6 ? 1 : 0) - (up || ax(1) < -0.6 ? 1 : 0); c.navX = (right || ax(0) > 0.6 ? 1 : 0) - (left || ax(0) < -0.6 ? 1 : 0);
-  c.ok = b(0) > 0.5; c.cancel = b(1) > 0.5; c.pause = pause;
+  c.ok = b(map.nintendo ? 1 : 0) > 0.5; c.cancel = b(map.nintendo ? 0 : 1) > 0.5; c.pause = pause;
   return c;
 }

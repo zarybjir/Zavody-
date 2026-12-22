@@ -6,7 +6,8 @@ import {DECO} from '../sim/track.js';
 
 // Poryvy sdílejí čas simulace, při pauze a přehrávání se nerozejdou.
 export function shower(t){
-  return .59+.28*Math.sin(t*.21+.4)+.12*Math.sin(t*.51+1.3);
+  const wave=.5+.5*Math.cos(t*.112+.6*Math.sin(t*.047));
+  return .07+.78*wave*wave+.15*(.5+.5*Math.sin(t*.51+1.3));
 }
 
 export function breeze(root,track,quality){
@@ -40,6 +41,10 @@ export function breeze(root,track,quality){
       vec3 rel=mod(q-cameraPosition+cell*.5,cell)-cell*.5;
       float d=length(rel);
       alpha=smoothstep(3.,9.,d)*(1.-smoothstep(.59,.98,length(rel*2./cell)));
+      #if RAIN || SNOW
+        // Každá kapka má vlastní práh. Přeháňka houstne bez skoků v počtu částic.
+        alpha*=smoothstep(seed.w*.78,seed.w*.78+.18,gust);
+      #endif
       vec4 p=viewMatrix*vec4(cameraPosition+rel,1.);
       uvWing=position.xy;
       #if RAIN

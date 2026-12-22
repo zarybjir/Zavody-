@@ -24,7 +24,7 @@ import { Assets } from './render/assets.js';
 import { splitRects } from './render/layout.js';
 import { Input } from './input/input.js';
 import { Touch } from './input/touch.js';
-import { mapFrom } from './input/pad.js';
+import { mapFrom, buttonName } from './input/pad.js';
 import { Hud, fmtTime } from './ui/hud.js';
 import { Menu, previewRoute } from './ui/menu.js';
 import { Sound } from './audio/sound.js';
@@ -113,7 +113,7 @@ const NAMES = { 'cokoladova-spirala': 'Čokoládová spirála', zkusebni: 'Zkuš
 // řádek menu pro jednu volbu z nastavení
 function option(key) {
   const s = SCHEMA.find((x) => x.key === key);
-  return { label: s.name, value: () => { const v = Settings.data[key]; return s.names ? s.names[v] : v in NAMES ? NAMES[v] : String(v); },
+  return { label: s.name, value: () => { const v = Settings.data[key]; return s.cat === 'pad' && s.names ? buttonName(v, Settings.data.layout, s.names) : s.names ? s.names[v] : v in NAMES ? NAMES[v] : String(v); },
     step: (d, wrap) => {
       const v = Settings.data[key];
       if (s.type === 'bool') Settings.set(key, !v);
@@ -125,7 +125,7 @@ function option(key) {
 // obrazovka nastavení jedné kategorie; řádky se berou ze schématu
 const CATS = [['hra', 'Závod', 'options', 'Změny platí od nového závodu.'], ['grafika', 'Grafika', 'gfx', 'Kvalita grafiky se projeví po novém načtení hry. Dynamické rozlišení snižuje ostrost obrazu, když hra neběží plynule.'],
   ['zvuk', 'Zvuk', 'sound', 'Motor a efekty se tvoří přímo ve hře; hudba zatím není.'],
-  ['pad', 'Ovladač', 'pad', 'Vibrace vyžadují podporu ovladače i prohlížeče. Mapování platí pro všechny hráče. Menu se vždy ovládá křížem nebo páčkou, A, B a START.'], ['dotyk', 'Dotyk', 'touch', '']];
+  ['pad', 'Ovladač', 'pad', 'Vibrace vyžadují podporu ovladače i prohlížeče. Mapování platí pro všechny hráče. A potvrzuje, B vrací zpět. Nintendo má A vpravo a B dole. Pauza: START / +.'], ['dotyk', 'Dotyk', 'touch', '']];
 function openCat(cat, back) {
   const [, title, id, note] = CATS.find((c) => c[0] === cat);
   menu.open(id, 'Nastavení – ' + title, [...SCHEMA.filter((s) => s.cat === cat && !(s.type === 'pick' && s.opts.length < 2)).map((s) => option(s.key)),   // volba s jedinou možností se neukazuje
@@ -283,8 +283,10 @@ function catchUp(ms) {
 // Bez přihlášení nebo s jediným přihlášeným hraje jeden hráč na všech zařízeních s jezdcem z řádku Jezdec.
 function lobbyTable() {
   const J = lobby.joined;
-  const pads = Input.pads().length, hint = `<p class="note">Připojené ovladače: ${pads}${pads < 2 ? '. Pro více hráčů je potřeba další ovladač (nebo klávesnice); každý hráč se přihlásí na svém.' : ''}</p>`;
-  return '<table><tr><th>Hráč</th><th>Jezdec</th><th>Asistent</th><th>Zařízení</th></tr>' + [0, 1, 2, 3].map((i) => `<tr${J[i] ? ' class="me"' : ''}><td>${i + 1}</td><td>${J[i] ? '◀ ' + face(J[i].drv) + DRIVERS[J[i].drv] + ' ▶' : i === J.length ? 'stiskni A nebo Enter' : '–'}</td><td>${J[i] ? (J[i].assist ? 'ano' : 'ne') : '–'}</td><td>${J[i] ? Input.name(J[i].dev) : '–'}</td></tr>`).join('') + '</table>' + hint;
+  const current = J[lobby.active];
+  const cards = J.map((p,i) => `<tr class="me ${p===current?'active':''}"><td>${i+1}</td><td>${face(p.drv)}${DRIVERS[p.drv]}</td><td>${p.assist?'Asistent':'Bez asistence'}</td><td>${Input.name(p.dev)}</td></tr>`).join('');
+  return (current ? `<h3>Hráč ${lobby.active+1} vybírá</h3><table>${cards}</table>` : '') +
+    (J.length<4 ? `<p class="join">Hráč ${J.length+1} · A na dalším ovladači nebo Enter na klávesnici</p>` : '');
 }
 // nejbližší volný jezdec od from ve směru d
 function freeDriver(from, d, J) { let x = from; do x = (x + d + DRIVERS.length) % DRIVERS.length; while (J.some((p) => p.drv === x) && x !== from); return x; }
@@ -292,19 +294,38 @@ function openLobby(back) {
   lobby = { joined: nextPlayers ? nextPlayers.map((p) => ({ ...p })) : [] };
   const keep = () => { nextPlayers = lobby.joined.length > 1 ? lobby.joined : null; if (lobby.joined.length === 1) { Settings.set('drv', lobby.joined[0].drv); Settings.set('assist', !!lobby.joined[0].assist); } };
   const direct=back===openPause||back===openResults;
-  menu.open('lobby', 'Hráči', [{ label: direct?'Spustit závod':'Potvrdit hráče', act: () => { keep(); if(direct)start();else back(); } }, { ...option('drv'), label: 'Jezdec (jeden hráč)' }, { label: 'Asistence (jeden hráč)', act: () => { keep(); openAssist(() => openLobby(back)); } }, { label: 'Zpět', act: () => { keep(); back(); } }], lobbyTable(),
-    'Přihlášení: tlačítko A na ovladači nebo Enter na klávesnici. Odhlášení: B nebo Backspace. Přihlášený hráč vybírá jezdce doleva a doprava a směrem nahoru nebo dolů zapíná asistenta (držení na trati, automatický plyn a citlivé zatáčení najednou). S jedním nebo žádným přihlášeným hraje jeden hráč na všech zařízeních.');
+  const finish = () => { keep(); if(direct)start();else back(); };
+  lobby.active = 0;
+  lobby.refresh = () => {
+    const joined = lobby.joined.length;
+    menu.open('lobby', 'Hráči', [
+      { label: direct?'Spustit závod':'Potvrdit hráče', act: finish },
+      ...(!joined ? [{ ...option('drv'), label: 'Jezdec (jeden hráč)' },
+        { label: 'Asistence (jeden hráč)', act: () => openAssist(() => openLobby(back)) }] : []),
+      { label: 'Zpět', act: back }
+    ], lobbyTable(), joined ? '← → jezdec   ·   ↑ ↓ asistent   ·   A / Enter potvrdit sestavu   ·   B / Backspace odhlásit' : 'Pro jednoho můžeš vybrat jezdce přímo v nabídce.');
+    if (joined) { menu.sel = 0; menu.render(); }
+  };
+  lobby.refresh();
 }
-// událost ze vstupu na obrazovce Hráči; vrací true, když ji obrazovka zpracovala
 function lobbyEvent(ev, dev) {
-  const J = lobby.joined, at = J.findIndex((p) => p.dev === dev);
-  if (ev === 'ok' && at < 0 && dev !== 'touch' && J.length < 4) J.push({ dev, assist: false, drv: freeDriver(J.length ? -1 : Settings.data.drv - 1, 1, J) });
-  else if (ev === 'back' && at >= 0) J.splice(at, 1);
-  else if ((ev === 'left' || ev === 'right') && at >= 0) J[at].drv = freeDriver(J[at].drv, ev === 'left' ? -1 : 1, J);
-  else if ((ev === 'up' || ev === 'down') && at >= 0) J[at].assist = !J[at].assist;
-  else if (ev === 'back' || ev === 'pause') { menu.items[menu.items.length - 1].act(); return true; }
+  const J = lobby.joined, at = J.findIndex(p => p.dev === dev);
+  if (ev === 'ok' && at < 0 && dev !== 'touch') {
+    if (!J.length && menu.sel !== 0) return false;
+    if (J.length === 4) return true;
+    lobby.active = J.length;
+    J.push({dev, assist: !J.length && Settings.data.assist, drv: freeDriver(J.length ? -1 : Settings.data.drv - 1, 1, J)});
+  } else if (ev === 'back' && at >= 0) {
+    J.splice(at,1);
+    lobby.active = Math.max(0,J.length-1);
+  } else if (at >= 0 && ['left','right','up','down'].includes(ev)) {
+    lobby.active = at;
+    if (ev === 'left' || ev === 'right') J[at].drv = freeDriver(J[at].drv, ev === 'left' ? -1 : 1, J);
+    else J[at].assist = !J[at].assist;
+  } else if (J.length && at < 0 && !['pause','back'].includes(ev)) return true;
   else return false;
-  menu.extra.innerHTML = lobbyTable(); return true;
+  lobby.refresh();
+  return true;
 }
 
 const rumble=new Rumble();

@@ -61,6 +61,10 @@ test('vstup: tlačítko výpadu podle zařízení hráče (jeden hráč podle na
     ok(any('ovladač 0') === 'LB' && any('klávesa KeyW') === 'E' && any('dotyk') === 'PŘEDMĚT', 'podle posledního zařízení');
     Input.map = mapFrom({ ...defaults(), bItem: 3 });
     ok(Input.itemKey('pad:0') === 'Y' && any('–') === 'E / Y', 'přemapované tlačítko předmětu');
+    Input.map = mapFrom({ ...defaults(), layout: 'Nintendo' });
+    ok(Input.itemKey('pad:0') === 'L', 'Nintendo používá L');
+    Input.map = mapFrom({ ...defaults(), layout: 'Nintendo', bItem: 2 });
+    ok(Input.itemKey('pad:0') === 'X' && Input.map.item[0] === 3, 'Nintendo X je nahoře');
   } finally { Input.last = last; Input.map = map; }
 });
 
@@ -82,4 +86,12 @@ test('vibrace: jen správný ovladač, povrch, drift, náraz a zastavení',async
   pads[0].vibrationActuator.playEffect=()=>{throw Error('nepodporováno');};
   rumble.frame(pads,[{dev:'any'}],'ovladač 0',w,300);
   rumble.frame([{index:0}],[{dev:'pad:0'}],'',w,400);
+});
+
+test('Nintendo: A vpravo, B dole, X nahoře, Y vlevo', () => {
+  const map = mapFrom({...defaults(), layout:'Nintendo'}), c = {};
+  readPad(pad('standard',[0,0],{1:1,3:1}),{},c,map);
+  ok(c.ok && !c.cancel && c.gas && c.drift && !c.back);
+  readPad(pad('standard',[0,0],{0:1,2:1}),{},c,map);
+  ok(!c.ok && c.cancel && c.brake && c.back && !c.drift);
 });

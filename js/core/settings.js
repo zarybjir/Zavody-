@@ -34,6 +34,7 @@ export const SCHEMA = [
   { key: 'actionCam', cat: 'grafika', name: 'Dynamická kamera', type: 'bool', def: true },
   { key: 'fps', cat: 'grafika', name: 'Ukazatel snímků', type: 'bool', def: false },
   // ovladač: každá akce má dvě tlačítka; platí pro ovladače se standardním rozložením a pro všechny hráče
+  { key: 'layout', cat: 'pad', name: 'Rozložení tlačítek', type: 'pick', opts: ['Xbox', 'Nintendo'], def: 'Xbox' },
   btn('bGas', 'Plyn', 7), btn('bGas2', 'Plyn (druhé tlačítko)', 0), btn('bBrake', 'Brzda a zpátečka', 6), btn('bBrake2', 'Brzda (druhé tlačítko)', 1),
   btn('bDrift', 'Drift', 5), btn('bDrift2', 'Drift (druhé tlačítko)', 2), btn('bBack', 'Pohled dozadu', 3), btn('bRescue', 'Návrat na trať', 8), btn('bItem', 'Použít předmět', 4),
   { key: 'dead', cat: 'pad', name: 'Mrtvá zóna páčky', type: 'range', min: 0.05, max: 0.4, step: 0.05, def: 0.15 },
