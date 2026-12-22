@@ -187,3 +187,19 @@ test('sestava: čtyři hráči vybírají postupně, změny se uloží až po po
   s.remove(2); ok(s.players.length===3 && s.done);
   s.join('pad:3',cfg); ok(!s.done && s.active===3);
 });
+
+test('přelet: kamera všech tratí míří na vozovku a pak na jezdce',async()=>{
+  const {introSpot,introShot,introDuration}=await import('../js/render/intro.js');
+  const {Track}=await import('../js/sim/track.js');
+  const {longCourse}=await import('../js/sim/long-course.js');
+  for(const id of SCHEMA.find(s=>s.key==='trat').opts){
+    const base=(await import('../tracks/'+id+'.js')).default;
+    for(const def of [base,longCourse(base)]){
+      const road=new Track(def).main, spot=introSpot(road), pos=road.at(0,0,{});
+      for(const time of [0,2.99,3,introDuration]){
+        const shot=introShot({time,spot},pos,pos.yaw);
+        ok(shot.every(Number.isFinite) && shot[1]>shot[4] && shot[3]===(time<3?spot.x:pos.x),id);
+      }
+    }
+  }
+});

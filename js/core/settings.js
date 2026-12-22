@@ -11,6 +11,7 @@ export const SCHEMA = [
   { key: 'cls', cat: 'hra', name: 'Rychlostní třída', type: 'pick', opts: ['detska', 'stredni', 'rychla', 'zavodni'], def: 'stredni' },   // viz CLASSES v js/sim/tune.js
   { key: 'laps', cat: 'hra', name: 'Počet kol', type: 'range', min: 1, max: 9, step: 1, def: 3 },
   { key: 'opp', cat: 'hra', name: 'Soupeři', type: 'range', min: 0, max: 7, step: 1, def: 7 },
+  { key: 'intro', cat: 'hra', name: 'Přelet před závodem', type: 'bool', def: true },
   { key: 'diff', cat: 'hra', name: 'Obtížnost soupeřů', type: 'pick', opts: ['lehka', 'stredni', 'tezka'], def: 'stredni' },   // viz SKILL v js/sim/ai.js
   { key: 'catchup', cat: 'hra', name: 'Dohánění', type: 'bool', def: true },
   { key: 'items', cat: 'hra', name: 'Předměty', type: 'pick', opts: ['off', 'malo', 'bezne', 'hodne'], def: 'bezne' },   // četnost; viz FREQ v js/sim/items.js

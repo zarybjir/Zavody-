@@ -1,3 +1,4 @@
+import { introDuration, introSpot } from './render/intro.js';
 import { Lineup, playerColors } from './ui/lineup.js';
 import { battles } from './sim/battle.js';
 import { Rumble } from './input/rumble.js';
@@ -69,6 +70,22 @@ let cup=null, arena=null, cupIndex=0, angle=0;
 let world = null, view = null, seed = ARGS.has('seed') ? +ARGS.get('seed') || 1 : Date.now() % 1e6, last = null, finT = -1, endHold = 0;
 
 // nový závod podle nastavení, nebo přehrání záznamu posledního závodu
+const introBanner=document.createElement('button');
+introBanner.id='intro'; introBanner.hidden=true;
+document.body.appendChild(introBanner);
+introBanner.onclick=()=>{app.intro=null;};
+function updateIntro(dt) {
+  if(app.intro && app.state==='race' && !app.paused && !document.hidden){
+    app.intro.time+=dt;
+    if(app.intro.time>=introDuration) app.intro=null;
+  }
+  const visible=!!app.intro && app.state==='race';
+  if(introBanner.hidden===visible){
+    introBanner.hidden=!visible;
+    document.body.classList.toggle('intro',visible);
+  }
+  view.intro=visible?app.intro:null;
+}
 function start(replay = false) {
   const S = Settings.data, cls = ARGS.has('trida') ? (+ARGS.get('trida') || 1) - 1 : classIndex(S.cls);
   if (!replay) players = FREE || AUTO || !nextPlayers ? [{ dev: 'any', drv: S.drv, assist: S.assist, autoGas: S.autoGas, easyTurn: S.easyTurn }] : nextPlayers.map((p) => ({ ...p, autoGas: !!p.assist, easyTurn: !!p.assist }));   // více hráčů: asistent hráče zapíná všechny tři části
@@ -105,6 +122,9 @@ function start(replay = false) {
   hud.bind(world, cup ? 'GP '+(cup.round+1)+'/3' : replay ? 'záznam' : '', rects, players.map((p) => p.dev));
   Sound.bind(world, replay || !AUTO ? rects.length : 1);
   Touch.off = rects.length > 1; if (Touch.off) Touch.show(false);
+  app.intro = app.world && S.intro && !FREE && !AUTO && !arena && !replay && !ARGS.has('hned') &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches ? {time:0,spot:introSpot(world.track.main)} : null;
+  if(app.intro) introBanner.innerHTML=`<strong>${NAMES[trackDef.id] || trackDef.name}</strong><span>A / Enter · Přeskočit</span>`;
   lost.clear();
   loop.acc = 0; finT = -1; endHold=0; menu.close();
   Object.assign(app, { world, view, state: 'race', replay });
@@ -414,7 +434,7 @@ function frame(now) {
   const elapsed=Math.max(0,(now-prev)/1000),dt=Math.min(.25,elapsed);prev=now;
   // menu a pauza
   for (const { ev, dev } of Input.menu()) {
-    if (app.state === 'race') { if (ev === 'pause') openPause(); }
+    if (app.state === 'race') { if (ev === 'pause') openPause(); else if(ev==='ok') app.intro=null; }
     else if (menu.id === 'lobby' && lobbyEvent(ev, dev)) { Sound.play('ok'); continue; }
     else if (ev === 'pause' || ev === 'back') { const it = menu.items[menu.items.length - 1]; if (menu.id === 'pause') resume(); else if(menu.id==='results'){ if(!(cup&&!cup.final))openStart(); } else if (it && it.label === 'Zpět') it.act(); }   // v Grand Prix B výsledky nezavře (pohár by se ztratil)
     else { menu.event(ev); Sound.play(ev === 'ok' ? 'ok' : 'move'); }
@@ -424,7 +444,8 @@ function frame(now) {
     if (Input.connected(d.dev)) lost.delete(i);
     else if (!lost.has(i)) { lost.add(i); openPause(`Ovladač hráče ${i + 1} je odpojený. Po připojení lze pokračovat.`); }
   });
-  const running = !(app.state==='results' && (cup||arena) && world.race.phase==='done') && app.state !== 'pause' && !app.paused, k = world.karts[0], c = world.ctl[0];
+  updateIntro(dt);
+  const running = !app.intro && !(app.state==='results' && (cup||arena) && world.race.phase==='done') && app.state !== 'pause' && !app.paused, k = world.karts[0], c = world.ctl[0];
   let fast = false;   // tento snímek se závod dopočítává zrychleně (bez zvuku)
   if (running) {
     view.backs.forEach((b, i) => {
@@ -456,7 +477,7 @@ function frame(now) {
   view.show = stageInfo();
   prepareFrame();
   view.frame(loop.alpha, running ? dt : 0, Settings.data.ambientFx);
-  hud.frame(menu.isOpen);
+  hud.frame(menu.isOpen || !!app.intro);
   const adaptive=DYN&&Settings.data.dyn;
   if(!adaptive&&(view.detailLevel!==0||dyn.k!==1)){view.detailLevel=detail.update(0,.5,false);dyn.k=1;dyn.good=0;dyn.hold=0;}
   if(document.hidden||elapsed>2){frameTimes=[];fpsT=0;}

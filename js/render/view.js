@@ -1,3 +1,4 @@
+import { introShot } from './intro.js';
 import { shower } from './breeze.js';
 import {battleView,crumble} from './battle.js';
 import {gear} from '../sim/weapons.js';
@@ -444,7 +445,13 @@ export class View {
     this.rects.forEach((r, i) => {
       const cc = this.cams[i], k = this.world.karts[i], m = this.karts[i], w = Math.round(r.w * this.w), h = Math.round(r.h * this.h), x = Math.round(r.x * this.w), y = this.h - Math.round(r.y * this.h) - h;
       cc.cam.aspect = w / Math.max(1, h);
-      if(k.out && this.world.arena.mode!=='blitz'){
+      if(this.intro){
+        const [cx,cy,cz,tx,ty,tz,fov]=introShot(this.intro,m.g.position,m.yaw);
+        cc.cam.position.set(cx,cy,cz);
+        cc.cam.lookAt(tx,ty,tz);
+        cc.cam.fov=fitFov(fov,cc.cam.aspect);
+        cc.cam.updateProjectionMatrix();
+      }else if(k.out && this.world.arena.mode!=='blitz'){
         const lead=this.world.race.order.find(id=>!this.world.karts[id].out)??this.world.race.order[0];
         cc.update(this.world.karts[lead],this.karts[lead].g.position,this.karts[lead].yaw,track,T,dt,false,this.actionCam);
       }else cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i],this.actionCam);

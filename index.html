@@ -230,6 +230,15 @@
     #menu .portraits button {transition:background .12s,transform .12s}
     #menu .portraits [aria-pressed=true] {transform:scale(1.05)}
   }
+  body.intro :is(.pv,#map,#touch) {visibility:hidden}
+  #intro:not([hidden]) {display:flex;position:fixed;inset:auto 0 0;width:100%;align-items:center;justify-content:space-between;
+    padding:6vh 5vw 3vh;color:#fff6e5;background:linear-gradient(transparent,#26142deb);
+    font:700 min(4vw,6vh) 'Baloo 2',sans-serif;text-shadow:0 2px 6px #331326;border:0;cursor:pointer;z-index:4}
+  #intro span {font-size:.61em;color:#ffdf89}
+  @media(prefers-reduced-motion:no-preference){
+    .pv .big.launch {animation:launch .72s ease-out;font-weight:800;color:#ffe599}
+    @keyframes launch {0%{transform:scale(1.48);opacity:.2} 25%{transform:scale(.91);opacity:1} 55%{transform:scale(1.04)} 100%{transform:scale(1)}}
+  }
 </style>
 </head>
 <body>

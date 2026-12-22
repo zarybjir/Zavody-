@@ -149,6 +149,12 @@ export class Hud {
         else if(k.slowIce>0)big='Led!';
         else if(k.flash>0)big=gems?'Krystal!':'+1 zásah';
       }
+      const pulse=!menu && !w.arena && (big==='Start'||w.race?.phase==='count');
+      if(pulse && P.big.textContent!==big) {
+        P.big.classList.remove('launch');
+        void P.big.offsetWidth;
+        P.big.classList.add('launch');
+      } else if(!pulse) P.big.classList.remove('launch');
       this.set(P.big, menu ? '' : big);
       // držený předmět (při losování se střídají barvy)
       const it = k.itemT > 0 ? -1 : k.item, roll = it < 0 ? 1 + (w.tick >> 3) % (ITEM.length-1) : 0;
