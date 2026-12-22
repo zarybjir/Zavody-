@@ -80,5 +80,73 @@ export function rockLayers(shader){
     w/=dot(w,vec3(1.));
     vec4 stone=texture2D(map,p.zy)*w.x+texture2D(map,p.xz)*w.y+texture2D(map,p.xy)*w.z;
     diffuseColor*=stone;
-  `);
+  `).replace('#include <opaque_fragment>',`
+    float mist=1.-smoothstep(-6.,21.,rockPos.y);
+    outgoingLight+=vec3(.005,.46,.74)*mist*mist;
+    #include <opaque_fragment>`);
+}
+
+// Mapa světelných zdrojů pro protáhlé odlesky. Směr odrazu se počítá
+// zvlášť pro každou kameru, mapa je společná pro všechny hráče.
+export function polish(mat,lights,low){
+  const n=low?512:1024, data=new Uint8ClampedArray(n*n*4);
+  for(const {p:[x,,z],color,r,gain} of lights){
+    if(gain<.1)continue;
+    const u=n*(.5+x/1024),v=n*(.5+z/1024);
+    const size=Math.max(2.4,Math.min(7,r*.55))*n/1024;
+    const c=new T.Color(color);
+    for(let i=Math.max(0,Math.floor(u-size));i<Math.min(n,u+size);i++)
+      for(let j=Math.max(0,Math.floor(v-size));j<Math.min(n,v+size);j++){
+        const w=Math.max(0,1-((u-i-.5)**2+(v-j-.5)**2)/(size*size))**2*245;
+        const k=(i+j*n)*4;
+        data[k]+=w*c.r;data[k+1]+=w*c.g;data[k+2]+=w*c.b;data[k+3]=255;
+      }
+  }
+  const pool=new T.DataTexture(new Uint8Array(data.buffer),n,n);
+  pool.magFilter=pool.minFilter=T.LinearFilter;pool.needsUpdate=true;
+  mat.userData.ownedTextures=[pool];
+  const base=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+  mat.customProgramCacheKey=()=>key+'-cave-polish';
+  mat.onBeforeCompile=function(s,renderer){
+    base.call(this,s,renderer);
+    s.uniforms.pool={value:pool};
+    s.vertexShader='varying vec3 floorP;\n'+s.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nfloorP=position;');
+    s.fragmentShader='varying vec3 floorP; uniform sampler2D pool;\n'+s.fragmentShader
+      .replace('#include <map_fragment>',`#include <map_fragment>
+        diffuseColor.rgb=mix(vec3(.62,.54,.75),diffuseColor.rgb,.28);`)
+      .replace('#include <opaque_fragment>',`
+        vec2 delta=floorP.xz-cameraPosition.xz;
+        float dist=length(delta);
+        vec2 axis=delta/max(.01,dist);
+        vec2 perp=vec2(-axis.y,axis.x);
+        vec2 p=floorP.xz;
+        float grain=texture2D(map,p*.31).g-.55;
+        float ripple=sin(dist*18.+grain*3.)*.075+grain*.42;
+        vec2 origin=p+perp*ripple;
+        vec3 reflection=vec3(0.);
+        for(int i=0;i<7;i++){
+          float stepD=.22+.29*float(i);
+          reflection+=texture2D(pool,.5+(origin+delta*stepD)/1024.).rgb;
+        }
+        float sheen=smoothstep(.3,5.,dist)*(1.-smoothstep(15.,52.,dist));
+        vec3 streak=reflection*sheen*(.17+.12*grain);
+        outgoingLight+=streak/(1.+streak*.65);
+        outgoingLight*=.95;
+        outgoingLight+=vec3(.11,.075,.22)*smoothstep(4.,38.,dist);
+        outgoingLight/=1.+.62*max(0.,max(outgoingLight.g,min(outgoingLight.r,outgoingLight.b))-.65);
+        #include <opaque_fragment>`);
+  };
+}
+
+// Lesklé prameny mají dvě dlouhé odrazové plochy a chladný obrys.
+export function lacquer(s){
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 eye=normalize(vViewPosition);
+    vec3 reflected=reflect(-eye,normal);
+    float edge=pow(1.-clamp(dot(eye,normal),0.,1.),3.);
+    float key=pow(max(0.,dot(reflected,normalize(vec3(.55,.65,.6)))),24.);
+    float fill=pow(max(0.,dot(reflected,normalize(vec3(-.84,.12,.43)))),36.);
+    outgoingLight+=vec3(1.,.79,.93)*key*.9+vec3(.26,.65,1.)*fill*.65+vec3(.18,.16,.42)*edge;
+    #include <opaque_fragment>`);
 }

@@ -54,9 +54,14 @@ for(const quality of ['low','medium','high']){
   }
   const floor=group.getObjectByName('Ametystové dno jeskyně').material;
   assert.equal(floor.map,amethyst);
+  const roadShader={...(quality==='low'?T.ShaderLib.lambert:T.ShaderLib.phong),uniforms:{}};
+  floor.onBeforeCompile(roadShader);
+  const pool=roadShader.uniforms.pool.value;
+  assert.ok(pool.image.data.some(x=>x>0));
+  assert.ok(floor.userData.ownedTextures.includes(pool));
+  assert.match(roadShader.fragmentShader,/texture2D\(pool/);
   if(quality!=='low'){
-    const shader={...T.ShaderLib.phong};
-    floor.onBeforeCompile(shader);
+    const shader=roadShader;
     assert.match(shader.fragmentShader,/#define SF_GROUND/);
     assert.match(shader.fragmentShader,/#include <map_fragment>/);
     assert.doesNotMatch(shader.fragmentShader,/#if 0\s*#include <map_fragment>/);
