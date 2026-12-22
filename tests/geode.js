@@ -15,7 +15,7 @@ globalThis.createImageBitmap=async blob=>{
   assert.equal(data[0],255);assert.equal(data[1],216);
   return {width:1,height:1};
 };
-for(const name of ['geoda','masiv']){
+for(const name of ['geoda','masiv','bridlice']){
   const bytes=await readFile(new URL('../assets/models/'+name+'.glb',import.meta.url));
   const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer,'');
   Assets.models[name]=scene;
@@ -25,7 +25,7 @@ for(const name of ['geoda','masiv']){
 }
 for(const def of [base,base.extend()])for(const quality of ['low','medium','high']){
   const track=new Track(def),group=buildTrack(track,quality);
-  for(const [name,label,spacing,radius] of [['geoda','Pendreková geoda',260,4.15],['masiv','Karamelový hřeben',555,4.81]]){
+  for(const [name,label,spacing,radius] of [['geoda','Pendreková geoda',260,4.15],['masiv','Karamelový hřeben',555,4.81],['bridlice','Karamelová břidlice',125,3.1]]){
     const src=Assets.models[name].getObjectByProperty('isMesh',true);
     const formations=group.children.filter(o=>o.name===label);
     assert.ok(formations.length>=2 && formations.length<=Math.ceil(track.len/spacing));

@@ -9,7 +9,7 @@ import {ropeModel,cutGem} from './licorice-models.js';
 import {EDGE} from '../sim/track.js';
 import {mulberry32} from '../core/util.js';
 
-export function buildCavern(track,quality,Quads,tex={},geode,massif){
+export function buildCavern(track,quality,Quads,tex={},geode,massif,ledge){
   const root=new T.Group(), low=quality==='low', rand=mulberry32(712);
   const road=new Quads(),rock=new Quads(),spires=new Map(),light=new Quads(),crystals=new Quads();
   const tau=Math.PI*2;
@@ -361,6 +361,25 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif){
     nextPeak=s+555;
     glows.push({p:[x-2.6*Math.cos(angle),y+8,z+2.6*Math.sin(angle)],color:0x29ffe5,r:9,gain:.36});
   }
+  const slabs=[],slate=ledge?.getObjectByProperty('isMesh',true);
+  const wet=slate?.material.clone();
+  if(wet){
+    wet.emissiveMap=wet.map;
+    wet.emissive.setScalar(.29);
+    wet.metalness=.08;
+    if(low)wet.normalMap=wet.roughnessMap=wet.metalnessMap=null;
+  }
+  function ledgeAt(r,s,side){
+    const d=side*(r.hw[r.index(s)]+3.65);
+    const [x,y,z]=point(r,s,d);
+    if(!vacant(x,z,3.38))return;
+    const p=r.at(s-6,0,{}),mesh=new T.Mesh(slate.geometry,wet);
+    mesh.name='Karamelová břidlice';mesh.userData.shared=true;
+    mesh.rotation.y=Math.atan2(p.x-x,p.z-z);
+    mesh.scale.set(5.2+.45*Math.sin(s),4.4+.68*Math.cos(s),3.7);
+    mesh.position.set(x,y+.48,z);
+    root.add(mesh);slabs.push(mesh);
+  }
   const layout=mulberry32(741);
   function vacant(x,z,margin){
     for(const r of roads)for(let k=0;k<r.n;k+=2)
@@ -379,7 +398,7 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif){
         const red=layout()<.52;
         outcrop([x,y-6,z],5.4,6.8);
         outcrop([x,floor,z],4.7,y-floor+1);
-        const height=10+layout()*9;
+        const height=10+layout()*9, before=geodes.length+peaks.length;
         if(red && r===main && Math.sin(s*.042)>-.25)fern(root,r,s,[x,y,z],gloss,low,height,side);
         else if(source && r===main && !red && s-lastGeode>260 && s<main.len-100 &&
           side===(geodes.length%2?1:-1) && vacant(x,z,5.25))
@@ -387,11 +406,14 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif){
         else if(crest && r===main && side===1 && s>=nextPeak && vacant(x,z,5.25))
           peakAt(s,x,y,z);
         else twist(x,y-1.6,z,height,3.8,red);
+        const landmark=before<geodes.length+peaks.length;
+        const approach=crest && r===main && side===1 && Math.abs(s-nextPeak)<28;
+        if(landmark && slate)ledgeAt(r,s-2.6,side);
         for(let j=0;j<6;j++){
           const [a,b,c]=point(r,s+3+j*.98,side*(r.hw[i]+2.5+layout()));
           if(!vacant(a,c,2.4))continue;
           outcrop([a,b-2,c],2.65,2.3);
-          gem([a,b-.45,c],2+layout()*4,red?0xff053f:0x0bedff,(layout()-.5)*1.6);
+          gem([a,b-.45,c],(2+layout()*4)*(landmark || approach ? .32 : 1),red?0xff053f:0x0bedff,(layout()-.5)*1.6);
         }
       }
     }
@@ -552,7 +574,12 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif){
     const mix=jointColors[Math.floor(i/36)*2+Number([2,4,5].includes(i%6))];
     const end=Math.floor(i/36)*2+Number([2,4,5].includes(i%6));
     const contact=edgeShade[end][lane<3?0:1]?.56:1;
-    const shade=(1-(1-contact)*Math.pow((lane-3)/3,6))*(1-.31*(1-mix)*Math.pow((lane-3)/3,4))*(.95+.07*Math.sin(x*.13+z*.09));
+    let shadow=1;
+    if(lane<=1 || lane>=5)for(const {position:p} of slabs){
+      const d2=(p.x-x)**2+(p.z-z)**2+(p.y-vertices.getY(i))**2;
+      if(d2<81)shadow=Math.min(shadow,.23+.77*d2/81);
+    }
+    const shade=shadow*(1-(1-contact)*Math.pow((lane-3)/3,6))*(1-.31*(1-mix)*Math.pow((lane-3)/3,4))*(.95+.07*Math.sin(x*.13+z*.09));
     colors.setXYZ(i,colors.getX(i)*shade,colors.getY(i)*shade,colors.getZ(i)*shade);
     floorUV.setXY(i,x/16+.14*Math.sin(z*.12),z/16+.13*Math.cos(x*.17));
   }
@@ -610,6 +637,7 @@ export function buildCavern(track,quality,Quads,tex={},geode,massif){
     cam.updateMatrixWorld();
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
     const eye=cam.position;
+    for(const mesh of slabs)mesh.visible=mesh.position.distanceToSquared(eye)<135*135;
     for(const mesh of peaks)mesh.visible=mesh.position.distanceToSquared(eye)<155*155;
     for(const mesh of geodes)mesh.visible=mesh.position.distanceToSquared(eye)<155*155;
     for(const {levels,items} of spires.values()){

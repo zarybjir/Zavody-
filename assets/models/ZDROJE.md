@@ -174,3 +174,7 @@ vykreslení používá osm.
 ## Karamelový hřeben (22. 12. 2026)
 
 `masiv.glb` – vlastní předloha vytvořená v Meshy (01a29ef2-b71c-73fb-94cb-f0deb232502d), převod Meshy T3 Preview s materiálem Meshy 7 PBR (01a29ef4-b48f-7427-9f0d-b3b3ca474c38). 14 764 trojúhelníků, 16bitové indexy, barva 1024 px, normály a drsnost s kovovostí 512 px, JPEG.
+
+## Karamelová břidlice (22. 12. 2026)
+
+`bridlice.glb` – vlastní předloha vytvořená v Meshy (01a29f02-3320-7082-aae1-ff191f9eb42c), Meshy T3 Preview a Meshy 7 PBR (01a29f03-0a68-701c-a18a-9f12e0a67143). 10 042 trojúhelníků, 16bitové indexy, barva 1024 px, normály a drsnost s kovovostí 512 px, JPEG.
