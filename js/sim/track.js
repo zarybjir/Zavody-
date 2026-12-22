@@ -132,8 +132,8 @@ function fair(t, w, lam) {
 // ---------- trať ----------
 export class Track {
   // výška povrchu hlavní trati v nejbližším místě silnice k bodu (x, y, z), na patře nejbližším výškou y: [výška, vzdálenost za okrajem]; daleko od trati null
-  mainEdgeY(x, z, y) {
-    const m = this.main; let bk = 0, bd = Infinity;
+  mainEdgeY(x, z, y, m=this.main) {
+    let bk = 0, bd = Infinity;
     for (let k = 0; k < m.n; k++) { const d = (m.px[k] - x) ** 2 + (m.pz[k] - z) ** 2 + 16 * (m.py[k] - y) ** 2; if (d < bd) { bd = d; bk = k; } }   // patro trati podle výšky
     let best = null;
     for (const k of [bk - 1, bk]) {
@@ -148,15 +148,17 @@ export class Track {
   // silnice visí nad druhou nebo se okraje rozcházejí a auto projíždí povrchem. V překryvu (a 3 m za ním) se střed
   // i okraje odbočky srovnají s povrchem hlavní trati; stoupání nebo klesání odbočky začne až po oddělení silnic.
   // Skutečný nadjezd (víc než 3 m nad tratí, auto pod ním projede) zůstane. Úprava se vyhladí (±4 vzorky).
-  fitBranch(px, py, pz, hw, bank, gp) {
+  fitBranch(px, py, pz, hw, bank, gp, source) {
     const n = px.length, F = new Float64Array(n), ty = new Float64Array(n), tb = new Float64Array(n);
     for (let i = 0; i < n; i++) {
       const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), tl = Math.hypot(px[b] - px[a], pz[b] - pz[a]) || 1;
       const rx = -(pz[b] - pz[a]) / tl, rz = (px[b] - px[a]) / tl;   // vodorovně vpravo (jako v Ribbon)
+      // Spojka začíná na galerii a končí na hlavním pásu.
+      const support=source && i<n/2 ? source : this.main;
       // body napříč odbočkou, které leží přímo na hlavní silnici (na patře do 3 m od výšky odbočky)
       let n0 = 0, su = 0, sy = 0, suu = 0, suy = 0, umin = 1e9, umax = -1e9;
       for (let t = -1; t <= 1.001; t += 0.25) {
-        const u = t * hw[i], E = this.mainEdgeY(px[i] + rx * u, pz[i] + rz * u, py[i]);
+        const u = t * hw[i], E = this.mainEdgeY(px[i] + rx * u, pz[i] + rz * u, py[i], support);
         if (!E || E[1] > 0 || Math.abs(E[0] - py[i]) > 3) continue;
         n0++; su += u; sy += E[0]; suu += u * u; suy += u * E[0]; umin = Math.min(umin, u); umax = Math.max(umax, u);
       }
@@ -165,8 +167,8 @@ export class Track {
         const sl = (n0 * suy - su * sy) / (n0 * suu - su * su);
         ty[i] = (sy - sl * su) / n0; tb[i] = Math.asin(clamp(-sl, -0.5, 0.5));   // kladné klopení sklání pravý okraj dolů
       } else {   // jen dotyk okrajem: rovina hlavní silnice prodloužená pod celý průřez odbočky
-        const um = su / n0, M = this.mainEdgeY(px[i] + rx * um, pz[i] + rz * um, py[i]) || [sy / n0, 0, sy / n0];
-        const Lh = this.mainEdgeY(px[i] - rx * hw[i], pz[i] - rz * hw[i], M[0]), Rh = this.mainEdgeY(px[i] + rx * hw[i], pz[i] + rz * hw[i], M[0]);
+        const um = su / n0, M = this.mainEdgeY(px[i] + rx * um, pz[i] + rz * um, py[i], support) || [sy / n0, 0, sy / n0];
+        const Lh = this.mainEdgeY(px[i] - rx * hw[i], pz[i] - rz * hw[i], M[0], support), Rh = this.mainEdgeY(px[i] + rx * hw[i], pz[i] + rz * hw[i], M[0], support);
         const yL = Lh && Math.abs(Lh[2] - M[0]) < 2.5 ? Lh[2] : M[0], yR = Rh && Math.abs(Rh[2] - M[0]) < 2.5 ? Rh[2] : M[0];
         ty[i] = (yL + yR) / 2; tb[i] = Math.asin(clamp(-(yR - yL) / (2 * hw[i]), -0.5, 0.5));
       }
@@ -198,13 +200,13 @@ export class Track {
     this.ribs = [new Ribbon({ ...def.main, kind: 'main' }, 0)];
     this.main = this.ribs[0]; this.len = this.main.len;
     for (const b of def.branches || []) {
+      const src=b.linkFrom ? this.ribs.find(other=>other.name===b.linkFrom) : null;
       let fitted = null;
-      const r = new Ribbon({ ...b, kind: 'branch' }, this.ribs.length, (px, py, pz, hw, bank, gp) => { fitted = this.fitBranch(px, py, pz, hw, bank, gp); }); this.ribs.push(r);
+      const r = new Ribbon({ ...b, kind: 'branch' }, this.ribs.length, (px, py, pz, hw, bank, gp) => { fitted = this.fitBranch(px, py, pz, hw, bank, gp, src); }); this.ribs.push(r);
       r.fitted = fitted;   // váha srovnání s hlavní tratí po vzorcích (pro terén)
       // místo na hlavní trati, kde odbočka začíná a končí: poloha na odbočce se přepočítává na vzdálenost po hlavní trati
       r.ms0 = this.nearestMain(r.px[0], r.py[0], r.pz[0]); r.ms1 = this.nearestMain(r.px[r.n - 1], r.py[r.n - 1], r.pz[r.n - 1]);
       if(b.linkFrom){
-        const src=this.ribs.find(other=>other.name===b.linkFrom);
         const start=this.nearestMain(r.px[0],r.py[0],r.pz[0],src);
         r.ms0=src.ms0+start/src.len*(src.ms1-src.ms0);
         r.link=true;

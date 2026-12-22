@@ -108,11 +108,11 @@ export function buildCavern(track,quality,Quads,tex={}){
     for(let i=1;i<6;i++)rock.quad(peak[0],peak[i],peak[i+1],peak[0],0xd5a2cf);
   }
   for(const r of track.ribs){
-    const upper=r.kind==='branch', lift=upper?.035:0;
+    const upper=r.kind==='branch', lift=r.link ? .06 : upper ? .035 : 0;
     for(let i=0;i<r.segs;i++){
       if(r.gap[i])continue;
       const j=(i+1)%r.n;
-      const at=(k,f,h=0)=>[r.px[k]+r.rx[k]*r.hw[k]*f,r.py[k]+lift+h,r.pz[k]+r.rz[k]*r.hw[k]*f];
+      const at=(k,f,h=0)=>[r.px[k]+r.rx[k]*r.hw[k]*f,r.py[k]+r.ry[k]*r.hw[k]*f+lift+h,r.pz[k]+r.rz[k]*r.hw[k]*f];
       const glow=.92+.08*Math.sin(r.s[i]*.11);
       const base=r.ramp?0xa33475:upper?0xffabce:0xd9b5ed;
       for(let n=0;n<6;n++){

@@ -21,6 +21,9 @@ for(const def of [base,longCourse(base)])for(const cls of [0,3]){
   assert.equal(track.branches.filter(r=>r.link).length,2);
   for(const r of track.branches.filter(r=>r.link)){
     assert.ok(r.ms0<r.ms1);
+    // Měřit přímo na zdrojové galerii. ground může vrátit samotnou spojku.
+    const start=track.nearestMain(r.px[0],r.py[0],r.pz[0],upper);
+    assert.ok(Math.abs(r.py[0]-upper.at(start,0,{}).y)<.05,'schod na vjezdu '+r.name);
     for(let s=0;s<r.len;s+=1){
       const p=r.at(s,0,{}),q={};
       track.ground(p.x,p.y+.1,p.z,.5,q);
