@@ -31,6 +31,7 @@ import { mapFrom, buttonName } from './input/pad.js';
 import { Hud, fmtTime } from './ui/hud.js';
 import { Menu, previewRoute, trackArt } from './ui/menu.js';
 import { Sound } from './audio/sound.js';
+import jeskyne from '../tracks/pendrekova-jeskyne.js';
 import zkusebni from '../tracks/zkusebni.js';
 import hora from '../tracks/cukrova-hora.js';
 import terasy from '../tracks/karamelove-terasy.js';
@@ -43,7 +44,7 @@ import bonbony from '../tracks/bonbonove-mesto.js';
 import vata from '../tracks/cukrova-vata.js';
 import sopka from '../tracks/cokoladova-sopka.js';
 
-const TRACKS = { zkusebni, 'cokoladova-spirala': spirala, 'piskotova-louka': louka, 'cokoladovy-kanon': kanon, 'pernikove-mestecko': mestecko, 'bonbonove-mesto': bonbony, 'cukrova-vata': vata, 'cokoladova-sopka': sopka, 'cukrova-hora': hora, 'karamelove-terasy': terasy, 'malinovy-motyl': motyl };   // tratě podle id; výběr v nastavení (trat) nebo parametrem ?trat=<id>
+const TRACKS = { 'pendrekova-jeskyne':jeskyne, zkusebni, 'cokoladova-spirala': spirala, 'piskotova-louka': louka, 'cokoladovy-kanon': kanon, 'pernikove-mestecko': mestecko, 'bonbonove-mesto': bonbony, 'cukrova-vata': vata, 'cokoladova-sopka': sopka, 'cukrova-hora': hora, 'karamelove-terasy': terasy, 'malinovy-motyl': motyl };   // tratě podle id; výběr v nastavení (trat) nebo parametrem ?trat=<id>
 
 const $ = (id) => document.getElementById(id), msg = $('msg'), diag = $('diag'), canvas = $('gl');
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches, ARGS = new URLSearchParams(location.search);
@@ -141,7 +142,7 @@ function start(replay = false) {
   Sound.bind(world, replay || !AUTO ? rects.length : 1);
   Touch.off = rects.length > 1; if (Touch.off) Touch.show(false);
   app.intro = app.world && S.intro && !FREE && !AUTO && !arena && !replay && !ARGS.has('hned') &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches ? {time:0,spot:introSpot(world.track.main)} : null;
+    !matchMedia('(prefers-reduced-motion: reduce)').matches ? {time:0,spot:introSpot(world.track.main,world.track.id)} : null;
   if(app.intro) introBanner.innerHTML=`<strong>${NAMES[trackDef.id] || trackDef.name}</strong><span>A / Enter · Přeskočit</span>`;
   award='';
   lost.clear();
@@ -150,7 +151,7 @@ function start(replay = false) {
 }
 
 // ---------- menu ----------
-const NAMES = { 'cokoladova-spirala': 'Čokoládová spirála', zkusebni: 'Zkušební okruh', 'cukrova-hora': 'Cukrová hora', 'karamelove-terasy': 'Karamelový orloj', 'malinovy-motyl': 'Malinový motýl', 'piskotova-louka': 'Piškotová louka', 'cokoladovy-kanon': 'Čokoládový kaňon', 'bonbonove-mesto': 'Bonbónové město', 'cukrova-vata': 'Obláčky z cukrové vaty', 'cokoladova-sopka': 'Čokoládová sopka', 'pernikove-mestecko': 'Perníkové městečko', off: 'vypnuto', malo: 'málo', bezne: 'běžně', hodne: 'hodně', auto: 'automaticky', low: 'nízká', medium: 'střední', high: 'vysoká', side: 'vedle sebe', stack: 'nad sebou', detska: 'dětská', stredni: 'střední', rychla: 'rychlá', zavodni: 'závodní', lehka: 'lehká', tezka: 'těžká', true: 'zapnuto', false: 'vypnuto' };
+const NAMES = { 'pendrekova-jeskyne':'Pendreková jeskyně', 'cokoladova-spirala': 'Čokoládová spirála', zkusebni: 'Zkušební okruh', 'cukrova-hora': 'Cukrová hora', 'karamelove-terasy': 'Karamelový orloj', 'malinovy-motyl': 'Malinový motýl', 'piskotova-louka': 'Piškotová louka', 'cokoladovy-kanon': 'Čokoládový kaňon', 'bonbonove-mesto': 'Bonbónové město', 'cukrova-vata': 'Obláčky z cukrové vaty', 'cokoladova-sopka': 'Čokoládová sopka', 'pernikove-mestecko': 'Perníkové městečko', off: 'vypnuto', malo: 'málo', bezne: 'běžně', hodne: 'hodně', auto: 'automaticky', low: 'nízká', medium: 'střední', high: 'vysoká', side: 'vedle sebe', stack: 'nad sebou', detska: 'dětská', stredni: 'střední', rychla: 'rychlá', zavodni: 'závodní', lehka: 'lehká', tezka: 'těžká', true: 'zapnuto', false: 'vypnuto' };
 // řádek menu pro jednu volbu z nastavení
 function option(key) {
   const s = SCHEMA.find((x) => x.key === key);

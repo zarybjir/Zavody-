@@ -1,0 +1,41 @@
+// node --loader ./tests/three-loader.js tests/cave-geometry.js
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import base from '../tracks/pendrekova-jeskyne.js';
+import {Track} from '../js/sim/track.js';
+import {longCourse} from '../js/sim/long-course.js';
+import {buildTrack} from '../js/render/trackmesh.js';
+import {introShot,introSpot} from '../js/render/intro.js';
+import {disposeVisual} from '../js/render/dispose.js';
+
+for(const def of [base,longCourse(base)])for(const quality of ['low','medium','high']){
+  const t=new Track(def), group=buildTrack(t,quality), cam=new T.PerspectiveCamera(67,1.6,.3,900);
+  const formations=group.children.filter(o=>o.isInstancedMesh);
+  assert.equal(formations.length,4);
+  const count=()=>formations.reduce((n,m)=>n+m.count,0), total=count();
+  const spot=introSpot(t.main,t.id);
+  for(const o of group.children){
+    const attrs=o.geometry.attributes, m=o.material;
+    for(const attr of Object.values(attrs))assert.ok(attr.array.every(Number.isFinite));
+    assert.equal(attrs.uv.count,attrs.position.count,o.name);
+    assert.ok(m.map?.isTexture,o.name);
+    const pixels=m.map.image.data;
+    assert.ok(pixels.some((x,i)=>i%4===0 && Math.abs(x-pixels[0])>12),o.name);
+    if(m.isMeshPhongMaterial)assert.equal(!!m.normalMap,quality!=='low',o.name);
+    if(o.isInstancedMesh){
+      for(let j=0;j<attrs.uv.count;j+=3){
+        const u=[0,1,2].map(k=>attrs.uv.getX(j+k));
+        assert.ok(Math.max(...u)-Math.min(...u)<.35,'šev pendreku');
+      }
+    }
+  }
+  for(let i=0;i<30;i++){
+    const [x,y,z,tx,ty,tz]=introShot({spot,time:i/10});
+    cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);
+    group.userData.cullCave(cam);
+    assert.ok(count()>0 && count()<total);
+    for(const m of formations)assert.ok(m.instanceMatrix.array.every(Number.isFinite));
+  }
+  console.log(quality,Math.round(t.len),'m',count(),'/',total);
+  disposeVisual(group);
+}

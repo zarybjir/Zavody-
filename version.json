@@ -1,10 +1,11 @@
 {
-  "build": 134,
-  "version": "1.0.0",
+  "build": 135,
+  "version": "1.1.0",
   "date": "2026-12-22",
   "notes": [
-    "Přeskočitelný přelet nad tratí, proměnlivé počasí a slavnostní vyhlášení vítěze",
-    "Rekordy kol, medaile a odměny za dokončení různých tratí",
-    "Společný přelet pro všechny hráče a úpravy výkonu při rozdělené obrazovce"
+    "Pendreková jeskyně – podzemní trať bez obrubníků ve dvou délkách",
+    "Dvě výškové úrovně, otevřené křížení a skoky přes propasti",
+    "Texturované krápníky, stěny, krystaly a vozovka s odlesky",
+    "V nabídce hledej Rychlý závod → Trať → Pendreková jeskyně"
   ]
 }

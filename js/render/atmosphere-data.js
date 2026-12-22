@@ -1,5 +1,10 @@
 // Barevné profily a rozpočet stínů, nezávislé na Three.js.
 export const ATM = {
+  'pendrekova-jeskyne':{
+    horizon:0x432351,zenith:0x150f26,cloudTop:0x603257,cloudBottom:0x251936,
+    glow:0x673770,ground:0x3e9eac,fill:0xffddfa,key:0xffdfec,hemi:1.55,sun:1.65,
+    near:31,far:185,direction:[.24,.86,.37]
+  },
   'zmrzlinovy-pohar': {
     horizon:0x9fe5fa,zenith:0x3e70df,cloudTop:0xfff4e3,cloudBottom:0xb1a3e4,
     glow:0xffdfa9,ground:0xde978e,hemi:1.04,sun:1.94,near:104,far:420

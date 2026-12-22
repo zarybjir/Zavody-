@@ -466,6 +466,7 @@ export class View {
       }else cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i],this.actionCam);
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
       this.decor.userData.cull(cc.cam,this.detailLevel,k);
+      this.trackMesh.userData.cullCave?.(cc.cam);
       this.trackMesh.userData.houseLOD?.(cc.cam,this.detailLevel);
       this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(this.lightDirection??(this.track.id==='pernikova-vesnicka'?V.set(51,34,-83):this.track.id === 'cokoladova-spirala' ? V.set(64, 52, -62) : V.set(64, 68, 34)));   // světlo (a stíny) sleduje auto výřezu
       this.cover?.update(ambientFx ? this.world.time : 0, cc.cam);

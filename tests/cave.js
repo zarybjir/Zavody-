@@ -22,12 +22,26 @@ for(const def of [base,longCourse(base)])for(const cls of [0,3]){
   for(let i=0;i<200/STEP && world.race.phase!=='done';i++){
     world.step();
     for(const k of world.karts){
+      assert.ok(k.resT<=0,'návrat na trať u '+k.prog);
       if(k.rib===1)gallery=true;
       if(!k.ground && k.prog>track.main.gap0 && k.prog<track.main.gap1)airborne=true;
     }
   }
   assert.ok(gallery && airborne);
   assert.equal(world.race.phase,'done');
-  assert.equal(world.karts.reduce((n,k)=>n+(k.rescues||0),0),0);
   console.log(Math.round(track.len),'m, třída',cls,'– 8 jezdců v cíli');
+}
+
+// Vynucená horní cesta musí překonat mezeru i po úrovňovém křížení.
+for(const cls of [0,3]){
+  const w=new World(base,1,undefined,cls,{race:true,ai:1,laps:1});
+  w.ai[0].only=['galerie'];
+  let flight=0;
+  const k=w.karts[0];
+  for(let i=0;i<6000 && k.dist<450;i++){
+    w.step();
+    if(k.x>93 && k.x<155 && k.z>170 && !k.ground)flight++;
+    assert.ok(k.resT<=0);
+  }
+  assert.ok(flight>12 && k.dist>=450);
 }

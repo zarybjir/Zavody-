@@ -35,6 +35,27 @@ function pattern(kind){
           rgb.set([byte(l),byte(l*(1-.76*ribbon)),byte(l*(1-.48*ribbon)),255],4*k);
           relief[k]=h;continue;
         }
+      }else if(kind==='licorice'){
+        // Vlákna běží po délce pramene. Všechny frekvence se na švu uzavírají.
+        const warp=.014*sin(tau*v*2)+.004*cloud;
+        const line=sin(tau*13*(u+warp)), thread=sin(tau*36*(u+warp*.45));
+        const groove=Math.pow(.5-.5*line,5);
+        h=.026*line+.009*thread-.048*groove+.01*grain;
+        l=.8+.093*line+.055*thread-.18*groove+.05*cloud+.06*grain;
+      }else if(kind==='cavern'){
+        // Pásy lékořice v řezu, místy popraskaná cukrová krusta.
+        const strata=v*6+.28*cloud+.18*sin(tau*u*2);
+        const seam=Math.pow(.5+.5*cos(tau*strata),12);
+        const fleck=sat((grain-.41)*14)*sat(cloud+.35);
+        const cut=sin(tau*strata*3);
+        h=.14*cloud-.11*seam+.013*cut+.028*grain+.04*fleck;
+        l=.74+.15*cloud-.27*seam+.042*cut+.08*grain+.31*fleck;
+        tint=.12*cloud;
+      }else if(kind==='gem'){
+        const vein=sin(tau*(u*5-v*3)+cloud*2);
+        const facet=Math.pow(.5+.5*vein,14);
+        l=.86+.09*cloud+.13*facet+.09*grain;
+        h=.022*cloud+.014*facet+.009*grain;
       }else if(kind==='glaze'){
         // Tažený cukr s jemnými linkami a uvězněnými bublinkami.
         const line=sin(tau*(u*3+v*5)+1.4*cloud);

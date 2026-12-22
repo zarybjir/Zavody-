@@ -3,7 +3,8 @@ import { DECO } from '../sim/track.js';
 export const introDuration = 4.8;
 
 // Výrazný otevřený úsek se hledá jen při startu, včetně prodloužených tratí.
-export function introSpot(road) {
+export function introSpot(road,id) {
+  if(id==='pendrekova-jeskyne')return {gallery:true};
   let best=-Infinity, spot=0;
   for(let i=0;i<road.n;i++){
     if(road.deco[i]===DECO.tunnel || road.gap[i]) continue;
@@ -15,6 +16,11 @@ export function introSpot(road) {
 
 // Kamera se pohybuje podle času prezentace, simulace stojí na startu.
 export function introShot({time,spot},pos,yaw) {
+  if(time<3 && spot.gallery){
+    // Pod klenbou podél první galerie, poté pohled na společný výklenek.
+    const x=-166+time*44;
+    return [x,33+4*Math.sin(time),155,x+41,25,151+time*3,67];
+  }
   if(time<3){
     const t=time/3, a=spot.yaw-1.1+.85*t, r=88-40*t;
     return [spot.x-r*Math.sin(a),spot.y+65-36*t,spot.z-r*Math.cos(a),

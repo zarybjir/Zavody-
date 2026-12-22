@@ -157,7 +157,8 @@ test('náhledy: každá trať a každý závod poháru má ilustraci a obě mapy
   ok(fs.existsSync(path.join(ROOT,'assets/ui/trate.webp')));
   ok(new Set(ids.map(trackArt)).size===ids.length);
   for (const id of ids) {
-    ok(trackArt(id).includes('--tile:'),id);
+    ok(trackArt(id).includes('track-art'),id);
+    if(id==='pendrekova-jeskyne')ok(fs.existsSync(path.join(ROOT,'assets/ui/jeskyne.webp')));
     const def=(await import('../tracks/'+id+'.js')).default;
     const long=longCourse(def);
     for(const track of [def,long]){
