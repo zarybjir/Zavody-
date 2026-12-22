@@ -1,8 +1,10 @@
 {
-  "build": 140,
-  "version": "1.5.1",
+  "build": 141,
+  "version": "1.6.0",
   "date": "2026-12-22",
   "notes": [
-    "Pendreková jeskyně – opravené napojení obou spojek na galerii a sklon povrchu v místě přejezdu"
+    "Pendreková jeskyně – obří lékořicové spirály, skalní pilíře a nové vodopády",
+    "Různobarevné krystaly osvětlují stěny a cestu v galerii i laguně",
+    "Plynulejší přechody textur na skalách a značení povrchu u spojek"
   ]
 }

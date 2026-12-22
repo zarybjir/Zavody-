@@ -67,6 +67,16 @@ for(const quality of ['low','medium','high']){
   assert.equal(m.map,cave);
   assert.equal(m.normalMap,null);
   assert.equal(m.bumpMap,quality==='low'?null:cave);
+  const rings=group.getObjectByName('Lékořicové spirály');
+  assert.equal(rings.material.map,licorice);
+  const halos=group.getObjectByName('Záře krystalů');
+  assert.equal(halos.material.depthWrite,false);
+  assert.equal(halos.geometry.attributes.radius.count,halos.geometry.attributes.position.count);
+  const spray=group.getObjectByName('Tyrkysové vodopády').material;
+  assert.equal(spray.map.wrapT,T.RepeatWrapping);
+  const shader={...T.ShaderLib.basic};
+  spray.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader,/vec3 stream=/);
   group.userData.flow(1);
   assert.ok(group.getObjectByName('Tyrkysové vodopády').material.map.offset.y>0);
   disposeVisual(group);
