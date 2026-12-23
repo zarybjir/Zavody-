@@ -1,6 +1,6 @@
 // Strop propasti: z nakloněné stěny visí obří zkroucené pendreky a rampouchy; střed zůstává otevřený světlu shora.
 import { mulberry32 } from '../../core/util.js';
-import { polar } from './shape.js';
+import { polar, noise } from './shape.js';
 
 export function buildTop(kit, sh, env) {
   const { put, rope, tube, low, PAL } = kit, { rockR, sector } = env, rnd = mulberry32(88), key = (th) => 'strop' + Math.floor(sector(th) / 3);
@@ -16,4 +16,7 @@ export function buildTop(kit, sh, env) {
     const g = tube([0.5, 0.16, -0.25, -0.55, -0.85, -1].map((h) => polar(th, r - (1 - h) * 0.6, y + h * L)), (s, t) => R * (2.5 * (1 - t) ** 1.5 + 0.06 + (soft && t > 0.8 ? 0.18 : 0)), { sides: 7, color: soft ? 0x1c1115 : 0xffffff, uvLen: 14 });
     put(soft ? 'tavenina' : 'skala', soft ? g : env.facet(g, 0.5, true), { color: soft ? 0x1c1115 : undefined, key: soft ? 'lem' + key(th).slice(5) : 'stena-c' + Math.floor(sector(th) / 2), name: 'Rampouchy' });
   }
+  // hladká oblá obruba otvoru: navazuje na poslední řadu stěny a stáčí se vzhůru ven
+  const n = low ? 90 : 150, lip = kit.sheet(n, 5, (u, v, i, j) => { const th = -u * 360, r = env.ceilR(th), y = env.topY(th), [a, b] = [[1.5, -1], [-1.6, -0.6], [-2.6, 1.2], [-1.8, 3.4], [1.5, 5], [9, 6]][j], w = 1 + 0.35 * noise(Math.cos(th / 57.3) * 4, 2, Math.sin(th / 57.3) * 4); return polar(th, r + a * w, y + b * w); }, { uv: (u, v) => [u * 34, v * 0.4] });
+  put('skala', env.facet(lip, 0.25, true), { key: 'strop-okraj', name: 'Okraj stropu' });
 }
