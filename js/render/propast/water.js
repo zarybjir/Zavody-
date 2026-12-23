@@ -133,7 +133,7 @@ export function buildWater(kit, sh) {
 
   for (let k = 0; k < 7; k++) puff(on(k * 51 + 12, 58 + (k % 2) * 12, 150 + (k % 3) * 6), 46, 0.34, [0.24, 0.47, 0.84]); beam([0, 176, 0], [14, 40, -8], 62, 92, 0.2, [0.2, 0.42, 0.8], 3);   // změkčení okraje otvoru ve stropě
   // sloup světla z otvoru dopadá na korunu a opírá se o věž: široký měkký plášť a užší jasné jádro
-  beam([26, 178, -12], [TX, 30, TZ], 36, 66, 0.62, [0.22, 0.46, 0.86], 3); beam([34, 178, -16], [TX, 96, TZ], 13, 27, 0.62, [0.46, 0.74, 1], 3);
+  beam([26, 178, -12], [TX, -36, TZ], 42, 94, 0.93, [0.24, 0.58, 1], 3); beam([34, 178, -16], [TX, 96, TZ], 13, 27, 0.62, [0.46, 0.74, 1], 3);
   // vrstvy mlhy za věží (z mostu i ze startu k4 ji oddělují od protější stěny) a opar kolem její paty
   for (let k = 0; k < 14 * more; k++) { const th = -88 + 112 * (k + rand()) / (14 * more), y = 4 + 104 * rand(); puff(on(th, 122 + 18 * rand(), y), 34 + rand() * 14, 0.36 + 0.12 * rand(), [0.28, 0.56, 0.96]); }
   for (let k = 0; k < 10 * more; k++) { const a = k * 2.4, d = 40 + rand() * 16; puff([TX + Math.cos(a) * d, -26 - 34 * rand(), TZ + Math.sin(a) * d], 20 + rand() * 10, 0.3, [0.42, 0.74, 1]); }

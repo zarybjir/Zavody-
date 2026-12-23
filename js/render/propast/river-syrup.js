@@ -61,18 +61,21 @@ export function syrupKit(kit, lights, lip) {
           vec3 N=normalize(vN), V=normalize(cameraPosition-vP); if(dot(N,V)<0.) N=-N; vec3 S=normalize(cross(N,F));
           vec2 g=(a.gb-.5)*.8+(b.gb-.5)*.9+(w4.gb-.5)*.7; float D=distance(vP,cameraPosition), far=1./(1.+D*.012);
           vec4 bub=texture2D(tN,q*vec2(.42,.27)-vec2(0.,uTime*.30));
-          vec3 n=normalize(N-(S*g.x*mix(.34,1.0,fall)+F*g.y*mix(.26,.12,fall))*far-(S*(bub.g-.5)+F*(bub.b-.5))*k*1.5*far);
+          vec3 n=normalize(N-(S*g.x*mix(.34,1.0,fall)+F*g.y*mix(.26,.12,fall))*far-(S*(bub.g-.5)+F*(bub.b-.5))*(.42+1.08*k)*far);
           vec3 R=reflect(-V,n); float ndv=max(dot(n,V),0.), fr=.05+.6*pow(1.-ndv,4.);
           // zrcadlo: okolí je černé jako skála ve tmě, lucerny a krystaly se odrážejí jako svislé pruhy zčeřené proudem
           vec3 toLip=uLip-vP; float open=vA.z, az=max(dot(R,normalize(vec3(-uLip.x,14.,-uLip.z))),0.);
           vec3 dif=vec3(0.), spec=vec3(0.);
           for(int i=0;i<${n};i++){ vec3 l=uL[i].xyz-vP; float d=length(l); l/=d; float rl=max(dot(R,l),0.), at=smoothstep(40.,10.,d)/(1.+d*d*.0012), ha=max(dot(normalize(R.xz+1e-4),normalize(l.xz+1e-4)),0.), el=R.y-l.y;
-            spec+=uC[i]*at*(pow(rl,300.)*7.+pow(rl,30.)*.05+pow(ha,900.)*exp(-el*el*14.)*1.1*(1.-fall)); float w=max(0.,1.-d/(uL[i].w*1.5)); dif+=uC[i]*w*w*(.45+.55*max(dot(n,l),0.)); }
+            spec+=uC[i]*at*(pow(rl,540.)*12.+pow(rl,46.)*.08+pow(ha,1400.)*exp(-el*el*18.)*2.2*(1.-fall)); float w=max(0.,1.-d/(uL[i].w*1.5)); dif+=uC[i]*w*w*(.45+.55*max(dot(n,l),0.)); }
           vec3 tone=mix(vec3(.60,.56,.74),vec3(1.05,.72,.34),clamp((dif.r-dif.b*1.1)*1.6,0.,1.)*.85); float lum=min(1.,dif.r+dif.b);
           vec3 env=mix(vec3(.003,.002,.005),vec3(.030,.014,.026),smoothstep(-.1,.8,R.y))+vec3(.16,.24,.52)*pow(az,5.)*open*(1.-.8*fall)*.5;
-          vec3 col=vec3(.0045,.0025,.0055)+dif*vec3(.010,.005,.008)+env*(fr+.05)+spec*(.30+fr);
+          vec3 col=vec3(.002,.001,.003)+dif*vec3(.006,.003,.005)+env*(fr+.05)+spec*(.46+fr);
+          // Odlesk studené oblohy na čeření u otevřené hrany.
+          float glint=smoothstep(.62,.85,bub.g)*smoothstep(.48,.69,w4.b);
+          col+=spec*spec*vec3(.27,.42,.55)+vec3(.50,.64,1.)*open*glint*(.16+fr)*far;
           // hřbety proudů: tenké dlouhé čáry po toku, silnější u světel a pod malým úhlem
-          float rl2=pow(max(0.,1.-abs(a.r*.6+b.r*.4-.52)*17.),2.5), rl3=pow(max(0.,1.-abs(a.r*.25+b.r*.75-.60)*15.),2.5); float rl4=pow(max(0.,1.-abs(w4.r*.7+b.r*.3-.51)*19.),3.), rl5=pow(max(0.,1.-abs(w4.r*.8+a.r*.2-.60)*24.),3.); col+=tone*((rl2*.34+rl3*.30)*(.35+1.1*b.g)+(rl4*.85+rl5*.6)*smoothstep(.35,.62,w4.g*.6+a.r*.4)*far)*(.055+.26*lum+.42*fr)*(1.-fall)*(.55+.45*far);   // rl4, rl5 = ostré hřebínky drobných vlnek
+          float rl2=pow(max(0.,1.-abs(a.r*.6+b.r*.4-.52)*17.),2.5), rl3=pow(max(0.,1.-abs(a.r*.25+b.r*.75-.60)*15.),2.5); float rl4=pow(max(0.,1.-abs(w4.r*.7+b.r*.3-.51)*19.),3.), rl5=pow(max(0.,1.-abs(w4.r*.8+a.r*.2-.60)*24.),3.); col+=tone*((rl2*.34+rl3*.30)*(.35+1.1*b.g)+(rl4*.85+rl5*.6)*smoothstep(.35,.62,w4.g*.6+a.r*.4)*far)*(.09+.45*lum+.64*fr)*(1.-fall)*(.55+.45*far);   // rl4, rl5 = ostré hřebínky drobných vlnek
           // pád: oblé prameny s lesklými hřbety, nejjasnější v ohybu přes hranu
           float rib=pow(max(0.,1.-abs(b.r-.55)*13.),2.), ri2=pow(max(0.,1.-abs(a.r*.3+b.r*.7-.45)*19.),2.); float bend=smoothstep(.02,.35,fall)*smoothstep(1.,.55,fall);
           col+=mix(vec3(.50,.44,.62),vec3(.52,.55,.80),open)*smoothstep(0.,.3,fall)*(rib*.55+ri2*.34)*(.45+.55*open)*(.6+1.7*bend);

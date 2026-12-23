@@ -37,7 +37,14 @@ export function buildRiver(kit, sh) {
   kit.mats.rekasalmiak = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x8a7c96, flatShading: true }), { key: 'rekasalmiak', frag: 'vec3 vD=normalize(vViewPosition), rD=reflect(-vD,normal); float fD=pow(max(0.,dot(rD,normalize(vec3(.45,.75,.5)))),5.), gD=pow(max(0.,dot(rD,normalize(vec3(-.6,.25,.75)))),4.); outgoingLight=diffuseColor.rgb*(.5+vGlow*.5)+(vec3(.055,.05,.08)+vGlow*.05)*fD+(vGlow*.10+vec3(.02,.018,.03))*gD+vec3(.35,.33,.45)*pow(max(0.,dot(rD,normalize(vec3(.2,.8,.55)))),40.);' });
   kit.mats.rekasalmiak.name = 'propast/reka-salmiak';
   // bonbony v řece a na silnici: syté barvy i mimo dosah luceren, cukr jiskří
-  kit.mats.rekabonbon = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, map: kit.mats.candy.map, bumpMap: low ? null : kit.mats.candy.map, bumpScale: 0.25, shininess: 30, specular: 0x5a5058 }), { key: 'rekabonbon' + (low ? 0 : 1), frag: 'outgoingLight=outgoingLight*.42+diffuseColor.rgb*(vec3(.50,.46,.50)+vGlow*.10);' });
+  kit.mats.rekabonbon = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, map: kit.mats.candy.map, bumpMap: low ? null : kit.mats.candy.map, bumpScale: 0.25, shininess: 30, specular: 0x5a5058 }), { key: 'rekabonbon' + (low ? 0 : 1), frag: `outgoingLight=outgoingLight*.42+diffuseColor.rgb*(vec3(.50,.46,.50)+vGlow*.10);
+    // Cukr je ukotvený na povrchu. Pod rozlišením pixelu zrníčka vyhasnou.
+    vec3 grain=vAirP*7.;
+    float fade=1.-smoothstep(.45,1.8,length(fwidth(grain)));
+    vec3 seed=fract(floor(grain)*vec3(.1031,.11369,.13787));
+    seed+=dot(seed,seed.yzx+19.19);
+    float sugar=fract((seed.x+seed.y)*seed.z);
+    outgoingLight+=fade*(.04*(sugar-.5)+1.1*smoothstep(.86,1.,sugar))*sqrt(diffuseColor.rgb);` });
   kit.mats.rekabonbon.name = 'propast/reka-bonbon';
 
   // ---------- skála ----------
