@@ -4,7 +4,7 @@ Arkádové závody z pohledu třetí osoby: zvířátka v autíčkách z dortík
 Pro 1–4 hráče na jednom zařízení (split-screen). Běží v prohlížeči (Three.js, WebGL, Gamepad API),
 bez instalace čehokoli dalšího. Hlavní cílové zařízení: Lenovo Legion Go S (SteamOS); telefon pouze pro rychlé funkční a vizuální testy.
 
-Verze 1.1.0 nabízí dvanáct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
+Verze 1.14.0 nabízí třináct okruhů v dlouhé i původní variantě, čtyři rychlostní třídy,
 závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 až 2,99 km.
 
 - [Návrh hry](docs/NAVRH.md) – jízdní model, tratě a zkratky, prostředí, power-upy, split-screen, ovládání, nastavení
@@ -13,6 +13,13 @@ závody až osmi aut a pět arén. Na dlouhých tratích se za kolo ujede 2,35 a
 - [Předání grafického vývoje (graphics-overhaul)](docs/GRAPHICS_HANDOFF.md) – aktuální stav, architektura, známé problémy, testy a další kroky.
 
 ![Zkouška stylu](docs/styl-zkouska.jpg)
+
+## Pendreková propast ve verzi 1.14.0
+
+V **Rychlém závodě** přibyla poslední trať v nabídce. Původní varianta měří 2,12 km, dlouhá se sirupovou řekou 2,64 km.
+Z visutého mostu vede cesta do tunelů s okny do propasti, po Horní římse na můstek a přeletem na vrchol pendrekové věže.
+Dolů se jede šroubovicí kolem věže. Tři souběžné cesty označují světelné šipky: horní štola, Spodní římsa s drobkovou rampou a vnitřní závit věže.
+Na můstku je potřeba rychlost. Po pádu do propasti se auto rychle vrátí na trať.
 
 ## Pendreková jeskyně ve verzi 1.1.0
 
