@@ -2,7 +2,7 @@
 // planDeco rozmístí kusy (bez překryvů, mimo otvory, cesty a pruhy pro vodopády) a vyhloubí jim lůžka; buildDeco je postaví.
 import { mulberry32 } from '../../core/util.js';
 import { polar, dth, noise } from './shape.js';
-import { MATNE, MOKRE, clearAir } from './shaft.js';
+import { MOKRE, DALKA, clearAir } from './shaft.js';
 import { FALLS } from './water.js';
 const M = Math.PI / 180 * 170;
 
@@ -16,6 +16,7 @@ export function planDeco(kit, sh, env) {
     for (const f of FALLS) for (const s of f.step || []) if (Math.abs(y - s) < h + 6 && Math.abs(dth(th, f.th)) * M < w + f.w * 0.7 + 6) return false;
     for (const q of taken) if (Math.abs(dth(th, q.th)) * M < q.w + w + gap && Math.abs(y - q.y) < q.h + h + gap) return false;
     if (sh.long && Math.abs(dth(th, 152.7)) * M < 24 + w && y < 22) return false;                                   // sirupový vodopád
+    if (sh.long && Math.abs(dth(th, 156)) * M < 62 + w && y - h < 24 && y + h > -8) return false;     // za stěnou vede soutěska řeky a před ní je z ní výhled (k6)
     if (Math.abs(dth(th, W.bridge.thWall)) * M < 17 + w && Math.abs(y - 12) < 26 + h) return false;                  // kotvení mostu
     for (let a = -w; a <= w + 0.1; a += Math.max(3, w / 2)) for (let b = -h; b <= h + 0.1; b += Math.max(3, h / 3)) if (nearRoad(th + a / M, y + b, 24, over)) return false;
     return true;
@@ -27,6 +28,12 @@ export function planDeco(kit, sh, env) {
 
   for (const [, th, y] of env.braces) { take(th, y + 3, 6, 9); take(th, y + 16, 3, 8); }
   take(-122, 58, 24 * M, 9);   // výhled z ostrohu a u ústí zůstane bez sloupců
+
+  // výběžek vlevo od ústí (k1): dva šneci na čele natočeném k výjezdu, před hranou sloupec, u ústí lucerna na skalce
+  { const { at, a, b } = env.spur, A = polar(...a), B = polar(...b), yaw = Math.atan2(A[2] - B[2], B[0] - A[0]), P = polar(...at(0.5)), L = polar(-111, 172), s = Math.sin(yaw) * (L[0] - P[0]) + Math.cos(yaw) * (L[2] - P[2]) > 0 ? 0 : Math.PI;
+    for (const [f, y, d] of [[0.62, 76, 12.5], [0.62, 63.8, 9]]) { const [th, r] = at(f); plan.snails.push({ th, y, d, r, spin: rnd() * 6.3, face: yaw + s, near: 1 }); }
+    plan.stacks.push({ th: -99, y: 58, n: 11, w: 4.4, r: 153.6, seed: 5, near: 1 }); plan.shelves.push({ th: -99, y: 58, r: 154.8, s: 6.2, k: 0.9, lamp: true, w: 4.4 }, { th: -103.2, y: 65.5, r: 165.4, s: 4.4, bare: 1, k: 1.1, lamp: true, w: 0 });
+    take(-96, 70, 28, 22); }
 
   // vzdálené cesty: úzké krémové římsy; { th0, th1, y, dy } (dy = stoupání po délce)
   for (const [a, b, y, dy] of [[-22, 44, -34, 10], [52, 104, -62, -8], [178, 262, -40, 8], [-98, -30, -72, 12], [120, 200, -104, 10], [-6, 66, 104, -8], [-84, -28, 98, 7], [62, 108, 62, 6]]) {
@@ -61,7 +68,7 @@ export function planDeco(kit, sh, env) {
     const T = { st, y, deep, half, seed: ks, lamps: [] }, big = far(th); plan.terraces.push(T); beds.push({ th, y: y + 3, w: half - 1.5, h: 2.6, r: st[n >> 1].b + 0.4, box: 1, deep: 1 });
     const cnt = Math.max(1, Math.round(half / 7.5)), used = [];
     for (let k = 0; k < cnt; k++) {   // sloupec stojí na polici celý před skálou; kde se stěna sklání, je nižší
-      const i = Math.round(n * ((k + 0.5) / cnt + (rnd() - 0.5) * 0.25)), q = st[Math.min(n - 1, Math.max(1, i))]; let w = (4.4 + rnd() * 1.2 + (rnd() < 0.3 ? 1.9 : 0)) * big, num = 6 + Math.floor(rnd() * 7), r = 0;
+      const i = Math.round(n * ((k + 0.5) / cnt + (rnd() - 0.5) * 0.25)), q = st[Math.min(n - 1, Math.max(1, i))]; let w = (4.4 + rnd() * 1.2 + (rnd() < 0.3 ? 1.9 : 0)) * big, num = (k + ks) % 2 ? 4 + Math.floor(rnd() * 3) : 8 + Math.floor(rnd() * 6), r = 0;   // vedle vysokého sloupce nízký
       for (r = Math.max(q.a + 0.6 * w, q.b - 0.72 * w); num > 3; num--) { let m = 1e9; for (let h = 2; h < num * 0.42 * w; h += 3) for (const e of [-0.6, 0, 0.6]) m = Math.min(m, maxR(q.th + e * w / M, q.y + h)); if (m > r + 0.5 * w) break; }
       const H = num * 0.42 * w; if (num < 4 || used.some((u) => Math.abs(dth(u, q.th)) * M < w * 1.7) || !free(q.th, y + 4 + H / 2, w * 0.62, H / 2 - 2, 0.6, 9)) continue;
       used.push(q.th); plan.stacks.push({ th: q.th, y: q.y, n: num, w, r, seed: Math.floor(rnd() * 1e6) }); take(q.th, y + 3 + H / 2, w * 0.62, H / 2); beds.push({ th: q.th, y: y + H / 2 + 1.5, w: w * 0.78, h: H / 2 + 0.5, r: r + 0.52 * w, box: 1, deep: 1 });
@@ -103,11 +110,11 @@ export function buildDeco(kit, sh, env, plan) {
     const back = new T.CircleGeometry(0.99, 20).translate(0, 0, 0.015), hub = new T.SphereGeometry(w * 0.62, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(0, 0, 0.03);
     return kit.mergeGeo([g, rim, back, hub]);
   };
-  kit.mats.snek = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, specular: 0 }), { key: 'snek', frag: MOKRE }); clearAir(kit.mats.snek, 0.4); kit.mats.snek.name = 'propast/snek';
+  kit.mats.snek = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, specular: 0 }), { key: 'snek', frag: MOKRE + DALKA(0.4) }); clearAir(kit.mats.snek, 0.4); kit.mats.snek.name = 'propast/snek';
   // cukr sloupců: vlastní barva se drží i ve stínu a v dálce, černá zůstává černá
-  kit.mats.sladke = clearAir(kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, map: kit.mats.candy.map, bumpMap: low ? null : kit.mats.candy.map, bumpScale: 0.6, shininess: 26, specular: 0x2a242c }), { key: 'sladke', frag: 'outgoingLight=max(outgoingLight*.92,diffuseColor.rgb*(.74+.18*normal.y+.7*vGlow));' }), 0.24); kit.mats.sladke.name = 'propast/sladke';
+  kit.mats.sladke = clearAir(kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, map: kit.mats.candy.map, bumpMap: low ? null : kit.mats.candy.map, bumpScale: 0.6, shininess: 26, specular: 0x2a242c }), { key: 'sladke', frag: 'outgoingLight=max(outgoingLight*.92,diffuseColor.rgb*(.74+.18*normal.y+.7*vGlow));' + DALKA(0.3) }), 0.24); kit.mats.sladke.name = 'propast/sladke';
   const snails = inst('Lékořicoví šneci', snail(low ? 20 : 32, [[-0.5, 0], [-0.3, 0.72], [0, 1], [0.3, 0.72], [0.5, 0]]), 'snek', { far: 430 }), snailsFar = inst('Lékořicoví šneci v dálce', snail(26, [[-0.5, 0], [-0.2, 0.92], [0.2, 0.92], [0.5, 0]]), 'snek', { far: 430 });
-  for (const s of plan.snails) { const R = s.d / 2, z = R > 8 ? 1.3 : 0.8; ((Math.abs(dth(s.th, -165)) < 48 && s.y > 30) || (Math.abs(dth(s.th, 112)) < 32 && s.y > -10) ? snails : snailsFar)({ p: polar(s.th, s.r - z, s.y), q: new T.Quaternion().setFromEuler(new T.Euler(0, yawOf(s.th), 0)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), s.spin)), s: R, color: 0x0d070c, key: 's' + Math.floor(sector(s.th) / 3) }); }
+  for (const s of plan.snails) { const R = s.d / 2, z = R > 8 ? 1.3 : 0.8; ((Math.abs(dth(s.th, -165)) < 48 && s.y > 30) || (Math.abs(dth(s.th, 112)) < 32 && s.y > -10) ? snails : snailsFar)({ p: s.face === undefined ? polar(s.th, s.r - z, s.y) : [polar(s.th, s.r)[0] + Math.sin(s.face) * z, s.y, polar(s.th, s.r)[2] + Math.cos(s.face) * z], q: new T.Quaternion().setFromEuler(new T.Euler(0, s.face ?? yawOf(s.th), 0)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), s.spin)), s: R, color: 0x0d070c, key: 's' + Math.floor(sector(s.th) / 3) }); }
 
   // ---------- sloupce allsorts ----------
   const block = chamfer(T, 0.5, 0.5, 0.5, 0.11), ring = new T.TorusGeometry(0.31, 0.19, low ? 6 : 8, low ? 12 : 18), LIGHT = [PAL.pink, PAL.yellow, PAL.white, PAL.orange, PAL.pink, PAL.yellow, PAL.white];
@@ -123,28 +130,28 @@ export function buildDeco(kit, sh, env, plan) {
   function at(c, x, y) { return [c.th + x / M, c.r, y]; }
 
   // ---------- skalní římsy a pilíře z modelů ----------
-  const rock = {}; for (const [n, cells] of [['propast-rimsa', low ? 7 : 8.6], ['propast-stena', low ? 12 : 16]]) { const g = kit.model(n, kit.models, { color: 0xe8d4e0 }); if (g) { kit.mats[n] = kit.abyssal(new T.MeshPhongMaterial({ color: new T.Color(1.15, 1.32, 1.35), vertexColors: true, map: kit.mats[n].map, shininess: 20, specular: 0x0c0a10 }), { key: 'skalka', frag: MATNE }); clearAir(kit.mats[n], 0.75); kit.mats[n].name = 'propast/' + n; } rock[n] = g ? { g: thin(T, g, cells), mat: n } : { g: fallback(T, n), mat: 'skala' }; }
+  const rock = {}; for (const [n, cells] of [['propast-rimsa', low ? 7 : 8.6], ['propast-stena', low ? 12 : 16]]) { const g = kit.model(n, kit.models, { color: 0xe8d4e0 }); rock[n] = g ? thin(T, g, cells) : fallback(T, n); }   // zjednodušený model ztratí svůj vzor: nese stejnou skálu jako stěna
   const LAMPS = [0xffb640, 0xffa62e, 0xffc054];
   plan.shelves.forEach((s, i) => {
-    const R = rock['propast-rimsa'], rn = mulberry32(700 + i), H = s.s * s.k, turn = (rn() - 0.5) * 0.5; put(R.mat, place(R.g.clone(), s.th, s.r + s.s * 0.02, s.y - 0.6 * H, { yaw: turn, s: [s.s * (0.92 + rn() * 0.2), H, s.s * 1.12] }), { key: 'skaly' + Math.floor(sector(s.th) / 2) + zone(s.y), name: 'Skalní římsy' });
+    const R = rock['propast-rimsa'], rn = mulberry32(700 + i), H = s.s * s.k, turn = (rn() - 0.5) * 0.5; put('skala', env.facet(place(R.clone(), s.th, s.r + s.s * 0.02, s.y - 0.6 * H, { yaw: turn, s: [s.s * (0.92 + rn() * 0.2), H, s.s * 1.12] }), 0.7, true), { key: 'skaly' + Math.floor(sector(s.th) / 2) + zone(s.y), name: 'Skalní římsy' });
     // patka: skála pod římsou se zužuje zpět do stěny
-    const tip = Math.min(Math.max(s.s * 0.5, rockR(s.th, s.y - 2.3 * H) + 1.2 - s.r), env.maxR(s.th, s.y - 2.3 * H) + 0.4 - s.r), foot = kit.tube([[-0.95, 0.06, 1], [-1.35, 0.25, 0.8], [-1.8, 0.62, 0.5], [-2.3, 1, 0.14]].map(([h, o]) => polar(s.th, s.r + tip * o, s.y + h * H)), (q, t) => s.s * (0.78 - 0.66 * t) * (0.95 + 0.1 * rn()), { sides: 7, color: 0xffffff, cap: false }); put('skala', env.facet(foot, 0.85, true), { key: 'stena-c' + Math.floor(sector(s.th) / 2), name: 'Skalní římsy' });
+    const tip = Math.min(Math.max(s.s * 0.5, rockR(s.th, s.y - 2.3 * H) + 1.2 - s.r), env.maxR(s.th, s.y - 2.3 * H) + 0.4 - s.r), foot = kit.tube([[-0.6, 0.1, 1], [-1.2, 0.2, 0.8], [-1.8, 0.62, 0.5], [-2.3, 1, 0.14]].map(([h, o]) => polar(s.th, s.r + tip * o, s.y + h * H)), (q, t) => s.s * (t < 0.02 ? 0.5 : 0.8 - 0.68 * t) * (0.95 + 0.1 * rn()), { sides: 7, color: 0xffffff, cap: false }); put('skala', env.facet(foot, 0.85, true), { key: 'stena-c' + Math.floor(sector(s.th) / 2), name: 'Skalní římsy' });
     const side = rn() < 0.5 ? -1 : 1, ls = (1.6 + rn() * 0.9) * (s.s > 6.6 ? 1.45 : 1), x = s.w ? side * (s.w * 0.5 + 0.9 + ls * 0.3) : side * s.s * 0.25 * rn(), z = s.w ? s.s * 0.36 : s.s * 0.28;
     if (s.lamp && !(s.w && rn() < 0.22)) (Math.abs(dth(s.th, -165)) < 50 && s.y > 60 ? kit : env).lantern(local(s.th, s.r, s.y, x, 0.76 * ls - 0.1, z), ls, { r: 24 + ls * 4, power: 1.7, color: LAMPS[i % 3], halo: 2.7 * ls, yaw: rn() * 3 });
     // drobné sladkosti u paty
-    if (!s.w) for (let k = 0; k < 2; k++) { const w = 1.3 + rn() * 1.4, xx = -side * (0.15 + 0.3 * k) * s.s, col = LIGHT[Math.floor(rn() * 7)]; for (let m = 0; m < 2 + k; m++) put('sladke', place(block.clone(), ...at({ th: s.th, r: s.r - s.s * 0.1 }, xx, s.y + (m + 0.5) * w * 0.55 - 0.15), { yaw: rn(), s: [w, w * 0.56, w] }), { color: m % 2 ? 0x0d080d : col, key: 'bon' + Math.floor(sector(s.th) / 2) + zone(s.y), uv: 3, name: 'Sloupce allsorts' }); }
+    if (!s.w && !s.bare) for (let k = 0; k < 2; k++) { const w = 1.3 + rn() * 1.4, xx = -side * (0.15 + 0.3 * k) * s.s, col = LIGHT[Math.floor(rn() * 7)]; for (let m = 0; m < 2 + k; m++) put('sladke', place(block.clone(), ...at({ th: s.th, r: s.r - s.s * 0.1 }, xx, s.y + (m + 0.5) * w * 0.55 - 0.15), { yaw: rn(), s: [w, w * 0.56, w] }), { color: m % 2 ? 0x0d080d : col, key: 'bon' + Math.floor(sector(s.th) / 2) + zone(s.y), uv: 3, name: 'Sloupce allsorts' }); }
   });
-  plan.walls.forEach((s, i) => { const R = rock['propast-stena'], rn = mulberry32(300 + i); put(R.mat, place(R.g.clone(), s.th, s.r, s.y, { yaw: (rn() - 0.5) * 0.5, s: [s.s * (1.1 + rn() * 0.5), s.s, s.s * 0.8] }), { key: 'skaly' + Math.floor(sector(s.th) / 2) + zone(s.y), name: 'Skalní pilíře', color: 0xffffff }); });
+  plan.walls.forEach((s, i) => { const R = rock['propast-stena'], rn = mulberry32(300 + i); put('skala', env.facet(place(R.clone(), s.th, s.r, s.y, { yaw: (rn() - 0.5) * 0.5, s: [s.s * (1.1 + rn() * 0.5), s.s, s.s * 0.8] }), 0.7, true), { key: 'skaly' + Math.floor(sector(s.th) / 2) + zone(s.y), name: 'Skalní pilíře' }); });
 
   // ---------- skalní terasy: vršek, zaoblená hrana a podseknutý spodek jako jeden plát ----------
-  const lampOn = (p, s, rn, o = {}) => env.lantern(p, s, { r: 30, power: 2.3, color: LAMPS[Math.floor(rn() * 3)], halo: 2.7 * s, yaw: rn() * 3, ...o });
+  const lampOn = (p, s, rn, o = {}) => env.lantern(p, s, { r: 32, power: 3, color: LAMPS[Math.floor(rn() * 3)], halo: 3.4 * s, yaw: rn() * 3, ...o });
   plan.terraces.forEach((q) => {
     const n = q.st.length - 1, rn = mulberry32(q.seed), key = 'terasa' + Math.floor(sector(q.st[n >> 1].th) / 2), H = 7 + q.deep * 1.1 + 4 * rn(), top = (p, r) => p.y + 0.5 * noise(p.th * 0.9, r / 3, 4) * Math.min(1, Math.max(0, (r - p.a) / 2));
     const PR = [[1.6, 0.4], [1, 0], [0.55, 0], [0.12, 0.05], [0, -0.45], [0.02, -1.7], [0.16, -2.7], [0.2, -4.2], [0.5, -0.62 * H], [0.86, -0.86 * H], [1.7, -1.05 * H]];
     const g = kit.sheet(n, PR.length - 1, (u, v, i, j) => { const p = q.st[i], [f, h] = PR[j], d = p.b - p.a, e = Math.min(1, d / q.deep), lump = j > 3 ? 1.9 * noise(p.th * 0.62, h / 5 + q.seed, 3) + 0.9 * noise(p.th * 1.7, h / 9 + q.seed, 7) : 0, r = Math.max(p.a, p.b - d * (1 - f)) + (f > 1 ? 2 : 0) - (j === 6 ? 0.2 : 0) + lump * (j > 5 ? 1 : 0.5); return polar(p.th, Math.min(r, p.lim), (j < 4 ? top(p, r) : p.y) + h * (j > 4 ? 0.35 + 0.65 * e : 1)); }, { flip: true });
     if (g.attributes.normal.getY((n + 1) * 2 + (n >> 1)) < 0) { const x = g.index.array; for (let k = 0; k < x.length; k += 3) { const t = x[k]; x[k] = x[k + 1]; x[k + 1] = t; } g.computeVertexNormals(); }
     // světlý vršek a hrana, spodek tone ve stínu: police čitelně vystoupí ze stěny
-    const f = env.facet(g, 0.55, true), P = f.attributes.position, C = f.attributes.color; for (let k = 0; k < P.count; k++) { const d = q.y - P.getY(k), s = d < 2 ? 1.3 : 0.28 + 0.75 * Math.exp(-(d - 2) / 3.2); C.setXYZ(k, C.getX(k) * s * (d > 2 ? 0.9 : 1), C.getY(k) * s, C.getZ(k) * s * (d > 2 ? 1.12 : 1)); } put('skala', f, { key, name: 'Skalní terasy' });
+    const f = env.facet(g, 0.55, true), P = f.attributes.position, C = f.attributes.color; for (let k = 0; k < P.count; k++) { const d = q.y - P.getY(k), s = d < 2 ? 1.5 : 0.28 + 0.75 * Math.exp(-(d - 2) / 3.2); C.setXYZ(k, C.getX(k) * s * (d > 2 ? 0.9 : 1), C.getY(k) * s, C.getZ(k) * s * (d > 2 ? 1.12 : 1)); } put('skala', f, { key, name: 'Skalní terasy' });
     for (const l of q.lamps) { const p = q.st[l.i], r = p.a + 1.3 + 0.8 * rn(); lampOn(polar(p.th, r, top(p, r) + 0.78 * l.s - 0.08), l.s, rn); }
     // drobné sladkosti po hraně
     for (let k = 1; k < n; k += 2) { if (rn() < 0.45) continue; const p = q.st[k], w = 0.8 + rn() * 0.9, r = p.a + 0.9 + rn() * 2.2; if (p.b - r < 1 || q.lamps.some((l) => Math.abs(l.i - k) < 1)) continue; put('sladke', place(block.clone(), p.th, r, top(p, r) + w * 0.26, { yaw: rn() * 3, s: [w, w * 0.6, w] }), { color: LIGHT[Math.floor(rn() * 7)], key: 'bon' + Math.floor(sector(p.th) / 2) + zone(p.y), uv: 3, name: 'Sloupce allsorts' }); }
