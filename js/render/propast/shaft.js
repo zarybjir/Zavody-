@@ -11,13 +11,11 @@ const STEP = 23, K0 = -11, K1 = 8, CELLS = 72, TILES = 34;   // lavice po 23 m, 
 
 // skála je matná: odlesky a obrysové světlo nesmí přebít vzor (jinak šikmé plochy zšednou)
 export const MATNE = 'outgoingLight=min(outgoingLight,diffuseColor.rgb*(1.04+vGlow)+vec3(.004,.004,.010));';
-// mokrá lékořice: černá plocha, ostrý pruh světla shora a drobné teplé odlesky luceren; do dálky lesk slábne, ať zůstane černá.
-// nW = normála ve světě
-const LESK = `vec3 vL=normalize(cameraPosition-vAirP), rL=reflect(-vL,nW); float fL=pow(1.-abs(dot(nW,vL)),5.), farL=smoothstep(45.,170.,distance(cameraPosition,vAirP));
-  float gL=pow(max(dot(rL,vec3(.577,.590,.565)),0.),44.)+pow(max(dot(rL,vec3(-.620,.480,.620)),0.),44.)+pow(max(dot(rL,vec3(.545,.440,-.713)),0.),44.)+pow(max(dot(rL,vec3(-.690,.560,-.459)),0.),44.);
-  outgoingLight=diffuseColor.rgb*(.62+.3*rL.y+vGlow*.7)+vec3(.46,.55,.78)*pow(smoothstep(.72,1.,rL.y),2.)*mix(1.,.22,farL)
-    +(vec3(.20,.16,.13)+min(vGlow,vec3(1.3))*vec3(.95,.8,.55))*gL*mix(1.,.3,farL)+(vec3(.03,.04,.07)+vGlow*.10)*fL;`;
-export const MOKRE = 'vec3 nW=inverseTransformDirection(normal,viewMatrix);' + LESK;
+// šneci: černá lékořice s úzkým leskem po hřbetu závitu; světlo shora jen tenká čára, teplé odlesky luceren; do dálky slábne. nW = normála ve světě
+export const SNEK = `vec3 nW=inverseTransformDirection(normal,viewMatrix), vL=normalize(cameraPosition-vAirP), rL=reflect(-vL,nW); float fL=pow(1.-abs(dot(nW,vL)),5.), farL=smoothstep(45.,170.,distance(cameraPosition,vAirP));
+  float gL=pow(max(dot(rL,vec3(.577,.590,.565)),0.),60.)+pow(max(dot(rL,vec3(-.620,.480,.620)),0.),60.)+pow(max(dot(rL,vec3(.545,.440,-.713)),0.),60.)+pow(max(dot(rL,vec3(-.690,.560,-.459)),0.),60.);
+  outgoingLight=diffuseColor.rgb*(.62+.3*rL.y+min(vGlow,vec3(1.))*.6)+vec3(.15,.145,.16)*pow(max(dot(nW,normalize(vL+vec3(0.,1.1,0.))),0.),90.)*mix(1.,.6,farL)
+    +(vec3(.10,.085,.075)+min(vGlow,vec3(1.))*vec3(.30,.22,.13))*min(gL,1.)*mix(1.,.4,farL)+vec3(.02,.022,.035)*fL;`;
 // roztavená lékořice: mělké rýhy vedou podél tvaru (uv.y), takže odlesky jsou dlouhé a klidné; okraj hřejí lucerny
 const RYHY = `vec3 tavN(vec3 n, vec2 u, vec3 p){ float f=6.2832*(2.*u.x+.22*sin(u.y)+.12*sin(u.y*2.+1.7)), w=fwidth(f); vec3 px=dFdx(p), py=dFdy(p), a=cross(py,n), b=cross(n,px); float d=dot(px,a); vec3 g=sign(d)*(a*dFdx(f)+b*dFdy(f)); float l=length(g);
   return l<1e-6?n:normalize(n-g/l*cos(f)*.46*(1.-smoothstep(.5,2.,w))); }
@@ -64,8 +62,8 @@ export function buildShaft(kit, sh) {
   }
   const level = (th, k, c = cell(th)) => { const a = th * RAD; return STEP * k + 5.5 * noise(Math.cos(a) * 3.1 + k * 7.3, 2, Math.sin(a) * 3.1) + 2.6 * (hash(c.id, k + 40) - 0.5); };
   const depth = (th, k) => { const a = th * RAD; return 12 * smooth(-0.4, 0.5, noise(Math.cos(a) * 4.3, k * 5.7 + 20, Math.sin(a) * 4.3)); };
-  // výklenek podél Horní římsy: mezi silnicí a skálou zůstane police pro lucerny, sloupce a šneky
-  const niche = (th, y) => (1 - smooth(27, 34, Math.abs(dth(th, -180)))) * smooth(53, 58, y) * (1 - smooth(80, 92, y));
+  // výklenek podél Horní římsy a nástupu na můstek: mezi silnicí a skálou zůstane police pro lucerny, sloupce a šneky
+  const niche = (th, y) => { const d = dth(th, -180); return (d < 0 ? 1 - smooth(50, 57, -d) : 1 - smooth(27, 34, d)) * smooth(53, 58, y) * (1 - smooth(80, 92, y)); };
   const beds = [];   // lůžka ve skále: { th, y, w, h (poloviny v m), r, box } → rovná plocha o poloměru r
   function form(th, y, k, f, c) {   // f = podíl výšky mezi lavicí k a k + 1
     let r = base(th, y, c), keep = 0;
@@ -91,7 +89,7 @@ export function buildShaft(kit, sh) {
   const lathe = (l, n) => new T.LatheGeometry(l.map((q) => new T.Vector2(...q)), n), farBody = kit.inst('Lucerny na skále', lathe([[0, -0.62], [0.46, -0.56], [0.54, -0.41], [0.43, -0.21], [0.56, 0], [0.43, 0.21], [0.54, 0.41], [0.46, 0.56]], 8), 'glow', { size: 260, far: 460 }), farCap = kit.inst('Lucerny na skále – víčka', kit.mergeGeo([lathe([[0.62, 0.56], [0.46, 0.84], [0.1, 0.92], [0.1, 1.1], [0, 1.12]], 7), lathe([[0, -0.78], [0.44, -0.78], [0.52, -0.58]], 7)]), 'gloss', { size: 260, far: 230 });
   env.lantern = (p, s, o = {}) => { const key = 'q' + Math.floor(sector(thOf(p[0], p[2])) / 3); farBody({ key, p, s, yaw: o.yaw || 0, color: o.color || 0xffb640 }); farCap({ key, p, s, yaw: o.yaw || 0, color: 0x211820 }); kit.lamp(p, { color: 0xffb640, r: 20, power: 1.2, halo: 2.7 * s, ...o }); };
   // vzpěry můstku a ostrohu: [s, th paty, y paty, poloměr, volby]; výzdoba se jejich patám vyhne
-  const pierS = [W.marks.pier, W.marks.gap - 9], braces = [[0.3, 140.5, 43, 0], [0.52, 134.5, 41, 1], [0.74, 129, 40, 0], [0.95, 113.5, 44, 1]].map(([f, th, y, red]) => [mix(...pierS, f), th, y, 1.75, { red: !!red, belly: 13 }]);   // krátká ramena vysoko pod můstkem: mimo vodopád na 122° a mimo výhled od řeky (k6)
+  const pierS = [W.marks.pier, W.marks.gap - 9], braces = [[0.3, 140.5, 43, 0], [0.52, 134.5, 41, 1], [0.74, 129, 40, 0], [0.95, 118.6, 41, 1]].map(([f, th, y, red]) => [mix(...pierS, f), th, y, 1.75, { red: !!red, belly: 13 }]);   // krátká ramena vysoko pod můstkem: mimo vodopád na 122° a mimo výhled od řeky (k6)
   for (const [ds, th, y, dd, red] of [[21, -107, 34, 0, 0], [54, -115, 16, 0, 1], [83, -127, 12, 0, 0], [97, -138, 10, -4, 1]]) braces.push([W.marks.mouth + ds, th, y, 1.75, { dd, red: !!red, key: 'ostroh' }]);
   env.braces = braces;
   const plan = sh.shaftPlan = planDeco(kit, sh, env);
@@ -183,7 +181,7 @@ export function buildShaft(kit, sh) {
   }
   // lomený vzhled: normály napůl hladké a napůl podle plošek; wrap = vzor podle rockUv
   function facet(g, k = 0.5, wrap = false) { g = g.index ? g.toNonIndexed() : g; const p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv, col = wrap ? new Float32Array(p.count * 3) : null, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(); for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); b.cross(c).normalize(); for (let j = i; j < i + 3; j++) { a.fromBufferAttribute(n, j).multiplyScalar(1 - k).addScaledVector(b, k).normalize(); n.setXYZ(j, a.x, a.y, a.z); } if (wrap) { const u = Math.max(0, b.y); for (let j = 0; j < 9; j++) col[i * 3 + j] = 2.0 * (1 - [0.42, 0.54, 0.6][j % 3] * u); } if (wrap) rockUv([0, 1, 2].map((m) => [p.getX(i + m), p.getY(i + m), p.getZ(i + m)]), b.x, b.y, b.z).forEach((w, m) => t.setXY(i + m, w[0], w[1])); } if (wrap) g.setAttribute('color', new T.BufferAttribute(col, 3)); return g; }
-  env.facet = facet;
+  env.facet = sh.facet = facet; sh.dth = dth;
 
   // ---------- Horní a Spodní římsa ----------
   // podlaha mezi silnicí a skálou; Spodní římsa ji má jen tam, kde vedle ní neběží Horní
