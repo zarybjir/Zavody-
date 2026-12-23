@@ -33,6 +33,6 @@ export function buildHall(kit, road) {
   const w = kit.mesh(new T.PlaneGeometry(2200, 1700).rotateX(-Math.PI / 2).translate(-60, POOL, 0), water, 'Hladina'); w.receiveShadow = !low;
 
   // ---------- kopce ----------
-  const rnd = mulberry32(77), hill = kit.inst('Kopce', new T.SphereGeometry(1, low ? 16 : 30, low ? 8 : 15, 0, Math.PI * 2, 0, Math.PI / 2), 'sugar', { shadow: false }), HC = [0xd5efb8, 0xffd3df, 0xfff0b8, 0xc4ecd9, 0xffe0c2];
+  const rnd = mulberry32(77), hill = kit.inst('Kopce', new T.SphereGeometry(1, low ? 16 : 30, low ? 8 : 15, 0, Math.PI * 2, 0, Math.PI / 2), 'sugar', { shadow: false }), HC = [0xd5efb8, 0xffd3df, 0xfff0b8, 0xc4ecd9, 0xe2d8ff];
   for (let k = 0; k < 64; k++) { const far = k % 2, a = k * 2.399, d = (far ? 560 : 400) + rnd() * 90, x = -60 + Math.cos(a) * d * 1.15, z = Math.sin(a) * d * 0.8, r = 46 + rnd() * 56; if (Math.abs(z) < 190 && x > -470 && x < 380) continue; hill({ p: [x, POOL - 3, z], s: [r * 1.25, r * (0.42 + rnd() * 0.3), r], color: HC[k % 5], yaw: rnd() * 6 }); }
 }

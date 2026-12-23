@@ -127,7 +127,7 @@ export class ItemsView {
     this.boxInst = BOX_COL.map((c, j) => inst(mBox[j], this.items.boxes.map((b, i) => i).filter((i) => i % 4 === j)));
     if (mFish) this.fishInst = inst(mFish, this.items.fish.map((f, i) => i));
     // v propasti rybičky svítí zlatě a jsou větší, aby ukazovaly dráhu přeletu i proti tmavé hloubce
-    this.fishSize = 1; if (this.fishInst && world.track.def?.propast) { this.fishSize = 1.55; const g = this.mats.gold = mat.clone(); if (mat.onBeforeCompile) { g.onBeforeCompile = mat.onBeforeCompile; g.customProgramCacheKey = mat.customProgramCacheKey; } g.emissive.setHex(0xff9a10); g.emissiveIntensity = 0.75; g.emissiveMap = null; this.fishInst.material = g; }
+    this.fishSize = 1; if (this.fishInst && (world.track.def?.propast || world.track.def?.cukrovar)) { this.fishSize = 1.55; const g = this.mats.gold = mat.clone(); if (mat.onBeforeCompile) { g.onBeforeCompile = mat.onBeforeCompile; g.customProgramCacheKey = mat.customProgramCacheKey; } g.emissive.setHex(0xff9a10); g.emissiveIntensity = 0.75; g.emissiveMap = null; this.fishInst.material = g; }
     this.fish = this.fishInst ? [] : this.items.fish.map((f) => {
       const g = new THREE.Group();
       if (mFish) g.add(new THREE.Mesh(mFish, mat));

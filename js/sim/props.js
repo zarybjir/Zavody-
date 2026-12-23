@@ -107,6 +107,8 @@ export class Props {
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, px: 0, py: 0, pz: 0, nx: 0, ny: 1, nz: 0,
       s, d,                         // poloha na hlavní trati pro počítačové jezdce (s = NaN, když objekt není na svém místě)
       hs: s, hd: d,                 // stálé místo na trati (u objektu s dráhou její začátek)
+      m: o.rib ? this.track.branches.find((b) => b.name === o.rib) : null,   // objekt na odbočce
+      own: !!o.own,                 // kreslí ho scéna trati, ne PropsView
       path: moving ? { s0: s, s1: o.s1 === undefined ? s : o.s1, d0: d, d1: o.d1 === undefined ? d : o.d1, period: o.period || 4, phase: o.phase || 0, v: o.v } : null,
       awake: false, air: false,     // odstrčený objekt se hýbe, dokud se nezastaví
       away: false, awayT: 0,        // není na svém místě (čas od odstrčení)
@@ -124,15 +126,15 @@ export class Props {
 
   // poloha objektu na jeho dráze (nebo na jeho stálém místě) v čase t → A { x, y, z, nx, ny, nz, s, d }
   pathPos(p, t) {
-    const m = this.track.main, P = p.path; let s = p.hs, d = p.hd;
+    const m = p.m || this.track.main, P = p.path; let s = p.hs, d = p.hd;
     if (P) {
-      if (P.v !== undefined) { s = P.s0 + P.v * t; d = P.d0; }
+      if (P.v !== undefined) { s = P.s0 + (p.m ? (P.v * (t + P.phase * P.period)) % (P.s1 - P.s0) : P.v * t); d = P.d0; }   // na odbočce jede od začátku ke konci a znovu
       else { const u = 0.5 - 0.5 * Math.cos(TAU * (t / P.period + P.phase)); s = lerp(P.s0, P.s1, u); d = lerp(P.d0, P.d1, u); }
     }
     if (m.closed) s = ((s % m.len) + m.len) % m.len;
     m.at(s, d, A); const x = A.x, z = A.z;
     this.track.ground(x, A.y + 0.5, z, 0.5, Q);
-    A.x = x; A.z = z; A.y = Q.y; A.nx = Q.nx; A.ny = Q.ny; A.nz = Q.nz; A.s = s; A.d = d;
+    A.x = x; A.z = z; A.y = Q.y; A.nx = Q.nx; A.ny = Q.ny; A.nz = Q.nz; A.s = p.m ? NaN : s; A.d = d;
     return A;
   }
 
@@ -150,7 +152,7 @@ export class Props {
         if (p.awayT > p.K.back && (!p.awake || p.awayT > 2 * p.K.back)) this.tryReturn(p, karts, time);
       } else if (p.path) {
         this.pathPos(p, time);
-        p.vx = (A.x - p.x) / dt; p.vz = (A.z - p.z) / dt; p.vy = 0;
+        p.vx = (A.x - p.x) / dt; p.vz = (A.z - p.z) / dt; p.vy = 0; if (p.m && Math.abs(p.vx) + Math.abs(p.vz) > 60) { p.vx = p.vz = 0; p.px = A.x; p.py = A.y; p.pz = A.z; p.born = time; }   // skok zpět na začátek odbočky není pohyb
         p.x = A.x; p.y = A.y; p.z = A.z; p.nx = A.nx; p.ny = A.ny; p.nz = A.nz; p.s = A.s; p.d = A.d;
       }
     }

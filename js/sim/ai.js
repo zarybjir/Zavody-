@@ -5,6 +5,7 @@
 import { angDiff, clamp, lerp, mulberry32 } from '../core/util.js';
 import { TUNE, SURF } from './tune.js';
 import { turnRate, driftRate } from './kart.js';
+import { sugarLane, atGate } from './cukrovar.js';
 import {orlojBranchAllowed,mechanismState,pressHeads,PRESS_SOLID} from './orloj.js';
 
 const A = {}, B = {}, G = {};
@@ -24,7 +25,7 @@ export function dodge(k, track, T, props, karts, look, aim, ents, see = 1, machi
     if (Math.abs(d + side * (need + 0.4)) > room) side = -side;
     best = ds; out = clamp(d + side * (need + 0.4), -room, room);
   };
-  if (props) for (const p of props.list) if (p.s === p.s) test(p.s, p.d, p.r);   // odstrčený objekt (NaN) se neřeší
+  if (props) for (const p of props.list) if (p.s === p.s && !(p.own && karts)) test(p.s, p.d, p.r);   // odstrčený objekt (NaN) se neřeší; mezi sloupky bran si soupeř vybírá pruh (sugarLane), hýbe se jim jen asistence
   // past: každý jezdec si jí buď všimne, nebo ne (stálé rozhodnutí podle čísla pasti a auta); vlastní čerstvě položenou neřeší
   if (ents) for (const e of ents) if (e.s === e.s && !(e.arm > 0 && e.owner === k.id) && (e.type === 'wall' || ((Math.imul(e.id, 2654435761) + Math.imul(k.id + 1, 40503)) >>> 0) % 1000 < see * 1000)) test(e.s, e.d, e.r || 0.9);   // zeď vidí každý
   // lis orloje: deska, která bude při příjezdu dole nebo právě sjíždí, je překážka na své polovině vozovky
@@ -174,7 +175,9 @@ export function aiDrive(world, i) {
       for(const p of world.devices)if(p.kind==='bumper' && Math.hypot(p.x-k.x,p.z-k.z)<38 && line*p.d>0)line=-Math.sign(p.d);   // buben objede druhou stranou
       aim=lerp(aim,line,D.expert);
     }
+    let lane = NaN; if (world.sugar) { lane = sugarLane(world.sugar, k, world.time, D.skill); if (lane === lane) aim = clamp(lane, -hw + 2, hw - 2); }
     const [d, near] = dodge(k, track, T, world.props, world.karts, look, aim, world.items.ents, lerp(0.45, 0.97, D.skill), world.orloj, world.time); aim = d; if (near < 1e9) look = clamp(near, 6, look);
+    if (lane === lane && atGate(world.sugar, k)) aim = lane;   // mezi sloupky už se nikomu nevyhýbá
     if(track.def.spires)for(const o of track.def.spires){
       const ds=o.s-k.prog;
       if(ds>0 && ds<look+16){

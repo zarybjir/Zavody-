@@ -5,6 +5,7 @@ export const introDuration = 4.8;
 // Výrazný otevřený úsek se hledá jen při startu, včetně prodloužených tratí.
 export function introSpot(road,id) {
   if(id==='pendrekova-propast')return {abyss:true};
+  if(id==='duhovy-cukrovar')return {ring:true};
   if(id==='pendrekova-jeskyne')return {gallery:true};
   let best=-Infinity, spot=0;
   for(let i=0;i<road.n;i++){
@@ -26,6 +27,11 @@ export function introShot({time,spot},pos,yaw) {
     }
     const u=(time-1.8)/1.2;
     return [-46+6*u,14.6-2.2*u,133-11*u,8,30+4*u,16,74];
+  }
+  if(time<3 && spot.ring){
+    // Zvenku přes sirupovou lagunu k hale, potom skrz obří kroužek dolů ke startu.
+    const t=time/3, u=t*t*(3-2*t);
+    return [168-150*u,96-30*u,-70+72*u, -40+20*u,52-22*u,10+50*u,62+8*u];
   }
   if(time<3 && spot.gallery){
     // Pod klenbou podél první galerie, poté pohled na společný výklenek.

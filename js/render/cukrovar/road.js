@@ -35,7 +35,7 @@ export function buildRoad(kit) {
     const P = R.pts.map((p, k) => { const a = R.pts[Math.max(0, k - 1)], b = R.pts[Math.min(n - 1, k + 1)], m = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, w = d * R.side; return [p[0] - (b[2] - a[2]) / m * w, p[1] + h, p[2] + (b[0] - a[0]) / m * w]; });
     for (let k = 0, step = 45; k < n - 1; k += step) put('cane', kit.tube(P.slice(k, Math.min(n, k + step + 1)), rad, { sides: low ? 6 : 10 }), { color: wall ? PAL.red : PAL.yellow, key: 'o' + R.r.id + ':' + Math.floor((R.i0 + k) / 55), name: 'Okraj' });
     for (const e of [0, n - 1]) { const p = P[e], J = joints.find((q) => Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]) < 1.8); if (J) { J.r = Math.max(J.r, rad); J.p = lerp(J.p, p, 0.5); } else joints.push({ p, r: rad }); } }
-  for (const J of joints) knob({ p: J.p, s: J.r * 1.5, color: J.r > 0.4 ? 0xffffff : PAL.red });
+  for (const J of joints) knob({ p: J.p, s: J.r * 1.18, color: J.r > 0.4 ? 0xffffff : PAL.red });
 
   // ---------- značení ----------
   const mark = kit.quads(), strip = (r, s0, s1, d0, d1, col, h = 0.035) => { const n = Math.max(1, Math.ceil((s1 - s0) / 2)); for (let k = 0; k < n; k++) { const a = s0 + (s1 - s0) * k / n, b = s0 + (s1 - s0) * (k + 1) / n; mark.q(at(r, a, d0, h), at(r, a, d1, h), at(r, b, d1, h), at(r, b, d0, h), col); } };

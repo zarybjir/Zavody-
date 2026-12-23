@@ -104,6 +104,9 @@ export const Sound = {
     else if (name === 'boost') T(200, 700, 0.45, 'sawtooth', 0.14);
     else if (name === 'hit') { T(700, 120, 0.5, 'sawtooth', 0.25); T(500, 90, 0.5, 'square', 0.12, 0.05); }
     else if (name === 'block') { T(1200, 1200, 0.08, 'sine', 0.3); T(1600, 800, 0.25, 'sine', 0.25, 0.06); }
+    else if (name === 'dye') { T(520, 170, 0.28, 'sine', 0.3); T(300, 620, 0.14, 'sine', 0.2, 0.16); }   // šplouchnutí sirupu
+    else if (name === 'sorted') { [659, 880, 1319].forEach((f, i) => T(f, f, 0.16, 'triangle', 0.24, i * 0.07)); }
+    else if (name === 'bow') { T(1175, 1568, 0.12, 'triangle', 0.2); T(1568, 2093, 0.16, 'triangle', 0.18, 0.1); }
     else if (name === 'fish') T(1300, 1700, 0.09, 'sine', 0.2);
     else if (name === 'land') T(140, 50, 0.16, 'sine', 0.4);
     else if (name === 'bump') { T(156,54,.105,'sine',.42); T(360,125,.05,'triangle',.17); }
@@ -158,7 +161,7 @@ export const Sound = {
     }
     for (let i = 0; i < w.karts.length; i++) {
       const k = w.karts[i], me = i < this.n, p = this.prev[i], info = R ? R.info[i] : null;
-      const now = { itemT: k.itemT > 0, item: k.item, spin: k.spinT > 0, shield: k.shield > 0, fish: k.fish, boost: k.boostT > 0, ground: k.ground, res: k.resT > 0, laps: info ? info.laps : 0, fin: info ? info.fin : false, hitV: k.hitV, pins:k.pins, landing:k.landingT>0, contact:k.contactId, ready:k.draft>=1 };
+      const now = { itemT: k.itemT > 0, item: k.item, spin: k.spinT > 0, shield: k.shield > 0, fish: k.fish, boost: k.boostT > 0, ground: k.ground, res: k.resT > 0, laps: info ? info.laps : 0, fin: info ? info.fin : false, hitV: k.hitV, pins:k.pins, dye: k.dye, sorted: k.sorted, bow: k.bow, landing:k.landingT>0, contact:k.contactId, ready:k.draft>=1 };
       if (p && me && running) {
         if (now.itemT && !p.itemT) this.play('box');
         if (now.item && !p.item) this.play('got');
@@ -172,6 +175,7 @@ export const Sound = {
           if (now.pins >= 3 && p.pins < 3 || now.pins >= 6 && p.pins < 6)
             this.tone(note*1.5, note*1.5, 0.18, 'triangle', 0.18, 0.08);
         }
+        if (now.dye && now.dye !== p.dye) this.play('dye'); if (now.sorted > p.sorted) this.play('sorted'); if (now.bow && !p.bow) this.play('bow');
         if (now.landing && !p.landing) this.tone(740,1480,0.2,'sine',0.17);
         if (now.boost && !p.boost) this.play('boost');
         if (now.ground && !p.ground && k.landV > 4) this.play('land');

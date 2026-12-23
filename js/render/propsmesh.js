@@ -169,7 +169,7 @@ export class PropsView {
     this.world = world; this.list = world.props.list; const hi = quality !== 'low';
     const root = this.root = new THREE.Group(); scene.add(root);
     this.kinds = PROP_IDS.map((id, kind) => {
-      const items = this.list.filter((p) => p.kind === kind); if (!items.length) return null;
+      const items = this.list.filter((p) => p.kind === kind && !p.own); if (!items.length) return null;
       const sh = SHAPES[id](hi), [finish,size,gloss]=finishes[id];
       const mat=sh.jelly?jelly(items.length,quality):finishMaterial(finish,quality,gloss);
       mat.side=THREE.FrontSide;
@@ -188,7 +188,7 @@ export class PropsView {
     // stav pro vykreslení každého objektu: základní natočení (podle svahu a směru trati), otáčení pohybem, zhoupnutí
     const A = {};
     this.state = this.list.map((p) => {
-      if (p.hs === p.hs) world.track.main.at(p.hs, p.hd, A);
+      if (p.hs === p.hs) (p.m || world.track.main).at(p.hs, p.hd, A);
       const yaw = PROP_IDS[p.kind] === 'donut' || PROP_IDS[p.kind] === 'goo' ? A.yaw : PROP_IDS[p.kind] === 'cube' || PROP_IDS[p.kind] === 'tree' ? p.id * 1.3 : 0;
       N.set(p.nx, p.ny, p.nz); if (PROP_IDS[p.kind] === 'tree') N.lerp(Y, 0.7).normalize();   // strom stojí skoro svisle i na svahu
       let sink = 0;

@@ -20,6 +20,7 @@ export function makeKart(id) {
     dist: 0,                             // ujetá vzdálenost po trati od startovní čáry včetně celých kol (pro pořadí a kola)
     resT: 0,                             // zbývající stání po návratu na trať (s); auto je po tu dobu nehmotné
     steer: 0, vf: 0, vr: 0,              // vyhlazené řízení, podélná a boční rychlost
+    dye: 0, dyeT: -9, sorted: -9, bow: false,   // Duhový cukrovar: barva z barvírny, čas obarvení a průjezdu vlastní brankou, mašle z balírny
     drift: 0, charge: 0, boostT: 0,      // směr driftu (−1/0/1), nabití mini-turba (s), zbývající zrychlení (s)
     pressT: 9, wasDrift: false, trick: false,   // čas od stisku driftu (pro trik na rampě)
     assist: false,                       // asistent: neviditelné zábradlí drží auto na trati (viz Track.buildGuards)

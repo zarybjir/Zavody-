@@ -1,3 +1,4 @@
+import { dressKarts, updateSyrup } from './cukrovar/kart-sirup.js';
 import { EDGE } from '../sim/track.js';
 import { introShot } from './intro.js';
 import { shower } from './breeze.js';
@@ -388,6 +389,7 @@ export class View {
         m.litParts.push({ mat, base: mat.color.clone() });
       }
     }
+    if (world.sugar) dressKarts(this.karts);   // sirup a mašle v Duhovém cukrovaru
     // V arénách se podlahy pohybují nebo propadají.
     if(!world.arena && GLOSS)for(const m of this.karts)if(m.hero){
       m.marks=skidMarks(m.track*KART_SCALE);this.scene.add(m.marks);
@@ -450,6 +452,7 @@ export class View {
       if(m.steering){
         m.steering.rotation.z=damp(m.steering.rotation.z,-k.steer*.34,14,dt);
       }
+      if (m.syrup) updateSyrup(m, k, dt, this.world.time);
       const braking=this.world.ctl?.[i]?.brake>.1&&k.vf>0;
       m.brakeLight.material.color.setHex(braking?0xff7350:0xb40e2e);
       m.scarf?.userData.update(ambientFx?this.world.time:0,pose.speed,k.drift||k.steer,k.boostT>0);

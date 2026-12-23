@@ -23,15 +23,16 @@ export function makeKit(track, quality, tex) {
     m.customProgramCacheKey = () => 'cukrovar/' + key + quality; return m;
   };
   const mats = {
-    road: make({ map: tex.biscuit || null, vertexColors: true, shininess: 14, specular: 0x2a1c0c }),
-    matte: make({ vertexColors: true, shininess: 24, specular: 0x24221e, emissive: 0x4a443a }),
-    gloss: make({ vertexColors: true, shininess: 95, specular: 0x8a8a8a }),
+    road: patch(make({ map: tex.biscuit || null, vertexColors: true, shininess: 14, specular: 0x2a1c0c }), 'road', { glow: 'outgoingLight+=diffuseColor.rgb*vec3(.17,.13,.10);' }),
+    matte: patch(make({ vertexColors: true, shininess: 24, specular: 0x24221e, emissive: 0x4a443a }), 'matte', { glow: 'outgoingLight+=diffuseColor.rgb*.24;' }),
+    // lesklá poleva: část vlastní barvy svítí, aby odvrácené strany zůstaly syté jako cukroví na slunci
+    gloss: patch(make({ vertexColors: true, shininess: 95, specular: 0x8a8a8a }), 'gloss', { glow: 'outgoingLight+=diffuseColor.rgb*.34;' }),
     // sklo cukrové haly: bílá žebra bez textury
     frame: make({ vertexColors: true, shininess: 40, specular: 0x333333, emissive: 0x6a7072 }),
     // cukrová hůlka: šikmé pruhy podle délky trubky (uv.x = metry, uv.y = úhel); bílý základ dává barvu vrcholů
-    cane: patch(make({ vertexColors: true, shininess: 100, specular: 0x909090 }), 'cane', { color: 'diffuseColor.rgb=mix(vec3(1.,.985,.96),diffuseColor.rgb,band(vTex.x*.19+vTex.y,.5));' }),
+    cane: patch(make({ vertexColors: true, shininess: 100, specular: 0x909090 }), 'cane', { color: 'diffuseColor.rgb=mix(vec3(1.,.985,.96),diffuseColor.rgb,band(vTex.x*.19+vTex.y,.5));', glow: 'outgoingLight+=diffuseColor.rgb*.3;' }),
     // cukr: bílá krupice s jiskřením
-    sugar: patch(make({ vertexColors: true, shininess: 60, specular: 0x555555 }), 'sugar', { color: 'vec2 g=floor((vPos.xz+vPos.yy*vec2(.7,.31))*7.); diffuseColor.rgb*=.9+.13*h2(g);', glow: low ? '' : 'outgoingLight+=step(.985,h2(g+floor(uTime*1.6+h2(g.yx)*9.)))*.55;' }),
+    sugar: patch(make({ vertexColors: true, shininess: 60, specular: 0x555555 }), 'sugar', { color: 'vec2 g=floor((vPos.xz+vPos.yy*vec2(.7,.31))*7.); diffuseColor.rgb*=.9+.13*h2(g);', glow: low ? 'outgoingLight+=diffuseColor.rgb*.22;' : 'outgoingLight+=diffuseColor.rgb*.22+step(.985,h2(g+floor(uTime*1.6+h2(g.yx)*9.)))*.55;' }),
   };
   for (const [k, m] of Object.entries(mats)) m.name = 'cukrovar/' + k;
   const C = new T.Color();

@@ -66,8 +66,12 @@ function build(long) {
     { t: 'boost', s: S.under + 30, w: 9 }, { t: 'boost', s: S.pull + 60, w: 7 }, { t: 'boost', s: S.wrap + 30, w: 7 }, { t: 'boost', rib: 'zlab', s: 118, w: 5 }, { t: 'boost', rib: 'skluz', s: 22, w: 5 },
     { t: 'items', s: S.start + 60 }, { t: 'items', s: S.pull + 20 }, { t: 'items', s: S.belt - 14 }, { t: 'items', s: S.plat + 16, n: 4 },
     { t: 'fish', s: gap + 14, n: 8, gap: 10, h: 2.9, dh: 0.55 }, { t: 'fish', s: S.belt + 60, n: 6, d: -4 }, { t: 'fish', s: S.wrap + 90, n: 6, d: 3 },
+    // sloupky mezi clonami barvírny a brankami třídičky (kreslí je scéna)
+    ...[-3.5, 3.5].flatMap((d) => [{ t: 'tree', own: true, s: S.dye - 2, d }, { t: 'tree', own: true, s: S.sort + 66, d }]),
+    // zmetky: vyřazené bonbony se kutálejí skluzem dolů
+    ...[-1.7, 1.9, -0.4, 2.2, -2.1].map((d, i) => ({ t: 'gumball', rib: 'skluz', s: 34, s1: 236, d, v: 9, period: 1, phase: i * 4.5 })),
     { t: 'fish', rib: 'zlab', s: 70, n: 5 }, { t: 'fish', rib: 'skluz', s: 50, n: 5 }, { t: 'fish', rib: 'lavka', s: 120, n: 6 }];
-  const cukrovar = { YC, RO, RI, ZS, ZN, hall: { x0: -205, x1: 190, z0: -124, z1: 124, top: 128 }, marks: { ...S, gap },
+  const cukrovar = { YC, RO, RI, ZS, ZN, hall: { x0: -205, x1: 190, z0: -124, z1: 124, top: 128 }, marks: { ...S, gap, gates: S.sort + 66 },
     // kamera: [od, do, natočení, zdvih, rozšíření] – záporný zdvih zvedne pohled ke kroužku
     look: { main: [[0, S.under - 30, 0, -1.5, 6], [road.len - 90, road.len + 1, 0, -1.5, 6], [S.belt + 20, S.beltEnd - 40, -0.16, 0, 4]], branches: {} } };
   return { id: 'duhovy-cukrovar', name: 'Duhový cukrovar', laps: 3, scenery: false, goo: false, air: { fall: 15, aid: 24 },

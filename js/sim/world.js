@@ -12,6 +12,7 @@ import { Race } from './race.js';
 import { Items } from './items.js';
 import { aiDrive, makeDriver, dodge } from './ai.js';
 import {compileOrloj,orlojEffect,orlojBlock} from './orloj.js';
+import { compileSugar, sugarEffect, sugarStep, ringHit } from './cukrovar.js';
 
 // Jezdci: prvních osm zvířátek z docs/NAVRH.md (oddíl 13). Zatím se liší jen jménem a barvou.
 export const DRIVERS = ['zrzavé kotě', 'mourovaté kotě', 'černobílé kotě', 'štěně', 'králíček', 'liška', 'ježek', 'medvídek', 'mýval', 'panda červená', 'dráček'];
@@ -36,7 +37,7 @@ export class World {
     }
     this.ctl = this.karts.map(controls);   // vstupy pro další krok; plní je ovládání hráčů, počítačoví jezdci a přehrávání záznamu
     this.devices=opts.arena?[]:raceDevices(this.track);
-    this.orloj=compileOrloj(this.track);
+    this.orloj=compileOrloj(this.track); this.sugar = compileSugar(this.track);
     this.props = new Props(this.track, trackDef.objects);
     this.items = new Items(this.track, trackDef.objects, opts.items || 0, opts.seed || 1, !!opts.fish);   // opts.items = četnost předmětů 0–3 (0 = bez předmětů), opts.fish = rybičky
     const nAi = Math.min(count, opts.ai || 0), skill = opts.skill === undefined ? 0.55 : opts.skill;
@@ -86,7 +87,9 @@ export class World {
           if (near < look) k.assistAim = d;
         }
       }
-      stepKart(k, c, this.track, this.T, STEP,orlojEffect(this.orloj,this.track,k,this.time));
+      const from = k.dist;
+      stepKart(k, c, this.track, this.T, STEP,this.sugar ? sugarEffect(this.sugar, this.track, k, this.time) : orlojEffect(this.orloj,this.track,k,this.time));
+      if (this.sugar) { ringHit(this.sugar, k); sugarStep(this.sugar, k, from, this.time); }
       if(this.orloj)orlojBlock(this.orloj,this.track,k,this.time,this.T);   // spuštěný lis je pevný
       if(this.devices.length)interact(this.devices,k,STEP);
       if (k.resT > r0) this.freeSpot(k);
