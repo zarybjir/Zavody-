@@ -1,3 +1,4 @@
+import { buildPool, spray } from './water.js';
 import { sugarLight } from './daylight.js';
 // Prosklená hala: bílá žebra klenby, sloupy silnice, lana doskokové plošiny, hladina sirupu a cukrové kopce venku.
 import { mulberry32 } from '../../core/util.js';
@@ -68,29 +69,7 @@ export function buildHall(kit, road) {
   // ---------- lana doskokové plošiny ----------
   for (const s of [G.marks.land + 5, G.marks.land + 22, G.marks.plat]) for (const sd of [-1, 1]) { const w = track.main.hw[track.main.index(s)] + 1.1, p = road.at(track.main, s, sd * w, -0.6), y = wall + Math.sqrt(1 - (p[2] / z1) ** 2) * rise; put('cane', kit.tube([p, [p[0], y, p[2]]], 0.42, { sides: low ? 6 : 9 }), { color: PAL.yellow, name: 'Lana', key: 'lana' }); put('gloss', new T.SphereGeometry(1.15, low ? 9 : 16, low ? 6 : 10).translate(...p), { color: PAL.red, name: 'Lana', key: 'lana' }); }
 
-  // ---------- hladina ----------
-  const water = kit.patch(kit.make({ color: 0x68b7c1, shininess: 120, specular: 0x9a9a9a }), 'hladina', {
-    pars: 'float wv(vec2 p){ return sin(p.x*.9+uTime*.8)*sin(p.y*1.1-uTime*.6)+.6*sin(p.x*.37-p.y*.53+uTime*.5); }\n',
-    color: `vec2 q=vPos.xz*.16; float n=wv(q+vec2(wv(q*.6),wv(q.yx*.7))*.7), d=distance(vPos,cameraPosition);
-      float fr=pow(1.-clamp(normalize(cameraPosition-vPos).y,0.,1.),3.);
-      float near=exp(-d*.0045), v=abs(wv(q*1.7+n*.35)), vein=1.-smoothstep(.02,.26,v);
-      diffuseColor.rgb=mix(diffuseColor.rgb*(.86+.13*n), vec3(.74,.93,.97), fr*.8);
-      diffuseColor.rgb+=vein*near*.18;
-      // Stín pod ochozem a eliptické vlny kolem dopadu každé kaskády.
-      vec2 bank=vec2(vPos.x,abs(vPos.z));
-      float shade=(1.-smoothstep(54.,64.,abs(bank.x+12.)))*(1.-smoothstep(5.,15.,abs(bank.y-66.)));
-      diffuseColor.rgb*=1.-.39*shade;
-      float dx=min(abs(bank.x+46.),min(abs(bank.x+13.),abs(bank.x-23.)));
-      // Světlé odrazy padající vody, rozbité pohybem hladiny.
-      float streak=1.-smoothstep(3.,7.,dx+1.7*n);
-      float reach=smoothstep(25.,49.,bank.y)*(1.-smoothstep(50.,55.,bank.y));
-      diffuseColor.rgb+=vec3(.62,.67,.67)*streak*reach*(.42+.32*n+.27*vein);
-      float radius=length(vec2(dx*.55,bank.y-50.))+.4*n;
-      float wave=sin(radius*3.1-uTime*4.+n);
-      float froth=1.-smoothstep(1.7,6.6,radius+n+wave*.56);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.97,1.),froth);
-      diffuseColor.rgb+=vec3(.35,.52,.56)*smoothstep(.68,1.,wave)*(1.-smoothstep(3.,11.,radius))*near;` });
-  const w = kit.mesh(new T.PlaneGeometry(2200, 1700).rotateX(-Math.PI / 2).translate(-60, POOL, 0), water, 'Hladina'); w.receiveShadow = !low;
+  buildPool(kit,POOL);
 
   // ---------- kopce ----------
   const rnd = mulberry32(77), hill = kit.inst('Kopce', new T.SphereGeometry(1, low ? 10 : 16, low ? 5 : 7, 0, Math.PI * 2, 0, Math.PI / 2), 'sugar', { shadow: false }), HC = [0xd5efb8, 0xffd3df, 0xfff0b8, 0xc4ecd9, 0xe2d8ff];
@@ -188,11 +167,11 @@ function galleries(kit, xBeam, baseShadow) {
       if(edge>mass*.75+strand*.46) discard;
       float lace=smoothstep(.35,.68,strand+.24*fleck);
       float mist=clamp(.17+lace*.46+mass*.23+foam+.23*fleck*p.y,0.,1.);
-      if(p.y>.15 && p.y<.8 && strand+.28*mass<.24) discard;
-      diffuseColor.rgb=mix(vec3(.10,.43,.54),vec3(.94,.99,1.),mist);`,
-    glow:'outgoingLight+=diffuseColor.rgb*(.25+.52*strand)+vec3(.37)*smoothstep(.72,.93,fleck)*mist;'
+      if(p.y>.15 && strand+.28*mass<.24+.17*smoothstep(.68,1.,p.y)) discard;
+      diffuseColor.rgb=mix(vec3(.05,.34,.48),vec3(.83,.97,1.),mist*.95);`,
+    glow:'outgoingLight+=diffuseColor.rgb*(.23+.39*strand)+vec3(.37)*smoothstep(.72,.93,fleck)*mist;'
   });
-  const rnd=mulberry32(716);
+  const rnd=mulberry32(716), falls=[];
   for(const s of [-1,1]){
     const z=s*66;
     box(-12,23,z,112,3.8,14,PAL.cream);
@@ -230,16 +209,7 @@ function galleries(kit, xBeam, baseShadow) {
       }
       sheet.computeVertexNormals();
       put('cascade',sheet,{name:'Vodopády',shadow:false});
-      for(let k=-3;k<=3;k++){
-        const radius=1.35+1.25*rnd();
-        solid(new T.IcosahedronGeometry(radius,low?0:1).scale(1,.52,1.2)
-          .translate(x+k*1.72,POOL+.23,z-s*(15.9+rnd())),0xeaffff);
-      }
-      if(!low) for(let j=0;j<12;j++){
-        const a=j*2.4, r=.14+.25*Math.abs(Math.sin(a));
-        solid(new T.OctahedronGeometry(r).scale(1,1.6,1)
-          .translate(x+6*Math.cos(a),POOL+1.5+2*Math.abs(Math.sin(4*a)),z-s*(17+2*Math.sin(a))),0xe3fbff);
-      }
+      falls.push([x,z-s*16]);
       const bx=x+11;
       box(bx,25.6,z,11,1.5,8,PAL.mint);
       box(bx,26.35,z,11.6,.38,8.5,PAL.cream);
@@ -298,6 +268,7 @@ function galleries(kit, xBeam, baseShadow) {
       enamel(new T.CylinderGeometry(1.85,1.85,10,low?8:16).rotateZ(Math.PI/2).translate(xBeam,93,a),PAL.mint2);
     }
   }
+  spray(kit,POOL,falls);
 }
 
 // Průsvit taženého cukru zevnitř, odraz skleněné střechy zvenku.
