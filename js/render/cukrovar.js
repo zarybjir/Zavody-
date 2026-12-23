@@ -1,0 +1,11 @@
+// Duhový cukrovar: stavitel scény. Tvar trati je v tracks/duhovy-cukrovar.js, společné materiály a skládání sítí v cukrovar/kit.js.
+import { makeKit } from './cukrovar/kit.js';
+import { buildRoad } from './cukrovar/road.js';
+import { buildHall } from './cukrovar/hall.js';
+import { buildRing } from './cukrovar/ring.js';
+
+export function buildSugarWorks(track, quality, tex = {}) {
+  const kit = makeKit(track, quality, tex); kit.root.name = 'Duhový cukrovar';
+  const road = buildRoad(kit); buildHall(kit, road); buildRing(kit);
+  return kit.finish();
+}

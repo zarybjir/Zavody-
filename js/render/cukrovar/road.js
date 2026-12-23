@@ -1,0 +1,51 @@
+// Vozovka cukrovaru: sušenka s připečenými kraji, krémové boky, okraje z cukrové hůlky, šipky zrychlovacích pásů, start a rampa.
+import { EDGE } from '../../sim/track.js';
+import { PAL, smooth } from './kit.js';
+
+export function buildRoad(kit) {
+  const { T, track, put, low } = kit, main = track.main, U = {}, up = (p, h) => [p[0], p[1] + h, p[2]], lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const edge = (r, i, side, o = 0) => { const w = side * (r.hw[i] + o); return [r.px[i] + r.rx[i] * w, r.py[i] + r.ry[i] * w, r.pz[i] + r.rz[i] * w]; }, at = (r, s, d, h = 0) => { const a = r.at(s, d, {}); return [a.x, a.y + h, a.z]; };
+  const other = (r, p, m = 0) => !!track.onOtherRoad(p[0], p[1], p[2], r.id, m);
+  const cross = (r, p, q, op) => { let lo = 0, hi = 1; for (let k = 0; k < 12; k++) { const t = (lo + hi) / 2; if (other(r, lerp(p, q, t)) === op) lo = t; else hi = t; } return lerp(p, q, lo); };
+  const ribs = track.ribs.filter((r) => !r.ramp), over = new Map(ribs.map((r) => [r, [-1, 1].map((sd) => Uint8Array.from({ length: r.n }, (_, i) => other(r, edge(r, i, sd))))]));
+  const mix = (a, b, t) => new T.Color(a).lerp(new T.Color(b), t).getHex(), warm = Array.from({ length: 9 }, (_, k) => mix(PAL.biscuit, PAL.baked, k / 8)), H = 1.5;
+  const cols = low ? [0, 0.12, 0.88, 1] : [0, 0.05, 0.16, 0.5, 0.84, 0.95, 1], tone = cols.map((u) => { const e = Math.min(u, 1 - u); return Math.round(8 * (1 - smooth(0, 0.16, e)) * 0.8); });
+  const TINT = { zlab: 0xbfeedd, skluz: 0xffb9a4 }, B = new Map(), batch = (k) => { let b = B.get(k); if (!b) B.set(k, b = [kit.quads(), kit.quads()]); return b; };
+
+  for (const r of ribs) for (let i = 0; i < r.segs; i++) {
+    if (r.gap[i]) continue; const j = (i + 1) % r.n, a = edge(r, i, -1), b = edge(r, i, 1), c = edge(r, j, 1), d = edge(r, j, -1), O = over.get(r), isB = r !== main, [top, body] = batch(r.id + ':' + Math.floor(r.s[i] / 90));
+    if (isB && O[0][i] && O[1][i] && O[0][j] && O[1][j]) continue;
+    const lap = isB && (O[0][i] || O[1][i] || O[0][j] || O[1][j]), sink = (p) => { if (!isB) return p; if (lap) { track.ground(p[0], p[1], p[2], 0, U); if (U.rib >= 0 && U.rib !== r.id && Math.abs(p[1] - U.y) < 0.2) return [p[0], U.y - 0.03 - 0.06 * smooth(0, 1.6, U.hw - Math.abs(U.d)), p[2]]; } return up(p, -0.02); };
+    const tint = isB && r.surf[i] ? TINT[r.name] : 0;   // kluzký žlab a drobkový skluz mají vlastní barvu
+    for (let k = 0; k < cols.length - 1; k++) { const P = [lerp(a, b, cols[k]), lerp(a, b, cols[k + 1]), lerp(d, c, cols[k + 1]), lerp(d, c, cols[k])].map(sink), w = [tone[k], tone[k + 1], tone[k + 1], tone[k]].map((t) => tint || warm[t]); top.q(...P, w, P.map((p) => [(p[0] + p[1] * 0.3) / 9, (p[2] + p[1] * 0.3) / 9])); }
+    for (const [p0, q0, sd] of [[a, d, -1], [b, c, 1]]) { let p = p0, q = q0; const m = sd < 0 ? 0 : 1; if (O[m][i] && O[m][j]) continue; if (O[m][i] !== O[m][j]) { const x = cross(r, p, q, !!O[m][i]); if (O[m][i]) p = x; else q = x; }
+      const y = up(p, -0.42), z = up(q, -0.42), y1 = up(p, -H), z1 = up(q, -H); if (sd < 0) { body.q(p, q, z, y, PAL.baked); body.q(y, z, z1, y1, PAL.cream); } else { body.q(q, p, y, z, PAL.baked); body.q(z, y, y1, z1, PAL.cream); } }
+    body.q(up(a, -H), up(d, -H), up(c, -H), up(b, -H), PAL.cream2);
+    const e0 = r.gap[(i + r.segs - 1) % r.segs], e1 = r.gap[(i + 1) % r.segs]; if (e0) body.q(b, a, up(a, -H), up(b, -H), PAL.cream); if (e1) body.q(d, c, up(c, -H), up(d, -H), PAL.cream);   // čela u mezery
+  }
+  for (const [k, [t, b]] of B) { if (!t.empty) put('road', t.geo(), { key: k, name: 'Vozovka', shadow: true }); if (!b.empty) put('matte', b.geo(), { key: k, name: 'Boky silnice' }); }
+
+  // ---------- okraje ----------
+  const runs = []; for (const r of ribs) for (const side of [-1, 1]) { const E = side < 0 ? r.eL : r.eR, O = over.get(r)[side < 0 ? 0 : 1], kind = (i) => r.gap[i] ? '' : E[i] === EDGE.wall ? 'zed' : 'volny'; let cur = null, start = 0;
+    if (r.closed) while (start < r.segs && kind(start) === kind((start + r.segs - 1) % r.segs) && !O[start]) start++;
+    for (let c = 0; c < r.segs; c++) { const i = (start + c) % r.segs, j = (i + 1) % r.n, k = kind(i), op = !!O[i], oq = !!O[j]; if (!k || (op && oq)) { cur = null; continue; } let p = edge(r, i, side), q = edge(r, j, side); if (op !== oq) { const x = cross(r, p, q, op); if (op) p = x; else q = x; }
+      if (!cur || cur.kind !== k || op) runs.push(cur = { r, side, kind: k, pts: [p], i0: i }); cur.pts.push(q); if (oq) cur = null; } }
+  const knob = kit.inst('Kuličky okrajů', new T.SphereGeometry(1, low ? 10 : 18, low ? 7 : 12), 'gloss'), joints = [];
+  for (const R of runs) { let l = 0; for (let k = 1; k < R.pts.length; k++) l += Math.hypot(R.pts[k][0] - R.pts[k - 1][0], R.pts[k][2] - R.pts[k - 1][2]); if (l < 1.2) continue; const n = R.pts.length, wall = R.kind === 'zed', d = wall ? 0.22 : -0.25, h = wall ? 0.34 : 0.08, rad = wall ? 0.56 : 0.2;
+    const P = R.pts.map((p, k) => { const a = R.pts[Math.max(0, k - 1)], b = R.pts[Math.min(n - 1, k + 1)], m = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, w = d * R.side; return [p[0] - (b[2] - a[2]) / m * w, p[1] + h, p[2] + (b[0] - a[0]) / m * w]; });
+    for (let k = 0, step = 45; k < n - 1; k += step) put('cane', kit.tube(P.slice(k, Math.min(n, k + step + 1)), rad, { sides: low ? 6 : 10 }), { color: wall ? PAL.red : PAL.yellow, key: 'o' + R.r.id + ':' + Math.floor((R.i0 + k) / 55), name: 'Okraj' });
+    for (const e of [0, n - 1]) { const p = P[e], J = joints.find((q) => Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]) < 1.8); if (J) { J.r = Math.max(J.r, rad); J.p = lerp(J.p, p, 0.5); } else joints.push({ p, r: rad }); } }
+  for (const J of joints) knob({ p: J.p, s: J.r * 1.5, color: J.r > 0.4 ? 0xffffff : PAL.red });
+
+  // ---------- značení ----------
+  const mark = kit.quads(), strip = (r, s0, s1, d0, d1, col, h = 0.035) => { const n = Math.max(1, Math.ceil((s1 - s0) / 2)); for (let k = 0; k < n; k++) { const a = s0 + (s1 - s0) * k / n, b = s0 + (s1 - s0) * (k + 1) / n; mark.q(at(r, a, d0, h), at(r, a, d1, h), at(r, b, d1, h), at(r, b, d0, h), col); } };
+  const chevron = (r, s, d, w, col, h) => { const t = w * 0.2, run = w * 0.34; mark.q(at(r, s + run, d, h), at(r, s, d + w / 2, h), at(r, s + t, d + w / 2, h), at(r, s + run + t, d, h), col); mark.q(at(r, s, d - w / 2, h), at(r, s + run, d, h), at(r, s + run + t, d, h), at(r, s + t, d - w / 2, h), col); };
+  for (const p of track.pads) { const r = track.ribs[p.rib], w = p.hw * 2, len = p.s1 - p.s0; strip(r, p.s0, p.s1, p.d - w / 2, p.d + w / 2, 0xff8d1f, 0.03); for (let k = 0; k < 2; k++) chevron(r, p.s0 + 0.25 + k * len * 0.42, p.d, Math.min(w * 0.86, len * 1.05), 0xfff3b0, 0.055); }
+  const hw = main.hw[0]; for (let row = 0; row < 2; row++) for (let k = 0; k < 16; k++) strip(main, row * 1.4, (row + 1) * 1.4, -hw + k * hw / 8, -hw + (k + 1) * hw / 8, (row + k) % 2 ? PAL.red : 0xffffff, 0.04);
+  for (const r of track.ribs) if (r.ramp) { const n = r.n - 1, w = main.hw[main.index(main.gap0 - 1)], e = (i, x) => [r.px[i] + r.rx[i] * x, r.py[i] + r.ry[i] * x, r.pz[i] + r.rz[i] * x], y0 = at(main, main.gap0 - 0.01, 0)[1] - 0.05, fl = (p) => [p[0], y0, p[2]], g = kit.quads(), f = kit.quads(), N = 12;
+    for (let k = 0; k < N; k++) { const x0 = -w + 2 * w * k / N, x1 = x0 + 2 * w / N, a = e(0, x0), b = e(0, x1), c = e(n, x1), d = e(n, x0); g.q(a, b, c, d, PAL.biscuit, [a, b, c, d].map((p) => [p[0] / 9, p[2] / 9])); f.q(d, c, fl(c), fl(d), k % 2 ? 0xffffff : PAL.red); }
+    for (const sd of [-1, 1]) { const a = e(0, sd * w), d = e(n, sd * w); sd < 0 ? f.q(a, d, fl(d), fl(a), PAL.red) : f.q(d, a, fl(a), fl(d), PAL.red); }
+    put('road', g.geo(), { key: 'rampa', name: 'Rampa' }); put('gloss', f.geo(), { key: 'rampa', name: 'Rampa' }); for (let k = 0; k < 2; k++) chevron(r, 1 + k * 3, 0, 8, k ? 0xffffff : 0xfff3b0, 0.06); }
+  put('gloss', mark.geo(), { key: 'znaceni', name: 'Značení', shadow: false });
+  return { at, edge, other };
+}

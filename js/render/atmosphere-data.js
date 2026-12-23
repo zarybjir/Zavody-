@@ -10,6 +10,10 @@ export const ATM = {
     glow:0x6a4a8a,ground:0x2c2a58,fill:0xc6cdf6,key:0xffe6c8,hemi:.95,sun:1.05,
     near:90,far:620,direction:[.3,.84,.25]
   },
+  'duhovy-cukrovar':{
+    horizon:0xcdebfa,zenith:0x4a9ee8,cloudTop:0xffffff,cloudBottom:0xd3e4f5,
+    glow:0xfff0c6,ground:0xfff0dc,key:0xfff5e2,fill:0xf4fbff,hemi:1.38,sun:2.05,near:210,far:900,direction:[.52,.80,.30]
+  },
   'zmrzlinovy-pohar': {
     horizon:0x9fe5fa,zenith:0x3e70df,cloudTop:0xfff4e3,cloudBottom:0xb1a3e4,
     glow:0xffdfa9,ground:0xde978e,hemi:1.04,sun:1.94,near:104,far:420

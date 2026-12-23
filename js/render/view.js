@@ -282,8 +282,8 @@ export class ChaseCam {
       }
     }
     this.ledge=damp(this.ledge??0,open,2.4,dt);
-    // trať může v datech předepsat mírné natočení k výhledu a zdvih kamery (def.propast.look); auto zůstává v záběru
-    let turn=0,rise=0,wide=0; const L=track.def?.propast?.look;
+    // trať může v datech předepsat mírné natočení k výhledu a zdvih kamery (look v popisu světa); auto zůstává v záběru
+    let turn=0,rise=0,wide=0; const L=(track.def?.propast||track.def?.cukrovar)?.look;
     if(L&&action&&k.ground){ if(k.rib===0){ const s=((k.ms%track.main.len)+track.main.len)%track.main.len; for(const [a,b,w,h=0,f=0] of L.main)if(s>a&&s<b){turn=w;rise=h;wide=f;} } else turn=L.branches[track.ribs[k.rib]?.name]||0; }
     this.view=damp(this.view??0,turn,1.5,dt);
     this.rise=damp(this.rise??0,rise,1.5,dt);
@@ -313,7 +313,7 @@ export class ChaseCam {
         }
       }
     }
-    track.ground(cx, track.plan?pos.y+.5:track.def?.propast?pos.y+2.5:cy+3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem (v propasti vedou cesty nad sebou: nehledat vyšší patro)
+    track.ground(cx, track.plan?pos.y+.5:track.def?.air?pos.y+2.5:cy+3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem (kde vedou cesty nad sebou, nehledat vyšší patro)
     this.cam.position.set(cx, cy, cz);
     const look=7+this.lift*3,side=back?0:this.sweep*1.6-look*Math.tan(this.view);
     this.cam.lookAt(pos.x+sx*look-sz*side,lerp(this.y,pos.y,.5)+1.3-this.lift*.85-this.ledge*1.4-this.rise*.6,pos.z+sz*look+sx*side);
@@ -558,7 +558,7 @@ export class View {
       this.scene.fog.far=this.weatherFar*(1-.24*weather);
     }
     this.decor.userData.animate(this.world, this.karts, ambientFx);
-    this.trackMesh.userData.flow?.(ambientFx ? this.world.time : 0,weather);
+    this.trackMesh.userData.flow?.(ambientFx ? this.world.time : 0,weather,this.world);
     this.props.frame(alpha, dt); this.items.frame(dt);
     // každý hráč má svůj výřez a kameru; scéna je společná
     // Přelet ukazuje stejné místo všem. Výřezy se rozdělí až u detailu jezdců.

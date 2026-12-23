@@ -127,7 +127,7 @@ export const Assets = {
     this.tex.cream = softDetail('cream',Math.min(cap,512),aniso);
     for (const [key, file, target=242] of [
       ['cave','tex/skala.webp',175], ['amethyst','tex/ametyst.webp',212], ['licorice','tex/pendrek.webp',198],
-      ['zele', 'tex/zele.jpg'], ['karamel', 'tex/karamel.jpg'], ['ground', 'tex/poleva.jpg'], ['lake', 'tex/cokolada.jpg'], ['waffle', 'tex/oplatka.jpg'], ['cookie', 'tex/susenka.jpg']])
+      ['zele', 'tex/zele.jpg'], ['karamel', 'tex/karamel.jpg'], ['ground', 'tex/poleva.jpg'], ['lake', 'tex/cokolada.jpg'], ['waffle', 'tex/oplatka.jpg'], ['cookie', 'tex/susenka.jpg'], ['biscuit', 'tex/piskot.jpg', 222]])
       jobs.push(withTimeout(image(file), 25000).then((img) => {
         try { if (img) { this.tex[key] = detail(img, aniso, false, cap, target); return; } } catch (e) { console.warn(file, e); }
         this.missing.push(file);
