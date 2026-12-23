@@ -5,7 +5,8 @@ export const PAL = { cream: 0xfff6ea, cream2: 0xffeed8, mint: 0xb4e6d2, mint2: 0
 export const TRIO = [PAL.red, PAL.yellow, PAL.green];
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export function makeKit(track, quality, tex) {
+// names = díly zůstanou zvlášť pod svými jmény (kontrola scény v testech); ve hře se spojí podle materiálu a části světa
+export function makeKit(track, quality, tex, names = false) {
   const low = quality === 'low', root = new T.Group(), chunks = new Map(), instances = new Map(), time = { value: 0 }, ticks = [];
   const make = (o) => { const { shininess, specular, ...rest } = o; return low ? new T.MeshLambertMaterial(rest) : new T.MeshPhongMaterial({ shininess: 20, specular: 0x222222, ...rest, ...(shininess ? { shininess, specular } : {}) }); };
   // vlastní úprava barvy: color = kód za color_fragment (diffuseColor), glow = kód přičtený k výslednému světlu
@@ -42,8 +43,8 @@ export function makeKit(track, quality, tex) {
     if (m) geo.applyMatrix4(m); if (!geo.attributes.normal) geo.computeVertexNormals(); const n = geo.attributes.position.count;
     if (!geo.attributes.uv) geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2));
     if (!geo.attributes.color) { C.set(color); const c = new Float32Array(n * 3); for (let i = 0; i < n; i++) C.toArray(c, i * 3); geo.setAttribute('color', new T.BufferAttribute(c, 3)); }
-    if (key === undefined) { geo.computeBoundingSphere(); const c = geo.boundingSphere.center; key = Math.floor(c.x / 130) + ':' + Math.floor(c.z / 130); }
-    const id = mat + '|' + name + '|' + key; let ch = chunks.get(id); if (!ch) chunks.set(id, ch = { mat, name, shadow, list: [] }); ch.list.push(geo);
+    if (key === undefined || !names) { geo.computeBoundingSphere(); const c = geo.boundingSphere.center; key = Math.floor((c.x + 60) / 160) + ':' + Math.floor((c.z + 80) / 160); }
+    if (!names) name = mat; const id = mat + '|' + name + '|' + key + shadow; let ch = chunks.get(id); if (!ch) chunks.set(id, ch = { mat, name, shadow, list: [] }); ch.list.push(geo);
   }
   function inst(name, geo, mat, { shadow = true } = {}) { if (!geo.attributes.color) geo.setAttribute('color', new T.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3)); let I = instances.get(name); if (!I) instances.set(name, I = { name, geo, mat, shadow, list: [] }); return (o) => I.list.push(o); }
 

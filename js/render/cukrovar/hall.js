@@ -20,7 +20,7 @@ export function buildHall(kit, road) {
   for (const r of track.ribs) { if (r.ramp) continue; let last = -99; for (let i = 0; i < r.segs; i++) { const y = r.py[i] - 1.5, d = r.s[i] - last; if (r.gap[i] || d < 26 || y < POOL + 3 || r !== track.main && road.other(r, [r.px[i], r.py[i], r.pz[i]], 2)) continue; if (!free(r.px[i], r.pz[i], r.py[i], r)) continue; last = r.s[i]; const h = y - 1.5 - POOL; col({ p: [r.px[i], POOL + h / 2, r.pz[i]], s: [1, h, 1], color: PAL.cream }); collar({ p: [r.px[i], y - 0.75, r.pz[i]], color: PAL.mint }); foot({ p: [r.px[i], POOL + 0.8, r.pz[i]], color: PAL.mint }); } }
 
   // ---------- lana doskokové plošiny ----------
-  for (const s of [G.marks.land + 5, G.marks.land + 33, G.marks.plat]) for (const sd of [-1, 1]) { const w = track.main.hw[track.main.index(s)] + 1.1, p = road.at(track.main, s, sd * w, -0.6), y = wall + Math.sqrt(1 - (p[2] / z1) ** 2) * rise; put('cane', kit.tube([p, [p[0], y, p[2]]], 0.42, { sides: low ? 6 : 9 }), { color: PAL.yellow, name: 'Lana', key: 'lana' }); put('gloss', new T.SphereGeometry(1.15, low ? 9 : 16, low ? 6 : 10).translate(...p), { color: PAL.red, name: 'Lana', key: 'lana' }); }
+  for (const s of [G.marks.land + 5, G.marks.land + 22, G.marks.plat]) for (const sd of [-1, 1]) { const w = track.main.hw[track.main.index(s)] + 1.1, p = road.at(track.main, s, sd * w, -0.6), y = wall + Math.sqrt(1 - (p[2] / z1) ** 2) * rise; put('cane', kit.tube([p, [p[0], y, p[2]]], 0.42, { sides: low ? 6 : 9 }), { color: PAL.yellow, name: 'Lana', key: 'lana' }); put('gloss', new T.SphereGeometry(1.15, low ? 9 : 16, low ? 6 : 10).translate(...p), { color: PAL.red, name: 'Lana', key: 'lana' }); }
 
   // ---------- hladina ----------
   const water = kit.patch(kit.make({ color: 0x74d9c4, shininess: 120, specular: 0x9a9a9a }), 'hladina', {
@@ -33,6 +33,6 @@ export function buildHall(kit, road) {
   const w = kit.mesh(new T.PlaneGeometry(2200, 1700).rotateX(-Math.PI / 2).translate(-60, POOL, 0), water, 'Hladina'); w.receiveShadow = !low;
 
   // ---------- kopce ----------
-  const rnd = mulberry32(77), hill = kit.inst('Kopce', new T.SphereGeometry(1, low ? 16 : 30, low ? 8 : 15, 0, Math.PI * 2, 0, Math.PI / 2), 'sugar', { shadow: false }), HC = [0xd5efb8, 0xffd3df, 0xfff0b8, 0xc4ecd9, 0xe2d8ff];
+  const rnd = mulberry32(77), hill = kit.inst('Kopce', new T.SphereGeometry(1, low ? 16 : 24, low ? 8 : 11, 0, Math.PI * 2, 0, Math.PI / 2), 'sugar', { shadow: false }), HC = [0xd5efb8, 0xffd3df, 0xfff0b8, 0xc4ecd9, 0xe2d8ff];
   for (let k = 0; k < 64; k++) { const far = k % 2, a = k * 2.399, d = (far ? 560 : 400) + rnd() * 90, x = -60 + Math.cos(a) * d * 1.15, z = Math.sin(a) * d * 0.8, r = 46 + rnd() * 56; if (Math.abs(z) < 190 && x > -470 && x < 380) continue; hill({ p: [x, POOL - 3, z], s: [r * 1.25, r * (0.42 + rnd() * 0.3), r], color: HC[k % 5], yaw: rnd() * 6 }); }
 }

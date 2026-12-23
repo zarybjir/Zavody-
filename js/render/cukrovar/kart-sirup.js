@@ -13,7 +13,7 @@ function coated(src, box, seed) {
         float drip=.44+.09*sin(a*5.+uCoat.w)+.07*sin(a*11.+uCoat.w*2.)-.05*sin(a*23.);
         float edge=mix(1.08,drip,uCoat.x), w=smoothstep(edge-.012,edge+.012,h)*step(.001,uCoat.x);
         float lum=dot(outgoingLight,vec3(.35,.5,.15)), rim=smoothstep(edge+.07,edge+.012,h);
-        outgoingLight=mix(outgoingLight,uDye*(.42+.75*lum)*(1.-.28*rim)+vec3(.55)*smoothstep(.72,1.05,lum),w*.93); }
+        outgoingLight=mix(outgoingLight,uDye*(.74+.4*lum)*(1.-.28*rim)+vec3(.55)*smoothstep(.72,1.05,lum),w*.93); }
       #include <opaque_fragment>`); };
   mat.customProgramCacheKey = () => 'sirup/' + key; return { mat, uDye, uCoat };
 }
