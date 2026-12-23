@@ -18,7 +18,10 @@ export function buildParts(kit, road) {
   const clear = (p, m) => !track.ribs.some((r) => !r.ramp && track.onOtherRoad(p[0], p[1], p[2], -1, m));
   // nejbližší silnice, která leží v půdorysu nad nebo pod bodem a splňuje podmínku na výšku
   const ribAt = (p, margin, ok) => { let best = null; for (const r of track.ribs) if (!r.ramp) for (let i = 0; i < r.segs; i++) if (!r.gap[i] && ok(r.py[i]) && Math.hypot(r.px[i] - p[0], r.pz[i] - p[2]) < r.hw[i] + margin && (best === null || Math.abs(r.py[i] - p[1]) < Math.abs(best - p[1]))) best = r.py[i]; return best; };
-  const arch = (m, x0, x1, h, r, mat, color, name) => { const n = low ? 12 : 22, R = (x1 - x0) / 2, c = (x0 + x1) / 2, P = Array.from({ length: n + 1 }, (_, k) => { const a = Math.PI * k / n; return [c - Math.cos(a) * R, h + Math.sin(a) * R, 0]; }); put(mat, kit.tube(P, r, { sides: low ? 7 : 12 }), { color, m, name }); };
+  const arch = (m, x0, x1, h, r, mat, color, name, y0) => { const n = low ? 12 : 22, R = (x1 - x0) / 2, c = (x0 + x1) / 2, P = Array.from({ length: n + 1 }, (_, k) => { const a = Math.PI * k / n; return [c - Math.cos(a) * R, h + Math.sin(a) * R, 0]; });
+    // y0 = oblouk i s nohama v jednom kuse
+    if (y0 !== undefined) { P.unshift([x0, y0, 0], [x0, (y0 + h) / 2, 0]); P.push([x1, (y0 + h) / 2, 0], [x1, y0, 0]); }
+    put(mat, kit.tube(P, r, { sides: low ? 7 : 12 }), { color, m, name }); };
   const post = (m, x, h, mat, color, name, r = 0.45, y0 = -0.3) => put(mat, kit.tube([[x, y0, 0], [x, (h + y0) / 2, 0], [x, h, 0]], r, { sides: low ? 7 : 12 }), { color, m, name });
 
   // ---------- násypka: dva cukrové vodopády ----------
@@ -58,7 +61,7 @@ for (const x of [-5, 5]) { const q = new T.Vector3(x, H, 0).applyMatrix4(m), ove
   // ---------- vstupy odboček: oblouk se šipkou v barvě cesty ----------
   for (const [name, col] of [['zlab', 0x7cc6ee], ['lavka', PAL.yellow], ['skluz', 0xff8fb0]]) { const r = track.branches.find((b) => b.name === name); let s = 8; const free = () => [-1, 1].every((q) => { const p = r.at(s, q * (r.hw[r.index(s)] + 0.7), {}); return !track.onOtherRoad(p.x, p.y, p.z, r.id, 1.2); }); while (s < 80 && !free()) s++;   // sloupky až tam, kde už nestojí na hlavní silnici
     const a = r.at(s, 0, {}), w = r.hw[r.index(s)] + 0.7, m = new T.Matrix4().makeRotationY(a.yaw + Math.PI).setPosition(a.x, a.y, a.z), H = 3.8;
-    arch(m, -w, w, H, 0.42, 'cane', col, 'Vstupy odboček'); for (const x of [-w, w]) post(m, x, H, 'cane', col, 'Vstupy odboček', 0.42, -0.6); const y = H + w + 1.5, disc = new T.CylinderGeometry(1.75, 1.75, 0.5, low ? 16 : 30).rotateX(Math.PI / 2).translate(0, y, 0); put('gloss', disc, { color: col, m, name: 'Vstupy odboček' });
+    arch(m, -w, w, H, 0.42, 'cane', col, 'Vstupy odboček', -0.6); const y = H + w + 1.5, disc = new T.CylinderGeometry(1.75, 1.75, 0.5, low ? 16 : 30).rotateX(Math.PI / 2).translate(0, y, 0); put('gloss', disc, { color: col, m, name: 'Vstupy odboček' });
     const A = new T.Shape([[-1, -0.1], [0, 1.1], [1, -0.1], [0.4, -0.1], [0.4, -1.1], [-0.4, -1.1], [-0.4, -0.1]].map((q) => new T.Vector2(...q))); put('gloss', new T.ExtrudeGeometry(A, { depth: 0.12, bevelEnabled: false }).translate(0, y, 0.24), { color: 0xffffff, m, name: 'Vstupy odboček' }); }
 
   // ---------- horní dopravník: dva pásy, rychlejší se střídá ----------
@@ -88,7 +91,7 @@ for (const x of [-5, 5]) { const q = new T.Vector3(x, H, 0).applyMatrix4(m), ove
       // podélníky spojují pláty do jednoho tunelu
       if (!skip(s + 2 * L)) for (const u of [0.22, 0.5, 0.78]) { const rail = (q) => { const w = hwAt(q) + 1.8, a = u * Math.PI; return at(main, q, -Math.cos(a) * (w + 0.12), -0.8 + Math.sin(a) * (w + 1.82)); }; if (s + L * 2 < b) put('gloss', kit.tube([rail(s + 4), rail(s + 5.5), rail(s + 7)], 0.14, { sides: 5 }), { color: PAL.mint2, name: 'Obruče tunelu', key: 'f' + Math.floor(s / 70) }); } }
     // mašle nad výjezdem
-    const m = frame(M.wrap), w = hwAt(M.wrap) + 1.2; arch(m, -w, w, 3, 0.75, 'cane', PAL.red, 'Mašle'); for (const x of [-w, w]) post(m, x, 3, 'cane', PAL.red, 'Mašle', 0.75, -1.2); const y = w + 4.6; for (const sd of [-1, 1]) { put('gloss', new T.SphereGeometry(1, 22, 14).scale(3.4, 2.1, 1.1).rotateZ(sd * 0.32).translate(sd * 3.5, y + 0.9, 0), { color: PAL.red, m, name: 'Mašle' }); put('gloss', new T.SphereGeometry(1, 16, 10).scale(1.1, 3, 0.6).rotateZ(sd * 0.5).translate(sd * 2.2, y - 2.1, 0.5), { color: 0xc91d36, m, name: 'Mašle' }); } put('gloss', new T.SphereGeometry(1.4, 18, 12).translate(0, y + 0.6, 0.5), { color: PAL.yellow, m, name: 'Mašle' }); }
+    const m = frame(M.wrap), w = hwAt(M.wrap) + 1.2; arch(m, -w, w, 3, 0.75, 'cane', PAL.red, 'Mašle', -1.2); const y = w + 4.6; for (const sd of [-1, 1]) { put('gloss', new T.SphereGeometry(1, 22, 14).scale(3.4, 2.1, 1.1).rotateZ(sd * 0.32).translate(sd * 3.5, y + 0.9, 0), { color: PAL.red, m, name: 'Mašle' }); put('gloss', new T.SphereGeometry(1, 16, 10).scale(1.1, 3, 0.6).rotateZ(sd * 0.5).translate(sd * 2.2, y - 2.1, 0.5), { color: 0xc91d36, m, name: 'Mašle' }); } put('gloss', new T.SphereGeometry(1.4, 18, 12).translate(0, y + 0.6, 0.5), { color: PAL.yellow, m, name: 'Mašle' }); }
 
   // ---------- třídička: tři branky, jedna svítí ----------
   { const s = M.sort, hw = hwAt(s), m = frame(s), H = 4.2, mats = TRIO.map((c) => { const q = kit.make({ color: c, shininess: 110, specular: 0x8a8a8a }); q.emissive.set(c); return kit.patch(q, 'branka', { glow: 'outgoingLight+=diffuseColor.rgb*.3;' }); });

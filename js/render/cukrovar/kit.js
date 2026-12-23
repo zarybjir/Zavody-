@@ -100,8 +100,10 @@ export function makeKit(track, quality, tex, names = false) {
   function tube(pts, r, { sides = low ? 6 : 9, cap = false, closed = false, flat = 1 } = {}) {
     const n = pts.length, pos = [], nor = [], uv = [], idx = [], L = [0]; for (let k = 1; k < n; k++) L.push(L[k - 1] + Math.hypot(...[0, 1, 2].map((q) => pts[k][q] - pts[k - 1][q])));
     const t = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), up = new T.Vector3(0, 1, 0), X = new T.Vector3(1, 0, 0);
+    const steep = pts.some((p, k) => k && Math.abs(p[1] - pts[k - 1][1]) > 0.9 * (L[k] - L[k - 1]));
     for (let k = 0; k < n; k++) { const p = pts[closed && k === 0 ? n - 2 : Math.max(0, k - 1)], q = pts[closed && k === n - 1 ? 1 : Math.min(n - 1, k + 1)], R = typeof r === 'function' ? r(L[k] / (L[n - 1] || 1)) : r;
-      t.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize(); a.crossVectors(t, Math.abs(t.y) > 0.95 ? X : up).normalize(); b.crossVectors(a, t);
+      t.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize(); // trubka se svislým úsekem: průřez se přenáší z předchozího bodu, aby se v oblouku nepřetočil
+      if (steep && k) a.addScaledVector(t, -a.dot(t)).normalize(); else a.crossVectors(t, Math.abs(t.y) > 0.95 ? X : up).normalize(); b.crossVectors(a, t);
       for (let s = 0; s <= sides; s++) { const u = s / sides * Math.PI * 2, c = Math.cos(u), d = Math.sin(u) * flat, x = a.x * c + b.x * d, y = a.y * c + b.y * d, z = a.z * c + b.z * d; pos.push(pts[k][0] + x * R, pts[k][1] + y * R, pts[k][2] + z * R); nor.push(a.x * c + b.x * d / flat / flat, a.y * c + b.y * d / flat / flat, a.z * c + b.z * d / flat / flat); uv.push(L[k], s / sides); }
       if (k) for (let s = 0; s < sides; s++) { const o = (k - 1) * (sides + 1) + s, w = sides + 1; idx.push(o, o + w, o + 1, o + 1, o + w, o + w + 1); } }
     if (cap) for (const e of [0, n - 1]) { const o = pos.length / 3, w = sides + 1; pos.push(...pts[e]); const q = pts[e ? n - 2 : 1], v = [0, 1, 2].map((i) => pts[e][i] - q[i]), l = Math.hypot(...v); nor.push(...v.map((x) => x / l)); uv.push(L[e], 0); for (let s = 0; s < sides; s++) e ? idx.push(o, e * w + s + 1, e * w + s) : idx.push(o, s, s + 1); }

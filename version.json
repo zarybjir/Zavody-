@@ -1,9 +1,11 @@
 {
-  "build": 167,
-  "version": "1.17.8",
+  "build": 168,
+  "version": "1.18.0",
   "date": "2026-12-23",
   "notes": [
-    "Duhový cukrovar – slunce prochází zakřivenou střechou a horní patra stíní nad tratí i vodou. Na pilířích se odráží světlo z bazénu.",
-    "Střední a vysoká kvalita sdílejí světelná data haly mezi všemi kamerami. Nízká kvalita používá jednodušší stíny."
+    "Duhový cukrovar má nové povrchy, odrazy, osvětlení a okolí s cukrovými horami. Stroje a silnice mají víc detailů.",
+    "Střídavé zrychlovací pásy jsou na třech místech trati.",
+    "Na trati přibyly tři skoky, poslední vede mašlí.",
+    "Tunel Balírny drží na obručích, pásy fólie už nevisí ve vzduchu."
   ]
 }
