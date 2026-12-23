@@ -42,7 +42,7 @@ export function syrupKit(kit, lights, lip) {
             // vír: rovinný vzor plynule stočený do spirály (bez švu úhlu), ramena pěny po logaritmické spirále
             vec2 c=vP.xz-uPool.xz; float r=length(c)+.01, A=atan(c.y,c.x)/6.28318, lr=log(r+1.5), w0=1.5*lr-uTime*.12, co=cos(w0), si=sin(w0); q=vec2(co*c.x-si*c.y,si*c.x+co*c.y);
             a=texture2D(tN,q*vec2(.055,.10)+uTime*vec2(.010,.004)); b=texture2D(tN,q*vec2(.15,.24)-uTime*vec2(.012,.017)); f=texture2D(tN,q*.21+uTime*.01);
-            float arm=A*3.+lr*1.9-uTime*.05+(a.r-.5)*.5, w=abs(fract(arm)-.5)*2.; foamIn+=.62*smoothstep(.35,.85,w)*smoothstep(3.,6.,r)*smoothstep(24.,9.,r);
+            float arm=A*3.+lr*1.9-uTime*.05+(a.r-.5)*.5, w=abs(fract(arm)-.5)*2.; foamIn+=.62*smoothstep(.35,.85,w)*smoothstep(3.,6.,r)*smoothstep(29.,13.,r);
             F=normalize(vec3(si,0.,co));
           #else
             float sp=mix(1.5,7.5,fall), st=mix(1.,4.6,fall);
@@ -67,6 +67,12 @@ export function syrupKit(kit, lights, lip) {
           vec3 col=vec3(.0045,.0025,.0055)+dif*vec3(.012,.006,.009)+env*(fr+.05)+spec*(.42+fr)+tone*line*(.13+fr*1.1+.16*min(1.,dif.r+dif.b))*(1.-.6*fall);
           // pád: lesklé hřbety pramenů, stříbrné z propasti
           float rib=pow(max(0.,1.-abs(a.r*.65+b.r*.35-.53)*9.),3.); col+=mix(vec3(.42,.38,.55),vec3(.52,.56,.80),open)*fall*rib*(.25+.6*b.g)*(.25+.75*open);
+          float rl2=pow(max(0.,1.-abs(a.r*.6+b.r*.4-.53)*13.),3.); col+=tone*rl2*(.10+.22*min(1.,dif.r+dif.b))*(.4+1.2*b.g)*(1.-fall);   // jemné hřbety vlnek i mimo dosah luceren
+          #ifdef WHIRL
+            // lesklé hřbety stočené do víru, trhané vlnkami
+            float gz=abs(fract(A*7.+lr*5.2-uTime*.09+(a.r-.5)*1.5)-.5)*2., g2=abs(fract(A*13.+lr*9.-uTime*.13+(b.r-.5)*1.2)-.5)*2.;
+            col+=tone*(smoothstep(.72,.97,gz)*smoothstep(.42,.66,b.r)*.42+smoothstep(.8,.98,g2)*smoothstep(.45,.62,a.r)*.22)*(.45+dif)*smoothstep(3.,6.,r);
+          #endif
           vec3 pink=mix(vec3(.62,.09,.28),vec3(1.,.46,.70),clamp(bub.a*.35+bub.r*.55+f.a*.25+(foam-.7)*.5,0.,1.))*(vec3(.52,.46,.60)*(.55+.45*n.y)+dif*vec3(.75,.9,1.1)+vec3(.26,.22,.28)*open);
           col=mix(col*(1.-.5*smoothstep(.45,.62,foam)*(1.-k)),pink+spec*.08,k);
           gl_FragColor=vec4(col,1.);
