@@ -48,7 +48,7 @@ export function shapeOf(track) {
     if (rAt(main, i) > 189.5 || main.s[i] - last < 25) continue;
     const j = Math.min(main.segs - 1, i + 3), th = thOf(main.px[j], main.pz[j]), y = main.py[j] + 4.6;
     if (openings.some((o) => Math.abs(dth(o.th, th)) * RAD * W.RW < (o.w + 16) / 2 && Math.abs(o.y - y) < (o.h + 9) / 2)) continue;
-    open('okno', main, j, 18.5, 9.6, 4.9); last = main.s[i];
+    open('okno', main, j, 18.5, 13.8, 3.9); last = main.s[i];
   }
   // poloha v otvoru: < 1 uvnitř elipsy (mocnina 2,6 = mírně hranatá)
   // daleko od otvoru se mocnina nepočítá (vrací 9; nikdo se neptá na víc než 5)

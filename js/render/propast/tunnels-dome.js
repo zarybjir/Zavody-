@@ -5,10 +5,10 @@ export function buildDome(kit, sh, { tubes, pMain, pAdit, pDome, clipped, arches
   const at = (q, f, inset = 0) => { const g = Math.sqrt(Math.max(0, 1 - (q / D.R) ** 2)), x = (D.R - inset) * g * Math.cos(f), y = (D.ry - inset) * g * Math.sin(f); return [D.x + t[0] * q + n[0] * x, D.y + y, D.z + t[1] * q + n[1] * x]; };
 
   // ---------- plášť, lemy otvorů a prstence ----------
-  const nu = low ? 40 : 64, nv = low ? 20 : 30, cuts = clipped(pDome, nu, nv, (i, j) => { const q = D.R * Math.sin((j / nv - 0.5) * 3.08), p = at(q, i / nu * Math.PI * 2 - Math.PI / 2); return { p, uv: [q / 7, i / nu * 5], c: dark(...p) }; }, { mat: 'tunel', key: () => key, closed: true, keep: (i, j) => at(0, (i + 0.5) / nu * Math.PI * 2 - Math.PI / 2)[1] * 0 + D.y + D.ry * Math.cos((j / nv - 0.5) * 3.08) * Math.sin((i + 0.5) / nu * Math.PI * 2 - Math.PI / 2) > lake - 2.5 });
+  const nu = low ? 40 : 64, nv = low ? 20 : 30, cuts = clipped(pDome, nu, nv, (i, j) => { const q = D.R * Math.sin((j / nv - 0.5) * 3.08), p = at(q, i / nu * Math.PI * 2 - Math.PI / 2); return { p, uv: [D.R * Math.asin(q / D.R) / 8.5, i / nu * 9], c: dark(...p) }; }, { mat: 'tunel', key: () => key, closed: true, keep: (i, j) => at(0, (i + 0.5) / nu * Math.PI * 2 - Math.PI / 2)[1] * 0 + D.y + D.ry * Math.cos((j / nv - 0.5) * 3.08) * Math.sin((i + 0.5) / nu * Math.PI * 2 - Math.PI / 2) > lake - 2.5 });
   void cuts; void arches;
   const cols = [0xffd634, 0xff6f9f, 0xfff8ec, 0xffd634, 0xff6f9f, 0xfff8ec, 0xffd634, 0xff6f9f, 0xfff8ec], O = { C: [D.x, D.y, D.z, n[0], n[1], 0, t[0], t[1]], c: 0 };
-  [-32.4, -29.5, -24, -17.5, -10.5, -3.5, 3.5, 10.5, 17.5, 24, 29.5, 32.4].forEach((q, m) => { const g = Math.sqrt(1 - (q / D.R) ** 2), dip = Math.asin(Math.max(-1, (lake - D.y) / (D.ry * g))), o = { ...O, C: [D.x + t[0] * q, D.y, D.z + t[1] * q, n[0], n[1], 0, t[0], t[1]] }; ring((p) => blocked(p, 0.95) ? -1 : pDome.free(p), (a) => at(q, dip + (Math.PI - 2 * dip) * a), o, 0.78, cols[m % cols.length], key, low ? 26 : 48, 0.5); });
+  [-32.4, -29.5, -24, -17.5, -10.5, -3.5, 3.5, 10.5, 17.5, 24, 29.5, 32.4].forEach((q, m) => { const g = Math.sqrt(1 - (q / D.R) ** 2), dip = Math.asin(Math.max(-1, (lake - D.y) / (D.ry * g))), o = { ...O, C: [D.x + t[0] * q, D.y, D.z + t[1] * q, n[0], n[1], 0, t[0], t[1]] }; ring(pDome, (a) => at(q, dip + (Math.PI - 2 * dip) * a), o, 0.78, cols[m % cols.length], key, low ? 34 : 48, 0.5, (p) => blocked(p, 0.95)); });
 
   // ---------- karamelové jezírko ----------
   const RL = D.R * Math.sqrt(1 - ((lake - D.y) / D.ry) ** 2) + 0.6;
@@ -24,7 +24,7 @@ export function buildDome(kit, sh, { tubes, pMain, pAdit, pDome, clipped, arches
   for (const q of [pMain, pAdit]) {
     const list = []; for (let j = 0; j < q.n - 1; j++) { const o = q.at(j); if (pDome.F(o.C[0], o.C[1] + (q === pMain ? 0 : -1), o.C[2]) < (q === pMain ? 0.9 : 2.5)) list.push(o); }
     const prof = q === pMain ? [[1, 0.55, 0.05], [1, 0.72, -0.6], [1, 0.2, -1.25], [0.45, 0, -1.6]] : [[1, 0.5, 0.05], [1, 0.85, -0.3], [1, 0.9, -0.75], [1, 0.6, -1.2], [0.86, 0, -1.65], [0.5, 0, -2.15], [0.16, 0, -2.35]], P = [...prof.map((a) => a), ...prof.slice().reverse().map(([a, b, c]) => [-a, -b, c])];
-    put(q === pMain ? 'tunel' : 'litina', kit.sheet(list.length - 1, P.length - 1, (u, v, i, j) => { const o = list[i], [a, b, c] = P[j]; return q.place(o, o.hw * a + b, c); }, { uv: (u, v) => [v * 1.7, u * list.length * 0.22] }), { color: q === pMain ? 0x1c1311 : 0x2a1d18, key, name });
+    put('tunel', kit.sheet(list.length - 1, P.length - 1, (u, v, i, j) => { const o = list[i], [a, b, c] = P[j]; return q.place(o, o.hw * a + b, c); }, { uv: (u, v) => [v * 2.1, u * list.length * 0.22] }), { color: 0x1c1311, key, name });
     // most štoly je zespodu čistý: jen lesklý oblý lem po obou hranách
     if (q === pAdit) for (const x of [-1, 1]) put('litina', kit.tube(list.map((o) => q.place(o, x * (o.hw + 0.62), -0.95)), 0.42, { sides: low ? 6 : 10, color: 0x3a2822 }), { key, name, long: 6 });
     else for (const x of [-4.4, 4.4]) for (const g of kit.rope(list.map((o) => q.place(o, x, -2)), 1, { strands: 3, pitch: 9, sides: 5, step: 1.8 })) put('litina', g, { color: 0x241814, key, name, long: 6 });
