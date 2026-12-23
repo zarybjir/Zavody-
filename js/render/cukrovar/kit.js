@@ -1,3 +1,4 @@
+import { hallFinish } from './finish.js';
 // Dílna Duhového cukrovaru: paleta, materiály, trubky a skládání geometrie po částech (ořez mimo záběr, málo vykreslovacích volání).
 import * as T from 'three';
 
@@ -45,8 +46,6 @@ export function makeKit(track, quality, tex, names = false) {
     // lesklá poleva: část vlastní barvy svítí, aby odvrácené strany zůstaly syté jako cukroví na slunci
     gloss: patch(make({ vertexColors: true, shininess: 95, specular: 0x8a8a8a }), 'gloss', { glow: `vec3 specR=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
       outgoingLight+=diffuseColor.rgb*.22+vec3(.36,.39,.42)*pow(max(0.,1.-abs(specR.y-.68)),14.);` }),
-    // sklo cukrové haly: bílá žebra bez textury
-    frame: make({ vertexColors: true, shininess: 40, specular: 0x333333, emissive: 0x666058 }),
     // cukrová hůlka: šikmé pruhy podle délky trubky (uv.x = metry, uv.y = úhel); bílý základ dává barvu vrcholů
     cane: patch(make({ vertexColors: true, shininess: 100, specular: 0x909090 }), 'cane', { color: `
       // Podélný mátový profil u pevných okrajů, výstražné šrafy u otevřených hran.
@@ -57,6 +56,7 @@ export function makeKit(track, quality, tex, names = false) {
     // cukr: bílá krupice s jiskřením
     sugar: patch(make({ vertexColors: true, shininess: 60, specular: 0x555555 }), 'sugar', { color: 'vec2 g=floor((vPos.xz+vPos.yy*vec2(.7,.31))*7.); diffuseColor.rgb*=.9+.13*h2(g);', glow: low ? 'outgoingLight+=diffuseColor.rgb*.22;' : 'outgoingLight+=diffuseColor.rgb*.22+step(.985,h2(g+floor(uTime*1.6+h2(g.yx)*9.)))*.55;' }),
   };
+  hallFinish({ mats, make, patch, low });
   for (const [k, m] of Object.entries(mats)) m.name = 'cukrovar/' + k;
   const C = new T.Color();
 
@@ -66,6 +66,8 @@ export function makeKit(track, quality, tex, names = false) {
     if (!geo.attributes.uv) geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2));
     if (!geo.attributes.color) { C.set(color); const c = new Float32Array(n * 3); for (let i = 0; i < n; i++) C.toArray(c, i * 3); geo.setAttribute('color', new T.BufferAttribute(c, 3)); }
     if (key === undefined || !names) { geo.computeBoundingSphere(); const c = geo.boundingSphere.center; key = Math.floor((c.x + 60) / 160) + ':' + Math.floor((c.z + 80) / 160); }
+    // Výsadba používá společný materiál obou pater.
+    if (!names && mat === 'foliage') key = 'zahrada';
     if (!names) name = mat; const id = mat + '|' + name + '|' + key + shadow; let ch = chunks.get(id); if (!ch) chunks.set(id, ch = { mat, name, shadow, list: [] }); ch.list.push(geo);
   }
   function inst(name, geo, mat, { shadow = true } = {}) { if (!geo.attributes.color) geo.setAttribute('color', new T.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3)); let I = instances.get(name); if (!I) instances.set(name, I = { name, geo, mat, shadow, list: [] }); return (o) => I.list.push(o); }

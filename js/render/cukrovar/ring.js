@@ -61,7 +61,13 @@ export function buildRing(kit) {
     for (const e of [-1, 1]) { const add = (g, c) => { const C = new T.Color(c), n = g.attributes.position.count, A = new Float32Array(n * 3); for (let i = 0; i < n; i++) C.toArray(A, i * 3); g.setAttribute('color', new T.BufferAttribute(A, 3)); ends.push(g.toNonIndexed()); };
       add(new T.CylinderGeometry(rr * 0.99, rr * 0.99, 0.5, low ? 28 : 56).rotateZ(Math.PI / 2).translate(e * L / 2, 0, 0), PAL.cream);
       for (let k = 0; k < 6; k++) { const q = k / 6 * 6.283; add(new T.SphereGeometry(1.3, low ? 8 : 14, low ? 5 : 9).translate(e * (L / 2 + 0.3), Math.cos(q) * 6.6, Math.sin(q) * 6.6), k % 2 ? PAL.cream : PAL.yellow); }
-      const x = e * (L / 2 + 4.5); kit.put('matte', new T.BoxGeometry(5, y - POOL, 8).translate(x, (y + POOL) / 2, z), { color: PAL.cream, name: 'Stojany' }); kit.put('gloss', new T.CylinderGeometry(4, 4, 5.4, low ? 14 : 26).rotateZ(Math.PI / 2).translate(x, y, z), { color: PAL.mint, name: 'Stojany' }); kit.put('gloss', new T.BoxGeometry(8, 3, 12).translate(x, POOL + 1.5, z), { color: PAL.mint, name: 'Stojany' });
+      const x = e * (L / 2 + 4.5); kit.put('frame', new T.BoxGeometry(5, y - POOL, 8).translate(x, (y + POOL) / 2, z), { color: PAL.cream, name: 'Stojany' }); kit.put('gloss', new T.CylinderGeometry(4, 4, 5.4, low ? 14 : 26).rotateZ(Math.PI / 2).translate(x, y, z), { color: PAL.mint, name: 'Stojany' }); kit.put('gloss', new T.BoxGeometry(8, 3, 12).translate(x, POOL + 1.5, z), { color: PAL.mint, name: 'Stojany' });
+      // Smaltovaná patka a dvojitá obruba uložení válce.
+      const trim=(g,color)=>kit.put('gloss',g,{color,name:'Stojany'});
+      trim(new T.BoxGeometry(6.7,.74,10.4).translate(x,POOL+3.32,z),PAL.cream);
+      trim(new T.BoxGeometry(5.8,.26,9.3).translate(x,POOL+3.8,z),0xe5b25e);
+      for(const [r,offset,c] of [[3.46,2.78,0x498b79],[3.14,2.96,0xffd184],[2.87,3.14,PAL.mint]])
+        trim(new T.CylinderGeometry(r,r,.24,low?12:22).rotateZ(Math.PI/2).translate(x+e*offset,y,z),c);
       kit.put('gloss', new T.SphereGeometry(2, low ? 10 : 18, low ? 7 : 12).translate(x + e * 2.7, y, z), { color: PAL.red, name: 'Stojany' }); }
     kit.put('gloss', new T.CylinderGeometry(1.8, 1.8, L + 12, low ? 10 : 18).rotateZ(Math.PI / 2).translate(0, y, z), { color: PAL.white, name: 'Stojany' });
     const g = new T.BufferGeometry(); for (const [k, w] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) { const A = new Float32Array(ends.reduce((n, q) => n + q.attributes.position.count * w, 0)); let o = 0; for (const q of ends) { A.set(q.attributes[k].array, o); o += q.attributes[k].array.length; } g.setAttribute(k, new T.BufferAttribute(A, w)); }

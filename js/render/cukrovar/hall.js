@@ -6,9 +6,15 @@ import { PAL, TRIO } from './kit.js';
 export const POOL = -13;
 export function buildHall(kit, road) {
   const { T, track, put, low } = kit, G = track.def.cukrovar, { x0, x1, z0, z1, top } = G.hall, wall = 84, rise = top - wall + 6, NX = 11, NA = 14, V = kit.beam;
+  const contacts=kit.quads();
+  const baseShadow=(x,z,r=6)=>{
+    const y=POOL+.045;
+    contacts.q([x-r,y,z-r],[x-r,y,z+r],[x+r,y,z+r],[x+r,y,z-r],0xffffff,
+      [[0,0],[0,1],[1,1],[1,0]]);
+  };
   candyTunnel(kit, road);
   winterGarden(kit);
-  galleries(kit, x0 + (x1-x0)*4/NX);
+  galleries(kit, x0 + (x1-x0)*4/NX,baseShadow);
   // ---------- žebra ----------
   const X = (i) => x0 + (x1 - x0) * i / NX, roof = (k) => { const a = Math.PI * k / NA; return [wall + Math.sin(a) * rise, -Math.cos(a) * z1]; }, rib = (g, x) => put('frame', g, { key: 'h' + Math.floor((x - x0) / 135), name: 'Hala', shadow: false, color: 0xffffff });
   for (let i = 0; i <= NX; i++) { const x = X(i), main = i % 3 === 0 || i === NX; for (const z of [z0, z1]) { rib(V([x, POOL, z], [x, wall, z], main ? 2.6 : 1.6), x); if (main) put('gloss', new T.CylinderGeometry(2.6, 3.2, 3, low ? 10 : 18).translate(x, POOL + 1.5, z), { color: PAL.mint, name: 'Patky haly' }); } for (let k = 0; k < NA; k++) { const [y, z] = roof(k), [v, w] = roof(k + 1); rib(V([x, y, z], [x, v, w], main ? 2.3 : 1.3), x); } }
@@ -47,10 +53,18 @@ export function buildHall(kit, road) {
   for (const x of [x0, x1]) { for (let z = -93; z <= 93; z += 31) piece([x, POOL, z], [x, wall + Math.sqrt(1 - (z / z1) ** 2) * rise, z], 1.3); for (let y = 11; y < top; y += 24) { const z = y <= wall ? z1 : z1 * Math.sqrt(Math.max(0, 1 - ((y - wall) / rise) ** 2)); piece([x, y, -z], [x, y, z], 0.9); } }
 
   // ---------- sloupy pod silnicí ----------
-  const col = kit.inst('Sloupy', new T.CylinderGeometry(1.25, 1.55, 1, low ? 9 : 16, 1, true), 'matte'), collar = kit.inst('Hlavice sloupů', new T.CylinderGeometry(2.3, 1.35, 1.5, low ? 8 : 13), 'gloss'), foot = kit.inst('Patky sloupů', new T.CylinderGeometry(1.75, 2.5, 1.6, low ? 8 : 13), 'gloss');
+  const col = kit.inst('Sloupy', new T.CylinderGeometry(1.25, 1.55, 1, low ? 9 : 16, 1, true), 'porcelain'), collar = kit.inst('Hlavice sloupů', new T.CylinderGeometry(2.3, 1.35, 1.5, low ? 8 : 13), 'gloss'), foot = kit.inst('Patky sloupů', new T.CylinderGeometry(1.75, 2.5, 1.6, low ? 8 : 13), 'gloss');
   const free = (x, z, y, own) => !track.ribs.some((r) => { if (r.ramp) return false; for (let i = 0; i < r.segs; i++) if (!r.gap[i] && r.py[i] < y - 4 && Math.hypot(r.px[i] - x, r.pz[i] - z) < r.hw[i] + 3.6) return true; return false; }) && Math.abs(x) + 0 < 1e4 && !(Math.abs(x) < 33 && Math.abs(z) < 62) && !(z > -34 && z < 34 && x < 62 && x > -150 && y > 20);
-  for (const r of track.ribs) { if (r.ramp) continue; let last = -99; for (let i = 0; i < r.segs; i++) { const y = r.py[i] - 1.5, d = r.s[i] - last; if (r.gap[i] || d < 26 || y < POOL + 3 || r !== track.main && road.other(r, [r.px[i], r.py[i], r.pz[i]], 2)) continue; if (!free(r.px[i], r.pz[i], r.py[i], r)) continue; last = r.s[i]; const h = y - 1.5 - POOL; col({ p: [r.px[i], POOL + h / 2, r.pz[i]], s: [1, h, 1], color: PAL.cream }); collar({ p: [r.px[i], y - 0.75, r.pz[i]], color: PAL.mint }); foot({ p: [r.px[i], POOL + 0.8, r.pz[i]], color: PAL.mint }); } }
+  for (const r of track.ribs) { if (r.ramp) continue; let last = -99; for (let i = 0; i < r.segs; i++) { const y = r.py[i] - 1.5, d = r.s[i] - last; if (r.gap[i] || d < 26 || y < POOL + 3 || r !== track.main && road.other(r, [r.px[i], r.py[i], r.pz[i]], 2)) continue; if (!free(r.px[i], r.pz[i], r.py[i], r)) continue; last = r.s[i]; baseShadow(r.px[i],r.pz[i]); const h = y - 1.5 - POOL; col({ p: [r.px[i], POOL + h / 2, r.pz[i]], s: [1, h, 1], color: PAL.cream }); collar({ p: [r.px[i], y - 0.75, r.pz[i]], color: PAL.mint }); foot({ p: [r.px[i], POOL + 0.8, r.pz[i]], color: PAL.mint }); } }
 
+  for(const e of [-1,1]) for(const side of [-1,1])
+    baseShadow(27.5*e,side*Math.sin(34*Math.PI/180)*(G.RO+10),12);
+  // Jedna společná síť, bez světel a stínových map navíc.
+  const contact=kit.patch(new T.MeshBasicMaterial({color:0x14434a,transparent:true,depthWrite:false}), 'contact',{
+    color:`float radius=length(vTex-.5);
+      diffuseColor.a=.36*(1.-smoothstep(.13,.5,radius));`
+  });
+  kit.mesh(contacts.geo(),contact,'Stíny patek');
   // ---------- lana doskokové plošiny ----------
   for (const s of [G.marks.land + 5, G.marks.land + 22, G.marks.plat]) for (const sd of [-1, 1]) { const w = track.main.hw[track.main.index(s)] + 1.1, p = road.at(track.main, s, sd * w, -0.6), y = wall + Math.sqrt(1 - (p[2] / z1) ** 2) * rise; put('cane', kit.tube([p, [p[0], y, p[2]]], 0.42, { sides: low ? 6 : 9 }), { color: PAL.yellow, name: 'Lana', key: 'lana' }); put('gloss', new T.SphereGeometry(1.15, low ? 9 : 16, low ? 6 : 10).translate(...p), { color: PAL.red, name: 'Lana', key: 'lana' }); }
 
@@ -89,8 +103,8 @@ function winterGarden(kit) {
   const add=(g,color)=>put('matte',g,{color,name:'Zimní zahrada'});
   const strut=(a,b,w,c)=>add(beam(a,b,w),c);
   const rnd=mulberry32(344), beds=kit.quads();
-  const leaf=(x,y,z,r,h,c)=>{
-    const g=new T.SphereGeometry(1,low?6:8,low?3:5);
+  const leaf=(x,y,z,r,h,c,fruit=false)=>{
+    const g=new T.SphereGeometry(1,low?6:8,low?4:5);
     const v=g.attributes.position, col=new T.Color(c), rgb=[];
     for(let i=0;i<v.count;i++){
       const a=v.getX(i), b=v.getY(i), d=v.getZ(i);
@@ -98,7 +112,7 @@ function winterGarden(kit) {
       rgb.push(col.r*k,col.g*k,col.b*k);
     }
     g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-    add(g.scale(r,h,r).translate(x,y,z),c);
+    put(fruit?'gloss':'foliage',g.scale(r,h,r).translate(x,y,z),{color:c,name:'Zimní zahrada'});
   };
   // Profil parapetu pokračuje bez spár i v zatáčkách.
   const profile=[[-6,0],[-6,-.6],[-5.7,-.6],[-5.7,-2.5],[-6,-2.5],[-6,-3],[6,-3],[6,0]];
@@ -130,7 +144,7 @@ function winterGarden(kit) {
         leaf(x,y+3,z,2.6,h,0x85ad32);
         if(!low) {
           leaf(x+1.4,y+2.7,z-1.6,1.9,2.5,0x257342);
-          leaf(x-1,y+h+2,z,1.28,1.39,TRIO[(i/2)%3]);
+          leaf(x-1,y+h+2,z,1.28,1.39,TRIO[(i/2)%3],true);
         }
       }
     }
@@ -147,13 +161,15 @@ function winterGarden(kit) {
 }
 
 // Boční galerie mezi tratí a lisem. Voda přetéká přes hranu do spodní nádrže.
-function galleries(kit, xBeam) {
+function galleries(kit, xBeam, baseShadow) {
   const { T, low, put, beam, tube } = kit;
   const solid = (geo, color) => put('matte',geo,{ color, name:'Galerie' });
   const enamel = (geo, color) => put('gloss',geo,{ color, name:'Galerie' });
   const box = (x,y,z,w,h,d,c) => solid(new T.BoxGeometry(w,h,d).translate(x,y,z),c);
   const post = (x,z,top) => {
-    solid(new T.CylinderGeometry(1.45,1.9,top-POOL,low?8:14,1,true).translate(x,(top+POOL)/2,z),PAL.cream);
+    baseShadow(x,z);
+    put('porcelain',new T.CylinderGeometry(1.45,1.9,top-POOL,low?8:14,1,true)
+      .translate(x,(top+POOL)/2,z),{color:PAL.cream,name:'Galerie'});
     for(const y of [POOL+1,top-1]) enamel(new T.CylinderGeometry(2.1,2.1,1.8,low?8:14).translate(x,y,z),PAL.mint2);
   };
   kit.mats.cascade=kit.patch(kit.make({color:0xffffff,side:T.DoubleSide}), 'cascade',{
@@ -231,13 +247,26 @@ function galleries(kit, xBeam) {
       for(let i=0;i<(low?5:12);i++){
         const r=1+rnd()*1.8;
         const px=bx+8*rnd()-4, pz=z+5*rnd()-2.5;
-        solid(new T.IcosahedronGeometry(r,low?0:1).scale(1,1.25,1).translate(px,26.45+r*.5,pz),
-          [0x307641,0x87b33d,0x216545][i%3]);
+        const g=new T.SphereGeometry(r,low?7:8,low?4:5);
+        const v=g.attributes.position;
+        for(let j=0;j<v.count;j++){
+          const a=v.getX(j), b=v.getY(j), d=v.getZ(j);
+          const f=1+.088*Math.sin(a*4+b*2)*Math.cos(d*4-b);
+          v.setXYZ(j,a*f,b*f*1.25,d*f);
+        }
+        g.computeVertexNormals();
+        put('foliage',g.translate(px,26.45+r*.5,pz),{color:[0x358644,0x9ec245,0x20714b][i%3],name:'Galerie'});
         if(i%2===0 && i!==0){
-          enamel(new T.SphereGeometry(.97,6,3).translate(px,26.75+r*1.62,pz),TRIO[i%3]);
-          if(!low) for(const d of [-1,1])
-            solid(new T.IcosahedronGeometry(1,0).scale(.92,.33,.52).rotateZ(.55*d)
-              .translate(px+.79*d,26.48+r*1.6,pz),0xa7cb3a);
+          const y=26.75+r*1.62;
+          enamel(new T.SphereGeometry(.97,8,4).translate(px,y,pz),TRIO[i%3]);
+          if(!low) for(let j=0;j<5;j++){
+            const angle=j*2.513+i, c=Math.cos(angle), s=Math.sin(angle);
+            const pt=(u,v,h)=>[px+c*u-s*v,y+h,pz+s*u+c*v];
+            const blade=kit.quads();
+            blade.q(pt(.2,0,.47),pt(1,.54,.96),pt(1.6,0,.8+.64*Math.cos(angle)),pt(1,-.54,.96),
+              [0x286131,0x9fc63c,0xc0df55,0x51842a]);
+            solid(blade.geo(),0xffffff);
+          }
         }
       }
     }
