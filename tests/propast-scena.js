@@ -25,6 +25,20 @@ export function stats(root) {
   return { tris, bad, by };
 }
 
+// Přesahy vozovky: body trojúhelníků vozovky (po step m), které neleží na žádném pásu, tj. dál než over m za jeho okrajem nebo jinak vysoko
+// než deska (−1,7 až +0,3 m). Zachytí pláty trčící z boku silnice do prázdna.
+export function overhangs(root, track, { over = 1, step = 0.8 } = {}) {
+  const CELL = 8, key = (x, z) => (Math.floor(x / CELL) + 2048) * 4096 + Math.floor(z / CELL) + 2048, cells = new Map(), hits = new Map();
+  for (const r of track.ribs) if (!r.ramp) for (let i = 0; i < r.segs; i++) { const j = (i + 1) % r.n, x = (r.px[i] + r.px[j]) / 2, z = (r.pz[i] + r.pz[j]) / 2, R = Math.ceil((r.hw[i] + over + 3) / CELL); for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { const k = key(x + a * CELL, z + b * CELL); let l = cells.get(k); if (!l) cells.set(k, l = []); l.push(r, i, j); } }
+  const onRoad = (p) => { const l = cells.get(key(p.x, p.z)) || []; for (let c = 0; c < l.length; c += 3) { const r = l[c], i = l[c + 1], j = l[c + 2], ax = r.px[i], az = r.pz[i], ex = r.px[j] - ax, ez = r.pz[j] - az, u = ((p.x - ax) * ex + (p.z - az) * ez) / (ex * ex + ez * ez || 1); if (u < -0.6 || u > 1.6) continue;
+    const m = (A) => A[i] + (A[j] - A[i]) * Math.min(1, Math.max(0, u)), d = (p.x - ax - ex * u) * m(r.rx) + (p.z - az - ez * u) * m(r.rz), h = p.y - m(r.py) - m(r.ry) * d; if (Math.abs(d) < m(r.hw) + over && h > -1.7 && h < 0.3) return true; } return false; };
+  const V = [0, 1, 2].map(() => new T.Vector3()), P = new T.Vector3(); root.updateMatrixWorld(true);
+  root.traverse((o) => { if (!o.isMesh || !['Vozovka', 'Prkna mostu'].includes(o.name)) return; const pos = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : pos.count;
+    for (let i = 0; i < n; i += 3) { V.forEach((v, k) => v.fromBufferAttribute(pos, ix ? ix.getX(i + k) : i + k).applyMatrix4(o.matrixWorld)); const m = Math.max(1, Math.ceil(Math.max(V[0].distanceTo(V[1]), V[1].distanceTo(V[2]), V[2].distanceTo(V[0])) / step));
+      for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) { P.set(0, 0, 0).addScaledVector(V[0], u / m).addScaledVector(V[1], v / m).addScaledVector(V[2], 1 - (u + v) / m); if (!onRoad(P)) { const k = Math.round(P.x / 4) + ',' + Math.round(P.y / 4) + ',' + Math.round(P.z / 4); if (!hits.has(k)) hits.set(k, P.toArray().map((q) => +q.toFixed(1))); } } } });
+  return [...hits.values()];
+}
+
 // Průniky: povrch každého trojúhelníku se vzorkuje po step m a bod se hledá nad nejbližší silnicí pod ním. Výsledek = místa
 // { name, rib, s, side, n, h0, h1 (výška nad vozovkou), deep (jak hluboko od okraje silnice) }; path = dráhy letu [[x, y, z], …].
 export function intrusions(root, track, { step = 1.2, low = 0.15, high = 5.5, inset = 0.3, flights = [], air = 6 } = {}) {

@@ -23,7 +23,7 @@ export function buildCrown(kit, sh) {
   const cube = kit.inst('Patky koruny', brick(kit), 'candy', { far: 420 });
   for (const [d, r0, w, tw] of LEGS) {
     // dole štíhlejší (vedle nich se jezdí), od 8 m nad plošinou se rozšiřují a srůstají mezi sebou i se sloupem
-    const a = W.thT + d, P = curve(kit, [at(a, r0, Y0 - 2.2), at(a, r0 + 0.2, Y0 + 5), at(a + tw * 0.15, mix(r0, 16.5, 0.15), Y0 + 11), at(a + tw * 0.45, mix(r0, 14, 0.62), Y0 + 17), at(a + tw * 0.8, 10.4, Y0 + 21.6), at(a + tw * 1.2, 5.5, Y0 + 26)], 30), rad = (t) => w * (1.1 - 0.1 * smooth(0, 0.2, t)) + Math.max(0, 6.4 - w) * smooth(0.31, 0.66, t);
+    const a = W.thT + d, P = curve(kit, [at(a, r0, Y0 - 1.4), at(a, r0 + 0.2, Y0 + 5), at(a + tw * 0.15, mix(r0, 16.5, 0.15), Y0 + 11), at(a + tw * 0.45, mix(r0, 14, 0.62), Y0 + 17), at(a + tw * 0.8, 10.4, Y0 + 21.6), at(a + tw * 1.2, 5.5, Y0 + 26)], 30), rad = (t) => w * (1.1 - 0.1 * smooth(0, 0.2, t)) + Math.max(0, 6.4 - w) * smooth(0.31, 0.66, t);
     if (!P.every((p, i) => free(p, rad(i / 30) * 0.98))) console.warn("koruna: noha zasahuje do jízdního prostoru", d, P.findIndex((p, i) => !free(p, rad(i / 30) * 0.98)));
     put('vez', braid(kit, P, rad, { lobes: 4, per: low ? 4 : 6, pitch: 30, step: low ? 1.8 : 1.4, colors: [RED, 0x18111a], depth: 0.2, dark: 0.22, uvLen: 11 }), { key, name });
     if (r0 + w * 1.1 + 0.5 > kit.rimVeze(a)) console.warn('koruna: noha přesahuje plošinu', d, kit.rimVeze(a));
@@ -38,7 +38,7 @@ export function buildCrown(kit, sh) {
   const yS = (d) => mix(Y1 + HB + 2.5, top + 0.03, Math.min(1, Math.max(0, (d - D0) / (D1 - 26 - D0))));
   const on = (d) => smooth(D0, D0 + 52, d), out = (d) => smooth(D1 - 150, D1 - 62, d), RI = (d) => mix(11, 22.6, on(d)) + 6 * out(d), RO = (d) => RI(d) + mix(2.6, 7, on(d)) - 6.8 * smooth(D1 - 24, D1, d);
   const q = (d, r, h) => at(W.thT + d, r, yS(d) + h), dOf = (u) => mix(D0, D1, u);
-  put('road', sheet(n, 2, (u, v) => q(dOf(u), mix(RI(dOf(u)), RO(dOf(u)), v), 0)), { color: 0xfff0d2, key, uv: 11, name });
+  put('road', sheet(n, 2, (u, v) => q(dOf(u), mix(RI(dOf(u)), RO(dOf(u)), v), 0)), { color: 0xfaf0de, key, uv: 11, name });
   put('sladke', sheet(n, 2, (u, v) => q(dOf(u), mix(RI(dOf(u)), RO(dOf(u)), v), -TH), { flip: true }), { color: (x, y, z, i) => Math.floor((Math.floor(i / 6) % n) / 3) % 2 ? 0xd8588e : 0xe8c4a8, key, uv: 5, name });
   for (let d = D0 + 3, st = low ? 12.4 : 6.7; d < D1 - 8; d += st) put('gloss', tube([[RI, 0.15], [RI, 3.5], [RO, -0.15]].map(([r, e], i) => q(d, i === 1 ? (RI(d) + RO(d)) / 2 : r(d) + e, -TH - (i === 1 ? 0.32 : 0.05))), 0.3, { sides: 5, color: BLACK, cap: false }), { key, name });   // žebra zespodu
   const m = Math.round(turns * 40), sub = low ? 1 : 2; for (const [r, ou] of [[RO, 1], [RI, 0]]) for (let k = 0; k < m; k++) put('candy', sheet(sub, 1, (u, v) => { const d = dOf((k + u) / m); return q(d, r(d), -TH * (1 - v)); }, { flip: !!ou }), { color: k % 2 ? BLACK : PAL.yellow, key, name });
@@ -53,7 +53,7 @@ export function buildCrown(kit, sh) {
 
   // ---------- vrchní plošina ----------
   const RT = 28.4, H = 3.4, sg = low ? 32 : 60, disc = (r, y, up, color, mat = 'candy', uv = 6) => put(mat, new T.CircleGeometry(r, sg).rotateX(up ? -Math.PI / 2 : Math.PI / 2).translate(cx, y, cz), { color, key, uv, name }), ring = (r, w, y, color) => put('gloss', new T.TorusGeometry(r, w, low ? 6 : 9, sg).rotateX(Math.PI / 2).translate(cx, y, cz), { color, key, name });
-  disc(RT, top, true, PAL.cream, 'road', 11); disc(RT - 0.5, YT + 0.4, false, 0xe0a8b8);
+  disc(RT, top, true, 0xfaf0de, 'road', 11); disc(RT - 0.5, YT + 0.4, false, 0xe0a8b8);
   ring(RT - 0.1, 0.62, top - 0.1, BLACK); ring(RT - 0.5, 0.75, YT + 0.45, BLACK); ring(RC + 2.6, 1.5, YT + 0.1, BLACK); ring(RC + 6.2, 0.6, YT + 0.4, PAL.red);
   for (let k = 0; k < 6; k++) { const p = at(k * 60 + 25, RT - 4.6, YT - 2.6); put('gloss', tube([[p[0], YT + 0.6, p[2]], [p[0], YT - 0.4, p[2]], [p[0], YT - 1.2, p[2]]], 0.14, { sides: 5, color: BLACK }), { key, name }); lantern(p, 1.6, { r: 22, power: 0.9 }); }   // lucerny pod okrajem osvětlují spodek
   const M = low ? 36 : 40, wB = Math.PI * 2 * RT / M; for (let k = 0; k < M; k++) { const a = k / M * 360, p = at(a, RT - 0.35, YT + H / 2 + 0.15); cube({ p, yaw: -a * RAD, s: [1.7, H - 0.5, wB * 0.995], color: k % 2 ? 0x1a1218 : PAL.yellow }); }
