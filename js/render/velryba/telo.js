@@ -35,12 +35,14 @@ function buildBody(kit, id, { big = true, deep = [0.020, 0.030, 0.26], light = [
       float hgt=(.75*wr*wd*smoothstep(.8,3.,edge)+.16*pp)*ice;
       diffuseColor.rgb=mix(mix(blue,cream,belly),cr,ice); if(vTex.y>0.) diffuseColor.rgb*=1.-.42*smoothstep(-2.2,-.1,edge)*(1.-ice);`,
     norm: `normal=normalize(normal+(viewMatrix*vec4(0.,-1.,0.,0.)).xyz*.55*ice*smoothstep(3.4,.2,edge)); if(ice>.01) normal=bumpN(normal,vViewPosition,hgt,1.);`,
-    glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6); outgoingLight+=diffuseColor.rgb*(.10+.30*rim)+vec3(.05,.08,.26)*rim*(1.-belly)*(1.-ice);' });
+    glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6); outgoingLight+=diffuseColor.rgb*(.10+.30*rim)+vec3(.05,.08,.26)*rim*(1.-belly)*(1.-ice); { vec3 kN=normalize((vec4(normalize(normal),0.)*viewMatrix).xyz), kV=normalize(cameraPosition-vPos), kR=reflect(-kV,kN); float up1=smoothstep(.50,.72,kR.y+.10*sin(vObj.x*.21+3.*sl))*smoothstep(1.,.80,kR.y); outgoingLight+=vec3(.55,.80,1.)*up1*(.20-.10*belly)+vec3(1.,.62,.26)*pow(abs(dot(normalize(kR.xz+1e-4),vec2(.29,-.957))),10.)*smoothstep(.55,.0,abs(kR.y-.12))*(.42-.25*belly)*(1.-uDusk); }' });
   mats[key('nitro')] = patch(make({ vertexColors: true, roughness: 0.32, envMapIntensity: 0.35 }), key('nitro'), { ...bend, uniforms: U, pars, color: hole + `
       vec2 iq=vec2(vObj.x,vObj.z+vObj.y*1.3); float il=dot(${S('iq/27.')},vec3(.2,.4,.4)), im=dot(${S('iq.yx/83.')},vec3(.2,.4,.4)), vein=smoothstep(.22,.5,il), fold=.5+.5*sin(vObj.x*.55+im*5.);
       diffuseColor.rgb=mix(vec3(.40,.02,.07),vec3(.92,.24,.27),clamp(.10+im*1.3-vObj.y*.007+fold*.30,0.,1.))+vec3(1.,.45,.36)*vein*.16;`,
-    glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.); outgoingLight+=diffuseColor.rgb*(.16+.24*rim);' });
-  mats[key('dil')] = patch(make({ vertexColors: true, roughness: 0.2, envMapIntensity: 0.8 }), key('dil'), { ...bend, uniforms: U, pars, color: hole, glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.4); outgoingLight+=diffuseColor.rgb*(.12+.35*rim);' });
+    glow: `float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.); outgoingLight+=diffuseColor.rgb*(.16+.24*rim);
+      { // žíly světélkují a s tepem srdce po nich běží vlna; vlhký lesk stěn
+        float beat=pow(.5+.5*sin(vObj.x*.045-uTime*2.6),6.), vn=smoothstep(.30,.56,il); outgoingLight+=uIn*(vec3(1.,.20,.10)*vn*(.10+.85*beat)+vec3(1.,.55,.35)*pow(1.-abs(dot(normal,normalize(vViewPosition))),4.)*.30*(.5+fold)); outgoingLight*=mix(1.,.62+.55*fold,uIn); }` });
+  mats[key('dil')] = patch(make({ vertexColors: true, roughness: 0.2, envMapIntensity: 0.8 }), key('dil'), { ...bend, uniforms: U, pars, color: hole, glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.4); outgoingLight+=diffuseColor.rgb*(.12+.35*rim); { vec3 kN=normalize((vec4(normalize(normal),0.)*viewMatrix).xyz), kV=normalize(cameraPosition-vPos), kR=reflect(-kV,kN); outgoingLight*=.80+.20*smoothstep(-.7,.4,kN.y); outgoingLight+=vec3(1.,.93,.84)*(.26*smoothstep(.62,.74,kR.y)*smoothstep(1.,.88,kR.y)+.30*uIn*smoothstep(.25,.0,abs(kR.y-.30+.12*sin(vObj.z*.3)))); }' });
 
   // ---------- slupka a vnitřek ----------
   const step = low ? 4 : 2, M = low ? 14 : 28, rows = RINGS.filter((r, i) => i % step === 0 || i < 14), belly = (f, l, flag) => Math.max(flag < 0 ? smooth(128, 96, l) : 0, smooth(-0.1, -0.6, Math.sin(f)) * smooth(330, 260, l));

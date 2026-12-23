@@ -28,7 +28,10 @@ export function makeKit(track, quality, tex, names = false, open = null) {
       uniforms.uHallLight=light;
       uniforms.uRoof=roof;
       pars='uniform highp sampler3D uHallLight; uniform sampler2D uRoof;\n'+pars;
-      glow=radiance(key==='krouzek')+glow+fill;
+      glow=radiance(key==='krouzek')+glow+fill+`
+        { // sytější barvy a hlubší stíny, světla beze změny
+          float gl=dot(outgoingLight,vec3(.3,.55,.15)); outgoingLight=max(vec3(0.),mix(vec3(gl),outgoingLight,1.16))*mix(vec3(.80,.74,.74),vec3(1.),smoothstep(.04,.62,gl)); }
+      `;
     }
     if (open) { if (!raw) glow += open.glow || ''; pars = (open.pars || '') + pars; Object.assign(uniforms, open.uniforms); }
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uTime: time }, uniforms);

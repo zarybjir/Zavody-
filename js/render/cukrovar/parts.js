@@ -66,11 +66,15 @@ for (const x of [-5, 5]) { const q = new T.Vector3(x, H, 0).applyMatrix4(m), ove
 
   // ---------- horní dopravník: dva pásy, rychlejší se střídá ----------
   { const uB = { value: new T.Vector4() }, belt = kit.patch(kit.make({ color: 0xffffff, shininess: 50, specular: 0x444444, side: T.DoubleSide }), 'pas', { uniforms: { uBelt: uB }, pars: 'uniform vec4 uBelt;\n',   // uBelt = posun vlevo, posun vpravo, svit vlevo, svit vpravo
+      // skleněná světelná deska: vypouklé šipky s hranou, běžící vlna světla, svítící okraje
       color: `float side=step(.5,vTex.x), x=fract(vTex.x*2.)-.5, off=mix(uBelt.x,uBelt.y,side), on=mix(uBelt.z,uBelt.w,side);
-        vec3 base=mix(vec3(.018,.02,.022),vec3(.045,.048,.05),step(.5,fract((vTex.y-off)*.8)));
-        float ar=band((vTex.y-off)/6.+abs(x)*.75,.34)*step(abs(x),.36), rim=step(.46,abs(x));
-        vec3 arrow=mix(vec3(.2,.2,.19),vec3(1.,.50,.01),on);
-        diffuseColor.rgb=mix(mix(base,arrow,ar*(.55+.45*on)),mix(vec3(.45,.42,.38),vec3(1.,.60,.03),on),rim);`, glow: 'outgoingLight+=diffuseColor.rgb*on*(ar*1.1+rim*.8+.03);' });
+        float aw=(vTex.y-off)/6.+abs(x)*.75, af=fract(aw), aa=max(.02,fwidth(vTex.y)/6.), wide=1.-smoothstep(.34,.37,abs(x));
+        float ar=smoothstep(0.,aa,af)*smoothstep(.44,.44-aa,af)*wide, bev=smoothstep(.26,.43,af)*ar, lo=smoothstep(.10,0.,af)*ar, rim=smoothstep(.445,.465,abs(x));
+        vec3 warm=mix(vec3(.10,.42,.40),vec3(1.,.46,.02),on), base=mix(vec3(.012,.060,.066),vec3(.42,.085,.004),on)*(.80+.35*step(.5,fract((vTex.y-off)*.8)));
+        diffuseColor.rgb=mix(mix(base,mix(warm,vec3(1.,.62,.08),.6*on),ar*(.45+.55*on)),mix(vec3(.30,.52,.48),vec3(1.,.66,.12),on),rim);
+        diffuseColor.rgb=diffuseColor.rgb*(1.-.40*lo)+warm*bev*.35;`,
+      glow: `{ float wave=pow(.5+.5*sin((vTex.y-off)*.32),3.)*on; vec3 bV=normalize(cameraPosition-vPos); float fr=pow(1.-abs(bV.y),3.);
+        outgoingLight=mix(outgoingLight,diffuseColor.rgb*(.95+.55*ar+.45*rim),.72*on); outgoingLight+=vec3(1.,.40,.02)*wave*(.16+.30*ar)+mix(vec3(.10,.26,.25),vec3(.55,.28,.08),on)*fr*(.35+.65*smoothstep(.40,.49,abs(fract(vTex.y/18.)-.5))); }` });
     for (const [a, b] of M.belts) { const n = Math.ceil((b - a) / 3);
     for (const sd of [0, 1]) { const g = kit.quads(); for (let k = 0; k < n; k++) { const s0 = a + (b - a) * k / n, s1 = a + (b - a) * (k + 1) / n, w0 = hwAt(s0) - 0.7, w1 = hwAt(s1) - 0.7, d = (w, q) => (sd ? 0.22 + (w - 0.22) * q : -w + (w - 0.22) * q); g.q(at(main, s0, d(w0, 0), 0.05), at(main, s0, d(w0, 1), 0.05), at(main, s1, d(w1, 1), 0.05), at(main, s1, d(w1, 0), 0.05), 0xffffff, [[sd / 2 + 0.001, s0], [sd / 2 + 0.499, s0], [sd / 2 + 0.499, s1], [sd / 2 + 0.001, s1]]); } kit.mesh(g.geo(), belt, 'Pásy'); }
     for (const s of [a - 0.6, b + 0.6]) { const hw = hwAt(s) - 0.4; put('cane', kit.tube([at(main, s, -hw, -0.3), at(main, s, 0, -0.3), at(main, s, hw, -0.3)], 0.42, { sides: 10 }), { color: PAL.yellow, name: 'Pásy – válečky' }); } }

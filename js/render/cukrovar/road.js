@@ -40,7 +40,7 @@ export function buildRoad(kit, track = kit.track, sel = null) {
       }
       put('road',surface,{key:k,name:'Vozovka',shadow:true});
     }
-    if (!b.empty) put('matte', b.geo(), { key: k, name: 'Boky silnice' }); }
+    if (!b.empty) put(kit.mats.spodek ? 'spodek' : 'matte', b.geo(), { key: k, name: 'Boky silnice' }); }
 
   // ---------- okraje ----------
   const runs = []; for (const r of ribs) for (const side of [-1, 1]) { const E = side < 0 ? r.eL : r.eR, O = over.get(r)[side < 0 ? 0 : 1], kind = (i) => r.gap[i] || skip(r, i) ? '' : E[i] === EDGE.wall ? 'zed' : 'volny'; let cur = null, start = 0;

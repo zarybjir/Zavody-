@@ -11,6 +11,8 @@ vec3 brassEnv(vec3 n,vec3 v,vec3 sun,float dusk){ vec3 r=reflect(-v,n); float h=
   vec3 c=mix(vec3(.045,.013,.004),vec3(.26,.085,.010),smoothstep(-.75,-.05,h)); c=mix(c,vec3(.88,.37,.045),smoothstep(-.08,.22,h)); c=mix(c,vec3(.20,.075,.013),smoothstep(.30,.52,h)); c=mix(c,vec3(.95,.52,.13),smoothstep(.62,.86,h));
   c*=1.-.28*dusk; c+=vec3(.02,.22,.32)*fr*.6; c+=vec3(1.4,1.05,.55)*pow(max(0.,dot(r,sun)),26.); return c; }`;
 export function dressRoad(kit) {
+  // spodek silnic: oplatka s mřížkou, zespodu ohřátá odrazem
+  kit.mats.spodek = kit.patch(kit.make({ vertexColors: true, roughness: 0.6 }), 'spodek', { pars: BUMP, color: 'vec2 wq=vec2(vPos.x+vPos.z,vPos.x-vPos.z)*.42; vec2 wf=abs(fract(wq)-.5); float wa=1.-smoothstep(.15,.7,fwidth(wq.x)+fwidth(wq.y)), wl=smoothstep(.36,.47,max(wf.x,wf.y))*wa; diffuseColor.rgb*=mix(vec3(.80,.50,.26),vec3(1.04,.78,.48),wl);', norm: 'normal=bumpN(normal,vViewPosition,wl*.18,1.);' });
   const { mats, make, patch, tex } = kit, bis = tex['c-susenka'] || tex.biscuit || null; kit.along = true;
   mats.road = patch(make({ vertexColors: true, roughness: 0.46, envMapIntensity: 0.8 }), 'piskot', { uniforms: { uBis: { value: bis } }, pars: 'uniform sampler2D uBis;\n' + BUMP + NET, color: `
       vec3 crumb=${bis ? 'texture2D(uBis,vPos.xz/9.).rgb' : 'vec3(.6,.42,.2)'}, wide=${bis ? 'texture2D(uBis,vPos.zx/31.).rgb' : 'vec3(.6,.42,.2)'}; float cl=dot(crumb,vec3(.3,.6,.1))/.36, cw=dot(wide,vec3(.3,.6,.1))/.36;
@@ -30,15 +32,17 @@ export function dressRoad(kit) {
     // teplé světlo ve stínu, zlaté odlesky vln v tunelu
     glow: 'outgoingLight+=diffuseColor.rgb*vec3(.15,.085,.07); if(vPos.y<0.) { vec2 np=vPos.xz*.40; np+=.22*sin(np.yx*2.3+uTime*.5); float n1=net(np), n2=net(np.yx*1.37+vec2(uTime*.07,3.1)), nw=n1*.62+n2*.62; nw=nw*nw*nw; float patchy=.45+.55*smoothstep(.25,.8,.5+.5*sin(vPos.x*.19+uTime*.2)*sin(vPos.z*.23-uTime*.16)); outgoingLight*=.74-.26*uDusk; { float hp=abs(fract((vTex.x-1.5)/18.)-.5), pool=smoothstep(.26,.5,hp), wv=.5+.5*sin(dot(vPos.xz,vec2(.115,-.10))+vPos.y*.25-uTime*3.2); { float np1=pow(.5+.5*sin(vTex.x*.16-uTime*6.),5.); outgoingLight+=mix(vec3(.05,.85,.95),vec3(1.,.25,.62),.5+.5*sin(vTex.x*.021))*exp(-vTex.y*.75)*uDusk*(.16+.75*np1); } outgoingLight+=diffuseColor.rgb*vec3(1.,.70,.34)*uDusk*(.14+.75*pool*pool*(.45+wv*wv)); } outgoingLight+=vec3(1.,.74,.36)*nw*patchy*(1.35-.25*uDusk)*(1.-smoothstep(45.,120.,distance(vPos,cameraPosition)))*smoothstep(0.,-3.,vPos.y); }' + (kit.low ? '' : `
       { // mokrý povrch: paprsek od kamery se odrazí a protne klenbu tunelu, resp. oblohu
-        vec3 ev=cameraPosition-vPos; float eh=max(.4,ev.y), el=length(ev.xz), fr=pow(1.-eh/length(ev),4.)*(1.-pit)*(.55+.45*smoothstep(.5,1.2,cw)), sea=smoothstep(-1.,-4.,vPos.y);
+        vec3 ev=cameraPosition-vPos; float eh=max(.4,ev.y), el=length(ev.xz), fr=pow(1.-eh/length(ev),4.)*(1.-pit)*(.55+.45*smoothstep(.5,1.2,cw)), sea=smoothstep(-1.,-4.,vPos.y), day=(1.-sea)*(1.-uIn), sunR=pow(abs(dot(normalize(ev.xz),vec2(.29,-.957))),6.);
         float hit=vTex.x+el*12.4/eh+.5*sin(vPos.x*1.7+vPos.z*1.3), soft=.10+.0016*el, hoop=1.-smoothstep(.05,.05+soft,abs(fract((hit-1.5)/18.)-.5)-.0), mid=smoothstep(2.4,4.6,vTex.y);
         vec3 gold=vec3(1.,.66,.20)*smoothstep(.425,.49,abs(fract((hit-1.5)/18.)-.5))*1.2, lampR=vec3(1.,.86,.55)*(1.-smoothstep(.02,.02+soft,abs(fract((hit-9.)/18.+.5)-.5)))*mid*1.5;
-        vec3 up=mix(vec3(1.,.80,.60),mix(vec3(.10,.62,.74),vec3(.01,.16,.30),uDusk)*(.7+.5*sin(hit*.9+uTime)),sea); outgoingLight=mix(outgoingLight,up+(gold+lampR)*sea,fr*mix(.42,.74,sea)); }`) });
+        vec3 up=mix(vec3(1.,.80,.60),mix(vec3(.10,.62,.74),vec3(.01,.16,.30),uDusk)*(.7+.5*sin(hit*.9+uTime)),sea); outgoingLight=mix(outgoingLight,up+(gold+lampR)*sea,fr*mix(.42*(1.-.7*uIn),.74,sea)); outgoingLight=mix(outgoingLight,mix(vec3(dot(outgoingLight,vec3(.3,.55,.15))),outgoingLight,1.22)*vec3(.98,.90,.84),day); outgoingLight+=vec3(1.,.58,.18)*day*(1.-pit)*(.10+.75*smoothstep(.72,1.2,cw))*sunR*pow(1.-eh/length(ev),2.)*.62; outgoingLight+=vec3(1.,.60,.28)*uIn*(1.-sea)*fr*(.25+.9*smoothstep(.30,.5,abs(fract(hit/26.)-.5)))*.6; }`) });
 }
 // tkáň: hrbolky a vrásky, vlhký lesk; mid = střední rýha jazyka
 export const flesh = (kit, key, { mid = false, ridge = 0 } = {}) => kit.patch(kit.make({ roughness: 0.3, envMapIntensity: 0.75, side: kit.T.DoubleSide }), key, { pars: BUMP, color: `
       vec2 jg=vPos.xz*1.55; vec2 jc=fract(jg+vec2(.5*mod(floor(jg.y),2.),0.))-.5; float jf=1.-smoothstep(.3,1.1,fwidth(jg.x)+fwidth(jg.y)), knob=(1.-smoothstep(.12,.46,length(jc)))*jf;
       float fold=${ridge ? `.5+.5*sin(vTex.x*${ridge.toFixed(2)}+1.4*sin(vPos.y*.6)+.8*sin(vPos.x*.5+vPos.z*.4))` : '.5+.5*sin(vTex.x*.55+1.6*sin(vPos.x*.23)+1.1*sin(vPos.z*.31))'}, groove=${mid ? '1.-smoothstep(.0,.55,abs(vTex.y-6.))' : '0.'}, side=${mid ? 'smoothstep(2.2,5.2,abs(vTex.y-6.))' : '0.'};
-      diffuseColor.rgb=mix(vec3(.62,.06,.14),vec3(.97,.34,.38),clamp(.34+.34*fold+.30*knob+.25*side,0.,1.))*(1.-.42*groove);
+      diffuseColor.rgb=mix(vec3(.42,.015,.07),vec3(.98,.27,.33),clamp(.22+.40*fold+.38*knob+.22*side,0.,1.))*(1.-.52*groove);
       float hgt=.10*knob+${ridge ? '.42' : '.16'}*fold-.22*groove;`,
-  surf: 'roughnessFactor=mix(.42,.16,knob);', norm: 'normal=bumpN(normal,vViewPosition,hgt,1.);', glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.); outgoingLight+=diffuseColor.rgb*(.05+.30*rim);' });
+  surf: 'roughnessFactor=mix(.42,.16,knob);', norm: 'normal=bumpN(normal,vViewPosition,hgt,1.);', glow: `float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.); outgoingLight+=diffuseColor.rgb*(.05+.30*rim);
+      { vec3 fN=normalize((vec4(normalize(normal),0.)*viewMatrix).xyz), fV=normalize(cameraPosition-vPos), fR=reflect(-fV,fN); float lp=abs(fract((vTex.x-LAMP0)/26.+.5)-.5)*26., pool=exp(-lp*lp/46.), ff=pow(1.-abs(dot(fN,fV)),3.);
+        outgoingLight+=uIn*(diffuseColor.rgb*vec3(1.,.62,.30)*pool*.75+vec3(1.,.66,.36)*(.55*pool+.10)*smoothstep(.55,.92,fR.y)*(.35+.65*knob)+vec3(1.,.45,.30)*ff*.28); }`.replace('LAMP0', ((kit.bay?.S?.tlama || 0) + 34).toFixed(1)) });
