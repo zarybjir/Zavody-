@@ -47,10 +47,11 @@ export function softKartShadow(){
 }
 
 // Plamen přechází z horkého jádra do průsvitné špičky.
-export function twinJet(car,low){
+export function twinJet(car,low,jet=null){   // jet = [rozteč od středu, výška, hloubka] výfuků na modelu
  const g=new THREE.BufferGeometry(),pos=[],colors=[],idx=[],n=low?7:12;
+ const wide=jet?jet[0]:.28;
  const profile=[[0,.089,0xfffcdd,1],[.14,.122,0xffeb73,.98],[.37,.092,0xff8c20,.83],[.64,.053,0xff4526,.57],[.99,.001,0xff234e,0]];
- for(const x of [-.28,.28]){
+ for(const x of [-wide,wide]){
   for(const [d,r,hex,alpha] of profile){
    const c=new THREE.Color(hex);
    for(let j=0;j<n;j++){
@@ -66,11 +67,13 @@ export function twinJet(car,low){
  const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
  mesh.material.forceSinglePass=true;
  mesh.position.set(0,[.42,.42,.36,.4,.36,.34,.39,.39,.4][car],[-.90,-.80,-.90,-.88,-.88,-.86,-.90,-.91,-.92][car]-.229);
+ if(jet)mesh.position.set(0,jet[1],jet[2]);
+ mesh.userData.x=wide;
  mesh.visible=false;return mesh;
 }
 
 // Jediná síť pro oba vějíře. Každá jiskra je zkřížená dvojice klínků.
-export function driftSpray(simple){
+export function driftSpray(simple,track=.74){
  const n=simple?5:13, g=new THREE.BufferGeometry();
  const p=new THREE.BufferAttribute(new Float32Array(2*n*6*3),3).setUsage(THREE.DynamicDrawUsage);
  const rgb=new THREE.BufferAttribute(new Float32Array(p.array.length),3);
@@ -93,7 +96,7 @@ export function driftSpray(simple){
   for(let i=0;i<count*2;i++){
    const side=i%2?1:-1, u=(time*(3.1+(i%5)*.24)+.618034*i)%1;
    const fan=.16+.5*((i*17%23)/23);
-   const x=side*(.74+fan*u)+turn*.18*u;
+   const x=side*(track+fan*u)+turn*.18*u;
    const y=.054+u*(1-u)*(.32+(i*7%11)*.121);
    const z=-.72-u*(.48+.65*speed+.105*level);
    const w=.026*(1-.82*u), j=i*6;
@@ -128,7 +131,7 @@ function rubberPrint(){
 }
 
 // Stopy v souřadnicích trati. Jeden kruhový zásobník na hráče, bez alokací za jízdy.
-export function skidMarks(){
+export function skidMarks(half=.96){
  const cap=96, life=2.2, g=new THREE.BufferGeometry(), indices=[];
  const p=new THREE.BufferAttribute(new Float32Array(cap*8*3),3).setUsage(THREE.DynamicDrawUsage);
  const rgba=new THREE.BufferAttribute(new Float32Array(cap*8*4),4).setUsage(THREE.DynamicDrawUsage);
@@ -151,7 +154,7 @@ export function skidMarks(){
      let a=slot*8;
      const end=phase+distance/.324;
      for(let i=0;i<4;i++){
-      const offset=(i<2?-.96:.96)+(i%2?.135:-.135);
+      const offset=(i<2?-half:half)+(i%2?.135:-.135);
       uv.setXY(a,i%2,phase);uv.setXY(a+1,i%2,end);
       edge.copy(last).addScaledVector(prevSide,offset);p.setXYZ(a++,edge.x,edge.y,edge.z);
       edge.copy(point).addScaledVector(side,offset);p.setXYZ(a++,edge.x,edge.y,edge.z);

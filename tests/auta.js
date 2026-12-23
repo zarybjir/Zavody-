@@ -21,10 +21,14 @@ for(let car=1;car<CARSPEC.length;car++){
   assert.ok(Math.abs(m.min[1]-.2)<.01 && m.max[1]<1.45, f.model+' nesedí na podvozku');
   for(const s of [-1,1]){
     const [x,y,z]=f.brake, gap=at(s*x,y)-z; assert.ok(gap<.07 && gap>-.08, `${f.model}: brzdové světlo ${s} mimo záď o ${gap.toFixed(3)} m`);
-    f.lamps.slice(1).forEach((z,i)=>{ const g=at(s*(.055+i*.103),f.lamps[0])-z; assert.ok(Math.abs(g)<.14, `${f.model}: kontrolka ${s*(i+1)} mimo záď o ${g.toFixed(3)} m`); });
+    f.lamps.slice(1,4).forEach((z,i)=>{ const g=at(s*(f.lamps[4]+i*.103),f.lamps[0])-z; assert.ok(Math.abs(g)<.14, `${f.model}: kontrolka ${s*(i+1)} mimo záď o ${g.toFixed(3)} m`); });
     for(const [x,z] of [f.wheels.slice(0,2),f.wheels.slice(2)]){ const half=4-Math.min(...[.3,.4,.5,.6].map(y=>ray(m.tri,[s*4,y,z-f.dz],[-s,0,0]))), gap=x-.157-half; assert.ok(gap>-.16 && gap<.32, `${f.model}: kolo x ${x} z ${z}, mezera ${gap.toFixed(3)} m`); }
   }
-  const hood=5-ray(m.tri,[.013,5,f.driver+.62-f.dz],[0,-1,0]), wheel=f.seat+.28; assert.ok(wheel>hood-.02 && wheel<hood+.36, `${f.model}: volant ${wheel.toFixed(2)}, kapota ${hood.toFixed(2)}`);
+  const top=(x,z)=>5-ray(m.tri,[x,5,z-f.dz],[0,-1,0]), [wy,wz,tilt]=f.wheel, end=[wy-.53*Math.sin(tilt),wz+.53*Math.cos(tilt)];
+  assert.ok(wy>top(.013,wz)+.02 && wy<top(.013,wz)+.36, `${f.model}: volant ${wy.toFixed(2)}, kapota ${top(.013,wz).toFixed(2)}`);
+  assert.ok(end[0]<top(.013,end[1])-.05, f.model+': konec sloupku volantu trčí z kapoty');
+  const [mx,my,mz]=f.mast; assert.ok(top(mx,mz)-my>0 && top(mx,mz)-my<.1, f.model+': pata antény mimo korbu');
+  for(const s of [-1,1]){ let near=9; for(const t of m.tri)for(const p of t)near=Math.min(near,Math.hypot(p[0]-s*f.jet[0],p[1]-f.jet[1],p[2]+f.dz-f.jet[2])); assert.ok(near<.16, `${f.model}: plamen ${s} je ${near.toFixed(2)} m od výfuku`); }
   const hole=5-ray(m.tri,[.013,5,f.driver+.1-f.dz],[0,-1,0]); assert.ok(hole<f.seat+.05, f.model+': jezdec nesedí v otvoru');
   assert.ok(Math.abs(f.jet[2]-(m.min[2]+f.dz))<.55 && f.jet[1]>m.min[1] && f.jet[1]<m.max[1], f.model+': výfuk mimo auto');
 }

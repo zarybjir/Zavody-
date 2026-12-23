@@ -1,8 +1,11 @@
 {
-  "build": 155,
-  "version": "1.15.1",
+  "build": 156,
+  "version": "1.16.0",
   "date": "2026-12-23",
   "notes": [
-    "Číslo verze v hlavní nabídce a pauze i při rozdělené obrazovce. Diagnostiku lze během závodu otevřít klávesou F2."
+    "Deset aut má nový vzhled ve stylu košíčku, každé s vlastním tvarem.",
+    "Poleva na Koblize, Roládě, Dortíku, Makronce a Kornoutu má barvu jezdce.",
+    "Plameny a jiskry turba vycházejí z výfuků.",
+    "Volanty, kola a jezdci jsou usazeni podle tvaru každého auta."
   ]
 }
