@@ -54,13 +54,13 @@ const harbour = [
 // --- tři cesty od točny k soutoku; posuvný vrchol (q) vyrovnává délku ---
 const ways = [
   // tlamou dovnitř, slalom mezi žebry, točitá rampa kolem žaludku a ven ocasem
-  (q) => [v(84, 238, 5, 34, { w: 16, id: 'tlama' }), v(108, 184, 6, 22, { w: 14 }), v(162, 198, 7, 19), v(180, 140, 8, 24),
+  (q) => [v(84, 238, 5, 34, { w: 16, id: 'tlama' }), v(108, 184, 6, 22, { w: 14 }), v(162, 198, 7, 22), v(180, 140, 8, 24),
     v(238, 134, 9, 22, { w: 13, id: 'zaludek' }), v(238, 90 - q, 11.5, 22), v(194 - q, 90 - q, 14, 22), v(194 - q, 134, 16.6, 22), v(262, 134.5, 19, 20, { w: 14 }), v(262, 72, 17, 26, { id: 'ocas' }), v(330, 44, 12, 34, { w: 15 })],
   // strmě pod hladinu, rychlá esa sklem, vlásenka u propasti a stoupání na břeh
-  (q) => [v(56, 238, 1, 30, { w: 15 }), v(66, 312 + q, -10, 38, { w: 14, id: 'tunel' }), v(148, 326 + q, -17, 34), v(196, 276, -20, 26, { id: 'paka' }), v(262, 322, -22, 19), v(306, 322, -22, 19, { w: 14 }),
+  (q) => [v(56, 238, 1, 30, { w: 15 }), v(66, 312 + q, -10, 38, { w: 14, id: 'tunel' }), v(148, 326 + q, -17, 34), v(196, 276, -20, 26, { id: 'paka' }), v(262, 322, -22, 19), v(306, 322, -22, 22, { w: 14 }),
     v(306, 236, -18, 40), v(350, 170, -17, 40), v(330, 78, -12, 60, { w: 15 })],
   // do kopce na hřbet, přes vlny bez zábradlí a kolem gejzíru
-  (q) => [v(46, 238, 6, 24, { w: 14 }), v(44, 168, 13, 20), v(-20 - q, 158, 17, 18, { w: 13 }), v(-16 - q, 92, 22, 30, { w: 14, id: 'hrbet' }), v(74, 82, 27, 36, { w: 15, ...OPEN }), v(106, 26, 29, 30), v(172, 36, 30, 34), v(204, 86, 28, 22),
+  (q) => [v(46, 238, 6, 24, { w: 14 }), v(44, 168, 13, 20), v(-20 - q, 158, 17, 22, { w: 13 }), v(-16 - q, 92, 22, 30, { w: 14, id: 'hrbet' }), v(74, 82, 27, 36, { w: 15, ...OPEN }), v(106, 26, 29, 30), v(172, 36, 30, 34), v(204, 86, 28, 22),
     v(254, 58, 24, 24, { w: 14, ...W2 }), v(258, -6, 18, 24), v(330, -14, 11, 26, { w: 15 })]];
 // --- soutok, nájezd na záda velrybího mláděte, gejzír a let do trychtýře ---
 const calf = [v(330, -66, 8, 0, { w: 15, id: 'soutok' }), v(330, -140, 13, 28, { w: 15, id: 'mlade' }), v(248, -140, 16, 0, { w: 17, id: 'hrana', gap: true, ...OPEN }), v(190, -140, 17, 0, { w: 22, gap: true, ...OPEN }), v(140, -140, 17, 0, { w: 24, ...OPEN, id: 'dopad' })];
@@ -68,7 +68,7 @@ const calf = [v(330, -66, 8, 0, { w: 15, id: 'soutok' }), v(330, -140, 13, 28, {
 const EYE = { x: 74, z: -89, r0: 51, r1: 31, turn: Math.PI * 2.25 };
 const swirl = Array.from({ length: 46 }, (_, i) => { const u = i / 45, a = EYE.turn * u, r = EYE.r0 + (EYE.r1 - EYE.r0) * u, lean = Math.min(1, u * 9, (1 - u) * 9); return v(EYE.x - Math.sin(a) * r, EYE.z - Math.cos(a) * r, 17 - 13.5 * u, 0, { bank: -0.26 * lean, w: u < 0.9 ? 18 : 16, ...(i ? {} : { ...W2, id: 'vir' }), ...(i === 45 ? { id: 'odtok' } : {}) }); });
 // --- vodní skluz se závorou, nebo silnice kolem; obojí ústí před startem ---
-const home = [v(-48, -13, 4, 22, { w: 16, id: 'zdymadlo' }), v(-100, -13, 4, 16, { w: 14 }), v(-100, -46, 5, 15), v(-146, -46, 5, 22, { id: 'oblouk' }), v(-146, 74, 5, 0, { w: 19, id: 'molo' })];
+const home = [v(-48, -13, 4, 22, { w: 16, id: 'zdymadlo' }), v(-89, -13, 4, 22, { w: 14 }), v(-110, -50, 5, 22), v(-146, -50, 5, 22, { id: 'oblouk' }), v(-146, 74, 5, 0, { w: 19, id: 'molo' })];
 
 const lap = (way, q) => { const V = carry([...harbour, ...ways[way](q), ...calf, ...swirl, ...home]); return { closed: true, points: fillet(V, true) }; };
 const length = (def) => new Ribbon(def, 0).len;
@@ -100,7 +100,7 @@ const objects = [
   // hřbet: skoky přes vlny bez zábradlí
   ...way(2, [{ t: 'donut', s: C.hrbet - 60, d: -3.6, d1: 3.6, period: 4.2 }, { t: 'boost', s: C.hrbet + 38, w: 6 }, { t: 'ramp', s: C.hrbet + 62, d: 0, len: 8, w: 8, h: 1.1 }, { t: 'items', s: C.hrbet + 112 },
     { t: 'gumball', s: C.hrbet + 170, d: -4, d1: 4, period: 4 }, { t: 'fish', s: C.hrbet + 190, n: 6, d: -3 }, { t: 'ramp', s: C.hrbet + 214, d: 2.5, len: 7, w: 7, h: 1.4 }, { t: 'cube', s: C.hrbet + 330, d: 3.4 }, { t: 'boost', s: C.hrbet + 376, w: 6 }])];
-export default { id: 'limonadova-velryba', name: 'Limonádová velryba', laps: 3, scenery: false, goo: false, air: { fall: 15, aid: 24 },
+export default { id: 'limonadova-velryba', name: 'Limonádová velryba', laps: 3, single: { name: 'Tři cesty podle kola', length: S.len }, scenery: false, goo: false, air: { fall: 15, aid: 24 },
   terrain: { size: 900, res: 90, base: -60, lake: -44, amp: 0 }, main: mains[0], branches: branches.filter((b) => !b.way), objects, spires: [],
   // sw = spínač trasy (první auto po doskoku), hold a merge = úsek, ve kterém si auto drží svou cestu
   ways: { mains, branches, hold: S.dok - 20, merge: S.soutok + 10, sw: S.vir + 30,

@@ -1,11 +1,11 @@
 {
-  "build": 168,
-  "version": "1.18.0",
+  "build": 169,
+  "version": "1.19.0",
   "date": "2026-12-23",
   "notes": [
-    "Duhový cukrovar má nové povrchy, odrazy, osvětlení a okolí s cukrovými horami. Stroje a silnice mají víc detailů.",
-    "Střídavé zrychlovací pásy jsou na třech místech trati.",
-    "Na trati přibyly tři skoky, poslední vede mašlí.",
-    "Tunel Balírny drží na obručích, pásy fólie už nevisí ve vzduchu."
+    "Nová trať Limonádová velryba. V každém kole vede jinudy: tlamou velryby, tunelem pod vodou nebo po jejím hřbetě.",
+    "Na trati je vlna na molu, gejzír s přeletem zátoky, limonádový vír a vodní skluz se závorou pro první dvě auta.",
+    "Střídavé zrychlovací pásy jsou ve velrybě, v tunelu a ve víru.",
+    "Trať má vlastní zvuky moře, velryby a gejzíru. Pod vodou se hudba ztlumí."
   ]
 }

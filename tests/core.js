@@ -158,6 +158,7 @@ test('náhledy: každá trať a každý závod poháru má ilustraci a obě mapy
   ok(new Set(ids.map(trackArt)).size===ids.length);
   for (const id of ids) {
     ok(trackArt(id).includes('track-art'),id);
+    if(id==='limonadova-velryba')ok(fs.existsSync(path.join(ROOT,'assets/ui/velryba.webp')));
     if(id==='pendrekova-jeskyne')ok(fs.existsSync(path.join(ROOT,'assets/ui/jeskyne.webp')));
     const def=(await import('../tracks/'+id+'.js')).default;
     const long=longCourse(def);
@@ -165,7 +166,7 @@ test('náhledy: každá trať a každý závod poháru má ilustraci a obě mapy
       const svg=previewRoute(track);
       ok(svg.includes('<polygon')&&!/NaN|undefined/.test(svg),id);
     }
-    ok(long.extension.length>long.extension.oldLength,id);
+    if(!def.single)ok(long.extension.length>long.extension.oldLength,id);
   }
   for(const cup of CUPS) ok(cup.tracks.every(id=>ids.includes(id)&&trackArt(id)),cup.name);
 });

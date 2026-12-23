@@ -30,10 +30,12 @@ if (run('telo')) {
 }
 // čas na každé cestě a zisk zkratek
 if (run('cesty')) {
-  const time = (way, from, to, br) => { const [w, k] = onWay(way, from - 40, { skill: 0.8 }, 1); w.ai[0].only = br; let t0 = 0; for (let i = 0; i < 120 * 90; i++) { w.step(); if (!t0 && k.prog > from && k.prog < from + 30) t0 = w.time; if (t0 && k.prog > to && k.prog < to + 40) return w.time - t0; } assert.fail(NAMES[way] + ' nedojel'); };
-  const T = [0, 1, 2].map((way) => time(way, S.dok, S.soutok + 20, [])); console.log('cesty', T.map((t, i) => NAMES[i] + ' ' + t.toFixed(1)).join(', '));
-  assert.ok(Math.max(...T) - Math.min(...T) < 4, 'cesty nejsou vyrovnané');
-  const a = time(0, S.odtok, S.molo + 30, []) - time(0, S.odtok, S.molo + 30, ['zdymadlo']), p = def.velryba.tunnel.paka - 60, b = time(1, p, S.soutok, []) - time(1, p, S.soutok, ['skleny']);
+  const time = (way, from, to, br, tick = 0) => { const [w, k] = onWay(way, from - 40, { skill: 0.8 }, 1); w.ai[0].only = br; w.tick = tick; let t0 = 0; for (let i = 0; i < 120 * 90; i++) { w.step(); if (!t0 && k.prog > from && k.prog < from + 30) t0 = w.time; if (t0 && k.prog > to && k.prog < to + 40) return w.time - t0; } assert.fail(NAMES[way] + ' nedojel'); };
+  // průměr z osmi fází pásů a překážek, jediný průjezd kolísá až o 5 s
+  const mean = (...a) => { let t = 0; for (let p = 0; p < 8; p++) t += time(...a, p * 97 + 11) / 8; return t; };
+  const T = [0, 1, 2].map((way) => mean(way, S.dok, S.soutok + 20, [])); console.log('cesty', T.map((t, i) => NAMES[i] + ' ' + t.toFixed(1)).join(', '));
+  assert.ok(Math.max(...T) - Math.min(...T) < 2, 'cesty nejsou vyrovnané');
+  const a = mean(0, S.odtok, S.molo + 30, []) - mean(0, S.odtok, S.molo + 30, ['zdymadlo']), p = def.velryba.tunnel.paka - 60, b = mean(1, p, S.soutok, []) - mean(1, p, S.soutok, ['skleny']);
   console.log('zdymadlo ušetří', a.toFixed(1), 's, krátký tunel', b.toFixed(1), 's'); assert.ok(a > 0.5 && a < 5 && b > 0.5 && b < 5);
 }
 // střídavé pásy: zrychluje vždy právě jeden pruh, změna se ohlásí předem; vlna na molu veze auto rychleji

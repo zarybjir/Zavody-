@@ -7,6 +7,7 @@ export function introSpot(road,id) {
   if(id==='pendrekova-propast')return {abyss:true};
   if(id==='duhovy-cukrovar')return {ring:true};
   if(id==='pendrekova-jeskyne')return {gallery:true};
+  if(id==='limonadova-velryba')return {whale:true};
   let best=-Infinity, spot=0;
   for(let i=0;i<road.n;i++){
     if(road.deco[i]===DECO.tunnel || road.gap[i]) continue;
@@ -32,6 +33,11 @@ export function introShot({time,spot},pos,yaw) {
     // Zvenku přes sirupovou lagunu k hale, potom skrz obří kroužek dolů ke startu.
     const t=time/3, u=t*t*(3-2*t);
     return [168-150*u,96-30*u,-70+72*u, -40+20*u,52-22*u,10+50*u,62+8*u];
+  }
+  if(time<3 && spot.whale){
+    // Obloukem kolem tváře velryby s otevřenou tlamou, potom podél mola zpátky ke startu.
+    const t=time/3, u=t*t*(3-2*t), a=1.65-.5*u, r=190-42*u;
+    return [104-r*Math.sin(a),58-22*u,220+r*Math.cos(a), 104,30-4*u,216,58];
   }
   if(time<3 && spot.gallery){
     // Pod klenbou podél první galerie, poté pohled na společný výklenek.

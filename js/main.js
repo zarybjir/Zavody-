@@ -122,6 +122,7 @@ function start(replay = false) {
   if(arena){cfg.n=Math.max(2,cfg.n);cfg.items=0;cfg.fish=false;}
   if(!replay)cfg.course=cup?.course??S.course;
   const baseTrack = arena ? ARENAS[fieldIndex] : cup ? TRACKS[cup.track] : TRACKS[replay ? last.cfg.track : ARGS.get('trat') || S.trat] || zkusebni;
+  if(!replay && baseTrack.single)cfg.course='long';   // trať s jedinou délkou má jedny rekordy
   const trackDef = arena || cfg.course==='classic' ? baseTrack : longCourse(baseTrack);
   const track = world && world.track.def === trackDef ? world.track : undefined;   // stejná trať se staví jen jednou
   world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, cars: cfg.cars, drivers: cfg.drivers } : { track, cars: cfg.cars, drivers: cfg.drivers, assist: cfg.assist, autoGas: cfg.autoGas, easyTurn: cfg.easyTurn, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
@@ -211,11 +212,11 @@ function quick(){
   ]);
   menu.preview=()=>{
     const def=TRACKS[Settings.data.trat],long=longCourse(def),e=long.extension,full=Settings.data.course==='long';
-    const id=Settings.data.trat, km=((full?e.length:e.oldLength)/1000).toFixed(2).replace('.',',');
-    const rec=records.get({track:id,course:Settings.data.course,cls:classIndex(Settings.data.cls)});
+    const id=Settings.data.trat, km=((def.single?def.single.length:full?e.length:e.oldLength)/1000).toFixed(2).replace('.',',');
+    const rec=records.get({track:id,course:def.single?'long':Settings.data.course,cls:classIndex(Settings.data.cls)});
     const best=rec.best?`<small>Rekord kola · ${fmtTime(rec.best)} ${medals[rec.medal]}</small>`:'';
     return trackArt(id)+`<div class="track-info"><div><strong>${NAMES[id]}</strong>
-      <small>${full?e.name:'Původní okruh'} · ${km} km</small>${best}</div>${previewRoute(full?long:def)}</div>`;
+      <small>${def.single?def.single.name:full?e.name:'Původní okruh'} · ${km} km</small>${best}</div>${previewRoute(full?long:def)}</div>`;
   };
   menu.render();
 }
