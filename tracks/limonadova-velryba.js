@@ -59,11 +59,11 @@ const ways = [
   // strmě pod hladinu, rychlá esa sklem, vlásenka u propasti a stoupání na břeh
   (q) => [v(56, 238, 1, 30, { w: 15 }), v(66, 312 + q, -10, 38, { w: 14, id: 'tunel' }), v(148, 326 + q, -17, 34), v(196, 276, -20, 26, { id: 'paka' }), v(262, 322, -22, 19), v(306, 322, -22, 22, { w: 14 }),
     v(306, 236, -18, 40), v(350, 170, -17, 40), v(330, 78, -12, 60, { w: 15 })],
-  // do kopce na hřbet, přes vlny bez zábradlí a kolem gejzíru
-  (q) => [v(46, 238, 6, 24, { w: 14 }), v(44, 168, 13, 20), v(-20 - q, 158, 17, 22, { w: 13 }), v(-16 - q, 92, 22, 30, { w: 14, id: 'hrbet' }), v(74, 82, 27, 36, { w: 15, ...OPEN }), v(106, 26, 29, 30), v(172, 36, 30, 34), v(204, 86, 28, 22),
-    v(254, 58, 24, 24, { w: 14, ...W2 }), v(258, -6, 18, 24), v(330, -14, 11, 26, { w: 15 })]];
+  // do kopce na hřbet a přes vlny kolem gejzíru
+  (q) => [v(46, 238, 6, 24, { w: 14 }), v(44, 168, 13, 20), v(-20 - q, 158, 17, 22, { w: 13 }), v(-16 - q, 92, 22, 30, { w: 14, id: 'hrbet' }), v(74, 82, 27, 36, { w: 15 }), v(106, 26, 29, 30), v(172, 36, 30, 34), v(204, 86, 28, 22),
+    v(254, 58, 24, 24, { w: 14 }), v(258, -6, 18, 24), v(330, -14, 11, 26, { w: 15 })]];
 // --- soutok, nájezd na záda velrybího mláděte, gejzír a let do trychtýře ---
-const calf = [v(330, -66, 8, 0, { w: 15, id: 'soutok' }), v(330, -140, 13, 28, { w: 15, id: 'mlade' }), v(248, -140, 16, 0, { w: 17, id: 'hrana', gap: true, ...OPEN }), v(190, -140, 17, 0, { w: 22, gap: true, ...OPEN }), v(140, -140, 17, 0, { w: 24, ...OPEN, id: 'dopad' })];
+const calf = [v(330, -66, 8, 0, { w: 15, id: 'soutok' }), v(330, -140, 13, 28, { w: 15, id: 'mlade' }), v(248, -140, 16, 0, { w: 17, id: 'hrana', gap: true, ...OPEN }), v(190, -140, 17, 0, { w: 22, gap: true, ...OPEN }), v(140, -140, 17, 0, { w: 24, ...W2, id: 'dopad' })];
 // --- limonádový vír: spirála vlevo dolů, klopená do středu; ven podjíždí vlastní vnější kruh ---
 const EYE = { x: 74, z: -89, r0: 51, r1: 31, turn: Math.PI * 2.25 };
 const swirl = Array.from({ length: 46 }, (_, i) => { const u = i / 45, a = EYE.turn * u, r = EYE.r0 + (EYE.r1 - EYE.r0) * u, lean = Math.min(1, u * 9, (1 - u) * 9); return v(EYE.x - Math.sin(a) * r, EYE.z - Math.cos(a) * r, 17 - 13.5 * u, 0, { bank: -0.26 * lean, w: u < 0.9 ? 18 : 16, ...(i ? {} : { ...W2, id: 'vir' }), ...(i === 45 ? { id: 'odtok' } : {}) }); });
@@ -97,10 +97,10 @@ const objects = [
   // tunely: medúzy plavou napříč
   ...way(1, [{ t: 'boost', s: B.tunel - 44, w: 7 }, { t: 'jelly', s: B.tunel + 34, d: -4, d1: 4, period: 5 }, { t: 'jelly', s: B.tunel + 92, d: 4, d1: -4, period: 4.4 }, { t: 'items', s: B.tunel + 62 }, { t: 'fish', s: B.tunel + 6, n: 6, d: 3 },
     { t: 'jelly', s: B.paka + 88, d: -3.6, d1: 3.6, period: 4 }, { t: 'fish', rib: 'skleny', s: 30, n: 6 }, { t: 'cube', rib: 'skleny', s: 62, d: 2.6 }, { t: 'jelly', s: B.paka + 250, d: 4, d1: -4, period: 4.8 }, { t: 'boost', s: B.paka + 300, d: -3, w: 5 }]),
-  // hřbet: skoky přes vlny bez zábradlí
+  // hřbet: skoky přes vlny
   ...way(2, [{ t: 'donut', s: C.hrbet - 60, d: -3.6, d1: 3.6, period: 4.2 }, { t: 'boost', s: C.hrbet + 38, w: 6 }, { t: 'ramp', s: C.hrbet + 62, d: 0, len: 8, w: 8, h: 1.1 }, { t: 'items', s: C.hrbet + 112 },
     { t: 'gumball', s: C.hrbet + 170, d: -4, d1: 4, period: 4 }, { t: 'fish', s: C.hrbet + 190, n: 6, d: -3 }, { t: 'ramp', s: C.hrbet + 214, d: 2.5, len: 7, w: 7, h: 1.4 }, { t: 'cube', s: C.hrbet + 330, d: 3.4 }, { t: 'boost', s: C.hrbet + 376, w: 6 }])];
-export default { id: 'limonadova-velryba', name: 'Limonádová velryba', laps: 3, single: { name: 'Tři cesty podle kola', length: S.len }, scenery: false, goo: false, air: { fall: 15, aid: 24 },
+export default { id: 'limonadova-velryba', name: 'Limonádová velryba', laps: 3, single: { name: 'Tři cesty podle kola', length: S.len }, scenery: false, goo: false, fence: 9, air: { fall: 15, aid: 24 },
   terrain: { size: 900, res: 90, base: -60, lake: -44, amp: 0 }, main: mains[0], branches: branches.filter((b) => !b.way), objects, spires: [],
   // sw = spínač trasy (první auto po doskoku), hold a merge = úsek, ve kterém si auto drží svou cestu
   ways: { mains, branches, hold: S.dok - 20, merge: S.soutok + 10, sw: S.vir + 30,

@@ -1,4 +1,4 @@
-// Limonádová velryba: přepínané cesty, závora, páka a jízda. Spuštění: node tests/velryba.js [tvar|telo|cesty|stroje|gejzir|zavory|vjezdy|navraty|deti|zavody|zaznam]
+// Limonádová velryba: přepínané cesty, závora, páka a jízda. Spuštění: node tests/velryba.js [tvar|telo|cesty|stroje|gejzir|zavory|vjezdy|navraty|deti|zavody|zaznam|skoky|scena-0|scena-1|scena-2]
 import assert from 'node:assert/strict';
 import def from '../tracks/limonadova-velryba.js';
 import { World } from '../js/sim/world.js';
@@ -89,5 +89,22 @@ if (run('zavody')) for (const cls of [0, 1, 2, 3]) {
 if (run('zaznam')) {
   const drive = (o) => { const w = world(4, 1, { ai: 3, items: 2, fish: true, laps: 1, ...o }); for (let i = 0; i < 120 * 70; i++) { Object.assign(w.ctl[0], { gas: 1, steer: Math.sin(i / 90) * 0.6, brake: 0 }); w.step(); } return w; };
   const a = drive({ record: true }), b = drive({ replay: a.rec }); assert.deepEqual(a.karts.map((k) => [k.x, k.z, k.dist]), b.karts.map((k) => [k.x, k.z, k.dist])); console.log('záznam OK');
+}
+// ruční jízda: skok z každé rampy při různé rychlosti, poloze a úhlu ani divoké řízení nesmí dostat auto z trati
+if (run('skoky')) {
+  const w = world(1, 3, { ai: 0, assist: [false], laps: 99 }), k = w.karts[0], c = w.ctl[0]; w.race.phase = 'race'; let n = 0, r = 12345; const rnd = () => (r = (r * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const go = (way, s, d, a, v, boost, T, steer) => { w.race.t = 0; w.ways.way = w.ways.want = w.ways.lap = way; k.trk = w.ways.V.get(way, 0); place(k, k.trk, s, d); k.dist = k.prog = s; k.resT = 0; const m = k.trk.main, i = m.index(s); k.yaw = Math.atan2(m.tx[i], m.tz[i]) + a; k.vx = Math.sin(k.yaw) * v; k.vz = Math.cos(k.yaw) * v; k.vf = v; k.boostT = boost; n++; let st = 0;
+    for (let q = 0; q < 120 * T; q++) { if (steer && q % 30 === 0) st = rnd() * 2 - 1; Object.assign(c, { gas: 1, steer: st, brake: 0 }); w.step(); assert.ok(!(k.resT > 0), `${NAMES[way]}: z s ${s.toFixed(0)}, bok ${d.toFixed(1)}, úhel ${a.toFixed(2)}, rychlost ${v.toFixed(0)} auto vypadlo z trati`); } };
+  for (const o of def.objects) if (o.t === 'ramp') for (const v of [20, 38]) for (const d of [-4, 0, 4]) for (const a of [-0.3, 0, 0.3]) for (const b of [0, 1.5]) go(o.way || 0, o.s - 14, d, a, v, b, 2.5, false);
+  for (const way of [0, 1, 2]) { const m = w.ways.V.get(way, 0).main; for (let s = 7; s < m.len - 5; s += 24) { const i = m.index(s); if (!m.gap[i] && !(s > S.gap - 14 && s < S.gap + 1)) go(way, s, (rnd() * 2 - 1) * (m.hw[i] - 1.5), (rnd() * 2 - 1) * 0.7, 20 + rnd() * 18, rnd() < 0.4 ? 1.5 : 0, 3, true); } }
+  console.log('skoky a divoká jízda OK,', n, 'jízd');
+}
+// v jízdním prostoru nestojí žádný model; výjimky: co se vyřízne až při vykreslení, co se má projet a lucerny nad autem
+for (const way of [0, 1, 2]) if (run('scena') || only === 'scena-' + way) {
+  const { intrusions } = await import('./propast-scena.js'), { buildWhaleBay } = await import('../js/render/velryba.js'), t = world(1, 0).track, root = buildWhaleBay(t, 'high', {}, {}, true);
+  root.userData.flow(100, null, { time: 100, ways: { movedAt: 0, prev: way, way, want: way, gates: [] }, karts: [] }); root.updateMatrixWorld(true); const hidden = []; root.traverse((o) => { let on = true; for (let p = o; p; p = p.parent) on &&= p.visible; if (!on && o.isMesh) hidden.push(o); }); hidden.forEach((o) => o.parent.remove(o));
+  const cut = /^(Kornout víru|Velryba(kuze|nitro|dil)|Jazyk|Hrdlo|Sklo tunelu|Hladina|Vlna|Gejzír|Kapky gejzíru|Pás .*|Proud ve skluzu)$/, pad = W.gates[1].lever.s;
+  const bad = intrusions(root, t.variants.full(way)).filter((h) => !(cut.test(h.name) || /^(Okraj|Kuličky okrajů)$/.test(h.name) && h.deep < 1.4 || h.deep < 1.1 && h.h0 > 3.3 || way === 1 && !h.name && Math.abs(h.s - pad) < 4));
+  assert.equal(bad.length, 0, `${NAMES[way]}: v jízdním prostoru\n` + bad.slice(0, 20).map((h) => `  ${h.name || 'bez jména'} – ${h.rib} s ${h.s}, výš ${h.h0.toFixed(1)}–${h.h1.toFixed(1)} m, ${h.deep.toFixed(1)} m od okraje`).join('\n')); console.log(NAMES[way], 'jízdní prostor volný OK');
 }
 console.log('OK');

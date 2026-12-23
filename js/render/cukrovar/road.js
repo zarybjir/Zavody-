@@ -11,7 +11,7 @@ export function buildRoad(kit, track = kit.track, sel = null) {
   const cross = (r, p, q, op) => { let lo = 0, hi = 1; for (let k = 0; k < 12; k++) { const t = (lo + hi) / 2; if (other(r, lerp(p, q, t)) === op) lo = t; else hi = t; } return lerp(p, q, lo); };
   const ribs = track.ribs.filter((r) => !r.ramp), over = new Map(ribs.map((r) => [r, [-1, 1].map((sd) => Uint8Array.from({ length: r.n }, (_, i) => other(r, edge(r, i, sd))))]));
   const mix = (a, b, t) => new T.Color(a).lerp(new T.Color(b), t).getHex(), warm = Array.from({ length: 9 }, (_, k) => mix(PAL.biscuit, PAL.baked, k / 8)), H = 1.5;
-  const cols = low ? [0, 0.09, 0.91, 1] : [0, 0.038, 0.16, 0.5, 0.84, 0.962, 1], tone = cols.map((u) => { const e = Math.min(u, 1 - u); return Math.round(8 * (1 - smooth(0, 0.085, e))); });
+  const cols = low ? (kit.along ? [0, 0.09, 0.5, 0.91, 1] : [0, 0.09, 0.91, 1]) : [0, 0.038, 0.16, 0.5, 0.84, 0.962, 1], tone = cols.map((u) => { const e = Math.min(u, 1 - u); return Math.round(8 * (1 - smooth(0, 0.085, e))); });
   // Ztmavení ve spáře s bočnicí, bez tmavého pruhu u otevřených hran.
   warm[8]=0xb69274;
   const TINT = { zlab: 0xbfeedd, skluz: 0xffb9a4 }, B = new Map(), batch = (k) => { let b = B.get(k); if (!b) B.set(k, b = [kit.quads(), kit.quads()]); return b; };
@@ -24,7 +24,7 @@ export function buildRoad(kit, track = kit.track, sel = null) {
     for (let k = 0; k < cols.length - 1; k++) { const P = [lerp(a, b, cols[k]), lerp(a, b, cols[k + 1]), lerp(d, c, cols[k + 1]), lerp(d, c, cols[k])].map(sink), w = [k,k+1,k+1,k].map(u => {
         const open=(u===0 && r.eL[i]===EDGE.none)||(u===cols.length-1 && r.eR[i]===EDGE.none);
         return tint || warm[open?3:tone[u]];
-      }); top.q(...P, w, P.map((p) => [(p[0] + p[1] * 0.3) / 13, (p[2] + p[1] * 0.3) / 13])); }
+      }); top.q(...P, w, kit.along ? [[r.s[i], k, i], [r.s[i], k + 1, i], [r.s[i + 1], k + 1, j], [r.s[i + 1], k, j]].map(([s, c, n]) => [s, 2 * r.hw[n] * Math.min(cols[c], 1 - cols[c])]) : P.map((p) => [(p[0] + p[1] * 0.3) / 13, (p[2] + p[1] * 0.3) / 13])); }
     for (const [p0, q0, sd] of [[a, d, -1], [b, c, 1]]) { let p = p0, q = q0; const m = sd < 0 ? 0 : 1; if (O[m][i] && O[m][j]) continue; if (O[m][i] !== O[m][j]) { const x = cross(r, p, q, !!O[m][i]); if (O[m][i]) p = x; else q = x; }
       const y = up(p, -0.42), z = up(q, -0.42), y1 = up(p, -H), z1 = up(q, -H); if (sd < 0) { body.q(p, q, z, y, PAL.baked); body.q(y, z, z1, y1, PAL.cream); } else { body.q(q, p, y, z, PAL.baked); body.q(z, y, y1, z1, PAL.cream); } }
     body.q(up(a, -H), up(d, -H), up(c, -H), up(b, -H), PAL.cream2);

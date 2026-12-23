@@ -518,7 +518,9 @@ export class Track {
         if (m < 0 || !solid(m)) continue;
       }
       const dy = k.y - L.ys, ad = Math.abs(L.d);
-      if (dy < -1 || dy > (r.deco[i] ? 8 : T.wallH)) continue;
+      // def.fence = výška, do které okraj drží i auto ve skoku (jen u silnice, ze které vyskočilo; plachtění přes propast ne)
+      const own = this.def.fence && !k.ground && !k.glide && k.rib >= 0 && r.id === (this.ribs[k.rib]?.ramp ? 0 : k.rib) && (r.id || k.ms !== k.ms || Math.abs(((r.s[i] - k.ms) % r.len + r.len * 1.5) % r.len - r.len / 2) < 90);
+      if (dy < (own ? -3 : -1) || dy > (r.deco[i] ? 8 : own ? this.def.fence : T.wallH)) continue;
       if (Math.abs(ad - L.hw) >= T.radius) continue;
       const inside = ad < L.hw, push = ((inside ? L.hw - T.radius : L.hw + T.radius) - ad) * side * L.rl;
       k.x += L.rhx * push; k.z += L.rhz * push;

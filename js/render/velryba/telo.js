@@ -1,6 +1,7 @@
 // Velryba podle návrhu: velké oči vpředu, obočí, úsměv se zuby, tváře, jazyk, rýhované břicho a cukrová krusta s bonbony.
 // Stejné tělo se staví dvakrát: velká velryba (tři polohy, dá se jí projet) a mládě s gejzírem na zádech.
 import { RINGS, LEN, ring, skin, depth, seam, toLocal, toWorld, POSES, HINGE } from './tvar.js';
+import { BUMP } from './povrchy.js';
 import { smooth } from '../cukrovar/kit.js';
 
 const SPOUT = 58, UP = 0.23, DOWN = 0.02, EYE = { y: 23, z: 25 };   // rozevření čelistí (rad) a místo očí na hlavě
@@ -18,7 +19,7 @@ function buildBody(kit, id, { big = true, deep = [0.020, 0.030, 0.26], light = [
   const bend = { vertPars: 'uniform float uJaw,uBlink; uniform vec2 uLook,uEyeC;\n', vert: `
       if(uv.x>850.) transformed.yz+=uLook; else if(uv.x>750.){ float bc=cos(uBlink*1.25), bs=sin(uBlink*1.25); vec2 bq=transformed.xy-uEyeC; transformed.xy=uEyeC+vec2(bq.x*bc-bq.y*bs,bq.x*bs+bq.y*bc); }
       float jk=smoothstep(${HINGE.x + 22}.,${HINGE.x - 26}.,transformed.x)*uJaw*abs(uv.y); if(jk>0.){ float ja=(uv.y>0.?-${UP}:${DOWN})*jk, jc=cos(ja), js=sin(ja); vec2 jq=transformed.xy-vec2(${HINGE.x}.,${HINGE.y}.); transformed.xy=vec2(${HINGE.x}.,${HINGE.y}.)+vec2(jq.x*jc-jq.y*js,jq.x*js+jq.y*jc); }` };
-  const U = { uJaw: jaw, uLook: look, uBlink: blink, uEyeC: eyeC, uDoor: { value: path }, uSkin: { value: tex['v-kuze'] || null } }, pars = `uniform vec3 uDoor[${DOORS}]; uniform sampler2D uSkin;\nfloat drip(float x){ x+=1.6*sin(x*.13); float c=floor(x/7.6), u=abs(fract(x/7.6)-.5)*2.; return -5.+(5.+12.*fract(sin(c*91.7+3.)*437.5))*sqrt(max(0.,1.-pow(min(1.,u/.84),2.6)))+2.*sin(x*.08); }\n`, S = tex['v-kuze'] ? (q) => `texture2D(uSkin,${q}).rgb` : () => 'vec3(.03,.12,.34)', key = (k) => id + k;
+  const U = { uJaw: jaw, uLook: look, uBlink: blink, uEyeC: eyeC, uDoor: { value: path }, uSkin: { value: tex['v-kuze'] || null } }, pars = BUMP + `uniform vec3 uDoor[${DOORS}]; uniform sampler2D uSkin;\nfloat drip(float x){ x+=1.6*sin(x*.13); float c=floor(x/7.6), u=abs(fract(x/7.6)-.5)*2.; return -5.+(5.+12.*fract(sin(c*91.7+3.)*437.5))*sqrt(max(0.,1.-pow(min(1.,u/.84),2.6)))+2.*sin(x*.08); }\n`, S = tex['v-kuze'] ? (q) => `texture2D(uSkin,${q}).rgb` : () => 'vec3(.03,.12,.34)', key = (k) => id + k;
   mats[key('kuze')] = patch(make({ vertexColors: true, roughness: 0.24, envMapIntensity: 0.6 }), key('kuze'), { ...bend, uniforms: U, pars, color: hole + `
       vec3 wa=abs(normalize(cross(dFdx(vObj),dFdy(vObj)))); vec2 sq=wa.y>.6?vObj.xz:wa.z>.55?vObj.xy:vObj.zy;
       vec3 sk=${S('sq/34.')}; float sl=dot(sk,vec3(.2,.4,.4)), belly=smoothstep(.42,.58,vColor.r+(sl-.15)*.3);
@@ -26,8 +27,14 @@ function buildBody(kit, id, { big = true, deep = [0.020, 0.030, 0.26], light = [
       float gx=abs(fract(vTex.x/6.4)-.5)*2., gw=smoothstep(.04,.42,gx); vec3 cream=vec3(1.,.87,.70)*mix(.50,1.,mix(1.,gw,smoothstep(175.,120.,vObj.x)))*(.9+sl*.35);
       // cukrová krusta: okraj stéká v kapkách, u okraje je tmavší spára a světlý hřbet
       float side=(27.+7.*smoothstep(130.,60.,vObj.x)+drip(vObj.x+(vTex.x>0.?0.:37.)))*smoothstep(330.,250.,vObj.x)-abs(vTex.x), front=(vObj.x-(${big ? '8' : '96'}.+.5*drip(vObj.z*1.05+4.)))*.8, edge=min(min(side,front),(vObj.y-21.)*.8+70.*smoothstep(48.,96.,vObj.x)), ice=vTex.y>0.?smoothstep(-.12,.12,edge):0.;
-      diffuseColor.rgb=mix(mix(blue,cream,belly),vec3(1.,.955,.90),ice); if(vTex.y>0.) diffuseColor.rgb*=1.-.42*smoothstep(-2.2,-.1,edge)*(1.-ice);`,
-    norm: `normal=normalize(normal+(viewMatrix*vec4(0.,-1.,0.,0.)).xyz*.55*ice*smoothstep(3.4,.2,edge));`,
+      // vrstvy šlehané polevy: vlnité pruhy napříč hřbetem, smetanový lem a posyp
+      float wv=(vObj.x+3.2*sin(vObj.z*.16)+1.5*sin(vObj.z*.37+vObj.x*.08))/9., wf=abs(fract(wv)-.5)*2., wr=sqrt(max(0.,1.-pow(wf,2.6))), wd=1.-smoothstep(.15,.6,fwidth(wv));
+      vec3 cr=mix(vec3(1.,.93,.86),mix(vec3(1.,.50,.66),vec3(1.,.74,.60),mod(floor(wv),2.)),smoothstep(1.2,3.4,edge)*.82)*mix(1.,mix(.60,1.04,wr),wd);
+      vec2 pq=vObj.xz*.8, pi=floor(pq); float pr=h2(pi), pd=length((fract(pq)-vec2(.3+.4*pr,.3+.4*h2(pi+5.)))*mat2(.9,.6,-.35,.5)), pp=step(.60,pr)*(1.-smoothstep(.12,.17,pd))*(1.-smoothstep(.12,.45,fwidth(pq.x)))*step(2.4,edge);
+      cr=mix(cr,pr<.70?vec3(1.,.98,.92):pr<.80?vec3(.12,.66,.90):pr<.90?vec3(1.,.74,.10):vec3(.90,.08,.24),pp);
+      float hgt=(.75*wr*wd*smoothstep(.8,3.,edge)+.16*pp)*ice;
+      diffuseColor.rgb=mix(mix(blue,cream,belly),cr,ice); if(vTex.y>0.) diffuseColor.rgb*=1.-.42*smoothstep(-2.2,-.1,edge)*(1.-ice);`,
+    norm: `normal=normalize(normal+(viewMatrix*vec4(0.,-1.,0.,0.)).xyz*.55*ice*smoothstep(3.4,.2,edge)); if(ice>.01) normal=bumpN(normal,vViewPosition,hgt,1.);`,
     glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6); outgoingLight+=diffuseColor.rgb*(.10+.30*rim)+vec3(.05,.08,.26)*rim*(1.-belly)*(1.-ice);' });
   mats[key('nitro')] = patch(make({ vertexColors: true, roughness: 0.32, envMapIntensity: 0.35 }), key('nitro'), { ...bend, uniforms: U, pars, color: hole + `
       vec2 iq=vec2(vObj.x,vObj.z+vObj.y*1.3); float il=dot(${S('iq/27.')},vec3(.2,.4,.4)), im=dot(${S('iq.yx/83.')},vec3(.2,.4,.4)), vein=smoothstep(.22,.5,il), fold=.5+.5*sin(vObj.x*.55+im*5.);

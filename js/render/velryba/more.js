@@ -10,6 +10,7 @@ float caustic(vec2 p){
   c=1.17-pow(c/${low ? '2.' : '4.'},1.4); return pow(abs(c),8.);
 }`;
 export const SEA_GLOW = `
+  { vec3 dn=normalize(cross(dFdx(vPos),dFdy(vPos))); if(dot(dn,cameraPosition-vPos)<0.) dn=-dn; outgoingLight+=diffuseColor.rgb*vec3(.24,.115,.10)*smoothstep(.1,-.8,dn.y); }   // teplý odraz zdola na podhledy
   if(vPos.y<0.){ float dep=clamp(-vPos.y/34.,0.,1.); vec3 wn=normalize(cross(dFdx(vPos),dFdy(vPos))); if(dot(wn,cameraPosition-vPos)<0.) wn=-wn;
     outgoingLight*=mix(vec3(.94,.98,1.),vec3(.78,.88,1.),dep);
     outgoingLight+=(diffuseColor.rgb*.8+.10)*vec3(.86,1.,1.)*caustic(vPos.xz+vPos.y*.35)*(.9-.45*dep)*smoothstep(-.1,.75,wn.y)*smoothstep(0.,-3.,vPos.y); }`;
@@ -79,7 +80,8 @@ export function buildSea(kit) {
   mesh(g, kit.mats.dno, 'Dno a útes');
 
   // ---------- paprsky světla pod vodou ----------
-  const rays = kit.quads(), R = bay.full[1].main, a = {}; for (let s = bay.from + 60; s < bay.to - 110; s += low ? 34 : 17) { const i = Math.round(s / 17), sd = i % 2 ? 1 : -1; R.at(s, sd * (24 + (i * 13) % 34), a); const w = 3 + (i * 7) % 5; for (const [ux, uz] of [[1, 0.3], [-0.3, 1]]) rays.q([a.x - ux * w, -0.6, a.z - uz * w], [a.x + ux * w, -0.6, a.z + uz * w], [a.x + ux * w * 2 + 9, -40, a.z + uz * w * 2 - 6], [a.x - ux * w * 2 + 9, -40, a.z - uz * w * 2 - 6], 0xffffff, [[0, 1], [1, 1], [1, 0], [0, 0]]); }
+  const inTube = (x, z) => bay.full[1].ribs.some((r) => { if (!r.ramp) for (let i = 0; i < r.n; i += 3) if (r.py[i] < 0 && Math.hypot(r.px[i] - x, r.pz[i] - z) < 21) return true; return false; });   // paprsek nesmí procházet troubou
+  const rays = kit.quads(), R = bay.full[1].main, a = {}; for (let s = bay.from + 60; s < bay.to - 110; s += low ? 34 : 17) { const i = Math.round(s / 17), sd = i % 2 ? 1 : -1; R.at(s, sd * (24 + (i * 13) % 34), a); const w = 3 + (i * 7) % 5; if (inTube(a.x + 4, a.z - 3)) continue; for (const [ux, uz] of [[1, 0.3], [-0.3, 1]]) rays.q([a.x - ux * w, -0.6, a.z - uz * w], [a.x + ux * w, -0.6, a.z + uz * w], [a.x + ux * w * 2 + 9, -40, a.z + uz * w * 2 - 6], [a.x - ux * w * 2 + 9, -40, a.z - uz * w * 2 - 6], 0xffffff, [[0, 1], [1, 1], [1, 0], [0, 0]]); }
   const rm = patch(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false }), 'paprsky', { raw: true, color: 'float e=vTex.x*(1.-vTex.x)*4.; diffuseColor=vec4(.45,.95,.9,e*e*vTex.y*smoothstep(1.,.8,vTex.y)*(.17+.07*sin(uTime*.7+vPos.x*.12+vPos.z*.09))*(1.-smoothstep(90.,170.,distance(vPos,cameraPosition))));' });
   bay.deep = [mesh(rays.geo(), rm, 'Paprsky')]; bay.deep[0].renderOrder = 4; bay.high = [];
 
