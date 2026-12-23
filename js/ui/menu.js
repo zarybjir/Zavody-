@@ -46,7 +46,7 @@ export class Menu {
       this.lastPreview = html;
     }
     this.rows.innerHTML = this.items.map((it, i) => `<div class="row${i === this.sel ? ' sel' : ''}" data-i="${i}">${this.id === 'start' ? symbol(i) : ''}<span>${it.label}</span>`
-      + (it.value ? `<span class="val"><button data-d="-1">◀</button><b>${it.value()}</b><button data-d="1">▶</button></span>` : '') + '</div>').join('');
+      + (it.value ? `<span class="val"><button data-d="-1" aria-label="Předchozí">‹</button><b>${it.value()}</b><button data-d="1" aria-label="Další">›</button></span>` : '') + '</div>').join('');
     // první položka: panel ukáže začátek (nadpis a případnou tabulku), jinak se posune k vybrané položce
     const s = this.rows.children[this.sel], box = this.rows.parentNode; if (this.sel === 0) { box.scrollTop = 0; this.rows.scrollTop = 0; } else if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' });
   }

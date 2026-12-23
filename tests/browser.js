@@ -110,7 +110,7 @@ try {
       // ---------- dva hráči na rozdělené obrazovce ----------
       const btn2 = (i, on) => p.evaluate(([i, on]) => { __pads[1].buttons[i].pressed = on; __pads[1].buttons[i].value = on ? 1 : 0; }, [i, on]);
       await press(9); await p.locator('#menu .row', {hasText:'Hráči:'}).click(); u = await ui();
-      step(name + ': z pauzy se dá otevřít obrazovka Hráči', u.menu === 'lobby' && u.rows[0] === 'Spustit závod' && u.rows[1].includes('zrzavé kotě') && u.rows[2].includes('Auto') && u.rows[3].includes('Asistence') && u.rows[4] === 'Zpět', u.rows.join(', '));
+      step(name + ': z pauzy se dá otevřít obrazovka Hráči', u.menu === 'lobby' && u.rows.join('|') === 'Připojit hráče|Hrát sólo|Zpět' && await p.locator('[data-join]').count() === 3, u.rows.join(', '));
       await press(0); await btn2(0, true); await frames(); await btn2(0, false); await p.waitForTimeout(150);
       const lob = await p.evaluate(() => [...document.querySelectorAll('#menu .seat')].map((t) => t.textContent));
       step(name + ': dva ovladače se přihlásily tlačítkem A', lob.length === 2 && lob[0].includes('ovladač 1') && lob[1].includes('ovladač 2'), lob.join(' | '));
