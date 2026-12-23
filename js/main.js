@@ -108,9 +108,7 @@ function start(replay = false) {
   const cars=drivers.map((d,i)=>{
     if(i===0 && hum===1)return (ARGS.has('vuz') ? +ARGS.get('vuz') || 0 : S.car) % CARSPEC.length;
     if(i<hum && players[i].car!=null)return players[i].car;
-    // Mýval, panda a dráček mají v režimu více hráčů a mezi soupeři vlastní dvojice.
-    if(d>=8)return d-2;
-    return i<hum ? d : (d+1)%6;
+    return 0;   // soupeři i další hráči jedou v košíčku s příchutí podle jezdce
   });
   const cfg = replay ? last.cfg : { cls, drivers, cars, items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), fish: S.fish, humans: hum, assist: AUTO ? [] : players.map((p) => !!p.assist), autoGas: AUTO ? [] : players.map((p) => !!p.autoGas), easyTurn: AUTO ? [] : players.map((p) => !!p.easyTurn), split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
   if(cup){
