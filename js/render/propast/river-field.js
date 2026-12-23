@@ -58,6 +58,7 @@ export function riverField(sh) {
       const lowRoof = smooth(9, 14, q.h), k0 = Math.min(1, Math.min(q.s - st[0].s, st[N - 1].s - q.s) / 9);
       if (d < 5 && d > -5.5) d += relief(x, y, z) * (0.35 + 0.65 * lowRoof) * (0.25 + 0.75 * Math.max(0, k0));
       if (r < 189) d = Math.max(d, sh.wallR(thOf(x, z), y) + 1.7 - r);                                   // skála nesmí vyčnívat do propasti
+      if (r < 180) d = Math.max(d, 177 - 12 * smooth(38, 27, Math.abs(q.s - S.lip)) - r);                 // pod skalními římsami a sloupci propasti nesmí být stěna tenká (prorážely dovnitř)
       d = Math.min(d, Math.max(Math.abs(u) - hw - 1.35, v - 7.1));                                      // jízdní prostor
       if (q.k < 4 || q.k > N - 5) d = Math.min(d, Math.max(horse(q.k < 4 ? T0 : T1, u, v) - 0.7, 0));
       if (hole && r < 186 && Math.abs(q.s - S.lip) < 45) d = Math.min(d, Math.max((Math.max(0, sh.holeAt(hole, thOf(x, z), y)) ** (1 / 2.6) - 1) * 12 - 0.5 + noise(x / 4, y / 4, z / 4) * 0.4, r - 183, Math.min(-v - 0.9, u + hw + 0.4)));
