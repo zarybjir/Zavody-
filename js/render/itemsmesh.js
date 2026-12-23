@@ -126,6 +126,8 @@ export class ItemsView {
     const inst = (geo, list) => { if (!geo || !list.length) return null; const m = new THREE.InstancedMesh(geo, mBox.includes(geo)?itemMat('wafer'):mat, list.length); m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.userData.list = list; scene.add(m); this.inst.push(m); return m; };
     this.boxInst = BOX_COL.map((c, j) => inst(mBox[j], this.items.boxes.map((b, i) => i).filter((i) => i % 4 === j)));
     if (mFish) this.fishInst = inst(mFish, this.items.fish.map((f, i) => i));
+    // v propasti rybičky svítí zlatě a jsou větší, aby ukazovaly dráhu přeletu i proti tmavé hloubce
+    this.fishSize = 1; if (this.fishInst && world.track.def?.propast) { this.fishSize = 1.55; const g = this.mats.gold = mat.clone(); if (mat.onBeforeCompile) { g.onBeforeCompile = mat.onBeforeCompile; g.customProgramCacheKey = mat.customProgramCacheKey; } g.emissive.setHex(0xff9a10); g.emissiveIntensity = 0.75; g.emissiveMap = null; this.fishInst.material = g; }
     this.fish = this.fishInst ? [] : this.items.fish.map((f) => {
       const g = new THREE.Group();
       if (mFish) g.add(new THREE.Mesh(mFish, mat));
@@ -144,7 +146,7 @@ export class ItemsView {
     const H = this.world.karts.slice(0, Math.max(1, this.world.humans || 1)), far = (x, z) => H.every((k) => (k.x - x) ** 2 + (k.z - z) ** 2 > 150 * 150);
     // jen viditelné instance, natěsno za sebou (m.count): skryté se vůbec nekreslí
     for (const m of this.boxInst) { if (!m) continue; let n = 0; for (const i of m.userData.list) { const b = this.items.boxes[i]; if (b.t > 0 || far(b.x, b.z)) continue; O.scale.setScalar(1); O.position.set(b.x, b.y + 1.2 + 0.15 * Math.sin(t * 3 + i), b.z); O.rotation.set(0, t * 1.5 + i, 0); O.updateMatrix(); m.setMatrixAt(n++, O.matrix); } m.count = n; m.instanceMatrix.needsUpdate = true; }
-    if (this.fishInst) { const m = this.fishInst; let n = 0; this.items.fish.forEach((f, i) => { if (f.t > 0 || far(f.x, f.z)) return; O.scale.setScalar(1); O.position.set(f.x, f.y + 0.9 + 0.1 * Math.sin(t * 4 + i), f.z); O.rotation.set(0, t * 2.5 + i * 0.7, 0); O.updateMatrix(); m.setMatrixAt(n++, O.matrix); }); m.count = n; m.instanceMatrix.needsUpdate = true; }
+    if (this.fishInst) { const m = this.fishInst; let n = 0; this.items.fish.forEach((f, i) => { if (f.t > 0 || far(f.x, f.z)) return; O.scale.setScalar(this.fishSize); O.position.set(f.x, f.y + 0.9 + 0.1 * Math.sin(t * 4 + i), f.z); O.rotation.set(0, t * 2.5 + i * 0.7, 0); O.updateMatrix(); m.setMatrixAt(n++, O.matrix); }); m.count = n; m.instanceMatrix.needsUpdate = true; }
     else this.items.fish.forEach((f, i) => { const g = this.fish[i]; g.visible = f.t <= 0; g.rotation.y = t * 2.5 + i * 0.7; g.position.y = f.y + 0.9 + 0.1 * Math.sin(t * 4 + i); });
     // pasti a střely
     for (const e of this.items.ents) {
@@ -183,7 +185,7 @@ export class ItemsView {
   }
   dispose() {
     this.special?.forEach(([g,m])=>{g.dispose();m.dispose();});
-    for (const g of this.fish) g.removeFromParent(); for (const m of this.inst) { m.removeFromParent(); m.dispose(); } this.gFish.dispose(); this.gTail.dispose(); this.mats.fish.dispose(); for (const m of this.map.values()) m.removeFromParent(); this.map.clear();
+    for (const g of this.fish) g.removeFromParent(); for (const m of this.inst) { m.removeFromParent(); m.dispose(); } this.gFish.dispose(); this.gTail.dispose(); this.mats.fish.dispose(); this.mats.gold?.dispose(); for (const m of this.map.values()) m.removeFromParent(); this.map.clear();
     for (const g of [this.gEye, this.gPud, this.gTop, this.gBall]) g.dispose();
     for (const m of [this.mats.pud, this.mats.ball, this.mats.eye, this.mats.fin]) m.dispose();
   }

@@ -2,6 +2,7 @@
 // zrychlovací pásy a rampy. Okraj je souvislý běh; kde vstoupí na jinou silnici, končí přesně na jejím okraji knoflíkem.
 import { EDGE } from '../../sim/track.js';
 import { mulberry32 } from '../../core/util.js';
+import { cageLantern, wetLicorice } from './tower.js';
 
 export function buildRoad(kit, sh) {
   const { put, PAL, low } = kit, { track, main, S, edge, buried, zoneOf, W } = sh, T = kit.T;
@@ -15,6 +16,7 @@ export function buildRoad(kit, sh) {
 
   kit.mats.mark = kit.abyssal(new T.MeshBasicMaterial({ vertexColors: true }), { key: 'mark', frag: 'outgoingLight=diffuseColor.rgb*1.2;' }); kit.mats.mark.name = 'propast/mark';   // značky na vozovce: sytá barva bez vzoru
 
+  wetLicorice(kit); const cage = cageLantern(kit);   // materiál 'cista' (šachovnice) a klecové lucerny sdílené s věží
   sh.openLip = true;   // mokrý přeliv řeky nemá okrajové trubky: hranu kreslí river.js
   // ---------- povrch ----------
   const NX = low ? 4 : 8, batches = new Map();
@@ -44,7 +46,8 @@ export function buildRoad(kit, sh) {
       if (!hide) for (const [p, q, side] of [[a, d, -1], [b, c, 1]]) {
         const m = side < 0 ? 0 : 1; if (!O[m][i] && !O[m][j]) continue;
         const fall = (v) => { if (!O[m][v === p ? i : j]) return 0; track.ground(v[0], v[1] - 0.04, v[2], 0, U); return U.rib >= 0 && U.rib !== r.id ? Math.min(2.5, v[1] - U.y) : 0; }, f0 = fall(p), f1 = fall(q); if (Math.max(f0, f1) < 0.05) continue;
-        const F = quads('road', key), p1 = up(p, -f0 - 0.05), q1 = up(q, -f1 - 0.05), t = [p, q, q1, p1].map((v) => [(v[0] + v[1]) / 17, (v[2] + v[1]) / 17]); side < 0 ? quad(F, up(p, drop), up(q, drop), q1, p1, PAL.cream2, t) : quad(F, up(q, drop), up(p, drop), p1, q1, PAL.cream2, t);
+        const F = quads('road', key), out = (v, i, f) => [v[0] + r.rx[i] * side * f * 3.5, v[1] - f - 0.05, v[2] + r.rz[i] * side * f * 3.5], p1 = out(p, i, f0), q1 = out(q, j, f1),   // náběh do strany, ať je schod osvětlený jako vozovka
+          t = [p, q, q1, p1].map((v) => [(v[0] + v[1]) / 17, (v[2] + v[1]) / 17]); side < 0 ? quad(F, up(p, drop), up(q, drop), q1, p1, PAL.cream2, t) : quad(F, up(q, drop), up(p, drop), p1, q1, PAL.cream2, t);
       }
       // boky a spodek desky (v tunelu nejsou vidět)
       if (pl === 'tunel' || hide) continue;
@@ -54,7 +57,7 @@ export function buildRoad(kit, sh) {
         const col = pl === 'vez' || side < 0 ? (pl === 'most' ? PAL.black2 : blk ? PAL.yellow : PAL.black) : pl === 'most' ? PAL.black2 : tint(PAL.cream2, 0.8), p1 = up(p, -H), q1 = up(q, -H), t = [[0, 0], [1, 0], [1, 1], [0, 1]];
         side < 0 ? quad(G, up(p, drop), up(q, drop), q1, p1, col, t) : quad(G, up(q, drop), up(p, drop), p1, q1, col, t);
       }
-      if (pl !== 'rimsa') { const t = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => [x * 3, y * 0.5 + s0 / 4]); quad(G, up(a, -H), up(d, -H), up(c, -H), up(b, -H), pl === 'most' ? 0x7a3358 : 0x4a3350, t); }
+      if (pl !== 'rimsa') { const t = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => [x * 3, y * 0.5 + s0 / 4]); quad(G, up(a, -H), up(d, -H), up(c, -H), up(b, -H), pl === 'most' ? 0x7a3358 : blk ? 0x2b1a2e : 0x43243f, t); }
     }
     // čela u mezery a na volném konci
     for (let i = 0; i < r.segs; i++) if (!r.gap[i] && (r.gap[(i + 1) % r.segs] || r.gap[(i + r.segs - 1) % r.segs])) {
@@ -100,7 +103,8 @@ export function buildRoad(kit, sh) {
     else if (R.kind === 'pata') chunk([kit.tube(pts, 0.36, { sides: 8, color: PAL.black, cap: false })]);
     else if (R.kind === 'lano') {   // tlusté lano na okraji, po 13 m lucerna na sloupku
       chunk(kit.rope(pts, 0.5, { strands: 3, pitch: 3.4, step: 0.75, sides: low ? 4 : 6, colors: [PAL.black, PAL.black2, PAL.black] }));
-      if (R.side > 0 || R.r === sh.ledge) for (let k = 4; k < pts.length - 2; k += 7) { const p = pts[k]; posts({ p: up(p, -0.3), s: [1, 1.15, 1], color: 0x7a1f33 }); kit.lantern(up(p, 1.62), 0.95, { r: 17, power: 1.05 }); }
+      const stand = inward(R, D.d - (R.r === sh.ledge ? 0 : 0.22), D.h);   // klecové lucerny o kus dál ven, ať nezasahují nad vozovku
+      if (R.side > 0 || R.r === sh.ledge) for (let k = 4; k < pts.length - 2; k += 7) { const p = stand[k]; posts({ p: up(p, -0.3), s: [1, 1.15, 1], color: 0x7a1f33 }); if (R.r === sh.ledge) kit.lantern(up(p, 1.62), 0.95, { r: 17, power: 1.05 }); else cage(up(p, 1.7), 1.02, { r: 17, power: 1.05 }); }
     } else {   // volný okraj: dvě lana položená na vozovce, za nimi holý fondán; ke koncům se sbíhají do knoflíku, u rampy k okraji
       const s1 = R.s[R.s.length - 1], hold = gapAt(R.r, s1) ? 11 : 0;
       for (const [d, e] of [[0.95, 0], [1.55, 0.34]]) { const f = (a, b) => { const t = Math.min(1, Math.min(a, Math.max(0, b - hold)) / 7), w = t * t * (3 - 2 * t); return 0.1 + e * Math.min(1, Math.min(a, b) / 2) + (d - 0.1 - e) * w; }; chunk(kit.rope(meet(R, inward(R, f, 0.12), -0.06), 0.2, { strands: 2, pitch: 2.2, step: 0.8, sides: low ? 4 : 5, colors: [PAL.black, PAL.black2] })); }
@@ -116,7 +120,12 @@ export function buildRoad(kit, sh) {
     for (let k = 0; k < n; k++) { const s0 = s + k * w * 0.36; arm(s0 - 0.14, w / 2 + 0.12, w * 0.2 + 0.28, 0xffb915, h); arm(s0, w / 2, w * 0.2, 0xffe714, h + 0.02); }
   }
   for (const p of track.pads) { const r = track.ribs[p.rib]; const w = Math.min(p.hw * 2, r.hw[r.index(p.s0)] * 1.7), len = p.s1 - p.s0; chevrons(r, p.s0 + 0.2, p.d, Math.min(w, len * 1.05), 2); for (const x of [-p.hw * 0.5, p.hw * 0.5]) kit.lamp(flat(r, p.s0 + 3, p.d + x, 1.2), { color: 0xffd21e, r: 8, power: 1.1, halo: 0 }); }
-  const hw0 = main.hw[0], cells = 14; for (let row = 0; row < 2; row++) for (let k = 0; k < cells; k++) patch(main, row * 1.25, (row + 1) * 1.25, -hw0 + k * 2 * hw0 / cells, -hw0 + (k + 1) * 2 * hw0 / cells, (row + k) % 2 ? 0x16111c : 0xfff6ea, 0.03, 'candy');
+  // stopy po smyku ve šroubovici, na temeni a v ostrohu: dvojice zužujících se oblouků, o odstín tmavších než fondán
+  if (!low) { const M = W.marks, rs = mulberry32(3127); for (const [a, b, n] of [[M.mouth + 25, M.mouth + 110, 5], [M.helix - 45, M.exit - 20, 26]]) for (let k = 0; k < n; k++) {
+    const s0 = a + (b - a) * (k + rs() * 0.7) / n, len = 14 + rs() * 16, d0 = (rs() - 0.5) * 7, bend = (rs() - 0.5) * 3.4, m = Math.ceil(len / 1.4);
+    for (const off of [-0.85, 0.85]) { const pos = []; let P = null; for (let i = 0; i <= m; i++) { const t = i / m, s = s0 + len * t, d = d0 + off + bend * t * t, w = 0.115 * Math.sin(Math.PI * Math.min(1, t * 1.02 + 0.02)) ** 0.6 + 0.01; if (s > main.len || Math.abs(d) + 1.2 > main.hw[main.index(s)]) break; const q = [flat(main, s, d - w, 0.028), flat(main, s, d + w, 0.028)]; if (P) pos.push(...P[0], ...P[1], ...q[1], ...P[0], ...q[1], ...q[0]); P = q; }
+      if (!pos.length) continue; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); put('road', g, { color: 0xd9b47e, key: glowKey, uv: 9, name: 'Značení' }); } } }
+  const hw0 = main.hw[0], cells = 14; for (let row = 0; row < 2; row++) for (let k = 0; k < cells; k++) patch(main, row * 1.25, (row + 1) * 1.25, -hw0 + k * 2 * hw0 / cells, -hw0 + (k + 1) * 2 * hw0 / cells, (row + k) % 2 ? 0x0d090e : 0xffffff, 0.03, 'cista');
 
   // ---------- rampy ----------
   for (const r of track.ribs) if (r.ramp) {
@@ -127,7 +136,7 @@ export function buildRoad(kit, sh) {
     for (const [p, q, f] of [[a, d, 0], [c, b, 1]]) { const g = new T.BufferGeometry(); const lo = f ? q : p, hi = f ? p : q; g.setAttribute('position', new T.Float32BufferAttribute(f ? [...hi, ...fl(hi), ...lo] : [...hi, ...lo, ...fl(hi)], 3)); g.computeVertexNormals(); put('candy', g, { color: PAL.pink, key: 'rampa', name: 'Rampa' }); }
     chevrons(r, 1.2, 0, 8, 2, 0.06);
     // lucerny na růžových soudcích za rohy rampy
-    for (const side of [-1, 1]) { const e = sh.at(host, host.gap0 - 0.9, side * (host.hw[host.index(host.gap0 - 1)] + 0.55), 0); put('candy', new T.CylinderGeometry(0.62, 0.74, 1.5, low ? 8 : 14).translate(e[0], e[1] + 0.35, e[2]), { color: PAL.pink, key: 'rampa', uv: 2, name: 'Rampa' }); kit.lantern(up(e, 2.05), 1.25, { r: 18, power: 1.1 }); }
+    for (const side of [-1, 1]) { const e = sh.at(host, host.gap0 - 0.9, side * (host.hw[host.index(host.gap0 - 1)] + 0.85), 0); put('candy', new T.CylinderGeometry(0.62, 0.74, 1.5, low ? 8 : 14).translate(e[0], e[1] + 0.35, e[2]), { color: PAL.pink, key: 'rampa', uv: 2, name: 'Rampa' }); cage(up(e, 2.3), 1.5, { r: 18, power: 1.1 }); }
   }
   return { runs, place };
 }

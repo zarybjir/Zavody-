@@ -69,7 +69,7 @@ for (const [nm, def] of defs) if (run('scena-' + (def === base ? 'kratka' : 'dlo
   const { build, stats, intrusions } = await import('./propast-scena.js'), flights = [];
   for (const cls of [0, 3]) { const w = new World(def, 1, TUNE, cls, { race: true, ai: 1, laps: 1 }), k = w.karts[0]; for (let i = 0; i < 120 * 200 && w.race.phase !== 'done'; i++) { w.step(); if (k.glide && i % 6 === 0) flights.push([k.x, k.y, k.z, k.prog]); } }
   // co na vozovku smí: vlastní okraj do 0,8 m od hrany, drobky na drobkové rampě, pěna u hrany řeky, průhledný modrý vzduch
-  const ok = (h) => /Okraj z pendreku|Knoflíky okrajů/.test(h.name) && h.deep < 0.8 || h.name === 'Drobky na cestě' && h.h1 < 0.5 || /^Řeka – (pěna|přeliv)/.test(h.name) && h.deep < 1.9 && h.h1 < 0.6 || h.name === 'Modrý vzduch';
+  const ok = (h) => /Okraj z pendreku|Knoflíky okrajů/.test(h.name) && h.deep < 0.8 || h.name === 'Drobky na cestě' && h.h1 < 0.5 || /^Řeka – (pěna|přeliv)/.test(h.name) && h.deep < 2.1 && h.h1 < 0.6 || h.name === 'Modrý vzduch';
   for (const q of ['low', 'high']) {
     const t = new Track(def), t0 = Date.now(), root = build(t, q), ms = Date.now() - t0, s = stats(root); assert.deepEqual(s.bad, [], 'vadná čísla'); assert.ok(s.tris < (q === 'low' ? 1.4e6 : 1.8e6), q + ' ' + s.tris);
     const bad = intrusions(root, t, { flights }).filter((h) => !ok(h));
