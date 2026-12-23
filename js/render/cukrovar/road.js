@@ -10,7 +10,9 @@ export function buildRoad(kit) {
   const cross = (r, p, q, op) => { let lo = 0, hi = 1; for (let k = 0; k < 12; k++) { const t = (lo + hi) / 2; if (other(r, lerp(p, q, t)) === op) lo = t; else hi = t; } return lerp(p, q, lo); };
   const ribs = track.ribs.filter((r) => !r.ramp), over = new Map(ribs.map((r) => [r, [-1, 1].map((sd) => Uint8Array.from({ length: r.n }, (_, i) => other(r, edge(r, i, sd))))]));
   const mix = (a, b, t) => new T.Color(a).lerp(new T.Color(b), t).getHex(), warm = Array.from({ length: 9 }, (_, k) => mix(PAL.biscuit, PAL.baked, k / 8)), H = 1.5;
-  const cols = low ? [0, 0.12, 0.88, 1] : [0, 0.05, 0.16, 0.5, 0.84, 0.95, 1], tone = cols.map((u) => { const e = Math.min(u, 1 - u); return Math.round(8 * (1 - smooth(0, 0.16, e)) * 0.8); });
+  const cols = low ? [0, 0.09, 0.91, 1] : [0, 0.038, 0.16, 0.5, 0.84, 0.962, 1], tone = cols.map((u) => { const e = Math.min(u, 1 - u); return Math.round(8 * (1 - smooth(0, 0.085, e))); });
+  // Ztmavení ve spáře s bočnicí, bez tmavého pruhu u otevřených hran.
+  warm[8]=0xb69274;
   const TINT = { zlab: 0xbfeedd, skluz: 0xffb9a4 }, B = new Map(), batch = (k) => { let b = B.get(k); if (!b) B.set(k, b = [kit.quads(), kit.quads()]); return b; };
 
   for (const r of ribs) for (let i = 0; i < r.segs; i++) {
@@ -18,17 +20,20 @@ export function buildRoad(kit) {
     if (isB && O[0][i] && O[1][i] && O[0][j] && O[1][j]) continue;
     const lap = isB && (O[0][i] || O[1][i] || O[0][j] || O[1][j]), sink = (p) => { if (!isB) return p; if (lap) { track.ground(p[0], p[1], p[2], 0, U); if (U.rib >= 0 && U.rib !== r.id && Math.abs(p[1] - U.y) < 0.2) return [p[0], U.y - 0.03 - 0.06 * smooth(0, 1.6, U.hw - Math.abs(U.d)), p[2]]; } return up(p, -0.02); };
     const tint = isB && r.surf[i] ? TINT[r.name] : 0;   // kluzký žlab a drobkový skluz mají vlastní barvu
-    for (let k = 0; k < cols.length - 1; k++) { const P = [lerp(a, b, cols[k]), lerp(a, b, cols[k + 1]), lerp(d, c, cols[k + 1]), lerp(d, c, cols[k])].map(sink), w = [tone[k], tone[k + 1], tone[k + 1], tone[k]].map((t) => tint || warm[t]); top.q(...P, w, P.map((p) => [(p[0] + p[1] * 0.3) / 9, (p[2] + p[1] * 0.3) / 9])); }
+    for (let k = 0; k < cols.length - 1; k++) { const P = [lerp(a, b, cols[k]), lerp(a, b, cols[k + 1]), lerp(d, c, cols[k + 1]), lerp(d, c, cols[k])].map(sink), w = [k,k+1,k+1,k].map(u => {
+        const open=(u===0 && r.eL[i]===EDGE.none)||(u===cols.length-1 && r.eR[i]===EDGE.none);
+        return tint || warm[open?3:tone[u]];
+      }); top.q(...P, w, P.map((p) => [(p[0] + p[1] * 0.3) / 9, (p[2] + p[1] * 0.3) / 9])); }
     for (const [p0, q0, sd] of [[a, d, -1], [b, c, 1]]) { let p = p0, q = q0; const m = sd < 0 ? 0 : 1; if (O[m][i] && O[m][j]) continue; if (O[m][i] !== O[m][j]) { const x = cross(r, p, q, !!O[m][i]); if (O[m][i]) p = x; else q = x; }
       const y = up(p, -0.42), z = up(q, -0.42), y1 = up(p, -H), z1 = up(q, -H); if (sd < 0) { body.q(p, q, z, y, PAL.baked); body.q(y, z, z1, y1, PAL.cream); } else { body.q(q, p, y, z, PAL.baked); body.q(z, y, y1, z1, PAL.cream); } }
     body.q(up(a, -H), up(d, -H), up(c, -H), up(b, -H), PAL.cream2);
     const e0 = r.gap[(i + r.segs - 1) % r.segs], e1 = r.gap[(i + 1) % r.segs]; if (e0) body.q(b, a, up(a, -H), up(b, -H), PAL.cream); if (e1) body.q(d, c, up(c, -H), up(d, -H), PAL.cream);   // čela u mezery
   }
-  const shade=roadShade(track);
+  const shade=low?roadShade(track):null;
   for (const [k, [t, b]] of B) {
     if (!t.empty) {
       const surface=t.geo(), {position:p,color:c}=surface.attributes;
-      for(let i=0;i<p.count;i++){
+      if(shade) for(let i=0;i<p.count;i++){
         const a=shade(p.getX(i),p.getY(i),p.getZ(i));
         c.setXYZ(i,c.getX(i)*(1-.43*a),c.getY(i)*(1-.39*a),c.getZ(i)*(1-.29*a));
       }

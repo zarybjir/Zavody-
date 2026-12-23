@@ -11,7 +11,7 @@ export function hallFinish(kit) {
       float groove=1.-smoothstep(.015,.055,abs(across-.16));
       diffuseColor.rgb*=mix(vec3(.74,.67,.59),vec3(1.,.96,.89),smoothstep(.0,.08,across));
       diffuseColor.rgb*=1.-.39*groove*relief;`,
-    glow:`outgoingLight+=diffuseColor.rgb*(.17+.28*relief*(1.-smoothstep(.01,.06,abs(across-.23))));`
+    glow:`outgoingLight+=diffuseColor.rgb*(.05+.22*relief*(1.-smoothstep(.01,.06,abs(across-.23))));`
   });
   mats.porcelain=patch(enamel(),'porcelain',{
     color:`
@@ -23,7 +23,7 @@ export function hallFinish(kit) {
       diffuseColor.rgb*=1.-.18*relief*(1.-flute);
       float line=band(joint*16.-.42,.19)*(1.-smoothstep(.08,.095,joint));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.29,.105),line*.78);`,
-    glow:`outgoingLight+=diffuseColor.rgb*(.09+.12*flute*relief);`
+    glow:`outgoingLight+=diffuseColor.rgb*(.025+.08*flute*relief);`
   });
   // Překrývající se řady listů s tmavší polovinou a světlou střední žilkou.
   mats.foliage=patch(make({vertexColors:true,shininess:14,specular:0x344126}),'foliage',{

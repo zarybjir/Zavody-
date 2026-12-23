@@ -9,10 +9,22 @@ const A = new URLSearchParams(location.search), q = A.get('gfx') || 'high', W = 
 const t = new Track(A.has('dl') ? longCourse(base) : base), C = t.def.cukrovar, sc = new T.Scene(), atm = atmosphereOf('duhovy-cukrovar', q); sc.background = new T.Color(atm.horizon); sc.fog = new T.Fog(atm.horizon, atm.near, atm.far); const sky = makeSky(sc, q); setSkyPalette(sky, atm);
 sc.add(new T.HemisphereLight(atm.fill ?? 0xffffff, atm.ground, atm.hemi * 0.9)); const sun = new T.DirectionalLight(atm.key ?? 0xfff0d2, atm.sun * 1.07), dir = new T.Vector3(...atm.direction).normalize().multiplyScalar(100); sun.castShadow = q !== 'low'; Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 10, far: 220 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sc.add(sun, sun.target);
 const t0 = performance.now(), mesh = buildTrack(t, q, Assets.tex); sc.add(mesh); window.__build = Math.round(performance.now() - t0); window.__time = 3; window.__world = null;
-const kk = LOOK.slice(0, 8).map((l, i) => { const m = buildKart(l, [1, 5, 3, 8, 0, 6, 4, 10][i], true, true); for (const o of [m.flame, m.wing, m.bubble, m.held, m.lamps, ...m.sparks, ...m.stars]) if (o) o.visible = false; sc.add(m.g); return m; });
+const kk = LOOK.slice(0, 8).map((l, i) => { const m = buildKart(l, [1, 5, 3, 8, 0, 6, 4, 10][i], true, true); for (const o of [m.flame, m.wing, m.bubble, m.held, m.lamps, ...m.sparks, ...m.stars]) if (o) o.visible = false; m.shadow.visible=false; sc.add(m.g,m.shadow); return m; });
 dressKarts(kk); window.__dye = (i, dye, bow = false) => updateSyrup(kk[i], { dye, bow }, 9, 0);   // obarvit auto (1–3, 0 = zpět)
 const cam = new T.PerspectiveCamera(66, W / H, 0.3, 900); window.__track = t; window.__C = C;
-window.__kart = (i, s, d = 0, rib = '', up = 0, wing = false) => { const R = rib ? t.branches.find((b) => b.name === rib) : t.main, a = R.at(s, d, {}); kk[i].g.position.set(a.x, a.y + up, a.z); kk[i].g.rotation.set(0, a.yaw, 0); kk[i].wing.visible = wing; kk[i].wing.scale.set(1, 1, 1); return a; };
+window.__kart = (i, s, d = 0, rib = '', up = 0, wing = false) => { const R = rib ? t.branches.find((b) => b.name === rib) : t.main, a = R.at(s, d, {}); kk[i].g.position.set(a.x, a.y + up, a.z); kk[i].g.rotation.set(0, a.yaw, 0); kk[i].wing.visible = wing; kk[i].wing.scale.set(1, 1, 1);
+  const shadow=kk[i].shadow, ground={};
+  t.ground(a.x,a.y+up+.3,a.z,0,ground);
+  shadow.visible=ground.rib>=0;
+  if(shadow.visible){
+    const n=new T.Vector3(ground.nx,ground.ny,ground.nz), h=a.y+up-ground.y;
+    shadow.position.set(a.x,ground.y,a.z).addScaledVector(n,.05);
+    shadow.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),n);
+    const scale=T.MathUtils.clamp(1+h*.035,1,1.65);
+    shadow.scale.set(scale*1.24,scale*1.29,1);
+    shadow.material.opacity=(q==='high'?.72:.82)*T.MathUtils.clamp(1-h*.085,.10,1);
+  }
+  return a; };
 window.__shot = (p, at, fov = 62) => { cam.position.set(...p); cam.lookAt(...at); cam.fov = fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); centerSky(sky, cam); sky.userData.update?.(window.__time, 0); mesh.userData.flow?.(window.__time, 0, window.__world); const k = kk[0].g.position; sun.target.position.copy(k); sun.position.copy(k).add(dir); r.info.reset(); r.render(sc, cam); };
 window.__info = () => ({ calls: r.info.render.calls, tris: r.info.render.triangles, build: window.__build });
 window.__at = (s, { rib = '', d = 0, back = 7.6, up = 4, look = 12, lookUp = 1.6, side = 0, fov = 68, air = 0 } = {}) => { const a = __kart(0, s, d, rib, air, air > 0), sx = Math.sin(a.yaw), sz = Math.cos(a.yaw), lx = Math.sin(a.yaw + side), lz = Math.cos(a.yaw + side); __shot([a.x - sx * back, a.y + air + up, a.z - sz * back], [a.x + lx * look, a.y + air + lookUp + a.ty * look, a.z + lz * look], fov); };

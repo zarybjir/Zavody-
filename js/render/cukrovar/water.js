@@ -22,7 +22,13 @@ const hall=`
   float phase=mod((atan(disk.x,-disk.y+.0001)-uTime*.045)*1.90986,3.);
   vec3 candy=phase<1.?vec3(.82,.09,.13):phase<2.?vec3(1.,.56,.04):vec3(.06,.48,.12);
   reflection=mix(reflection,candy,ring*.72);
-  diffuseColor.rgb=mix(diffuseColor.rgb,reflection,(.14+.48*fr+.25*gallery)*near);
+  // Nejbližší čelní stojan a jeho odraz na hladině.
+  float standT=(sign(vPos.x)*27.5-vPos.x)*sign(ray.x)/max(.001,abs(ray.x));
+  vec2 foot=vPos.yz+standT*ray.yz;
+  float stand=(1.-smoothstep(3.,5.,abs(abs(foot.y)-36.35)))*(1.-smoothstep(9.,13.,foot.x))*step(0.,standT);
+  reflection=mix(reflection,mix(vec3(.29,.64,.53),vec3(.88,.81,.65),smoothstep(-11.,-9.,foot.x)),stand);
+  float reflected=max(stand,gallery);
+  diffuseColor.rgb=mix(diffuseColor.rgb,reflection,(.14+.48*fr+.25*reflected)*near);
 `;
 
 export function buildPool(kit,y) {
@@ -60,9 +66,11 @@ export function buildPool(kit,y) {
         diffuseColor.rgb+=vec3(.53,.67,.7)*rim*splash;
         diffuseColor.rgb+=vec3(.66,.8,.85)*smoothstep(.42,.75,splash)*foam;
       }`,
-    glow:`outgoingLight+=near*glint*vec3(1.,.94,.76)*(.32+fr*.61);`
+    glow:`outgoingLight+=near*glint*vec3(1.,.94,.76)*(.32+fr*.61);
+      ${low?'':'outgoingLight+=reflection*near*(reflected*.14+.18*fr+.10*ring);'}`
   });
-  mesh(new T.PlaneGeometry(2200,1700).rotateX(-Math.PI/2).translate(-60,y,0),water,'Hladina').receiveShadow=!low;
+  // Lokální stínová mapa končí uprostřed nádrže. Pro vodu používáme světlo celé haly.
+  mesh(new T.PlaneGeometry(2200,1700).rotateX(-Math.PI/2).translate(-60,y,0),water,'Hladina').receiveShadow=false;
 }
 
 // Dvě vrstvy tříště u paty kaskády. Rozpadají se vzhůru a prosvítá jimi pozadí.

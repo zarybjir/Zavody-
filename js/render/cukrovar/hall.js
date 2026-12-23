@@ -1,12 +1,12 @@
 import { buildPool, spray } from './water.js';
-import { sugarLight } from './daylight.js';
+import { sugarLight, ribsX, ribsZ } from './daylight.js';
 // Prosklená hala: bílá žebra klenby, sloupy silnice, lana doskokové plošiny, hladina sirupu a cukrové kopce venku.
 import { mulberry32 } from '../../core/util.js';
 import { PAL, TRIO } from './kit.js';
 
 export const POOL = -13;
 export function buildHall(kit, road) {
-  const { T, track, put, low } = kit, G = track.def.cukrovar, { x0, x1, z0, z1, top } = G.hall, wall = 84, rise = top - wall + 6, NX = 11, NA = 14, V = kit.beam;
+  const { T, track, put, low } = kit, G = track.def.cukrovar, { x0, x1, z0, z1, top } = G.hall, wall = 84, rise = top - wall + 6, NX = ribsX, NA = ribsZ, V = kit.beam;
   const contacts=kit.quads();
   const baseShadow=(x,z,r=6)=>{
     const y=POOL+.045;

@@ -1,5 +1,7 @@
-// Slunce cukrovaru má směr [.52,.80,.30]. Na metr výšky připadá tento posun.
-const DX=.65, DZ=.375, CELL=32;
+// Posun slunečního paprsku na metr výšky. Stejný směr pro všechna patra.
+export const DX=.73, DZ=.405;
+export const ribsX=11, ribsZ=14;
+const CELL=32;
 
 // Průmět horních vozovek na spodní. Výpočet jen jednou při stavbě, bez stínových textur.
 export function roadShade(track) {
@@ -49,6 +51,7 @@ vec3 glaze(vec3 albedo, vec3 N, vec3 V, float ripple, float joint) {
   vec3 ray=reflect(-V,N)*mat3(viewMatrix);
   vec3 n=N*mat3(viewMatrix);
   ray.y+=ripple;
+  ray.x+=.55*ripple;
   float ceiling=(134.-vPos.y)/max(.001,ray.y);
   float wall=(124.-sign(ray.z)*vPos.z)/max(.001,abs(ray.z));
   vec3 hit=vPos+min(ceiling,wall)*ray;
@@ -58,13 +61,16 @@ vec3 glaze(vec3 albedo, vec3 N, vec3 V, float ripple, float joint) {
   float sky=smoothstep(-.18,.52,ray.y);
   float fres=1.-clamp(dot(N,V),0.,1.);
   float rim=fres*fres;
-  vec3 sun=normalize(vec3(.65,1.,.375));
+  vec3 sun=normalize(vec3(${DX},1.,${DZ}));
   float back=max(0.,dot(-n,sun));
   float light=pow(max(0.,dot(normalize(ray),sun)),48.);
-  vec3 scatter=sqrt(max(albedo,vec3(0.)))*vec3(1.,.71,.42)*(.13+.59*back)*(.25+rim);
+  vec3 scatter=sqrt(max(albedo,vec3(0.)))*vec3(1.,.71,.42)*(.08+.76*back)*(.25+rim);
   vec3 glass=mix(vec3(.74,1.,.93),vec3(.83,.93,1.),top);
   float sheen=pow(max(0.,1.-abs(ray.y-.54)),16.);
-  vec3 reflected=glass*(.026+.974*panes)*(.04+.34*rim+sheen*.9)*(.28+.72*sky);
-  return scatter+reflected+vec3(1.,.84,.56)*(1.55*light+.12*joint*(.3+sky));
+  vec3 reflected=glass*(.026+.974*panes)*(.012+.49*rim+sheen*1.5)*(.28+.72*sky);
+  // Druhý úzký odlesk řady bočních oken.
+  float strip=pow(max(0.,1.-abs(ray.y-.08)),32.);
+  reflected+=glass*panes*strip*(.13+.44*rim);
+  return scatter+reflected+vec3(1.,.84,.56)*(2.1*light+.12*joint*(.3+sky));
 }
 `;

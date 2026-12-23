@@ -1,3 +1,5 @@
+import {DX,DZ,ribsX,ribsZ} from './daylight.js';
+import { bakeHall, roofMask, radiance, satin, fill } from './irradiance.js';
 import { hallFinish } from './finish.js';
 // Dílna Duhového cukrovaru: paleta, materiály, trubky a skládání geometrie po částech (ořez mimo záběr, málo vykreslovacích volání).
 import * as T from 'three';
@@ -9,9 +11,17 @@ export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) /
 // names = díly zůstanou zvlášť pod svými jmény (kontrola scény v testech); ve hře se spojí podle materiálu a části světa
 export function makeKit(track, quality, tex, names = false) {
   const low = quality === 'low', root = new T.Group(), chunks = new Map(), instances = new Map(), time = { value: 0 }, ticks = [];
+  const light={value:null}, roof={value:null};
   const make = (o) => { const { shininess, specular, ...rest } = o; return low ? new T.MeshLambertMaterial(rest) : new T.MeshPhongMaterial({ shininess: 20, specular: 0x222222, ...rest, ...(shininess ? { shininess, specular } : {}) }); };
   // vlastní úprava barvy: color = kód za color_fragment (diffuseColor), glow = kód přičtený k výslednému světlu
   const patch = (m, key, { pars = '', color = '', glow = '', vertPars = '', vert = '', uniforms = {} }) => {
+    const volume=!low && (m.isMeshPhongMaterial || m.isMeshLambertMaterial);
+    if(volume){
+      uniforms.uHallLight=light;
+      uniforms.uRoof=roof;
+      pars='uniform highp sampler3D uHallLight; uniform sampler2D uRoof;\n'+pars;
+      glow=radiance(key==='krouzek')+glow+fill;
+    }
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uTime: time }, uniforms);
       s.vertexShader = 'varying vec3 vPos; varying vec2 vTex; varying vec3 vObj; uniform float uTime;\n' + vertPars + s.vertexShader.replace('#include <project_vertex>', vert + `
         vec4 wp=vec4(transformed,1.);
@@ -25,34 +35,34 @@ export function makeKit(track, quality, tex, names = false) {
     m.customProgramCacheKey = () => 'cukrovar/' + key + quality; return m;
   };
   // Průmět vazníků ve směru slunce. Stejná maska funguje i bez stínové mapy.
-  const skylight = `
-    vec2 gridP=vPos.xz+(134.-vPos.y)*vec2(.65,.375);
+  const skylight = !low ? '' : `
+    vec2 gridP=vPos.xz+(134.-vPos.y)*vec2(${DX},${DZ});
     float hallMask=(1.-smoothstep(185.,205.,abs(vPos.x+7.5)))*(1.-smoothstep(118.,126.,abs(vPos.z)));
     vec2 cell=abs(fract((gridP+vec2(205.,0.))/vec2(35.91,27.6)+.5)-.5);
-    float blur=.014+.00032*max(0.,134.-vPos.y);
+    float blur=.009+.00024*max(0.,134.-vPos.y);
     float lit=min(smoothstep(.03-blur*.45,.032+blur,cell.x),smoothstep(.021-blur*.4,.024+blur,cell.y));
     // Měkký průmět kroužku na spodní patro včetně barevného světla pod cukrem.
-    float travel=-vPos.x/.65;
-    vec2 disk=vec2(vPos.y+travel-64.,vPos.z+.375*travel);
+    float travel=-vPos.x/${DX};
+    vec2 disk=vec2(vPos.y+travel-64.,vPos.z+${DZ}*travel);
     float gap=abs(length(disk)-41.5);
     float shade=(1.-smoothstep(10.,23.,gap))*smoothstep(-6.,15.,travel);
-    vec3 canopy=mix(vec3(.48,.53,.63),vec3(1.,.99,.96),lit);
-    outgoingLight*=mix(vec3(1.),canopy*mix(vec3(1.),vec3(.69,.54,.49),shade),hallMask);`;
+    vec3 canopy=mix(vec3(.42,.465,.54),vec3(1.,.99,.96),lit);
+    outgoingLight*=mix(vec3(1.),canopy*mix(vec3(1.),vec3(.86,.78,.76),shade),hallMask);`;
   const mats = {
-    road: patch(make({ map: tex.biscuit || null, vertexColors: true, shininess: 14, specular: 0x2a1c0c }), 'road', { color: 'diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb,.82);',
+    road: patch(make({ map: tex.biscuit || null, vertexColors: true, shininess: 14, specular: 0x2a1c0c }), 'road', { color: 'diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb,.65);',
       glow: `float rimRoad=1.-abs(dot(normal,normalize(vViewPosition)));
-      outgoingLight+=diffuseColor.rgb*vec3(.12,.10,.08)+vec3(.17,.18,.19)*pow(max(0.,rimRoad),4.);`+skylight }),
-    matte: patch(make({ vertexColors: true, shininess: 24, specular: 0x24221e, emissive: 0x4a443a }), 'matte', { glow: 'outgoingLight+=diffuseColor.rgb*.14;'+skylight }),
+      outgoingLight+=diffuseColor.rgb*vec3(.042,.032,.024);`+skylight+(low?'':satin) }),
+    matte: patch(make({ vertexColors: true, shininess: 24, specular: 0x24221e, emissive: 0x4a443a }), 'matte', { glow: 'outgoingLight+=diffuseColor.rgb*.035;'+skylight }),
     // lesklá poleva: část vlastní barvy svítí, aby odvrácené strany zůstaly syté jako cukroví na slunci
     gloss: patch(make({ vertexColors: true, shininess: 95, specular: 0x8a8a8a }), 'gloss', { glow: `vec3 specR=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-      outgoingLight+=diffuseColor.rgb*.22+vec3(.36,.39,.42)*pow(max(0.,1.-abs(specR.y-.68)),14.);` }),
+      outgoingLight+=diffuseColor.rgb*.062+vec3(.26,.29,.32)*pow(max(0.,1.-abs(specR.y-.68)),14.);` }),
     // cukrová hůlka: šikmé pruhy podle délky trubky (uv.x = metry, uv.y = úhel); bílý základ dává barvu vrcholů
     cane: patch(make({ vertexColors: true, shininess: 100, specular: 0x909090 }), 'cane', { color: `
       // Podélný mátový profil u pevných okrajů, výstražné šrafy u otevřených hran.
       float mintRail=step(diffuseColor.r+.1,diffuseColor.g);
       float stripe=mix(band(vTex.x*.19+vTex.y,.5),band(vTex.y*2.,.57)*(1.-band(vTex.x*.17,.08)),mintRail);
       diffuseColor.rgb=mix(vec3(1.,.95,.83),diffuseColor.rgb,stripe);`,
-      glow: 'outgoingLight+=diffuseColor.rgb*.23;'+skylight }),
+      glow: 'outgoingLight+=diffuseColor.rgb*.06;'+skylight }),
     // cukr: bílá krupice s jiskřením
     sugar: patch(make({ vertexColors: true, shininess: 60, specular: 0x555555 }), 'sugar', { color: 'vec2 g=floor((vPos.xz+vPos.yy*vec2(.7,.31))*7.); diffuseColor.rgb*=.9+.13*h2(g);', glow: low ? 'outgoingLight+=diffuseColor.rgb*.22;' : 'outgoingLight+=diffuseColor.rgb*.22+step(.985,h2(g+floor(uTime*1.6+h2(g.yx)*9.)))*.55;' }),
   };
@@ -98,6 +108,11 @@ export function makeKit(track, quality, tex, names = false) {
     const o = new T.Object3D(), c = new T.Color(); for (const I of instances.values()) if (I.list.length) { const m = new T.InstancedMesh(I.geo, mats[I.mat], I.list.length); m.name = I.name; m.castShadow = I.shadow && !low; m.receiveShadow = !low;
       I.list.forEach((e, k) => { o.position.set(...e.p); o.rotation.set(e.pitch || 0, e.yaw || 0, e.roll || 0); Array.isArray(e.s) ? o.scale.set(...e.s) : o.scale.setScalar(e.s ?? 1); o.updateMatrix(); m.setMatrixAt(k, o.matrix); m.setColorAt(k, c.set(e.color ?? 0xffffff)); }); m.computeBoundingSphere(); root.add(m); }
     root.userData.flow = (t, weather, world) => { time.value = t; for (const f of ticks) f(t, world); };
+    if(!low){
+      light.value=bakeHall(root,T);
+      roof.value=roofMask(T,track.def.cukrovar.hall,ribsX,ribsZ);
+      mats.road.userData.ownedTextures=[light.value,roof.value];
+    }
     return root;
   }
   return { T, low, root, mats, time, ticks, make, patch, put, inst, tube, quads, beam, mesh, finish, track, tex };

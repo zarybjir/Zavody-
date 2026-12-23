@@ -1,3 +1,4 @@
+import {DX,DZ} from './cukrovar/daylight.js';
 // Barevné profily a rozpočet stínů, nezávislé na Three.js.
 export const ATM = {
   'pendrekova-jeskyne':{
@@ -11,8 +12,8 @@ export const ATM = {
     near:90,far:620,direction:[.3,.84,.25]
   },
   'duhovy-cukrovar':{
-    horizon:0xfff4e3,zenith:0x65ade9,cloudTop:0xffffff,cloudBottom:0xd3e4f5,
-    glow:0xfff0c6,ground:0xffe6ce,key:0xfff2db,fill:0xe4f3ff,hemi:1.02,sun:2.52,near:48,far:354,direction:[.52,.80,.30]
+    horizon:0xfff2dc,zenith:0x509be0,cloudTop:0xffffff,cloudBottom:0xd3e4f5,
+    glow:0xfff0c6,ground:0xffddbe,key:0xffefcf,fill:0xd9eeff,hemi:.88,sun:3.26,near:64,far:387,direction:[DX,1,DZ]
   },
   'zmrzlinovy-pohar': {
     horizon:0x9fe5fa,zenith:0x3e70df,cloudTop:0xfff4e3,cloudBottom:0xb1a3e4,
