@@ -55,15 +55,15 @@ export function buildBridge(kit, sh) {
     // sedlo lana a hlavice: černá, růžová, černá (k1)
     roll({ p: [base[0], y + 0.45, base[2]], s: [1.75, 0.9, 1.75], color: PAL.black2 }); roll({ p: [base[0], y + 1.3, base[2]], s: [1.45, 0.85, 1.45], color: PAL.pink }); roll({ p: [base[0], y + 2.05, base[2]], s: [1.1, 0.7, 1.1], color: PAL.black2 }); lantern([base[0], y + 3.4, base[2]], 1.1, { r: 20 });
     const top = at(t, side, upperL(t), upperH(t)); knob(top, 0.95);
-    if (end) {   // u stěny: kotva v prohlubni skály a skalní pata z římsy pod mostem
+    if (end) {   // u stěny: kotva v prohlubni skály a skalní pata z římsy pod mostem; kotevní lana mají klidnější lesk (gloss), jinak se strmá lana drobí na zebru
       const [x, , z] = at(total, side, 12, 0), th = Math.atan2(z, x) / Math.PI * 180, y1 = 26, r = wallR(th, y1) + 1, a = [r * Math.cos(th * Math.PI / 180), y1, r * Math.sin(th * Math.PI / 180)];
-      put('cista', braid(kit, curve(kit, [top, [mix(top[0], a[0], 0.5), mix(top[1], a[1], 0.5) - 0.5, mix(top[2], a[2], 0.5)], a], 12), 0.45, { pitch: 3.1, step: low ? 0.8 : 0.6, per: low ? 2 : 3 }), { key: 'kotvy', name: 'Kotvy lan' });
+      put('gloss', braid(kit, curve(kit, [top, [mix(top[0], a[0], 0.5), mix(top[1], a[1], 0.5) - 0.5, mix(top[2], a[2], 0.5)], a], 12), 0.45, { pitch: 3.1, step: low ? 0.8 : 0.6, per: low ? 2 : 3 }), { key: 'kotvy', name: 'Kotvy lan' });
       const thB = Math.atan2(base[2], base[0]) / Math.PI * 180, rB = Math.hypot(base[0], base[2]), c = Math.cos(thB * Math.PI / 180), s = Math.sin(thB * Math.PI / 180);
       const f = (u, v) => { const an = u * Math.PI * 2, y = mix(base[1] + 0.15, -46, v), rw = Math.max(wallR(thB, y), rB) + 2, reach = mix(rB, rw, v * v * 0.8), R = mix(3.5, 9.5, v ** 0.8) * (1 + 0.2 * sh.noise(Math.cos(an) * 1.7 + side, y / 6, Math.sin(an) * 1.7)), w = R * Math.cos(an), d = R * Math.sin(an); return [c * (reach + w) - s * d, y, s * (reach + w) + c * d]; };
       put('rock', kit.sheet(low ? 10 : 16, low ? 6 : 10, f, { uv: (u, v) => [u * 4, v * 6] }), { color: 0xd8c4d0, key: 'pata', name: 'Skalní paty pylonů' });
       put('rock', kit.sheet(low ? 10 : 16, 1, (u, v) => { const p = f(u, 0), m = f(0, 0), o = f(0.5, 0); return v ? p : [(m[0] + o[0]) / 2, base[1] + 0.3, (m[2] + o[2]) / 2]; }, { uv: (u, v) => [u * 2, v * 0.6] }), { color: 0xe8d4dc, key: 'pata', name: 'Skalní paty pylonů' });
     } else {   // u věže: kotva v mostovce, pylon nese ohnutý pendrek vyrostlý z věže
-      const a = at(21, side, 1.0, -0.9), pts = curve(kit, [top, [mix(top[0], a[0], 0.5), mix(top[1], a[1], 0.5) - 0.8, mix(top[2], a[2], 0.5)], a], 12); if (pts.every((p) => free(p, 0.3))) put('cista', braid(kit, pts, 0.45, { pitch: 3.1, step: low ? 0.8 : 0.6, per: low ? 2 : 3 }), { key: 'kotvy', name: 'Kotvy lan' }); knob(a, 0.8);
+      const a = at(21, side, 1.0, -0.9), pts = curve(kit, [top, [mix(top[0], a[0], 0.5), mix(top[1], a[1], 0.5) - 0.8, mix(top[2], a[2], 0.5)], a], 12); if (pts.every((p) => free(p, 0.3))) put('gloss', braid(kit, pts, 0.45, { pitch: 3.1, step: low ? 0.8 : 0.6, per: low ? 2 : 3 }), { key: 'kotvy', name: 'Kotvy lan' }); knob(a, 0.8);
       const [cx, cz] = W.TC, dx = base[0] - cx, dz = base[2] - cz, l = Math.hypot(dx, dz), R = (r, y) => [cx + dx / l * r, y, cz + dz / l * r];
       const pata = curve(kit, [R(20, -34), R(l * 0.62, -30), R(l * 0.9, -19), [base[0], base[1] + 0.1, base[2]]], 26); kit.pata?.(pata, 3);
       put('vez', braid(kit, pata, (u) => mix(3, 1.9, u), { lobes: 4, per: low ? 3 : 4, pitch: 22, step: 2.1, colors: [PAL.red, 0x17101a], depth: 0.22, uvLen: 9 }), { key: 'pata-veze', name: 'Paty pylonů' }); roll({ p: base, s: [2.5, 1.1, 2.5], color: PAL.black2 });
