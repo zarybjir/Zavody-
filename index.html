@@ -12,6 +12,10 @@
     font: bold 20px 'Baloo 2', sans-serif; text-align: center; padding: 40px; white-space: pre-wrap; }
   #diag { position: fixed; left: 10px; top: 8px; margin: 0; padding: 5px 9px; color: #fff; background: rgba(27, 16, 32, .6);
     border-radius: 8px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; max-width: calc(100vw - 40px); z-index: 3; }
+  body.menu #diag, #diag.expanded { z-index: 6; background: #291329ed; }
+  body.menu #diag:not(.expanded) { font: bold 13px/1.35 system-ui, sans-serif; }
+  body:not(.menu) #diag.split:not(.expanded) { display: none; }
+  #diag { left: max(10px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); }
   /* panel jednoho hráče nad jeho výřezem obrazovky; --u = setina výšky výřezu */
   .pv { position: fixed; z-index: 3; pointer-events: none; overflow: hidden; box-sizing: border-box; }
   .pv.multi { border: 2px solid #1b1020; }
