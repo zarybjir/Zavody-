@@ -289,8 +289,20 @@ export class ChaseCam {
     this.view=damp(this.view??0,turn,1.5,dt);
     this.rise=damp(this.rise??0,rise,1.5,dt);
     this.wide=damp(this.wide??0,wide,1.5,dt);
+    // Na rampě chybí k.ms. Průlet proto rámujeme podle vzdálenosti od hrany
+    // podél hlavní trati, včetně prvních metrů letu s otevřeným křídlem.
+    const factory=track.def?.cukrovar;
+    let framing=0;
+    if(action && factory && (k.rib===0 || k.gramp || k.glide)){
+      const d=(k.prog ?? k.ms)-factory.marks.gap;
+      const u=clamp(Math.min((d+57)/49,(48-d)/38),0,1);
+      if(Number.isFinite(u)) framing=u*u*(3-2*u);
+    }
+    this.panorama=action && factory ? damp(this.panorama??0,framing,9,dt) : 0;
+    const panorama=this.panorama<.0001 ? 0 : this.panorama;
     const dist = 6.3 + this.ledge*1.65 + this.surge*.74 + this.lift*.85 - 1.2*pace;   // ve vyšších třídách je kamera blíž a níž, rychlost je víc znát
     let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 3.9 + this.ledge*1.65 - .5*pace + this.lift*.95 + this.rise;   // kamera je nad autem, aby přes něj byla vidět trať
+    cy=lerp(cy,pos.y+5.25,panorama);
     if(track.isArena){
       cx-=sx*5;cz-=sz*5;cy=pos.y+9.4;
     }
@@ -317,9 +329,15 @@ export class ChaseCam {
     track.ground(cx, track.plan?pos.y+.5:track.def?.air?pos.y+2.5:cy+3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem (kde vedou cesty nad sebou, nehledat vyšší patro)
     this.cam.position.set(cx, cy, cz);
     const look=7+this.lift*3,side=back?0:this.sweep*1.6-look*Math.tan(this.view);
-    this.cam.lookAt(pos.x+sx*look-sz*side,lerp(this.y,pos.y,.5)+1.3-this.lift*.85-this.ledge*1.4-this.rise*.6,pos.z+sz*look+sx*side);
+    const aimY=lerp(this.y,pos.y,.5)+1.3-this.lift*.85-this.ledge*1.4-this.rise*.6;
+    this.cam.lookAt(pos.x+sx*look-sz*side,lerp(aimY,cy-.245*(look+dist),panorama),pos.z+sz*look+sx*side);
     this.fov = damp(this.fov, dynamic ? 62+18*clamp((sp-12)/32,0,1)+this.surge*7+this.lift*3 : 70, 4, dt);   // širší záběr ve vyšší rychlosti
-    this.cam.fov = fitFov(this.fov+this.wide, this.cam.aspect); this.cam.updateProjectionMatrix();
+    const aspect=this.cam.aspect;
+    const base=fitFov(this.fov+this.wide,aspect);
+    // Úzké výřezy dvou hráčů si ponechají limit 95°, široké zohlední výšku okna.
+    const limit=95+9*clamp((aspect-1.3)/.3,0,1);
+    const target=panorama>0 ? fitFov(104,aspect,limit) : base;
+    this.cam.fov = lerp(base,target,panorama); this.cam.updateProjectionMatrix();
   }
 }
 

@@ -10,7 +10,7 @@ export function splitRects(n, mode = 'side') {
 
 // Svislý zorný úhel (stupně) pro výřez s poměrem stran aspect: úzký výřez dostane větší úhel, aby bylo vidět do stran,
 // velmi široký menší, aby obraz nebyl na krajích roztažený. Mezi poměry 1,3 a 2,4 se základní úhel nemění.
-export function fitFov(fov, aspect) {
+export function fitFov(fov, aspect, limit = 95) {
   const t = Math.tan(fov * Math.PI / 360), k = aspect < 1.3 ? 1.3 / aspect : aspect > 2.4 ? 2.4 / aspect : 1;
-  return Math.min(95, Math.atan(t * k) * 360 / Math.PI);
+  return Math.min(limit, Math.atan(t * k) * 360 / Math.PI);
 }
