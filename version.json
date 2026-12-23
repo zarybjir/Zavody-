@@ -1,10 +1,10 @@
 {
-  "build": 170,
-  "version": "1.19.1",
+  "build": 171,
+  "version": "1.19.2",
   "date": "2026-12-23",
   "notes": [
-    "Limonádová velryba: okraje silnice drží auto i ve skoku, skokánky už nevyhazují mimo trať.",
-    "V silnici už nestojí sloupky, semafory ani okraj víru. Zavřenou odbočku ukazuje zvednutá zábrana.",
-    "Silnice, hřbet velryby a její tlama mají nové povrchy."
+    "Duhový cukrovar: obří kobliha stojí svisle po celý závod a nedá se projet jejím těstem.",
+    "Limonádová velryba: podmořské tunely mají nové světlo, odlesky, potopené perníkové město a plující mládě velryby.",
+    "Duhový cukrovar: světlejší barvy, laguna s cukrovými kopci a lesklá poleva na silnici."
   ]
 }
