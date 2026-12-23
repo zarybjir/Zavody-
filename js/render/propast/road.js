@@ -223,7 +223,8 @@ export function buildRoad(kit, sh) {
   // ---------- rampy ----------
   const panel = (p, q, h, color) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([...q, ...p, ...up(p, -h), ...q, ...up(p, -h), ...up(q, -h)], 3)); put('candy', g, { color, key: 'rampa', name: 'Rampa' }); };
   for (const r of track.ribs) if (r.ramp) {
-    const host = main, a = edge(r, 0, -1), b = edge(r, 0, 1), n = r.n - 1, c = edge(r, n, 1), d = edge(r, n, -1), base = (p) => { const q = {}; track.ground(p[0], p[1] - 0.2, p[2], 0, q); return [p[0], Math.min(p[1] - 0.05, q.rib === r.id ? p[1] - 1.7 : Math.max(q.y, p[1] - 2)), p[2]]; };
+    const host = main, n = r.n - 1, rim = (i, side) => { const w = Math.min(r.hw[i], host.hw[host.index(host.gap0 - 1)]) * side; return [r.px[i] + r.rx[i] * w, r.py[i] + r.ry[i] * w, r.pz[i] + r.rz[i] * w]; },   // plocha k okraji silnice, zbytek pevné šířky kryjí lana
+      a = rim(0, -1), b = rim(0, 1), c = rim(n, 1), d = rim(n, -1), base = (p) => { const q = {}; track.ground(p[0], p[1] - 0.2, p[2], 0, q); return [p[0], Math.min(p[1] - 0.05, q.rib === r.id ? p[1] - 1.7 : Math.max(q.y, p[1] - 2)), p[2]]; };
     const y0 = sh.at(host, host.gap0 - 0.01, 0)[1], fl = (p) => [p[0], y0 - 0.05, p[2]],   // pata čela na desce můstku
       G = new T.BufferGeometry(), pos = [], tri = (...q) => { for (const p of q) pos.push(...p); };
     tri(a, b, c, a, c, d); G.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); put('road', G, { color: CREAM, key: 'rampa', uv: 9, name: 'Rampa' });

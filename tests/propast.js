@@ -51,6 +51,12 @@ if (run('let')) {
     const who = `třída ${cls}, d ${d0}, rychlost ${slow}, ${nm}`; if (nm === 'naplno stranou') { if (end === 'návrat') assert.ok(w.time - t0 < 9, who + ': návrat až za ' + (w.time - t0).toFixed(1)); continue; }
     assert.equal(end, 'dopad', who); assert.ok(k.rib >= 0 && Math.abs(k.d) < 13.5 && k.prog > m.gap1 + 5, who + `: d ${k.d.toFixed(1)}, ${(k.prog - m.gap1).toFixed(0)} m za hranou`);
   }
+  // nájezd po samém kraji můstku: rampa je pevná v celé viditelné šířce, auto se od ní odrazí a doletí na věž
+  for (const [nm, def] of defs) for (const cls of [1, 3]) for (const V of [8, 16, 28]) for (const d0 of [-7.9, -7.6, -7.3, 7.1]) for (const assist of [false, true]) {
+    const w = new World(def, 1, TUNE, cls, {}), k = w.karts[0], m = w.track.main, A = m.at(m.gap0 - 12, d0, {}); Object.assign(k, { assist, x: A.x, y: A.y, z: A.z, yaw: A.yaw, prog: m.gap0 - 12, safe: m.gap0 - 12, vx: Math.sin(A.yaw) * V, vz: Math.cos(A.yaw) * V });
+    let glide = false; for (let i = 0; i < 360 && !glide; i++) { w.ctl[0].gas = 1; w.step(); glide = k.glide; }
+    assert.ok(glide, `${nm}, třída ${cls}, d ${d0}, ${V} m/s: auto na kraji rampy nevzlétlo`);
+  }
   // pád z volného okraje: buď zachytí nižší cesta, nebo návrat do 1,8 s
   const def = longCourse(base), w = new World(def, 1, TUNE, 1, {}), k = w.karts[0], m = w.track.main, z = def.propast.marks;
   for (const s of [z.lip + 10, z.rim + 20, z.rim + 60, z.pier - 5, z.pier + 40, z.tongue + 10]) { const i = m.index(s), A = m.at(s, -(m.hw[i] - 1), {}); Object.assign(k, { x: A.x, y: A.y, z: A.z, yaw: A.yaw - 0, prog: s, safe: s, vx: A.tx * 18 - m.rx[i] * 15, vz: A.tz * 18 - m.rz[i] * 15, vy: 0, ground: true, rib: 0, glide: false, resT: 0, airT: 0, boostT: 0 }); k.yaw = Math.atan2(k.vx, k.vz);

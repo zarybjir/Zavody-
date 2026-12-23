@@ -141,7 +141,8 @@ function build(long) {
   const sOf = (p) => { let b = 0, bd = Infinity; for (let i = 0; i < road.n; i++) { const d = (road.px[i] - p[0]) ** 2 + (road.py[i] - p[1]) ** 2 + (road.pz[i] - p[2]) ** 2; if (d < bd) { bd = d; b = i; } } return road.s[b]; };
   const S = Object.fromEntries(Object.entries(mark).map(([k, i]) => [k, sOf(main[i].p)]));
   const objects = [
-    { t: 'boost', s: gap - 60, w: 10 }, { t: 'ramp', s: gap - 9, len: 9, w: 15, h: 1.6, glide: true },
+    { t: 'boost', s: gap - 60, w: 10 },
+    { t: 'ramp', s: gap - 9, len: 9, w: 17.4, bank: -0.016, h: 1.6, glide: true },   // širší než silnice (16 m): pevná je i pod lany, která rampu lemují
     // zrychlovací pásy: štola do kopce a závit jsou díky nim rychlejší, na hlavní cestě vyrovnávají Spodní římsu (kratší o vlásenku)
     ...[70, 118, 166, 214, 262, 310, 358].map((s) => ({ t: 'boost', rib: 'stola', s, w: 6.5 })), ...[62,200].map((s) => ({ t: 'boost', rib: 'zavit', s, w: 6 })),
     ...[122, 146, 170].map((d) => ({ t: 'boost', s: S.gate + d, w: 7 })), { t: 'boost', s: S.mouth + 90, w: 8 }, { t: 'boost', s: S.rim + 40, w: 7 }, { t: 'boost', s: S.rim + 112, w: 7 },

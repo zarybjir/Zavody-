@@ -229,12 +229,12 @@ export class Track {
         const r = o.rib ? this.branches.find((b) => b.name === o.rib) : this.main;
         this.pads.push({ rib: r.id, s0: o.s, s1: o.s + (o.len || 6), d: o.d || 0, hw: (o.w || 4) / 2 });
       }
-      if (o.t === 'ramp') {   // rampa = krátký rovný pás položený na hlavní trať nebo na odbočku (rib = její jméno)
+      if (o.t === 'ramp') {   // rampa = krátký rovný pás položený na hlavní trať nebo na odbočku (rib = její jméno); bank = klopení na začátku podle silnice
         // glide = po odrazu z rampy auto plachtí (viz kart.js); taková rampa stojí před větší propastí
         const r = o.rib ? this.branches.find((b) => b.name === o.rib) : this.main;
         const len = o.len || 7, start = o.atGap ? r.gap0 - len : o.s; r.at(start, o.d || 0, A); r.at(start + len, o.d || 0, B);
         this.ribs.push(new Ribbon({ ramp: true, glide: !!o.glide, kind: 'ramp', points: [
-          { p: [A.x, A.y - 0.05, A.z], w: o.w || 4, L: 'none', R: 'none' }, { p: [B.x, B.y + (o.h || 1.6), B.z] }] }, this.ribs.length));
+          { p: [A.x, A.y - 0.05, A.z], w: o.w || 4, bank: o.bank || 0, L: 'none', R: 'none' }, { p: [B.x, B.y + (o.h || 1.6), B.z], bank: 0 }] }, this.ribs.length));
       }
     }
     this.buildTerrain(def.terrain || {});
