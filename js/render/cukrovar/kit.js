@@ -28,11 +28,19 @@ export function makeKit(track, quality, tex, names = false) {
     vec2 gridP=vPos.xz+(134.-vPos.y)*vec2(.65,.375);
     float hallMask=(1.-smoothstep(185.,205.,abs(vPos.x+7.5)))*(1.-smoothstep(118.,126.,abs(vPos.z)));
     vec2 cell=abs(fract((gridP+vec2(205.,0.))/vec2(35.91,27.6)+.5)-.5);
-    float lit=min(smoothstep(.023,.055,cell.x),smoothstep(.017,.048,cell.y));
-    outgoingLight*=mix(vec3(1.),mix(vec3(.47,.52,.62),vec3(1.,.99,.96),lit),hallMask);`;
+    float blur=.014+.00032*max(0.,134.-vPos.y);
+    float lit=min(smoothstep(.03-blur*.45,.032+blur,cell.x),smoothstep(.021-blur*.4,.024+blur,cell.y));
+    // Měkký průmět kroužku na spodní patro včetně barevného světla pod cukrem.
+    float travel=-vPos.x/.65;
+    vec2 disk=vec2(vPos.y+travel-64.,vPos.z+.375*travel);
+    float gap=abs(length(disk)-41.5);
+    float shade=(1.-smoothstep(10.,23.,gap))*smoothstep(-6.,15.,travel);
+    vec3 canopy=mix(vec3(.48,.53,.63),vec3(1.,.99,.96),lit);
+    outgoingLight*=mix(vec3(1.),canopy*mix(vec3(1.),vec3(.69,.54,.49),shade),hallMask);`;
   const mats = {
-    road: patch(make({ map: tex.biscuit || null, vertexColors: true, shininess: 14, specular: 0x2a1c0c }), 'road', { color: 'diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb,.64);',
-      glow: 'outgoingLight+=diffuseColor.rgb*vec3(.12,.10,.08);'+skylight }),
+    road: patch(make({ map: tex.biscuit || null, vertexColors: true, shininess: 14, specular: 0x2a1c0c }), 'road', { color: 'diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb,.82);',
+      glow: `float rimRoad=1.-abs(dot(normal,normalize(vViewPosition)));
+      outgoingLight+=diffuseColor.rgb*vec3(.12,.10,.08)+vec3(.17,.18,.19)*pow(max(0.,rimRoad),4.);`+skylight }),
     matte: patch(make({ vertexColors: true, shininess: 24, specular: 0x24221e, emissive: 0x4a443a }), 'matte', { glow: 'outgoingLight+=diffuseColor.rgb*.14;'+skylight }),
     // lesklá poleva: část vlastní barvy svítí, aby odvrácené strany zůstaly syté jako cukroví na slunci
     gloss: patch(make({ vertexColors: true, shininess: 95, specular: 0x8a8a8a }), 'gloss', { glow: `vec3 specR=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);

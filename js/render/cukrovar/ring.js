@@ -1,3 +1,4 @@
+import { sugarLight } from './daylight.js';
 // Obří cukrový kroužek na dvou válcích. Podle kola vedoucího auta se dodělává: bílý → pruhovaný → posypaný a rozsvícený.
 import { mulberry32 } from '../../core/util.js';
 import { PAL, TRIO } from './kit.js';
@@ -7,7 +8,7 @@ const TURN = 0.045;   // otáčení kroužku (rad/s)
 export function buildRing(kit) {
   const { T, track, low } = kit, { YC, RO, RI } = track.def.cukrovar, R = (RO + RI) / 2, r = (RO - RI) / 2, stage = { value: 1 };
   const mat = kit.patch(kit.make({ color: 0xffffff, shininess: 120, specular: 0x8c8c8c }), 'krouzek', { uniforms: { uStage: stage },
-    pars: 'uniform float uStage;\n',
+    pars: 'uniform float uStage;\n'+sugarLight,
     color: `
       // Dvanáct širokých pásů, beze švu v obou směrech toru.
       float t=vTex.x*12.+vTex.y*3.+.013*sin(vTex.x*37.699+vTex.y*12.566);
@@ -15,22 +16,20 @@ export function buildRing(kit) {
       vec3 hue=k<.5?vec3(.69,.008,.022):k<1.5?vec3(1.,.51,.006):vec3(.012,.315,.044);
       float reveal=smoothstep(0.,.08,on-fract(vTex.x*3.+vTex.y*.5)*.92);
       float seam=smoothstep(.43,.495,abs(fract(t)-.5));
-      float ripple=sin(t*75.+sin(vTex.x*188.496)*.65)*.54+sin(t*182.+vTex.y*25.133)*.25;
+      // Nepravidelné záhyby podél tažených pruhů. Celé periody přes oba švy.
+      float fold=t*6.283185+.21*sin(vTex.x*144.513+sin(vTex.y*56.549));
+      float ripple=sin(fold*9.)*.58+sin(fold*17.+vTex.y*25.133)*.32;
+      float ridge=sin(fold*3.+sin(vTex.y*37.699))*.65+sin(fold*5.)*.35;
       float detail=1.-smoothstep(.006,.027,fwidth(t));
-      diffuseColor.rgb=mix(vec3(.99,.945,.82),hue,reveal)*(1.-.21*seam+.065*ripple*detail);`,
+      diffuseColor.rgb=mix(vec3(.99,.945,.82),hue,reveal)*(1.-.21*seam+.12*ripple*detail+.085*ridge);`,
     glow: `
       // Odraz prosklené střechy rozbitý taženými vlákny.
-      vec3 eye=normalize(vViewPosition);
-      vec3 ref=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
-      float rim=1.-clamp(dot(eye,normal),0.,1.);
-      ref.y+=detail*(ripple*.09+.044*sin(t*34.+sin(vTex.y*50.265)*2.));
-      vec2 glass=ref.xz/max(.24,ref.y)*vec2(2.4,3.8);
-      float sky=smoothstep(.19,.62,ref.y);
-      float pane=band(glass.x,.89)*band(glass.y,.88);
-      float shine=pow(max(0.,1.-abs(ref.y-.57)),13.);
-      outgoingLight=outgoingLight*.79+diffuseColor.rgb*(.14+.12*max(0.,uStage-1.)+.27*rim);
-      outgoingLight+=vec3(.84,.95,1.)*(sky*(.018+.095*pane)+shine*(.23+1.36*pane)+.32*rim*rim);
-      outgoingLight+=vec3(1.,.78,.45)*seam*(.065+.44*sky);` });
+      float grain=detail*ripple*.113+ridge*.083+.1*seam;
+      float contact=1.-smoothstep(0.,8.,length(vec2(vPos.y-10.1,abs(vPos.z)-36.35))-10.);
+      float soft=smoothstep(-.7,.65,(normal*mat3(viewMatrix)).y);
+      outgoingLight=outgoingLight*(.42+.45*soft)+diffuseColor.rgb*(.105+.12*max(0.,uStage-1.));
+      outgoingLight+=glaze(diffuseColor.rgb,normal,normalize(vViewPosition),grain,seam);
+      outgoingLight*=1.-.49*contact;` });
   const g = new T.TorusGeometry(R, r, low ? 18 : 34, low ? 90 : 180), spin = kit.mesh(g, mat, 'Kroužek', true); spin.rotation.order = 'YXZ'; spin.position.set(0, YC, 0); spin.rotation.y = Math.PI / 2;
   // posyp: krátké tyčinky na povrchu, vyrostou až ve třetím kole
   const rnd = mulberry32(5), n = low ? 160 : 420, bits = new T.InstancedMesh(new T.CapsuleGeometry(0.46, 1.8, 1, low ? 4 : 6), kit.mats.gloss, n), o = new T.Object3D(), C = new T.Color(), N = new T.Vector3(), Z = new T.Vector3(0, 0, 1), Q = new T.Quaternion(), BC = [...TRIO, 0xffffff, 0xff8fb8, 0x8fd6f2]; bits.name = 'Posyp';

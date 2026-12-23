@@ -1,3 +1,4 @@
+import { roadShade } from './daylight.js';
 // Vozovka cukrovaru: sušenka s připečenými kraji, krémové boky, okraje z cukrové hůlky, šipky zrychlovacích pásů, start a rampa.
 import { EDGE } from '../../sim/track.js';
 import { PAL, smooth } from './kit.js';
@@ -23,7 +24,17 @@ export function buildRoad(kit) {
     body.q(up(a, -H), up(d, -H), up(c, -H), up(b, -H), PAL.cream2);
     const e0 = r.gap[(i + r.segs - 1) % r.segs], e1 = r.gap[(i + 1) % r.segs]; if (e0) body.q(b, a, up(a, -H), up(b, -H), PAL.cream); if (e1) body.q(d, c, up(c, -H), up(d, -H), PAL.cream);   // čela u mezery
   }
-  for (const [k, [t, b]] of B) { if (!t.empty) put('road', t.geo(), { key: k, name: 'Vozovka', shadow: true }); if (!b.empty) put('matte', b.geo(), { key: k, name: 'Boky silnice' }); }
+  const shade=roadShade(track);
+  for (const [k, [t, b]] of B) {
+    if (!t.empty) {
+      const surface=t.geo(), {position:p,color:c}=surface.attributes;
+      for(let i=0;i<p.count;i++){
+        const a=shade(p.getX(i),p.getY(i),p.getZ(i));
+        c.setXYZ(i,c.getX(i)*(1-.43*a),c.getY(i)*(1-.39*a),c.getZ(i)*(1-.29*a));
+      }
+      put('road',surface,{key:k,name:'Vozovka',shadow:true});
+    }
+    if (!b.empty) put('matte', b.geo(), { key: k, name: 'Boky silnice' }); }
 
   // ---------- okraje ----------
   const runs = []; for (const r of ribs) for (const side of [-1, 1]) { const E = side < 0 ? r.eL : r.eR, O = over.get(r)[side < 0 ? 0 : 1], kind = (i) => r.gap[i] ? '' : E[i] === EDGE.wall ? 'zed' : 'volny'; let cur = null, start = 0;

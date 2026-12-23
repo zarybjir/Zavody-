@@ -1,3 +1,4 @@
+import { sugarLight } from './daylight.js';
 // Prosklená hala: bílá žebra klenby, sloupy silnice, lana doskokové plošiny, hladina sirupu a cukrové kopce venku.
 import { mulberry32 } from '../../core/util.js';
 import { PAL, TRIO } from './kit.js';
@@ -199,6 +200,7 @@ function candyTunnel(kit, road) {
   const along=d=>road.at(track.main,start+d,0,4.2);
   const pts=Array.from({length:13},(_,i)=>along(i*6));
   kit.mats.tunnel=kit.patch(kit.make({color:0xffffff,side:T.DoubleSide,shininess:86,specular:0x878787}), 'tunel',{
+    pars:sugarLight,
     color:`float t=vTex.x/9.+vTex.y*3.+.013*sin(vTex.y*31.416);
       float k=mod(floor(t),3.);
       vec3 candy=k<.5?vec3(.69,.012,.027):k<1.5?vec3(1.,.51,.012):vec3(.017,.34,.058);
@@ -207,17 +209,9 @@ function candyTunnel(kit, road) {
       float pocket=smoothstep(.35,.5,abs(fract(t)-.5));
       float joint=band(t+.5,.045);
       diffuseColor.rgb=candy*(.93+.085*thread-.29*joint-.17*pocket);`,
-    glow:`vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-      vec2 roof=ray.xz/max(.22,ray.y+.035*thread)*vec2(2.4,3.8);
-      float pane=band(roof.x,.88)*band(roof.y,.86);
-      float arc=abs(ray.y)+ripple;
-      float strip=pow(max(0.,1.-abs(arc-.52)),16.);
-      float glint=smoothstep(.23,.89,arc)*(.07+.34*pane)+strip*(.13+.56*pane);
-      float inner=gl_FrontFacing?0.:1.;
-      float grazing=1.-abs(dot(normal,normalize(vViewPosition)));
-      outgoingLight*=.80;
-      outgoingLight+=diffuseColor.rgb*(.09+.18*inner+.19*grazing);
-      outgoingLight+=vec3(1.,.94,.83)*(glint+.17*joint+.12*grazing*grazing);`
+    glow:`float inner=gl_FrontFacing?0.:1.;
+      outgoingLight=outgoingLight*.78+diffuseColor.rgb*(.09+.18*inner);
+      outgoingLight+=glaze(diffuseColor.rgb,normal,normalize(vViewPosition),ripple,joint);`
   });
   const shell=tube(pts,12.25,{sides:low?24:48});
   kit.mesh(shell,kit.mats.tunnel,'Cukrový tunel',true);
