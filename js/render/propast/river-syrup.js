@@ -17,12 +17,15 @@ function rippleTexture() {
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
-// pěna: natlačené bublinky různých velikostí (jas = výška bubliny, tmavé spáry); slouží jako barva i reliéf
-export function bubbleTexture() {
-  const n = 128, rnd = mulberry32(5), h = new Float32Array(n * n), B = Array.from({ length: 230 }, (_, k) => [rnd() * n, rnd() * n, k < 26 ? 9 + rnd() * 6 : 3 + rnd() * 4.5]);
-  for (const [x, y, r] of B) for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) { const q = 1 - ((i - x) ** 2 + (j - y) ** 2) / (r * r); if (q <= 0) continue; const o = ((j + n) % n) * n + (i + n) % n; h[o] = Math.max(h[o], Math.sqrt(q) * (0.45 + r / 28)); }
-  const d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const v = Math.min(255, 120 + 150 * h[i]); d.set([v, v * 0.94, v * 0.97, 255], i * 4); }
-  const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+// chomáče pěny: čtyři shluky bublin; r, g = normála, b = zastínění spár, a = obrys
+function puffTexture() {
+  const c = 128, n = c * 2, rnd = mulberry32(23), d = new Uint8Array(n * n * 4), z = new Float32Array(n * n).fill(-9);
+  for (let v = 0; v < 4; v++) for (let k = 0; k < 62; k++) {
+    const a = rnd() * 6.283, m = Math.sqrt(rnd()) * 0.74, x = Math.cos(a) * m, y = Math.sin(a) * m * 0.78 - 0.06, r = Math.min(0.93 - Math.hypot(x, y), (k < 9 ? 0.30 : k < 28 ? 0.18 : 0.09) * (0.75 + 0.5 * rnd())), w = 0.62 * Math.sqrt(Math.max(0, 1 - m * m)); if (r < 0.03) continue;
+    const X = (v % 2 + 0.5 + x / 2) * c, Y = ((v >> 1) + 0.5 + y / 2) * c, Q = r * c / 2;
+    for (let j = Math.floor(Y - Q); j <= Y + Q; j++) for (let i = Math.floor(X - Q); i <= X + Q; i++) { const u = (i - X) / Q, t = (j - Y) / Q, q = 1 - u * u - t * t; if (q <= 0) continue; const h = w + r * Math.sqrt(q), o = j * n + i; if (h <= z[o]) continue; z[o] = h; d.set([127 + 120 * u, 127 + 120 * t, 255 * Math.min(1, 0.22 + 0.55 * Math.sqrt(q) + 0.35 * h), 255], o * 4); }
+  }
+  const t = new T.DataTexture(d, n, n); t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
 export function syrupKit(kit, lights, lip) {
@@ -45,35 +48,37 @@ export function syrupKit(kit, lights, lip) {
             float arm=A*3.+lr*1.9-uTime*.05+(a.r-.5)*.5, w=abs(fract(arm)-.5)*2.; foamIn+=.62*smoothstep(.35,.85,w)*smoothstep(3.,6.,r)*smoothstep(29.,13.,r);
             F=normalize(vec3(si,0.,co));
           #else
-            float sp=mix(1.5,7.5,fall), st=mix(1.,4.6,fall);
-            a=texture2D(tN,vec2(q.x/7.,(q.y-uTime*sp)/(19.*st))); b=texture2D(tN,vec2(q.x/3.1+.37,(q.y-uTime*sp*1.35)/(9.*st)+.2*a.r));
-            f=texture2D(tN,vec2(q.x/4.3,(q.y-uTime*sp)/mix(5.,17.,fall))+.09*(b.gb-.5));
+            // proud: vzor silně protažený po toku, takže kreslí dlouhé podélné prameny a ne skvrny
+            // rychlost je pevná v souřadnicích vzoru: kdyby závisela na strmosti, čas by vzor na hraně pádu trhal
+            a=texture2D(tN,vec2(q.x/17.,q.y/mix(52.,110.,fall)-uTime*.045),1.); b=texture2D(tN,vec2(q.x/7.6+.37+.22*(a.r-.5),q.y/mix(27.,70.,fall)-uTime*.07),1.);
+            f=texture2D(tN,vec2(q.x/4.3,q.y/9.-uTime*.3)+.09*(b.gb-.5));
           #endif
-          float h=a.r*.6+b.r*.4, foam=foamIn+(h-.5)*1.1+(f.a-.35)*.3; float edge=vA.w+(h-.5)*.9+(f.a-.3)*.3; if(edge<0.) discard; foam=max(foam,1.25-edge*3.2);
+          float h=a.r*.6+b.r*.4, foam=foamIn+(h-.5)*.4+(f.r-.5)*.9+(f.a-.35)*.3; float edge=vA.w+(f.r-.5)*1.+(f.a-.3)*.3; if(edge<0.) discard; foam=max(foam,1.25-edge*3.2);
           float k=smoothstep(.60,.78,foam);
           vec3 N=normalize(vN), V=normalize(cameraPosition-vP); if(dot(N,V)<0.) N=-N; vec3 S=normalize(cross(N,F));
           vec2 g=(a.gb-.5)*1.1+(b.gb-.5)*.9; float D=distance(vP,cameraPosition), far=1./(1.+D*.012);
-          vec4 bub=texture2D(tN,q*vec2(.42,mix(.42,.16,fall))-vec2(0.,uTime*mix(.02,.5,fall)));
-          vec3 n=normalize(N-(S*g.x*mix(.55,1.25,fall)+F*g.y*mix(.42,.2,fall))*far-(S*(bub.g-.5)+F*(bub.b-.5))*k*1.5*far);
+          vec4 bub=texture2D(tN,q*vec2(.42,.27)-vec2(0.,uTime*.30));
+          vec3 n=normalize(N-(S*g.x*mix(.34,1.0,fall)+F*g.y*mix(.26,.12,fall))*far-(S*(bub.g-.5)+F*(bub.b-.5))*k*1.5*far);
           vec3 R=reflect(-V,n); float ndv=max(dot(n,V),0.), fr=.05+.6*pow(1.-ndv,4.);
-          // okolí je černé jako skála ve tmě; lesk kreslí ostré tenké čáry po hřbetech vlnek (bílé, od luceren zlaté), z propasti modrý nádech
-          vec3 toLip=uLip-vP; float open=vA.z; float az=max(dot(R,normalize(vec3(-uLip.x,14.,-uLip.z))),0.);
-          float sky=texture2D(tN,vec2(dot(R,S)*1.6+q.x*.021,dot(R,F)*.30+q.y*.006)).r, sk2=texture2D(tN,vec2(dot(R,S)*2.6+q.x*.05+.4,dot(R,F)*.5+q.y*.012)).r;
-          float line=(smoothstep(.635,.70,sky)*(.35+1.1*smoothstep(.67,.78,sky))+.6*smoothstep(.64,.74,sk2))*smoothstep(.02,.4,R.y);
+          // zrcadlo: okolí je černé jako skála ve tmě, lucerny a krystaly se odrážejí jako svislé pruhy zčeřené proudem
+          vec3 toLip=uLip-vP; float open=vA.z, az=max(dot(R,normalize(vec3(-uLip.x,14.,-uLip.z))),0.);
           vec3 dif=vec3(0.), spec=vec3(0.);
-          for(int i=0;i<${n};i++){ vec3 l=uL[i].xyz-vP; float d=length(l); l/=d; float rl=max(dot(R,l),0.), at=smoothstep(34.,12.,d)/(1.+d*d*.0012); spec+=uC[i]*at*(pow(rl,300.)*9.+pow(rl,38.)*.26); float w=max(0.,1.-d/(uL[i].w*1.5)); dif+=uC[i]*w*w*(.45+.55*max(dot(n,l),0.)); }
-          vec3 tone=mix(vec3(.74,.70,.86),vec3(1.05,.72,.34),clamp((dif.r-dif.b*1.1)*1.6,0.,1.)*.85);
-          vec3 env=mix(vec3(.003,.002,.005),vec3(.020,.009,.016),smoothstep(-.1,.8,R.y))+vec3(.10,.24,.55)*pow(az,5.)*open*(1.-.8*fall)*.55;
-          vec3 col=vec3(.0045,.0025,.0055)+dif*vec3(.012,.006,.009)+env*(fr+.05)+spec*(.42+fr)+tone*line*(.13+fr*1.1+.16*min(1.,dif.r+dif.b))*(1.-.6*fall);
-          // pád: lesklé hřbety pramenů, stříbrné z propasti
-          float rib=pow(max(0.,1.-abs(a.r*.65+b.r*.35-.53)*9.),3.); col+=mix(vec3(.42,.38,.55),vec3(.52,.56,.80),open)*fall*rib*(.25+.6*b.g)*(.25+.75*open);
-          float rl2=pow(max(0.,1.-abs(a.r*.6+b.r*.4-.53)*13.),3.); col+=tone*rl2*(.10+.22*min(1.,dif.r+dif.b))*(.4+1.2*b.g)*(1.-fall);   // jemné hřbety vlnek i mimo dosah luceren
+          for(int i=0;i<${n};i++){ vec3 l=uL[i].xyz-vP; float d=length(l); l/=d; float rl=max(dot(R,l),0.), at=smoothstep(40.,10.,d)/(1.+d*d*.0012), ha=max(dot(normalize(R.xz+1e-4),normalize(l.xz+1e-4)),0.), el=R.y-l.y;
+            spec+=uC[i]*at*(pow(rl,300.)*7.+pow(rl,30.)*.05+pow(ha,900.)*exp(-el*el*14.)*1.1*(1.-fall)); float w=max(0.,1.-d/(uL[i].w*1.5)); dif+=uC[i]*w*w*(.45+.55*max(dot(n,l),0.)); }
+          vec3 tone=mix(vec3(.60,.56,.74),vec3(1.05,.72,.34),clamp((dif.r-dif.b*1.1)*1.6,0.,1.)*.85); float lum=min(1.,dif.r+dif.b);
+          vec3 env=mix(vec3(.003,.002,.005),vec3(.030,.014,.026),smoothstep(-.1,.8,R.y))+vec3(.16,.24,.52)*pow(az,5.)*open*(1.-.8*fall)*.5;
+          vec3 col=vec3(.0045,.0025,.0055)+dif*vec3(.010,.005,.008)+env*(fr+.05)+spec*(.30+fr);
+          // hřbety proudů: tenké dlouhé čáry po toku, silnější u světel a pod malým úhlem
+          float rl2=pow(max(0.,1.-abs(a.r*.6+b.r*.4-.52)*17.),2.5), rl3=pow(max(0.,1.-abs(a.r*.25+b.r*.75-.60)*15.),2.5); col+=tone*(rl2*.8+rl3*.5)*(.035+.20*lum+.35*fr)*(.35+1.1*b.g)*(1.-fall)*(.55+.45*far);
+          // pád: oblé prameny s lesklými hřbety, nejjasnější v ohybu přes hranu
+          float rib=pow(max(0.,1.-abs(b.r-.55)*13.),2.), ri2=pow(max(0.,1.-abs(a.r*.3+b.r*.7-.45)*19.),2.); float bend=smoothstep(.02,.35,fall)*smoothstep(1.,.55,fall);
+          col+=mix(vec3(.50,.44,.62),vec3(.52,.55,.80),open)*smoothstep(0.,.3,fall)*(rib*.55+ri2*.34)*(.45+.55*open)*(.6+1.7*bend);
           #ifdef WHIRL
             // lesklé hřbety stočené do víru, trhané vlnkami
             float gz=abs(fract(A*7.+lr*5.2-uTime*.09+(a.r-.5)*1.5)-.5)*2., g2=abs(fract(A*13.+lr*9.-uTime*.13+(b.r-.5)*1.2)-.5)*2.;
-            col+=tone*(smoothstep(.72,.97,gz)*smoothstep(.42,.66,b.r)*.42+smoothstep(.8,.98,g2)*smoothstep(.45,.62,a.r)*.22)*(.45+dif)*smoothstep(3.,6.,r);
+            col+=tone*(smoothstep(.86,.99,gz)*smoothstep(.40,.62,b.r)*.30+smoothstep(.88,.99,g2)*smoothstep(.45,.62,a.r)*.16)*(.35+dif)*smoothstep(3.,6.,r);
           #endif
-          vec3 pink=mix(vec3(.62,.09,.28),vec3(1.,.46,.70),clamp(bub.a*.35+bub.r*.55+f.a*.25+(foam-.7)*.5,0.,1.))*(vec3(.52,.46,.60)*(.55+.45*n.y)+dif*vec3(.75,.9,1.1)+vec3(.26,.22,.28)*open);
+          vec3 pink=mix(vec3(.62,.09,.28),vec3(1.,.46,.70),clamp(bub.a*.35+bub.r*.55+f.a*.25+(foam-.7)*.5,0.,1.))*(.45+.75*bub.r)*(vec3(.52,.46,.60)*(.55+.45*n.y)+dif*vec3(.75,.9,1.1)+vec3(.26,.22,.28)*open);
           col=mix(col*(1.-.5*smoothstep(.45,.62,foam)*(1.-k)),pink+spec*.08,k);
           gl_FragColor=vec4(col,1.);
           #include <tonemapping_fragment>
@@ -108,5 +113,49 @@ export function syrupKit(kit, lights, lip) {
           gl_FragColor.rgb=mix(gl_FragColor.rgb,airColor(vP.y),airAmount(vP,cameraPosition)); }` }));
     m.name = name; m.matrixAutoUpdate = false; m.renderOrder = 4; return kit.add(m);
   }
-  return { surface, mist };
+  // nadýchaná pěna: chomáče bublin natočené ke kameře, stínované podle nakreslených normál (2 trojúhelníky na chomáč).
+  // list = [{ p, r, fall (délka pádu v m, 0 = stojí), c }], světlo z luceren se zapeče do chomáče
+  let puffMap = null;
+  function froth(name, list) {
+    if (!list.length) return null; puffMap = puffMap || puffTexture();
+    const g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position);
+    const a = new Float32Array(list.length * 4), b = new Float32Array(list.length * 4), c = new Float32Array(list.length * 3), box = new T.Box3(), v = new T.Vector3();
+    list.forEach((o, i) => { a.set([...o.p, o.r], i * 4); b.set([o.fall || 0, i * 0.618 % 1, i % 4, o.c ?? 0.5], i * 4); box.expandByPoint(v.set(...o.p)); let x = 0, y = 0, z = 0; for (const l of lights) { const d = Math.hypot(l.p[0] - o.p[0], l.p[1] - o.p[1], l.p[2] - o.p[2]); if (d < l.r) { const w = (1 - d / l.r) ** 2; x += l.c[0] * w; y += l.c[1] * w; z += l.c[2] * w; } } c.set([x, y, z], i * 3); });
+    for (const [k, w, s] of [['at', a, 4], ['mv', b, 4], ['glo', c, 3]]) g.setAttribute(k, new T.InstancedBufferAttribute(w, s)); g.instanceCount = list.length; g.boundingSphere = box.getBoundingSphere(new T.Sphere()); g.boundingSphere.radius += 3;
+    const m = new T.Mesh(g, new T.ShaderMaterial({ name: 'propast/pena', uniforms: { uTime: kit.clock, tP: { value: puffMap } },
+      vertexShader: `attribute vec4 at; attribute vec4 mv; attribute vec3 glo; varying vec2 vQ; varying vec3 vP; varying vec3 vG; varying float vT; uniform float uTime;
+        void main(){ float t=mv.x>0.?fract(uTime*4.5/mv.x+mv.y):0., s=at.w*(1.-.55*t)*(1.+.06*sin(uTime*1.3+mv.y*40.)); vec3 p=at.xyz; p.y-=t*mv.x; vec2 c=position.xy; if(fract(mv.y*7.)>.5) c.x=-c.x;
+          vQ=(c*.98*.5+.5+vec2(mod(mv.z,2.),floor(mv.z*.5)))*.5; vP=p; vG=glo; vT=mv.w; vec4 m=viewMatrix*vec4(p,1.); m.xy+=position.xy*vec2(s*1.15,s*.92); m.z+=s*.35; gl_Position=projectionMatrix*m; }`,
+      fragmentShader: `varying vec2 vQ; varying vec3 vP; varying vec3 vG; varying float vT; uniform sampler2D tP; ${kit.AIR}
+        void main(){ vec4 q=texture2D(tP,vQ); if(q.a<.5) discard; vec2 n=q.xy*2.-1.; float up=.5+.5*n.y, z=sqrt(max(0.,1.-dot(n,n))), ao=q.z;
+          vec3 c=mix(vec3(.60,.10,.30),mix(vec3(.93,.33,.60),vec3(1.,.58,.78),vT),ao)*(vec3(.30,.26,.34)+vec3(.46,.42,.50)*up+min(vG,vec3(1.2))*(.25+.45*up)*vec3(.8,.9,1.05))+vec3(.55,.48,.52)*pow(max(0.,dot(vec3(n,z),normalize(vec3(-.3,.75,.6)))),26.)*ao;
+          gl_FragColor=vec4(c,1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,airColor(vP.y),airAmount(vP,cameraPosition)); }` }));
+    m.name = name; m.matrixAutoUpdate = false; return kit.add(m);
+  }
+  // šlápoty: bonbon ponořený až po vršek. Plocha leží nejvýš 5 cm nad vozovkou, boky s vrstvami se dopočtou pohledem pod hladinu.
+  // list = [{ grid: 12 bodů 3 × 4, r, f (osy vpravo a vpřed), c, c2 }]; místní souřadnice v metrech, x −2,6 až 2,6, y −3,6 až 2,2
+  function steps(name, list) {
+    const pos = [], loc = [], ar = [], af = [], c1 = [], c2 = [], idx = [], C = new T.Color();
+    for (const o of list) { const b = pos.length / 3; for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) { pos.push(...o.grid[j * 3 + i]); loc.push(-2.6 + 2.6 * i, -3.6 + 5.8 * j / 3); ar.push(...o.r); af.push(...o.f); C.set(o.c); c1.push(C.r, C.g, C.b); C.set(o.c2); c2.push(C.r, C.g, C.b); if (i < 2 && j < 3) { const a = b + j * 3 + i; idx.push(a, a + 1, a + 4, a, a + 4, a + 3); } } }
+    const g = new T.BufferGeometry(); for (const [k, v, w] of [['position', pos, 3], ['loc', loc, 2], ['ar', ar, 3], ['af', af, 3], ['c1', c1, 3], ['c2', c2, 3]]) g.setAttribute(k, new T.Float32BufferAttribute(v, w)); g.setIndex(idx); g.computeBoundingSphere();
+    const m = new T.Mesh(g, new T.ShaderMaterial({ name: 'propast/slapota', side: T.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { tS: { value: kit.mats.candy.map } },
+      vertexShader: `attribute vec2 loc; attribute vec3 ar; attribute vec3 af; attribute vec3 c1; attribute vec3 c2; varying vec2 vL; varying vec3 vR; varying vec3 vF; varying vec3 vA; varying vec3 vB; varying vec3 vP; void main(){ vL=loc; vR=ar; vF=af; vA=c1; vB=c2; vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
+      fragmentShader: `varying vec2 vL; varying vec3 vR; varying vec3 vF; varying vec3 vA; varying vec3 vB; varying vec3 vP; uniform sampler2D tS; ${kit.AIR}
+        float box(vec2 p){ vec2 d=abs(p)-vec2(1.62,1.18)+.34; return length(max(d,0.))+min(max(d.x,d.y),0.)-.34; }
+        void main(){ vec3 v=normalize(vP-cameraPosition); vec2 h=vec2(dot(v,vR),dot(v,vF)); float hl=length(h)+1e-4; h/=hl; const float D=.92; float tilt=max(-v.y/hl,D/2.); // tilt = o kolik paprsek klesne na metr
+          float d0=box(vL), aa=fwidth(d0)+.004, t=0.; for(int i=0;i<9;i++) t+=max(0.,box(vL+h*t)); float dep=t*tilt, hit=1.-smoothstep(.02,.05,box(vL+h*t));
+          vec3 sg=texture2D(tS,vL*.62).rgb; float g=dot(sg,vec3(.33)); vec3 K=vec3(.012,.008,.013), top=vA*(.62+.42*g)*.86;
+          // bok: vrstvy pod hladinou, dolů tmavnou
+          float e=fwidth(dep)+.012; vec3 s=mix(vA*.62,K,smoothstep(.27-e,.27+e,dep)); s=mix(s,vB*.52,smoothstep(.46-e,.46+e,dep)); s=mix(s,K,smoothstep(.72-e,.72+e,dep)); s*=1.-.45*dep; s+=vec3(.10,.09,.12)*exp(-pow((dep-.035)/.03,2.));
+          float in0=1.-smoothstep(-aa,aa,d0), side=hit*(1.-smoothstep(D-.06,D,dep)), rim=smoothstep(.17,.0,-d0);
+          top=mix(top,top*1.18+.05,rim*smoothstep(.0,.05,-d0)*.6); vec3 c=mix(s*side,top,in0); float hug=(1.-smoothstep(.0,.55,d0))*.8, a=max(max(in0,side),hug);
+          a*=smoothstep(2.6,2.3,abs(vL.x))*smoothstep(-3.6,-3.2,vL.y)*smoothstep(2.2,1.9,vL.y); gl_FragColor=vec4(c,a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,airColor(vP.y),airAmount(vP,cameraPosition)); }` })); m.name = name; m.matrixAutoUpdate = false; m.renderOrder = 1; return kit.add(m);
+  }
+  return { surface, mist, froth, steps };
 }
