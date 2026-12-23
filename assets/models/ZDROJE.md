@@ -178,3 +178,12 @@ vykreslení používá osm.
 ## Karamelová břidlice (22. 12. 2026)
 
 `bridlice.glb` – vlastní předloha vytvořená v Meshy (01a29f02-3320-7082-aae1-ff191f9eb42c), Meshy T3 Preview a Meshy 7 PBR (01a29f03-0a68-701c-a18a-9f12e0a67143). 10 042 trojúhelníků, 16bitové indexy, barva 1024 px, normály a drsnost s kovovostí 512 px, JPEG.
+
+## Pendreková propast (23. 12. 2026)
+
+`propast-rimsa.glb`, `propast-stena.glb`, `propast-jehla.glb` (skalní římsa, stěna a jehla; 3 000, 3 000 a 2 500 trojúhelníků), `propast-medvidek.glb` (lucerna z gumového medvídka, 2 200) – vlastní předlohy a převod v Meshy (text-to-image, image-to-3D), barevná textura 512 px (medvídek 256 px).
+Textury `assets/tex/propast-skala.webp`, `propast-fondan.webp`, `propast-pendrek.webp`, `propast-cukr.webp`, `propast-prkna.webp` a náhled `assets/ui/propast.webp` – vlastní zadání v Meshy, bezešvé prolnutí; fondán a pendrek převedené na neutrální jas (barvu dávají vrcholy).
+
+## Jezdci a dortíkové korby (23. 12. 2026)
+
+`jezdec-0` až `jezdec-10.glb` (pořadí jako `DRIVERS`), `muffin-0` až `muffin-10.glb` (příchuť Košíčku podle jezdce) – vlastní předlohy a převod v Meshy, po 3 200 trojúhelnících, textura 512 px, přepočtené do herních jednotek (předek +z, sedák v počátku). Portréty `assets/ui/j0`–`j10.png` vznikly ze stejných předloh.
