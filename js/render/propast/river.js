@@ -251,13 +251,13 @@ export function buildRiver(kit, sh) {
     SY.mist('Řeka – opar', puffs); SY.mist('Řeka – tříšť', drops);
 
     // viditelnost: uvnitř soutěsky jen části v dohledu podél řeky, z propasti jen okolí otvoru
-    let list = null; const c = new T.Vector3(), at0 = new T.Vector3(...at(LIP, 0, 4));
+    let list = null; const c = new T.Vector3(), at0 = new T.Vector3(...at(LIP, 0, 4)), holes = sh.openings.filter((o) => o.id !== 'reka' && o.id !== 'most').map((o) => new T.Vector3(...polar(o.th, W.RW, o.y)));
     kit.culls.push((eye) => {
       if (!list) { list = kit.root.children.filter((m) => m.name.startsWith('Řeka')).map((m) => { if (!m.boundingSphere && !m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const b = m.isInstancedMesh ? m.boundingSphere : m.geometry.boundingSphere; c.copy(b.center); let s = 0, d = 1e9; for (const q of st) { const e = (q.x - c.x) ** 2 + (q.z - c.z) ** 2; if (e < d) { d = e; s = q.s; } } return { m, s, r: Math.min(60, b.radius), far: /pěna/.test(m.name) ? 65 : /allsorts|šlápota/.test(m.name) ? 80 : /tříšť/.test(m.name) ? 70 : 0, rock: /soutěska|hladina|kotel|přeliv|nálevka/.test(m.name), fall: /vodopád|opar|tříšť|přeliv/.test(m.name) }; }); }
       let s = 0, d = 1e9; for (let k = 0; k < st.length; k += 3) { const q = st[k], e = (q.x - eye.x) ** 2 + (q.z - eye.z) ** 2 + 4 * (q.y + 6 - eye.y) ** 2; if (e < d) { d = e; s = q.s; } }
-      const deep = Math.hypot(eye.x, eye.z) > W.RW, hall = deep && (d >= 1500 || s > 640 && s < 770 && eye.y > near(s).y + 8.6) && Math.hypot(eye.x - st[0].x, eye.y - st[0].y, eye.z - st[0].z) < 95, inside = d < 1500 || hall, out = !inside && !deep;   // hall = ze síně je ústím vidět začátek soutěsky (podjezd pod ní se nekreslí)
-      if (hall) s = st[0].s;
-      for (const o of list) o.m.visible = out ? o.fall || Math.abs(o.s - LIP) - o.r < (o.rock ? 180 : 24) && !(o.far && eye.distanceTo(at0) > 160) : !inside ? false : Math.abs(o.s - s) - o.r < (hall && !o.rock ? 60 : o.far || (hall ? 120 : o.rock ? 195 : 110));
+      const deep = Math.hypot(eye.x, eye.z) > W.RW, hall = deep && (d >= 1500 || s > 640 && s < 770 && eye.y > near(s).y + 8.6) && Math.hypot(eye.x - st[0].x, eye.y - st[0].y, eye.z - st[0].z) < 95, last = st[st.length - 1], tail = deep && !hall && d >= 1500 && Math.hypot(eye.x - last.x, eye.y - last.y, eye.z - last.z) < 110, inside = d < 1500 || hall || tail, out = !inside && (!deep || holes.some((h) => h.distanceTo(eye) < 48));   // hall = ze síně je ústím vidět začátek soutěsky (podjezd pod ní se nekreslí)
+      if (hall) s = st[0].s; else if (tail) s = last.s;
+      for (const o of list) o.m.visible = out ? o.fall || Math.abs(o.s - LIP) - o.r < (o.rock ? 180 : 24) && !(o.far && eye.distanceTo(at0) > 160) : !inside ? false : Math.abs(o.s - s) - o.r < ((hall || tail) && !o.rock ? 60 : o.far || (hall || tail ? 120 : o.rock ? 195 : 110));
     });
   }
 }
