@@ -5,27 +5,30 @@ import { mulberry32 } from '../../core/util.js';
 
 export const LAMPS = 7;
 // opakovatelný šum: r = výška vlnek, g/b = její sklon, a = chomáčky pěny
+let RIPPLE = null, PUFF = null;   // na trati nezávisejí: drží se jednou pro celou hru
 function rippleTexture() {
-  const n = 128, rnd = mulberry32(77), grid = (m) => { const g = Array.from({ length: m * m }, rnd); return (x, y) => { x *= m; y *= m; const xi = Math.floor(x), yi = Math.floor(y), s = (t) => t * t * (3 - 2 * t), u = s(x - xi), v = s(y - yi), q = (a, b) => g[((b % m + m) % m) * m + (a % m + m) % m]; return (q(xi, yi) * (1 - u) + q(xi + 1, yi) * u) * (1 - v) + (q(xi, yi + 1) * (1 - u) + q(xi + 1, yi + 1) * u) * v; }; };
-  const o = [[grid(4), 0.5], [grid(8), 0.3], [grid(16), 0.14], [grid(32), 0.06]], h = new Float32Array(n * n), dots = Array.from({ length: 90 }, () => [rnd(), rnd(), 0.6 + rnd() * 0.8]);
+  if (RIPPLE) return RIPPLE; const n = 256, rnd = mulberry32(77), grid = (m) => { const g = Array.from({ length: m * m }, rnd); return (x, y) => { x *= m; y *= m; const xi = Math.floor(x), yi = Math.floor(y), s = (t) => t * t * (3 - 2 * t), u = s(x - xi), v = s(y - yi), q = (a, b) => g[((b % m + m) % m) * m + (a % m + m) % m]; return (q(xi, yi) * (1 - u) + q(xi + 1, yi) * u) * (1 - v) + (q(xi, yi + 1) * (1 - u) + q(xi + 1, yi + 1) * u) * v; }; };
+  const o = [[grid(4), 0.5], [grid(8), 0.3], [grid(16), 0.14], [grid(32), 0.05], [grid(64), 0.02]], h = new Float32Array(n * n), dots = Array.from({ length: 90 }, () => [rnd(), rnd(), 0.6 + rnd() * 0.8]);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) for (const [f, a] of o) h[j * n + i] += f(i / n, j / n) * a;
   const d = new Uint8Array(n * n * 4), H = (i, j) => h[((j + n) % n) * n + (i + n) % n];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     let b = 9; for (const [x, y, r] of dots) { let p = Math.abs(i / n - x), q = Math.abs(j / n - y); p = Math.min(p, 1 - p); q = Math.min(q, 1 - q); b = Math.min(b, Math.hypot(p, q) * 11 / r); }
-    d.set([h[j * n + i] * 255, 128 + (H(i + 1, j) - H(i - 1, j)) * 900, 128 + (H(i, j + 1) - H(i, j - 1)) * 900, Math.max(0, 1 - b * b) * 255].map((v) => Math.max(0, Math.min(255, v))), (j * n + i) * 4);
+    d.set([h[j * n + i] * 255, 128 + (H(i + 1, j) - H(i - 1, j)) * 1800, 128 + (H(i, j + 1) - H(i, j - 1)) * 1800, Math.max(0, 1 - b * b) * 255].map((v) => Math.max(0, Math.min(255, v))), (j * n + i) * 4);
   }
-  const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return RIPPLE = t;
 }
 
 // chomáče pěny: čtyři shluky bublin; r, g = normála, b = zastínění spár, a = obrys
 function puffTexture() {
-  const c = 128, n = c * 2, rnd = mulberry32(23), d = new Uint8Array(n * n * 4), z = new Float32Array(n * n).fill(-9);
+  if (PUFF) return PUFF; const c = 128, n = c * 2, rnd = mulberry32(23), d = new Uint8Array(n * n * 4), z = new Float32Array(n * n).fill(-9);
   for (let v = 0; v < 4; v++) for (let k = 0; k < 62; k++) {
-    const a = rnd() * 6.283, m = Math.sqrt(rnd()) * 0.74, x = Math.cos(a) * m, y = Math.sin(a) * m * 0.78 - 0.06, r = Math.min(0.93 - Math.hypot(x, y), (k < 9 ? 0.30 : k < 28 ? 0.18 : 0.09) * (0.75 + 0.5 * rnd())), w = 0.62 * Math.sqrt(Math.max(0, 1 - m * m)); if (r < 0.03) continue;
+    const a = rnd() * 6.283, m = Math.sqrt(rnd()) * 0.74, x = Math.cos(a) * m, y = Math.sin(a) * m * 0.78 - 0.06, r = Math.min(0.93 - Math.hypot(x, y), (k < 12 ? 0.42 : k < 34 ? 0.21 : 0.10) * (0.75 + 0.5 * rnd())), w = 0.62 * Math.sqrt(Math.max(0, 1 - m * m)); if (r < 0.03) continue;
     const X = (v % 2 + 0.5 + x / 2) * c, Y = ((v >> 1) + 0.5 + y / 2) * c, Q = r * c / 2;
     for (let j = Math.floor(Y - Q); j <= Y + Q; j++) for (let i = Math.floor(X - Q); i <= X + Q; i++) { const u = (i - X) / Q, t = (j - Y) / Q, q = 1 - u * u - t * t; if (q <= 0) continue; const h = w + r * Math.sqrt(q), o = j * n + i; if (h <= z[o]) continue; z[o] = h; d.set([127 + 120 * u, 127 + 120 * t, 255 * Math.min(1, 0.22 + 0.55 * Math.sqrt(q) + 0.35 * h), 255], o * 4); }
   }
-  const t = new T.DataTexture(d, n, n); t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  // drobné bublinky vtlačené do povrchu: z dálky krémová pěna, zblízka zrnitá
+  for (let k = 0; k < 2600; k++) { const X = rnd() * n, Y = rnd() * n, Q = 1.6 + 3.4 * rnd() ** 2, m = 0.35 + 0.3 * rnd(); for (let j = Math.ceil(Y - Q); j <= Y + Q; j++) for (let i = Math.ceil(X - Q); i <= X + Q; i++) { const u = (i - X) / Q, t = (j - Y) / Q, q = 1 - u * u - t * t, o = (j * n + i) * 4; if (q <= 0 || i < 0 || j < 0 || i >= n || j >= n || !d[o + 3]) continue; d[o] += (127 + 120 * u - d[o]) * m; d[o + 1] += (127 + 120 * t - d[o + 1]) * m; d[o + 2] = Math.min(255, d[o + 2] * (0.86 + 0.24 * q)); } }
+  const t = new T.DataTexture(d, n, n); t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return PUFF = t;
 }
 
 export function syrupKit(kit, lights, lip) {
@@ -40,23 +43,23 @@ export function syrupKit(kit, lights, lip) {
         void main(){ vUv=uv; vA=aux; vP=position; vN=normal; vS=stream; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
       fragmentShader: `uniform float uTime; uniform sampler2D tN; uniform vec3 uLip; uniform vec3 uPool; uniform vec4 uL[${n}]; uniform vec3 uC[${n}]; varying vec2 vUv; varying vec3 vP; varying vec3 vN; varying vec3 vS; varying vec4 vA; ${kit.AIR}
         void main(){
-          float fall=vA.y, foamIn=vA.x; vec3 F=normalize(vS); vec2 q=vUv; vec4 a, b, f;
+          float fall=vA.y, foamIn=vA.x; vec3 F=normalize(vS); vec2 q=vUv; vec4 a, b, f, w4;
           #ifdef WHIRL
             // vír: rovinný vzor plynule stočený do spirály (bez švu úhlu), ramena pěny po logaritmické spirále
             vec2 c=vP.xz-uPool.xz; float r=length(c)+.01, A=atan(c.y,c.x)/6.28318, lr=log(r+1.5), w0=1.5*lr-uTime*.12, co=cos(w0), si=sin(w0); q=vec2(co*c.x-si*c.y,si*c.x+co*c.y);
-            a=texture2D(tN,q*vec2(.055,.10)+uTime*vec2(.010,.004)); b=texture2D(tN,q*vec2(.15,.24)-uTime*vec2(.012,.017)); f=texture2D(tN,q*.21+uTime*.01);
+            a=texture2D(tN,q*vec2(.055,.10)+uTime*vec2(.010,.004)); b=texture2D(tN,q*vec2(.15,.24)-uTime*vec2(.012,.017)); f=texture2D(tN,q*.21+uTime*.01); w4=texture2D(tN,q*vec2(.31,.20)-uTime*vec2(.03,.02));
             float arm=A*3.+lr*1.9-uTime*.05+(a.r-.5)*.5, w=abs(fract(arm)-.5)*2.; foamIn+=.62*smoothstep(.35,.85,w)*smoothstep(3.,6.,r)*smoothstep(29.,13.,r);
             F=normalize(vec3(si,0.,co));
           #else
             // proud: vzor silně protažený po toku, takže kreslí dlouhé podélné prameny a ne skvrny
             // rychlost je pevná v souřadnicích vzoru: kdyby závisela na strmosti, čas by vzor na hraně pádu trhal
             a=texture2D(tN,vec2(q.x/17.,q.y/mix(52.,110.,fall)-uTime*.045),1.); b=texture2D(tN,vec2(q.x/7.6+.37+.22*(a.r-.5),q.y/mix(27.,70.,fall)-uTime*.07),1.);
-            f=texture2D(tN,vec2(q.x/4.3,q.y/9.-uTime*.3)+.09*(b.gb-.5));
+            f=texture2D(tN,vec2(q.x/4.3,q.y/9.-uTime*.3)+.09*(b.gb-.5)); w4=texture2D(tN,vec2(q.x/3.9+.5*(b.r-.5),q.y/mix(8.,34.,fall)-uTime*.17));
           #endif
           float h=a.r*.6+b.r*.4, foam=foamIn+(h-.5)*.4+(f.r-.5)*.9+(f.a-.35)*.3; float edge=vA.w+(f.r-.5)*1.+(f.a-.3)*.3; if(edge<0.) discard; foam=max(foam,1.25-edge*3.2);
           float k=smoothstep(.60,.78,foam);
           vec3 N=normalize(vN), V=normalize(cameraPosition-vP); if(dot(N,V)<0.) N=-N; vec3 S=normalize(cross(N,F));
-          vec2 g=(a.gb-.5)*1.1+(b.gb-.5)*.9; float D=distance(vP,cameraPosition), far=1./(1.+D*.012);
+          vec2 g=(a.gb-.5)*.8+(b.gb-.5)*.9+(w4.gb-.5)*.7; float D=distance(vP,cameraPosition), far=1./(1.+D*.012);
           vec4 bub=texture2D(tN,q*vec2(.42,.27)-vec2(0.,uTime*.30));
           vec3 n=normalize(N-(S*g.x*mix(.34,1.0,fall)+F*g.y*mix(.26,.12,fall))*far-(S*(bub.g-.5)+F*(bub.b-.5))*k*1.5*far);
           vec3 R=reflect(-V,n); float ndv=max(dot(n,V),0.), fr=.05+.6*pow(1.-ndv,4.);
@@ -69,7 +72,7 @@ export function syrupKit(kit, lights, lip) {
           vec3 env=mix(vec3(.003,.002,.005),vec3(.030,.014,.026),smoothstep(-.1,.8,R.y))+vec3(.16,.24,.52)*pow(az,5.)*open*(1.-.8*fall)*.5;
           vec3 col=vec3(.0045,.0025,.0055)+dif*vec3(.010,.005,.008)+env*(fr+.05)+spec*(.30+fr);
           // hřbety proudů: tenké dlouhé čáry po toku, silnější u světel a pod malým úhlem
-          float rl2=pow(max(0.,1.-abs(a.r*.6+b.r*.4-.52)*17.),2.5), rl3=pow(max(0.,1.-abs(a.r*.25+b.r*.75-.60)*15.),2.5); col+=tone*(rl2*.8+rl3*.5)*(.035+.20*lum+.35*fr)*(.35+1.1*b.g)*(1.-fall)*(.55+.45*far);
+          float rl2=pow(max(0.,1.-abs(a.r*.6+b.r*.4-.52)*17.),2.5), rl3=pow(max(0.,1.-abs(a.r*.25+b.r*.75-.60)*15.),2.5); float rl4=pow(max(0.,1.-abs(w4.r*.7+b.r*.3-.51)*19.),3.), rl5=pow(max(0.,1.-abs(w4.r*.8+a.r*.2-.60)*24.),3.); col+=tone*((rl2*.34+rl3*.30)*(.35+1.1*b.g)+(rl4*.85+rl5*.6)*smoothstep(.35,.62,w4.g*.6+a.r*.4)*far)*(.055+.26*lum+.42*fr)*(1.-fall)*(.55+.45*far);   // rl4, rl5 = ostré hřebínky drobných vlnek
           // pád: oblé prameny s lesklými hřbety, nejjasnější v ohybu přes hranu
           float rib=pow(max(0.,1.-abs(b.r-.55)*13.),2.), ri2=pow(max(0.,1.-abs(a.r*.3+b.r*.7-.45)*19.),2.); float bend=smoothstep(.02,.35,fall)*smoothstep(1.,.55,fall);
           col+=mix(vec3(.50,.44,.62),vec3(.52,.55,.80),open)*smoothstep(0.,.3,fall)*(rib*.55+ri2*.34)*(.45+.55*open)*(.6+1.7*bend);
@@ -115,9 +118,8 @@ export function syrupKit(kit, lights, lip) {
   }
   // nadýchaná pěna: chomáče bublin natočené ke kameře, stínované podle nakreslených normál (2 trojúhelníky na chomáč).
   // list = [{ p, r, fall (délka pádu v m, 0 = stojí), c }], světlo z luceren se zapeče do chomáče
-  let puffMap = null;
   function froth(name, list) {
-    if (!list.length) return null; puffMap = puffMap || puffTexture();
+    if (!list.length) return null; const puffMap = puffTexture();
     const g = new T.InstancedBufferGeometry(), q = new T.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position);
     const a = new Float32Array(list.length * 4), b = new Float32Array(list.length * 4), c = new Float32Array(list.length * 3), box = new T.Box3(), v = new T.Vector3();
     list.forEach((o, i) => { a.set([...o.p, o.r], i * 4); b.set([o.fall || 0, i * 0.618 % 1, i % 4, o.c ?? 0.5], i * 4); box.expandByPoint(v.set(...o.p)); let x = 0, y = 0, z = 0; for (const l of lights) { const d = Math.hypot(l.p[0] - o.p[0], l.p[1] - o.p[1], l.p[2] - o.p[2]); if (d < l.r) { const w = (1 - d / l.r) ** 2; x += l.c[0] * w; y += l.c[1] * w; z += l.c[2] * w; } } c.set([x, y, z], i * 3); });
@@ -128,7 +130,7 @@ export function syrupKit(kit, lights, lip) {
           vQ=(c*.98*.5+.5+vec2(mod(mv.z,2.),floor(mv.z*.5)))*.5; vP=p; vG=glo; vT=mv.w; vec4 m=viewMatrix*vec4(p,1.); m.xy+=position.xy*vec2(s*1.15,s*.92); m.z+=s*.35; gl_Position=projectionMatrix*m; }`,
       fragmentShader: `varying vec2 vQ; varying vec3 vP; varying vec3 vG; varying float vT; uniform sampler2D tP; ${kit.AIR}
         void main(){ vec4 q=texture2D(tP,vQ); if(q.a<.5) discard; vec2 n=q.xy*2.-1.; float up=.5+.5*n.y, z=sqrt(max(0.,1.-dot(n,n))), ao=q.z;
-          vec3 c=mix(vec3(.60,.10,.30),mix(vec3(.93,.33,.60),vec3(1.,.58,.78),vT),ao)*(vec3(.30,.26,.34)+vec3(.46,.42,.50)*up+min(vG,vec3(1.2))*(.25+.45*up)*vec3(.8,.9,1.05))+vec3(.55,.48,.52)*pow(max(0.,dot(vec3(n,z),normalize(vec3(-.3,.75,.6)))),26.)*ao;
+          vec3 c=mix(vec3(.60,.10,.30),mix(vec3(.94,.40,.65),vec3(1.,.70,.86),vT),ao)*(vec3(.30,.26,.34)+vec3(.46,.42,.50)*up+min(vG,vec3(1.2))*(.25+.45*up)*vec3(.8,.9,1.05))+vec3(.55,.48,.52)*pow(max(0.,dot(vec3(n,z),normalize(vec3(-.3,.75,.6)))),26.)*ao;
           gl_FragColor=vec4(c,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
