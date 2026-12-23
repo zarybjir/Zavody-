@@ -127,7 +127,7 @@ export class ItemsView {
     this.boxInst = BOX_COL.map((c, j) => inst(mBox[j], this.items.boxes.map((b, i) => i).filter((i) => i % 4 === j)));
     if (mFish) this.fishInst = inst(mFish, this.items.fish.map((f, i) => i));
     // v propasti rybičky svítí zlatě a jsou větší, aby ukazovaly dráhu přeletu i proti tmavé hloubce
-    this.fishSize = 1; if (this.fishInst && (world.track.def?.propast || world.track.def?.cukrovar)) { this.fishSize = 1.55; const g = this.mats.gold = mat.clone(); if (mat.onBeforeCompile) { g.onBeforeCompile = mat.onBeforeCompile; g.customProgramCacheKey = mat.customProgramCacheKey; } g.emissive.setHex(0xff9a10); g.emissiveIntensity = 0.75; g.emissiveMap = null; this.fishInst.material = g; }
+    this.fishSize = 1; if (this.fishInst && (world.track.def?.propast || world.track.def?.cukrovar || world.track.def?.velryba)) { this.fishSize = 1.55; const g = this.mats.gold = mat.clone(); if (mat.onBeforeCompile) { g.onBeforeCompile = mat.onBeforeCompile; g.customProgramCacheKey = mat.customProgramCacheKey; } g.emissive.setHex(0xff9a10); g.emissiveIntensity = 0.75; g.emissiveMap = null; this.fishInst.material = g; }
     this.fish = this.fishInst ? [] : this.items.fish.map((f) => {
       const g = new THREE.Group();
       if (mFish) g.add(new THREE.Mesh(mFish, mat));
@@ -144,9 +144,10 @@ export class ItemsView {
     const t = this.world.tick / 120;
     // instance daleko od všech hráčů se nekreslí (vzdálené krabice a rybičky nejsou vidět, šetří trojúhelníky)
     const H = this.world.karts.slice(0, Math.max(1, this.world.humans || 1)), far = (x, z) => H.every((k) => (k.x - x) ** 2 + (k.z - z) ** 2 > 150 * 150);
+    const W = this.world.ways, off = (o) => !!W && o.way !== undefined && o.way !== W.way;   // předmět na zavřené cestě
     // jen viditelné instance, natěsno za sebou (m.count): skryté se vůbec nekreslí
-    for (const m of this.boxInst) { if (!m) continue; let n = 0; for (const i of m.userData.list) { const b = this.items.boxes[i]; if (b.t > 0 || far(b.x, b.z)) continue; O.scale.setScalar(1); O.position.set(b.x, b.y + 1.2 + 0.15 * Math.sin(t * 3 + i), b.z); O.rotation.set(0, t * 1.5 + i, 0); O.updateMatrix(); m.setMatrixAt(n++, O.matrix); } m.count = n; m.instanceMatrix.needsUpdate = true; }
-    if (this.fishInst) { const m = this.fishInst; let n = 0; this.items.fish.forEach((f, i) => { if (f.t > 0 || far(f.x, f.z)) return; O.scale.setScalar(this.fishSize); O.position.set(f.x, f.y + 0.9 + 0.1 * Math.sin(t * 4 + i), f.z); O.rotation.set(0, t * 2.5 + i * 0.7, 0); O.updateMatrix(); m.setMatrixAt(n++, O.matrix); }); m.count = n; m.instanceMatrix.needsUpdate = true; }
+    for (const m of this.boxInst) { if (!m) continue; let n = 0; for (const i of m.userData.list) { const b = this.items.boxes[i]; if (b.t > 0 || off(b) || far(b.x, b.z)) continue; O.scale.setScalar(1); O.position.set(b.x, b.y + 1.2 + 0.15 * Math.sin(t * 3 + i), b.z); O.rotation.set(0, t * 1.5 + i, 0); O.updateMatrix(); m.setMatrixAt(n++, O.matrix); } m.count = n; m.instanceMatrix.needsUpdate = true; }
+    if (this.fishInst) { const m = this.fishInst; let n = 0; this.items.fish.forEach((f, i) => { if (f.t > 0 || off(f) || far(f.x, f.z)) return; O.scale.setScalar(this.fishSize); O.position.set(f.x, f.y + 0.9 + 0.1 * Math.sin(t * 4 + i), f.z); O.rotation.set(0, t * 2.5 + i * 0.7, 0); O.updateMatrix(); m.setMatrixAt(n++, O.matrix); }); m.count = n; m.instanceMatrix.needsUpdate = true; }
     else this.items.fish.forEach((f, i) => { const g = this.fish[i]; g.visible = f.t <= 0; g.rotation.y = t * 2.5 + i * 0.7; g.position.y = f.y + 0.9 + 0.1 * Math.sin(t * 4 + i); });
     // pasti a střely
     for (const e of this.items.ents) {

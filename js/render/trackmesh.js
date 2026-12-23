@@ -1,6 +1,7 @@
 import { buildCavern } from './licorice.js';
 import { buildAbyss } from './propast.js';
 import { buildSugarWorks } from './cukrovar.js';
+import { buildWhaleBay } from './velryba.js';
 import { sceneryMap } from './scenery-maps.js';
 import { project, finishMaterial, boxUV } from './workshop-surfaces.js';
 import {airEffects} from './air.js';
@@ -338,6 +339,7 @@ function cavern(r, i, j, side, shell, lights, mint) {
 export function buildTrack(track, quality, tex = {}) {
   if(track.id==='pendrekova-propast')return buildAbyss(track,quality,Quads,tex,Assets.models);
   if(track.id==='duhovy-cukrovar')return buildSugarWorks(track,quality,tex);
+  if(track.id==='limonadova-velryba')return buildWhaleBay(track,quality,tex,Assets.models);
   if(track.id==='pendrekova-jeskyne')return buildCavern(track,quality,Quads,tex,Assets.models.geoda,Assets.models.masiv,Assets.models.bridlice);
   const TH = themeOf(track), HC = new THREE.Color(), patchColors = TH.patches.map(c=>new THREE.Color(c));
   const landscape=styleOf(track.id), strataColor=new THREE.Color(landscape.colors[2]);   // téma trati (barvy krajiny, hladiny a domů)

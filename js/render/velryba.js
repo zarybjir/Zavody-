@@ -1,0 +1,27 @@
+// Limonádová velryba: stavitel scény. Tvar trati je v tracks/limonadova-velryba.js, přepínání cest v js/sim/cesty.js.
+// Každá ze tří cest má svou vrstvu; vidět je jen ta, na které leží velryba. Pod hladinou (y < 0) platí jiná mlha, pozadí a světlo.
+import { makeKit } from './cukrovar/kit.js';
+import { buildRoad } from './cukrovar/road.js';
+import { compileWays } from '../sim/cesty.js';
+import { SEA_PARS, SEA_GLOW, buildSea } from './velryba/more.js';
+import { buildWhale } from './velryba/telo.js';
+import { buildTunnel } from './velryba/tunel.js';
+import { buildReef } from './velryba/utes.js';
+import { buildHarbour } from './velryba/pristav.js';
+
+export function buildWhaleBay(track, quality, tex = {}, models = {}, names = false) {
+  const uWay = { value: 0 }, uBelly = { value: 1 }, kit = makeKit(track, quality, tex, names, { key: 'velryba/', env: 'v-odraz', pars: SEA_PARS(quality === 'low'), glow: SEA_GLOW, uniforms: { uWay, uBelly } }), { root } = kit; root.name = 'Limonádová velryba';
+  const V = (compileWays(track), track.variants), S = track.def.velryba.marks, from = S.fork - 14, to = S.soutok + 10, inWay = (s) => s >= from && s < to;
+  const B = kit.bay = { V, S, from, to, full: [0, 1, 2].map((w) => V.full(w)), way: [], models, legs: [], B0: S.fork + 40 };
+  buildRoad(kit, track, (r, s) => r !== track.main || !inWay(s));
+  for (let w = 0; w < 3; w++) { B.way[w] = kit.layer('Cesta ' + w); buildRoad(kit, B.full[w], (r, s) => (r === B.full[w].main ? inWay(s) : r.name === 'skleny')); }
+  kit.layer(); buildSea(kit); const whale = buildWhale(kit); buildTunnel(kit); buildReef(kit); const port = buildHarbour(kit);
+  kit.finish(); const flow = root.userData.flow; let shown = -1;
+  root.userData.flow = (t, weather, world) => {
+    flow(t, weather, world); const M = world?.ways, u = M ? Math.min(1, Math.max(0, (world.time - M.movedAt) / 6)) : 1, now = M ? (u < 0.5 ? M.prev : M.way) : 0;
+    if (now !== shown) { shown = uWay.value = now; B.way.forEach((g, i) => { g.visible = i === now; }); }   // cesty se vymění, když je velryba pod hladinou
+    uBelly.value = now === 0 && (u >= 1 || M?.prev === M?.way) ? 1 : 0;   // šťáva jen uvnitř velryby
+    whale.move(M ? M.prev : 0, M ? M.way : 0, u, t); port.move(M, u, t);
+  };
+  return root;
+}

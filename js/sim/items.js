@@ -51,13 +51,13 @@ export class Items {
     this.boxes = []; this.ents = []; this.fish = []; this.nextId = 1; this.stat = { picked: 0, used: 0, hits: 0, blocked: 0, fish: 0 };
     const A = {};
     // rib = jméno souběžné cesty, h = výška nad pásem, dh = její přírůstek na rybku (stopa skoku přes propast)
-    if (fish) for (const o of objects || []) if (o.t === 'fish') { const tr = trackOf(track, o), r = o.rib ? tr.branches.find((b) => b.name === o.rib) : tr.main; for (let i = 0; i < (o.n || 5); i++) { r.at(o.s + i * (o.gap || 4), o.d || 0, A); this.fish.push({ x: A.x, y: A.y + (o.h || 0) + i * (o.dh || 0), z: A.z, t: 0 }); } }
+    if (fish) for (const o of objects || []) if (o.t === 'fish') { const tr = trackOf(track, o), r = o.rib ? tr.branches.find((b) => b.name === o.rib) : tr.main; for (let i = 0; i < (o.n || 5); i++) { r.at(o.s + i * (o.gap || 4), o.d || 0, A); this.fish.push({ way: o.way, x: A.x, y: A.y + (o.h || 0) + i * (o.dh || 0), z: A.z, t: 0 }); } }
     this.live = this.on || this.fish.length > 0;
     if (!this.on) return;
     for (const o of objects || []) {
       if (o.t !== 'items') continue;
       const m = trackOf(track, o).main, n = o.n || 4, hw = m.hw[m.index(o.s)] - 2.2;
-      for (let i = 0; i < n; i++) { m.at(o.s, n > 1 ? lerp(-hw, hw, i / (n - 1)) : 0, A); this.boxes.push({ x: A.x, y: A.y, z: A.z, t: 0 }); }
+      for (let i = 0; i < n; i++) { m.at(o.s, n > 1 ? lerp(-hw, hw, i / (n - 1)) : 0, A); this.boxes.push({ way: o.way, x: A.x, y: A.y, z: A.z, t: 0 }); }
     }
   }
 

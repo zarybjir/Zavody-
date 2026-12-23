@@ -1,0 +1,38 @@
+// Podmořský svět kolem tunelu: trsy korálů (model), lízátkové rostliny, skály, medúzy, rybky a bubliny. Vidět je jen s kamerou pod hladinou.
+export function buildReef(kit) {
+  const { T, low, make, patch, mats, root, bay } = kit, G = kit.layer('Podmořský svět'), A = {}, R = bay.full[1].main, { a, b } = bay.tube, O = new T.Object3D(), C = new T.Color();
+  const rnd = ((s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; })(4711), near = (x, z) => { let d = 1e9; for (const r of bay.full[1].ribs) if (!r.ramp) for (let i = 0; i < r.segs; i += 3) if (r === R ? r.s[i] > bay.from && r.s[i] < bay.to : r.name === 'skleny') d = Math.min(d, Math.hypot(r.px[i] - x, r.pz[i] - z)); return d; };
+  // místa podél trouby: dál od osy, na dně
+  const spots = (n, d0, d1) => { const L = []; for (let k = 0; k < n * 5 && L.length < n; k++) { const s = a + 25 + rnd() * (b - a - 50), sd = rnd() < 0.5 ? -1 : 1; R.at(s, sd * (d0 + rnd() * (d1 - d0)), A); if (near(A.x, A.z) < d0 - 0.5) continue; const y = bay.floor(A.x, A.z); if (y > -9) continue; L.push([A.x, y, A.z]); } return L; };
+  const inst = (geo, mat, list, name) => { if (!list.length) return; const m = new T.InstancedMesh(geo, mat, list.length); m.name = name; m.receiveShadow = !low; list.forEach((e, k) => { O.position.set(...e.p); O.rotation.set(e.rx || 0, e.yaw ?? rnd() * 6.28, e.rz || 0); O.scale.setScalar(e.s); O.updateMatrix(); m.setMatrixAt(k, O.matrix); m.setColorAt(k, C.set(e.c ?? 0xffffff)); }); m.computeBoundingSphere(); G.add(m); return m; };
+  // korály: model rozdělený na skupiny podél trati kvůli ořezu
+  const src = bay.models['velryba-koral']; let geo = null, map = null; src?.traverse((o) => { if (o.isMesh && !geo) { o.updateWorldMatrix(true, false); geo = o.geometry.clone().applyMatrix4(o.matrixWorld); map = o.material.map; } });
+  if (geo) {
+    geo.computeBoundingBox(); const bb = geo.boundingBox; geo.translate(0, -bb.min.y, 0); geo.scale(...Array(3).fill(1 / (bb.max.y - bb.min.y)));
+    const m = patch(make({ map, roughness: 0.6 }), 'koral', { glow: 'outgoingLight+=diffuseColor.rgb*.16;' }), L = spots(low ? 12 : 30, 15, 44).map((p) => ({ p: [p[0], p[1] - 0.7, p[2]], s: 9 + rnd() * 9 })), cell = new Map();
+    for (const e of L) { const k = Math.floor(e.p[0] / 110) + ':' + Math.floor(e.p[2] / 90); (cell.get(k) || cell.set(k, []).get(k)).push(e); } for (const q of cell.values()) inst(geo, m, q, 'Korály');
+  }
+  // lízátkové rostliny: stonek a zatočené lízátko; pohupují se
+  const sway = 'float sw=(position.y+.5)*.10; transformed.x+=sin(uTime*1.1+instanceMatrix[3].x*.3)*sw*4.; transformed.z+=cos(uTime*.8+instanceMatrix[3].z*.3)*sw*3.;';
+  const stem = patch(make({ roughness: 0.4 }), 'stonek', { vert: sway.replace('position.y+.5', 'position.y'), glow: 'outgoingLight+=diffuseColor.rgb*.15;' });
+  const swirl = patch(make({ roughness: 0.25 }), 'lizatko', { vert: sway.replace('(position.y+.5)', '1.'), color: 'vec2 lq=vObj.xy-vec2(0.,1.18); float la=atan(lq.y,lq.x)/6.2832, lr=length(lq); diffuseColor.rgb=mix(vec3(1.,.96,.92),diffuseColor.rgb,band(la+lr*4.6,.5));', glow: 'outgoingLight+=diffuseColor.rgb*.2;' });
+  const POP = [0xff5f8f, 0x37c9a0, 0xffb43a, 0x9a6cf0, 0x35a8ec], pops = spots(low ? 24 : 80, 13.5, 50).map((p, k) => ({ p: [p[0], p[1] - 0.4, p[2]], s: 5 + rnd() * 9, yaw: rnd() * 6.28, c: POP[k % 5] }));
+  inst(new T.CylinderGeometry(0.022, 0.034, 1, 7, 4).translate(0, 0.5, 0), stem, pops.map((e) => ({ ...e, c: 0xf3ffe9 })), 'Stonky'); inst(new T.CylinderGeometry(0.23, 0.23, 0.09, 26).rotateX(Math.PI / 2).translate(0, 1.18, 0), swirl, pops, 'Lízátka');
+  // gumové kameny
+  const gum = patch(make({ roughness: 0.28 }), 'kamen', { glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.); outgoingLight+=diffuseColor.rgb*(.1+rim*.5);' });
+  inst(new T.SphereGeometry(1, 12, 7).scale(1, 0.72, 1), gum, spots(low ? 40 : 150, 12.5, 56).map((p, k) => ({ p, s: 0.8 + rnd() * 3.2, c: [0xff7f9f, 0xffd05a, 0x6fdcc0, 0xc79af5, 0xff9d5c][k % 5] })), 'Gumové kameny');
+  // medúzy z průhledného želé: zvon a chapadla
+  const jellyM = patch(new T.MeshStandardMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, roughness: 0.2 }), 'meduza', { vert: 'float ph=uTime*1.7+instanceMatrix[3].x; float beat=sin(ph); transformed.xz*=1.+.13*beat*(position.y>0.?1.:.5); transformed.y+=beat*.5; if(position.y<0.) transformed.x+=sin(ph*1.3+position.y*3.)*.14*-position.y;', color: 'diffuseColor.a=vObj.y>-.02?.42:.55;', glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),1.6); outgoingLight+=diffuseColor.rgb*(.35+.8*rim); diffuseColor.a=min(.9,diffuseColor.a+rim*.4);' });
+  const bell = new T.SphereGeometry(1, 18, 9, 0, Math.PI * 2, 0, Math.PI * 0.52).scale(1, 0.85, 1).toNonIndexed(), arms = Array.from({ length: 7 }, (_, k) => { const f = k / 7 * 6.283, q = 0.55; return kit.tube([0, 1, 2, 3, 4, 5].map((j) => [Math.cos(f + j * 0.18) * q * (1 - j * 0.07), -0.02 - j * 0.36, Math.sin(f + j * 0.18) * q * (1 - j * 0.07)]), (u) => 0.085 * (1 - u * 0.75), { sides: 5 }).toNonIndexed(); });
+  const join = (L) => { const g = new T.BufferGeometry(); for (const [k, w] of [['position', 3], ['normal', 3], ['uv', 2]]) { const q = new Float32Array(L.reduce((n, e) => n + e.attributes[k].array.length, 0)); let o = 0; for (const e of L) { q.set(e.attributes[k].array, o); o += e.attributes[k].array.length; } g.setAttribute(k, new T.BufferAttribute(q, w)); } return g; };
+  const float = (n, d0, d1, y0, y1) => spots(n, d0, d1).map((p) => [p[0], Math.min(-7, Math.max(p[1] + 6, y0 + rnd() * (y1 - y0))), p[2]]);
+  const jm = inst(join([bell, ...arms]), jellyM, float(low ? 8 : 26, 15, 40, -32, -9).map((p, k) => ({ p, s: 1.8 + rnd() * 2.6, c: [0xff8fc0, 0xffc66a, 0x9fd8ff, 0xc8a2ff][k % 4] })), 'Medúzy'); if (jm) jm.renderOrder = 5;
+  // hejna želé rybek krouží kolem svých středů
+  const fishG = join([new T.SphereGeometry(0.5, 10, 7).scale(1.5, 0.85, 0.42).toNonIndexed(), new T.ConeGeometry(0.42, 0.7, 4).rotateZ(-Math.PI / 2).scale(1, 1, 0.3).translate(-0.98, 0, 0).toNonIndexed()]);
+  const fishM = patch(make({ roughness: 0.25 }), 'rybka', { vert: `float fr=5.+fract(instanceMatrix[3].x*.77)*7., fa=uTime*(.35+fract(instanceMatrix[3].z*.31)*.3)+instanceMatrix[3].x; transformed.z+=sin(uTime*9.+position.x*2.5+instanceMatrix[3].x)*.13*(1.-position.x); float fc=cos(fa), fs=sin(fa); transformed=vec3(-transformed.x*fs+transformed.z*fc+fc*fr,transformed.y+sin(fa*2.)*.7,transformed.x*fc+transformed.z*fs+fs*fr);`, color: 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.95,.85),band(vObj.x*1.6+.2,.35));', glow: 'outgoingLight+=diffuseColor.rgb*.25;' });
+  const shoals = float(low ? 5 : 14, 22, 42, -26, -10), fl = []; shoals.forEach((p, k) => { for (let i = 0; i < 9; i++) fl.push({ p: [p[0] + rnd() * 3, p[1] + rnd() * 5 - 2.5, p[2] + rnd() * 3], s: 0.7 + rnd() * 0.6, yaw: 0, c: [0xffa02e, 0xff5f8f, 0xffe066, 0x5fe0c0][k % 4] }); }); inst(fishG, fishM, fl, 'Rybky');
+  // bubliny stoupají
+  const bubM = patch(new T.MeshBasicMaterial({ transparent: true, depthWrite: false }), 'bublina', { raw: true, vert: 'float by=mod(uTime*(1.8+fract(instanceMatrix[3].x)*1.6)+fract(instanceMatrix[3].z*.7)*36.,-instanceMatrix[3].y); transformed+=vec3(sin(by*.8+instanceMatrix[3].x)*.6,by,0.)/length(instanceMatrix[0].xyz);', color: 'vec3 bn=normalize(vObj), bv=normalize(cameraPosition-vPos); float bf=pow(1.-abs(dot(normalize(cross(dFdx(vPos),dFdy(vPos))),bv)),1.5); diffuseColor=vec4(.8,1.,1.,.12+.6*bf);' });
+  const bm = inst(new T.SphereGeometry(1, 8, 5), bubM, spots(low ? 40 : 140, 12.5, 40).map((p) => ({ p, s: 0.12 + rnd() ** 2 * 0.5 })), 'Bubliny'); if (bm) { bm.frustumCulled = false; bm.renderOrder = 5; }
+  bay.deep.push(G); kit.layer();
+}

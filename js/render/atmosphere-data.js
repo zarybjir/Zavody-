@@ -15,6 +15,10 @@ export const ATM = {
     horizon:0xeec0a6,zenith:0x4f86c6,cloudTop:0xffe2cd,cloudBottom:0xc9a6a8,
     glow:0xffc995,ground:0xb98a62,key:0xffd9a8,fill:0xd8d6e2,hemi:.72,sun:3.5,near:150,far:880,direction:[DX,1,DZ]
   },
+  'limonadova-velryba':{
+    horizon:0xf4d9b4,zenith:0x52a0e1,cloudTop:0xfff1dc,cloudBottom:0xd9b9b4,
+    glow:0xffd9a0,ground:0xd9d3c4,key:0xfff0d2,fill:0xd3ecfa,hemi:1.0,sun:3.2,near:240,far:1150,direction:[-.62,1,.42]
+  },
   'zmrzlinovy-pohar': {
     horizon:0x9fe5fa,zenith:0x3e70df,cloudTop:0xfff4e3,cloudBottom:0xb1a3e4,
     glow:0xffdfa9,ground:0xde978e,hemi:1.04,sun:1.94,near:104,far:420

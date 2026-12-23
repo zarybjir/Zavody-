@@ -1,0 +1,93 @@
+// Moře: hladina shora i zespodu, dno a útes jako jedno výškové pole, obzor nad vodou i pod vodou a sluneční paprsky.
+import { TUBE, LIFT } from './tunel.js';
+import { POSES, depth, toLocal } from './tvar.js';
+const RATE = 1.9;
+// Světlo společné všem materiálům: pod hladinou ubývá červená a po plochách běží odlesky vln.
+export const SEA_PARS = (low) => `uniform float uWay,uBelly;
+float caustic(vec2 p){
+  vec2 q=mod(p*.33,6.28318)-250.; vec2 i=q; float c=1.;
+  for(int n=0;n<${low ? 2 : 4};n++){ float t=uTime*.55*(1.-3.5/float(n+1)); i=q+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x)); c+=1./length(vec2(q.x/(sin(i.x+t)/.005),q.y/(cos(i.y+t)/.005))); }
+  c=1.17-pow(c/${low ? '2.' : '4.'},1.4); return pow(abs(c),8.);
+}`;
+export const SEA_GLOW = `
+  if(vPos.y<0.){ float dep=clamp(-vPos.y/34.,0.,1.); vec3 wn=normalize(cross(dFdx(vPos),dFdy(vPos))); if(dot(wn,cameraPosition-vPos)<0.) wn=-wn;
+    outgoingLight*=mix(vec3(.94,.98,1.),vec3(.78,.88,1.),dep);
+    outgoingLight+=(diffuseColor.rgb*.8+.10)*vec3(.86,1.,1.)*caustic(vPos.xz+vPos.y*.35)*(.9-.45*dep)*smoothstep(-.1,.75,wn.y)*smoothstep(0.,-3.,vPos.y); }`;
+
+export function buildSea(kit) {
+  const { T, low, tex, root, patch, make, mesh, bay } = kit, under = { value: 0 };
+  // ---------- obzor: dvě panoramata, prolnou se při potopení ----------
+  const A = tex['v-more'], D = tex['v-hlubina'];
+  if (A && D) {
+    A.wrapT = D.wrapT = T.ClampToEdgeWrapping; A.wrapS = D.wrapS = T.RepeatWrapping;
+    const pos = [], uv = [], idx = [], N = 64, E = [-70, -40, -20, -8, 0, 8, 18, 30, 42, 54, 70, 90];
+    E.forEach((e, j) => { for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, r = e * Math.PI / 180; pos.push(800 * Math.cos(r) * Math.cos(a), 800 * Math.sin(r), 800 * Math.cos(r) * Math.sin(a)); uv.push(i / N, e); if (j && i) { const p = (j - 1) * (N + 1) + i - 1, q = p + N + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); } } });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const m = patch(new T.MeshBasicMaterial({ side: T.DoubleSide, depthWrite: false, fog: false }), 'obzor', { raw: true, uniforms: { uA: { value: A }, uD: { value: D }, uUnder: under }, pars: 'uniform sampler2D uA,uD; uniform float uUnder;\n', vert: 'transformed+=cameraPosition;',
+      // svisle: hrana moře leží v obraze na 0,452 výšky, obraz zabírá 54 stupňů
+      color: 'float v=vTex.y/54.; vec3 a=texture2D(uA,vec2(vTex.x*2.,clamp(.452+v,.02,.995))).rgb, d=texture2D(uD,vec2(vTex.x*2.+.13,clamp(.42+v*1.05,.02,.985))).rgb; diffuseColor.rgb=mix(a,mix(d,vec3(.03,.47,.55),.62),uUnder*(1.-smoothstep(1.5,5.,vTex.y)));' });
+    const sky = mesh(g, m, 'Obzor'); sky.frustumCulled = false; sky.renderOrder = -50; sky.receiveShadow = false;
+  }
+
+  // ---------- hladina s otvory pro ústí tunelu ----------
+  const n = low ? 128 : 256, box = { x: 20, z: 0, w: 420 }, data = new Uint8Array(n * n), r = bay.full[1].main, near = []; for (let i = 0; i < r.segs; i++) if (r.s[i] > bay.from && r.s[i] < bay.to && r.py[i] < 6 && r.py[i] > -13.2) near.push(i);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = box.x + (i + 0.5) / n * box.w, z = box.z + (j + 0.5) / n * box.w; let d = 40; for (const k of near) d = Math.min(d, Math.hypot(r.px[k] - x, r.pz[k] - z) - Math.sqrt(Math.max(0, TUBE * TUBE - (r.py[k] + LIFT) ** 2)) - 0.3); data[j * n + i] = Math.max(0, Math.min(255, 128 + d * 8)); }
+  const hole = new T.DataTexture(data, n, n, T.RedFormat); hole.minFilter = hole.magFilter = T.LinearFilter; hole.needsUpdate = true;
+  // kde hladinu ohraničuje tělo velryby (poloha 0): uvnitř je malinová šťáva
+  const nb = low ? 64 : 128, bd = new Uint8Array(nb * nb); for (let j = 0; j < nb; j++) for (let i = 0; i < nb; i++) bd[j * nb + i] = Math.max(0, Math.min(255, 128 + 30 * depth(toLocal(POSES[0], box.x + (i + 0.5) / nb * box.w, 0, box.z + (j + 0.5) / nb * box.w))));
+  const inner = new T.DataTexture(bd, nb, nb, T.RedFormat); inner.minFilter = inner.magFilter = T.LinearFilter; inner.needsUpdate = true;
+  const water = patch(make({ color: 0x17b9bd, roughness: 0.12, envMapIntensity: 0.55, side: T.DoubleSide }), 'hladina', { raw: true, uniforms: { uHole: { value: hole }, uBody: { value: inner } },
+    pars: `uniform sampler2D uHole,uBody;
+      float wv(vec2 p){ return sin(p.x*.9+uTime*${(RATE * 0.5).toFixed(2)})*sin(p.y*1.1-uTime*.7)+.6*sin(p.x*.37-p.y*.53+uTime*.6); }`,
+    color: `
+      vec2 hq=(vPos.xz-vec2(${box.x}.,${box.z}.))/${box.w}.; bool only1=hq.x>0.&&hq.y>0.&&hq.x<1.&&hq.y<1.;
+      if(only1 && uWay>.5 && uWay<1.5 && (texture2D(uHole,hq).r*255.-128.)/8.<0.) discard;
+      vec2 q=vPos.xz*.13; float dist=distance(vPos,cameraPosition), fine=1.-smoothstep(.12,.7,length(fwidth(q))), n1=wv(q+vec2(wv(q*.6),wv(q.yx*.7))*.7), n2=wv(q.yx*5.3+n1)*fine;
+      vec3 toCam=normalize(cameraPosition-vPos); float fr=pow(1.-abs(toCam.y),3.);
+      if(gl_FrontFacing){
+        float net=caustic(vPos.xz*.8)*exp(-dist*.012);
+        diffuseColor.rgb=mix(vec3(.01,.33,.44),vec3(.05,.62,.66),.5+.34*n1)+vec3(.35,.5,.4)*net;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.80,.56),fr*.34);
+        // malinová šťáva v břiše
+        if(only1 && uBelly>.5 && texture2D(uBody,hq).r>.5) diffuseColor.rgb=mix(vec3(.62,.05,.20),vec3(.95,.22,.38),.5+.3*n1)+vec3(.5,.25,.25)*net;
+      } else {
+        float win=smoothstep(.45,.95,abs(toCam.y)); diffuseColor.rgb=mix(vec3(.05,.52,.62),vec3(.62,1.,.96),clamp(win+.25*n1,0.,1.))+vec3(.6,.7,.6)*caustic(vPos.xz*.5)*.7;
+      }`,
+    norm: 'normal=normalize(normal+(viewMatrix*vec4(.05*n2+.05*n1*fine,0.,.05*wv(q*4.1)*fine,0.)).xyz*(gl_FrontFacing?1.:-1.));',
+    glow: `if(gl_FrontFacing) outgoingLight+=vec3(1.,.86,.62)*smoothstep(1.25,1.9,wv(q*6.1+n1*1.7)*wv(q.yx*8.3-n1*2.3))*fine*.55; else outgoingLight=diffuseColor.rgb*1.05;` });
+  water.userData.sea = true;
+  const W = mesh(new T.PlaneGeometry(2600, 2600).rotateX(-Math.PI / 2), water, 'Hladina'); W.receiveShadow = false; W.renderOrder = 1;
+
+  // ---------- dno a cukrový útes: jedno výškové pole ----------
+  const size = 1240, seg = low ? 100 : 160, g = new T.PlaneGeometry(size, size, seg, seg).rotateX(-Math.PI / 2), p = g.attributes.position, c = new Float32Array(p.count * 3), S = bay.S, main = kit.track.main, L = main.len;
+  const land = (s) => (s > S.soutok + 8 && s < S.hrana - 4) || (s > S.dopad - 8 && s < S.zdymadlo - 24), pts = [];   // kde silnice leží na pevnině
+  for (let i = 0; i < main.segs; i += 2) if (!main.gap[i]) pts.push([main.px[i], main.py[i], main.pz[i], land(main.s[i]) ? 1 : 0, main.hw[i]]);
+  for (const f of bay.full) for (let i = 0; i < f.main.segs; i += 2) if (f.main.s[i] > bay.from && f.main.s[i] < bay.to && f.main.py[i] < 0) pts.push([f.main.px[i], f.main.py[i] - 5, f.main.pz[i], 0, f.main.hw[i]]);
+  const wob = (x, z) => Math.sin(x * 0.031 + Math.sin(z * 0.019) * 2) * Math.cos(z * 0.027 - x * 0.008), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let k = 0; k < p.count; k++) {
+    const x = p.getX(k), z = p.getZ(k), w = wob(x, z); let h = -41 + 5 * w + 2.4 * Math.sin(x * 0.09 + z * 0.05), top = 1e9;
+    for (const q of pts) { const d = Math.hypot(q[0] - x, q[2] - z); if (q[3] && d < 74) h = Math.max(h, q[1] - 1.7 - Math.max(0, d - q[4] - 9 - 5 * w) * (1.5 + 0.35 * w)); if (d < q[4] + 9) top = Math.min(top, q[1] - 1.7); }
+    p.setY(k, Math.min(h, top));  const y = Math.min(h, top), up = sm(-2, 6, y), band = Math.sin(y * 0.42 + w * 1.6) > 0.1; const col = up > 0.5 ? (band ? [0.98, 0.80, 0.80] : [1, 0.95, 0.88]) : [1, 0.93, 0.86]; c.set(col, k * 3);
+  }
+  bay.floor = (x, z) => { const u = (x / size + 0.5) * seg, v = (z / size + 0.5) * seg, i = Math.min(seg - 1, Math.max(0, Math.floor(u))), j = Math.min(seg - 1, Math.max(0, Math.floor(v))), a = u - i, b = v - j, y = (m, n) => p.getY(n * (seg + 1) + m); return (y(i, j) * (1 - a) + y(i + 1, j) * a) * (1 - b) + (y(i, j + 1) * (1 - a) + y(i + 1, j + 1) * a) * b; };
+  g.computeVertexNormals(); g.setAttribute('color', new T.BufferAttribute(c, 3)); const dno = tex['v-dno'] || null;
+  kit.mats.dno = patch(make({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.25 }), 'dno', { uniforms: { uSand: { value: dno } }, pars: 'uniform sampler2D uSand;\n',
+    color: `vec3 gN=abs(normalize(cross(dFdx(vPos),dFdy(vPos)))); float steep=smoothstep(.62,.3,gN.y), above=smoothstep(-1.,3.,vPos.y);
+      ${dno ? 'vec3 sand=texture2D(uSand,vPos.xz/19.).rgb*mix(vec3(1.),texture2D(uSand,vPos.zx/83.).rgb*1.35,.5); vec3 wall=texture2D(uSand,vec2(vPos.x+vPos.z,vPos.y*1.7)/31.).rgb;' : 'vec3 sand=vec3(.86,.68,.52), wall=sand;'}
+      float lay=sin(vPos.y*.42+sin(vPos.x*.05)*1.3+sin(vPos.z*.06)); vec3 cliff=mix(vec3(1.,.93,.84),vec3(.95,.52,.58),smoothstep(-.15,.15,lay))*(.72+.5*dot(wall,vec3(.33)));
+      vec3 crest=mix(vec3(1.,.96,.9),sand,.32); diffuseColor.rgb=mix(sand*1.06,mix(crest,cliff,steep),above);` });
+  mesh(g, kit.mats.dno, 'Dno a útes');
+
+  // ---------- paprsky světla pod vodou ----------
+  const rays = kit.quads(), R = bay.full[1].main, a = {}; for (let s = bay.from + 60; s < bay.to - 110; s += low ? 34 : 17) { const i = Math.round(s / 17), sd = i % 2 ? 1 : -1; R.at(s, sd * (24 + (i * 13) % 34), a); const w = 3 + (i * 7) % 5; for (const [ux, uz] of [[1, 0.3], [-0.3, 1]]) rays.q([a.x - ux * w, -0.6, a.z - uz * w], [a.x + ux * w, -0.6, a.z + uz * w], [a.x + ux * w * 2 + 9, -40, a.z + uz * w * 2 - 6], [a.x - ux * w * 2 + 9, -40, a.z - uz * w * 2 - 6], 0xffffff, [[0, 1], [1, 1], [1, 0], [0, 0]]); }
+  const rm = patch(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false }), 'paprsky', { raw: true, color: 'float e=vTex.x*(1.-vTex.x)*4.; diffuseColor=vec4(.45,.95,.9,e*e*vTex.y*smoothstep(1.,.8,vTex.y)*(.17+.07*sin(uTime*.7+vPos.x*.12+vPos.z*.09))*(1.-smoothstep(90.,170.,distance(vPos,cameraPosition))));' });
+  bay.deep = [mesh(rays.geo(), rm, 'Paprsky')]; bay.deep[0].renderOrder = 4; bay.high = [];
+
+  // ---------- kamera pod hladinou ----------
+  const C = (h) => new T.Color(h), air = C(0xf4d9b4), sea = C(0x2cb6c4), hemi0 = C(0xd3ecfa), hemi1 = C(0x9fe9f2), gr0 = C(0xd9d3c4), gr1 = C(0x2f9fb0);
+  root.userData.eye = (cam, view) => {
+    const u = under.value = sm(1.2, -3.5, cam.position.y), f = view.scene.fog; f.color.copy(air).lerp(sea, u); f.near = 240 + (26 - 240) * u; f.far = 1150 + (250 - 1150) * u; view.scene.background?.copy?.(f.color);
+    view.hemi.color.copy(hemi0).lerp(hemi1, u); view.hemi.groundColor.copy(gr0).lerp(gr1, u); view.hemi.intensity = 0.9 + 0.55 * u; view.sun.intensity = 3.4 - 1.1 * u;
+    for (const o of bay.deep) o.visible = u > 0; for (const o of bay.high) o.visible = u < 1;
+  };
+}

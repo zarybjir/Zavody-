@@ -376,7 +376,7 @@ export class View {
       this.scene.background.set(atm.horizon);this.scene.fog.color.set(atm.horizon);
       this.weatherFar=!world.arena&&['bonbonove-mesto','cukrova-hora'].includes(world.track.id)?atm.far:0;
       this.weatherNear=atm.near;this.scene.fog.near=atm.near;this.scene.fog.far=atm.far;
-      this.skyDome.visible=!world.track.def.propast&&!(world.track.def.cukrovar&&Assets.tex['c-panorama']);   // propast má vlastní pozadí
+      this.skyDome.visible=!world.track.def.propast&&!(world.track.def.velryba&&Assets.tex['v-more'])&&!(world.track.def.cukrovar&&Assets.tex['c-panorama']);   // propast má vlastní pozadí
       setSkyPalette(this.skyDome,atm);this.lightDirection=atm.direction?new THREE.Vector3(...atm.direction).normalize().multiplyScalar(100):null;
       this.sun.color.set(atm.key??(world.track.id==='pernikova-vesnicka'?0xffc089:TH.sun));this.sun.intensity=atm.sun*1.07;
       this.hemi.color.set(atm.fill??(world.track.id==='pernikova-vesnicka'?0xdad7ff:TH.sky));this.hemi.groundColor.set(atm.ground);this.hemi.intensity=atm.hemi*.9;
@@ -544,7 +544,7 @@ export class View {
       const pulse=ambientFx?.11*Math.sin(this.world.time*39+i):0;
       m.flame.scale.set(1,1,(.68+.46*pose.speed+pulse)*clamp(k.boostT*8,0,1));
       // stín na povrchu pod autem – při skoku ukazuje, kam auto dopadne
-      track.ground(x, y + 0.3, z, 0, Q);
+      (k.trk||track).ground(x, y + 0.3, z, 0, Q);
       m.shadow.position.set(x + Q.nx * 0.05, Q.y + Q.ny * 0.05, z + Q.nz * 0.05);
       m.shadow.quaternion.setFromUnitVectors(V.set(0, 0, 1), UP.set(Q.nx, Q.ny, Q.nz));
       const shadowScale=clamp(1+(y-Q.y)*.035,1,1.65);
@@ -599,7 +599,7 @@ export class View {
       }else if(k.out && this.world.arena.mode!=='blitz'){
         const lead=this.world.race.order.find(id=>!this.world.karts[id].out)??this.world.race.order[0];
         cc.update(this.world.karts[lead],this.karts[lead].g.position,this.karts[lead].yaw,track,T,dt,false,this.actionCam);
-      }else cc.update(k, m.g.position, m.yaw, track, T, dt, this.backs[i],this.actionCam);
+      }else cc.update(k, m.g.position, m.yaw, k.trk||track, T, dt, this.backs[i],this.actionCam);
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
       this.decor.userData.cull(cc.cam,this.detailLevel,k);
       this.trackMesh.userData.cullCave?.(cc.cam);
@@ -607,6 +607,7 @@ export class View {
       this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(this.lightDirection??(this.track.id==='pernikova-vesnicka'?V.set(51,34,-83):this.track.id === 'cokoladova-spirala' ? V.set(64, 52, -62) : V.set(64, 68, 34)));   // světlo (a stíny) sleduje auto výřezu
       this.cover?.update(ambientFx ? this.world.time : 0, cc.cam);
       this.skyDome.userData.update?.(ambientFx ? this.world.time : 0,weather);
+      this.trackMesh.userData.eye?.(cc.cam,this);   // pod hladinou jiná mlha a pozadí
       centerSky(this.skyDome, cc.cam); R.render(this.scene, cc.cam);
     });
   }

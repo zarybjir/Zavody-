@@ -44,7 +44,7 @@ export class Hud {
     // čtyři hráči uprostřed obrazovky, tři ve volné čtvrtině
     this.map.className = n === 1 ? '' : n === 3 ? 'mid q4' : n === 2 ? (rects[1].x > 0 ? 'midb' : 'midl') : 'mid';
     const m = world.track.main; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
-    for (const r of world.track.ribs) if (r === m || r.kind === 'branch') for (let i = 0; i < r.n; i++) { x0 = Math.min(x0, r.px[i]); x1 = Math.max(x1, r.px[i]); z0 = Math.min(z0, r.pz[i]); z1 = Math.max(z1, r.pz[i]); }
+    for (const r of world.ways ? [0, 1, 2].map((i) => world.ways.V.full(i).main) : world.track.ribs) if (r === m || world.ways || r.kind === 'branch') for (let i = 0; i < r.n; i++) { x0 = Math.min(x0, r.px[i]); x1 = Math.max(x1, r.px[i]); z0 = Math.min(z0, r.pz[i]); z1 = Math.max(z1, r.pz[i]); }
     this.box = world.arena?bounds(world.arena.plan):[x0, x1, z0, z1]; this.size = 0; this.resize();
   }
   // velikost minimapy podle okna; podklad (trať) se kreslí jednou do zvláštního plátna
@@ -57,7 +57,7 @@ export class Hud {
     for (const c of [this.map, this.base]) { c.width = c.height = px; }
     const [x0, x1, z0, z1] = this.box, pad = px * 0.08, sc = (px - 2 * pad) / Math.max(x1 - x0, z1 - z0);
     this.sc = sc; this.ox = px / 2 - (x0 + x1) / 2 * sc; this.oz = px / 2 - (z0 + z1) / 2 * sc;   // pohled shora: x doprava, z dolů
-    const g = this.base.getContext('2d'), track = this.world.track, m = track.main;
+    const g = this.base.getContext('2d'), ways = this.world.ways, track = ways ? ways.V.full(ways.way) : this.world.track, m = track.main; this.way = ways?.way;   // přepínané cesty: jen ta otevřená
     g.clearRect(0, 0, px, px); g.lineJoin = g.lineCap = 'round';
     if(this.world.arena){
       this.dot=px*.035;
@@ -171,7 +171,8 @@ export class Hud {
     });
     // minimapa: soupeři malé tečky, hráči větší s bílým okrajem a nahoře
     this.resize();
-    const g = this.map.getContext('2d'), px = this.size; g.clearRect(0, 0, px, px); g.drawImage(this.base, 0, 0);
+    const g = this.map.getContext('2d'), px = this.size; g.clearRect(0, 0, px, px); if (this.world.ways && this.world.ways.way !== this.way) { this.size = 0; this.resize(); }
+    g.drawImage(this.base, 0, 0);
     if(w.arena){
       const A=w.arena,goal=A.mode==='hill'?A.zone:A.mode==='heist'?A.bank:null;
       if(goal){

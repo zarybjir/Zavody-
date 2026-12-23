@@ -16,7 +16,7 @@ if (run('tvar')) {
   for (const [key, t] of all) {
     const m = t.main; assert.ok(Math.abs(m.len - all.get('0:0').len) < 0.01, key);
     // společné úseky leží ve všech cestách na stejném místě, takže přepnutí autem nepohne
-    const A = {}, B = {}, a = all.get('0:0').main; for (let s = 0; s < m.len; s += 3) if (s < S.fork || s > S.soutok + 6) { a.at(s, 3, A); m.at(s, 3, B); assert.ok(Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) < 0.35, `${key}: s ${s} posun ${Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z).toFixed(2)}`); }
+    const A = {}, B = {}, a = all.get('0:0').main; for (let s = 0; s < m.len; s += 3) if (s < S.fork - 12 || s > S.soutok + 10) { a.at(s, 3, A); m.at(s, 3, B); assert.ok(Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) < 0.1, `${key}: s ${s} posun ${Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z).toFixed(2)}`); }
     let sl = 0; for (let i = 0; i < m.segs; i++) if (!m.gap[i]) sl = Math.max(sl, Math.abs(m.ty[i])); assert.ok(sl < 0.2, key + ' sklon ' + sl);
   }
   console.log('tvar OK, kolo', w.track.len.toFixed(0), 'm');

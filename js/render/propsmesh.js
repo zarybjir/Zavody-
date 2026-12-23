@@ -188,7 +188,7 @@ export class PropsView {
     // stav pro vykreslení každého objektu: základní natočení (podle svahu a směru trati), otáčení pohybem, zhoupnutí
     const A = {};
     this.state = this.list.map((p) => {
-      if (p.hs === p.hs) (p.m || world.track.main).at(p.hs, p.hd, A);
+      if (p.hs === p.hs) (p.m || (p.trk || world.track).main).at(p.hs, p.hd, A);
       const yaw = PROP_IDS[p.kind] === 'donut' || PROP_IDS[p.kind] === 'goo' ? A.yaw : PROP_IDS[p.kind] === 'cube' || PROP_IDS[p.kind] === 'tree' ? p.id * 1.3 : 0;
       N.set(p.nx, p.ny, p.nz); if (PROP_IDS[p.kind] === 'tree') N.lerp(Y, 0.7).normalize();   // strom stojí skoro svisle i na svahu
       let sink = 0;
@@ -231,9 +231,9 @@ export class PropsView {
   }
 
   frame(alpha, dt) {
-    const time = this.world.time, track = this.world.track;
+    const time = this.world.time, track = this.world.track, way = this.world.ways?.way, turned = way !== this.way; this.way = way;
     for (const K of this.kinds) {
-      if (!K || K.done) continue;
+      if (!K || (K.done && !turned)) continue;
       K.done = K.fixed;   // pevné objekty bez pohybu stačí umístit jednou
       K.items.forEach((p, i) => {
         const st = this.state[p.id], name = PROP_IDS[p.kind];
@@ -251,7 +251,7 @@ export class PropsView {
         if (p.hits !== st.hits || (p.away && !st.away)) st.wob = 1;
         st.hits = p.hits; st.away = p.away;
         st.wob = Math.max(0, st.wob - dt * 1.6);
-        const grow = p.born > 0 ? clamp((time - p.born) / 0.35, 0.01, 1) : 1;
+        const grow = p.way !== undefined && p.way !== way ? 0.0001 : p.born > 0 ? clamp((time - p.born) / 0.35, 0.01, 1) : 1;
         // Měkké sladkosti se po úderu zmáčknou a pružně vrátí do tvaru.
         const softness = name === 'mallow' ? 0.32 : name === 'gumball' ? 0.16 : name === 'donut' ? 0.12 : 0;
         const w = name === 'jelly' ? Math.sin(st.wob * 22) * st.wob * 0.22

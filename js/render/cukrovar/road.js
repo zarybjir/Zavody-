@@ -3,8 +3,9 @@ import { roadShade } from './daylight.js';
 import { EDGE } from '../../sim/track.js';
 import { PAL, smooth } from './kit.js';
 
-export function buildRoad(kit) {
-  const { T, track, put, low } = kit, main = track.main, U = {}, up = (p, h) => [p[0], p[1] + h, p[2]], lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+// sel(r, s) = které úseky pásu se kreslí (přepínané cesty); bez něj celá trať
+export function buildRoad(kit, track = kit.track, sel = null) {
+  const { T, put, low } = kit, skip = (r, i) => !!sel && !sel(r, r.s[i]), main = track.main, U = {}, up = (p, h) => [p[0], p[1] + h, p[2]], lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   const edge = (r, i, side, o = 0) => { const w = side * (r.hw[i] + o); return [r.px[i] + r.rx[i] * w, r.py[i] + r.ry[i] * w, r.pz[i] + r.rz[i] * w]; }, at = (r, s, d, h = 0) => { const a = r.at(s, d, {}); return [a.x, a.y + h, a.z]; };
   const other = (r, p, m = 0) => !!track.onOtherRoad(p[0], p[1], p[2], r.id, m);
   const cross = (r, p, q, op) => { let lo = 0, hi = 1; for (let k = 0; k < 12; k++) { const t = (lo + hi) / 2; if (other(r, lerp(p, q, t)) === op) lo = t; else hi = t; } return lerp(p, q, lo); };
@@ -16,7 +17,7 @@ export function buildRoad(kit) {
   const TINT = { zlab: 0xbfeedd, skluz: 0xffb9a4 }, B = new Map(), batch = (k) => { let b = B.get(k); if (!b) B.set(k, b = [kit.quads(), kit.quads()]); return b; };
 
   for (const r of ribs) for (let i = 0; i < r.segs; i++) {
-    if (r.gap[i]) continue; const j = (i + 1) % r.n, a = edge(r, i, -1), b = edge(r, i, 1), c = edge(r, j, 1), d = edge(r, j, -1), O = over.get(r), isB = r !== main, [top, body] = batch(r.id + ':' + Math.floor(r.s[i] / 90));
+    if (r.gap[i] || skip(r, i)) continue; const j = (i + 1) % r.n, a = edge(r, i, -1), b = edge(r, i, 1), c = edge(r, j, 1), d = edge(r, j, -1), O = over.get(r), isB = r !== main, [top, body] = batch(r.id + ':' + Math.floor(r.s[i] / 90));
     if (isB && O[0][i] && O[1][i] && O[0][j] && O[1][j]) continue;
     const lap = isB && (O[0][i] || O[1][i] || O[0][j] || O[1][j]), sink = (p) => { if (!isB) return p; if (lap) { track.ground(p[0], p[1], p[2], 0, U); if (U.rib >= 0 && U.rib !== r.id && Math.abs(p[1] - U.y) < 0.2) return [p[0], U.y - 0.03 - 0.06 * smooth(0, 1.6, U.hw - Math.abs(U.d)), p[2]]; } return up(p, -0.02); };
     const tint = isB && r.surf[i] ? TINT[r.name] : 0;   // kluzký žlab a drobkový skluz mají vlastní barvu
@@ -42,7 +43,7 @@ export function buildRoad(kit) {
     if (!b.empty) put('matte', b.geo(), { key: k, name: 'Boky silnice' }); }
 
   // ---------- okraje ----------
-  const runs = []; for (const r of ribs) for (const side of [-1, 1]) { const E = side < 0 ? r.eL : r.eR, O = over.get(r)[side < 0 ? 0 : 1], kind = (i) => r.gap[i] ? '' : E[i] === EDGE.wall ? 'zed' : 'volny'; let cur = null, start = 0;
+  const runs = []; for (const r of ribs) for (const side of [-1, 1]) { const E = side < 0 ? r.eL : r.eR, O = over.get(r)[side < 0 ? 0 : 1], kind = (i) => r.gap[i] || skip(r, i) ? '' : E[i] === EDGE.wall ? 'zed' : 'volny'; let cur = null, start = 0;
     if (r.closed) while (start < r.segs && kind(start) === kind((start + r.segs - 1) % r.segs) && !O[start]) start++;
     for (let c = 0; c < r.segs; c++) { const i = (start + c) % r.segs, j = (i + 1) % r.n, k = kind(i), op = !!O[i], oq = !!O[j]; if (!k || (op && oq)) { cur = null; continue; } let p = edge(r, i, side), q = edge(r, j, side); if (op !== oq) { const x = cross(r, p, q, op); if (op) p = x; else q = x; }
       if (!cur || cur.kind !== k || op) runs.push(cur = { r, side, kind: k, pts: [p], i0: i }); cur.pts.push(q); if (oq) cur = null; } }
@@ -56,13 +57,13 @@ export function buildRoad(kit) {
   // ---------- značení ----------
   const mark = kit.quads(), strip = (r, s0, s1, d0, d1, col, h = 0.035) => { const n = Math.max(1, Math.ceil((s1 - s0) / 2)); for (let k = 0; k < n; k++) { const a = s0 + (s1 - s0) * k / n, b = s0 + (s1 - s0) * (k + 1) / n; mark.q(at(r, a, d0, h), at(r, a, d1, h), at(r, b, d1, h), at(r, b, d0, h), col); } };
   const chevron = (r, s, d, w, col, h) => { const t = w * 0.2, run = w * 0.34; mark.q(at(r, s + run, d, h), at(r, s, d + w / 2, h), at(r, s + t, d + w / 2, h), at(r, s + run + t, d, h), col); mark.q(at(r, s, d - w / 2, h), at(r, s + run, d, h), at(r, s + run + t, d, h), at(r, s + t, d - w / 2, h), col); };
-  for (const p of track.pads) { const r = track.ribs[p.rib], w = p.hw * 2, len = p.s1 - p.s0; strip(r, p.s0, p.s1, p.d - w / 2, p.d + w / 2, 0xff8d1f, 0.03); for (let k = 0; k < 2; k++) chevron(r, p.s0 + 0.25 + k * len * 0.42, p.d, Math.min(w * 0.86, len * 1.05), 0xfff3b0, 0.055); }
-  const hw = main.hw[0]; for (let row = 0; row < 2; row++) for (let k = 0; k < 16; k++) strip(main, row * 1.4, (row + 1) * 1.4, -hw + k * hw / 8, -hw + (k + 1) * hw / 8, (row + k) % 2 ? PAL.red : 0xffffff, 0.04);
-  const jumps = track.def.objects.filter((o) => o.t === 'ramp'); let jump = 0;
-  for (const r of track.ribs) if (r.ramp) { const O = jumps[jump++], wide = !!O.glide, n = r.n - 1, w = wide ? main.hw[main.index(main.gap0 - 1)] : r.hw[0], e = (i, x) => [r.px[i] + r.rx[i] * x, r.py[i] + r.ry[i] * x, r.pz[i] + r.rz[i] * x], y0 = at(main, main.gap0 - 0.01, 0)[1] - 0.05, fl = (p) => [p[0], wide ? y0 : at(main, O.s + O.len, O.d || 0)[1] - 0.5, p[2]], g = kit.quads(), f = kit.quads(), N = 12;
+  for (const p of track.pads) { if (sel && !sel(track.ribs[p.rib], p.s0)) continue; const r = track.ribs[p.rib], w = p.hw * 2, len = p.s1 - p.s0; strip(r, p.s0, p.s1, p.d - w / 2, p.d + w / 2, 0xff8d1f, 0.03); for (let k = 0; k < 2; k++) chevron(r, p.s0 + 0.25 + k * len * 0.42, p.d, Math.min(w * 0.86, len * 1.05), 0xfff3b0, 0.055); }
+  const hw = main.hw[0]; if (!sel || sel(main, 0)) for (let row = 0; row < 2; row++) for (let k = 0; k < 16; k++) strip(main, row * 1.4, (row + 1) * 1.4, -hw + k * hw / 8, -hw + (k + 1) * hw / 8, (row + k) % 2 ? PAL.red : 0xffffff, 0.04);
+  const jumps = track.def.objects.filter((o) => o.t === 'ramp' && (o.way === undefined || o.way === (track.def.way || 0))); let jump = 0;
+  for (const r of track.ribs) if (r.ramp) { const O = jumps[jump++]; if (sel && !sel(main, O.s)) continue; const wide = !!O.glide, n = r.n - 1, w = wide ? main.hw[main.index(main.gap0 - 1)] : r.hw[0], e = (i, x) => [r.px[i] + r.rx[i] * x, r.py[i] + r.ry[i] * x, r.pz[i] + r.rz[i] * x], y0 = at(main, main.gap0 - 0.01, 0)[1] - 0.05, fl = (p) => [p[0], wide ? y0 : at(main, O.s + O.len, O.d || 0)[1] - 0.5, p[2]], g = kit.quads(), f = kit.quads(), N = 12;
     for (let k = 0; k < N; k++) { const x0 = -w + 2 * w * k / N, x1 = x0 + 2 * w / N, a = e(0, x0), b = e(0, x1), c = e(n, x1), d = e(n, x0); (wide ? g : f).q(a, b, c, d, wide ? PAL.biscuit : 0xe8447a, [a, b, c, d].map((p) => [p[0] / 13, p[2] / 13])); f.q(d, c, fl(c), fl(d), k % 2 ? 0xffffff : PAL.red); }
     for (const sd of [-1, 1]) { const a = e(0, sd * w), d = e(n, sd * w), a0 = wide ? fl(a) : up(a, -0.4); sd < 0 ? f.q(a, d, fl(d), a0, PAL.red) : f.q(d, a, a0, fl(d), PAL.red); }
     if (!g.empty) put('road', g.geo(), { key: 'rampa', name: 'Rampa' }); put('gloss', f.geo(), { key: 'rampa', name: 'Rampa' }); for (let k = 0; k < 2; k++) chevron(r, 1 + k * 3, 0, wide ? 8 : w * 1.3, wide ? (k ? 0xffffff : 0xfff3b0) : 0xffd23a, 0.06); }
-  put('gloss', mark.geo(), { key: 'znaceni', name: 'Značení', shadow: false });
+  if (!mark.empty) put('gloss', mark.geo(), { key: 'znaceni', name: 'Značení', shadow: false });
   return { at, edge, other };
 }

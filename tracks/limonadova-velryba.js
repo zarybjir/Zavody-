@@ -50,7 +50,7 @@ const carry = (V, w = 15) => { let q = { w, ...W2, surf: 'cookie' }; return V.ma
 const HL = 38;   // výška útesu
 // --- přístav: rovinka, těsný objezd doku a nájezd na točnu ---
 const harbour = [
-  v(-330, 252, 5, 40, { w: 17 }), v(-235, 252, 5, 0, { w: 21, id: 'start' }), v(-118, 252, 5, 19, { w: 14 }), v(-118, 188, 6, 18, { w: 13 }), v(-66, 188, 6, 18, { id: 'dok' }), v(-66, 238, 5, 19, { w: 15 }),
+  v(-235, 252, 5, 0, { w: 21, id: 'start' }), v(-118, 252, 5, 19, { w: 14 }), v(-118, 188, 6, 18, { w: 13 }), v(-66, 188, 6, 18, { id: 'dok' }), v(-66, 238, 5, 19, { w: 15 }),
   v(-22, 238, 4, 0, { w: 18, id: 'tocna' }), v(10, 238, 4, 0, { w: 18, id: 'fork' })];
 // --- tři cesty od točny k soutoku; posuvný vrchol (q) vyrovnává délku ---
 const ways = [
@@ -70,7 +70,7 @@ const flight = [v(196, -174, HL, 0, { w: 16, id: 'hrana', gap: true, ...OPEN }),
   v(14, -174, 18, 30, { w: 15, ...W2, id: 'lom' }), v(-6, -106, 14, 20, { w: 14 }), v(-66, -98, 10, 22), v(-86, -160, 7, 26, { w: 15 })];
 // --- vnější oblouk kolem zdymadla, pak hráz s vlnami ---
 const outer = [v(-158, -166, 5, 36, { id: 'zdymadlo', w: 16 }), v(-232, -206, 5, 40, { id: 'oblouk' }), v(-330, -172, 5, 48), v(-330, -62, 5, 30, { w: 15, id: 'hraz' })];
-const wall = [v(-280, -26, 5, 19, { w: 13 }), v(-280, 34, 5, 20, { ...OPEN }), v(-342, 66, 5, 22, { w: 14 }), v(-342, 132, 5, 24, { ...W2 }), v(-330, 180, 5, 60, { w: 16 })];
+const wall = [v(-280, -26, 5, 19, { w: 13 }), v(-280, 34, 5, 20, { ...OPEN }), v(-342, 66, 5, 22, { w: 14 }), v(-342, 132, 5, 24, { ...W2 }), v(-330, 180, 5, 60, { w: 16 }), v(-330, 252, 5, 40, { w: 17 })];
 
 const lap = (way, q) => { const V = carry([...harbour, ...ways[way](q), ...cliff, ...flight, ...outer, ...wall]); return { closed: true, points: fillet(V, true) }; };
 const length = (def) => new Ribbon(def, 0).len;
@@ -109,7 +109,7 @@ const objects = [
 export default { id: 'limonadova-velryba', name: 'Limonádová velryba', laps: 3, scenery: false, goo: false, air: { fall: 15, aid: 24 },
   terrain: { size: 900, res: 90, base: -60, lake: -44, amp: 0 }, main: mains[0], branches: branches.filter((b) => !b.way), objects, spires: [],
   // sw = spínač trasy (první auto po doskoku), hold a merge = úsek, ve kterém si auto drží svou cestu
-  ways: { mains, branches, hold: S.dok - 20, merge: S.soutok + 6, sw: S.dopad + 40,
+  ways: { mains, branches, hold: S.dok - 20, merge: S.soutok + 10, sw: S.dopad + 40,
     gates: [{ id: 'zdymadlo', quota: 2, shut: 8 }, { id: 'skleny', way: 1, lever: { s: B.paka - 16, d: -3, r: 2.4 } }], names: ['Tlamou dovnitř', 'Tunely pod vodou', 'Po hřbetu velryby'] },
   velryba: { marks: { ...S }, tunnel: { ...B }, back: { ...C } } };
 export { mains, marksOf, fillet as polyline };

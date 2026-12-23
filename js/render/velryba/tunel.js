@@ -1,0 +1,35 @@
+// Tunel pod vodou: skleněná trouba s mosaznými obručemi kolem silnice, portály na obou koncích a sloupy ve dně.
+export const TUBE = 10.2, LIFT = 3.4;   // poloměr trouby a výška její osy nad silnicí
+export function buildTunnel(kit) {
+  const { T, low, make, patch, mats, put, bay } = kit, t = bay.full[1], main = t.main, short = t.branches.find((b) => b.name === 'skleny') || t.ribs.find((r) => r.name === 'skleny'), A = {};
+  const G = kit.layer('Cesta 1'), center = (r, s) => { r.at(s, 0, A); return [A.x, A.y + LIFT, A.z, A.tx, A.tz]; };
+  let a = bay.from; while (main.at(a, 0, A).y > 2.5 || a < bay.B0) a += 1; let b = a + 60; while (main.at(b, 0, A).y < 1.5) b += 1;
+  const list = [{ r: main, a, b, R: TUBE }, { r: short, a: 0.5, b: short.len - 0.5, R: 7.6 }];
+  for (const L of list) { L.pts = []; const n = Math.ceil((L.b - L.a) / (low ? 5 : 2.6)); for (let i = 0; i <= n; i++) { const s = L.a + (L.b - L.a) * i / n; L.pts.push([...center(L.r, s), s]); } }
+  const away = (L, p) => { const O = list[1 - list.indexOf(L)]; let d = 1e9; for (const q of O.pts) d = Math.min(d, Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])); return Math.max(-9, Math.min(9, d - O.R + 0.25)); };
+  // sklo: uv.x = metry délky, uv.y = vzdálenost od druhé trouby (uvnitř ní se sklo nekreslí)
+  mats.sklo = patch(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }), 'sklo', { raw: true, color: `if(vTex.y<0.) discard;
+      vec3 gn=normalize(cross(dFdx(vPos),dFdy(vPos))), gv=normalize(cameraPosition-vPos); float gf=pow(1.-abs(dot(gn,gv)),2.5);
+      vec3 gr=reflect(-gv,dot(gn,gv)<0.?-gn:gn); float streak=smoothstep(.80,.97,sin(gr.x*7.+gr.y*9.+vTex.x*.08))*.10, deep=vPos.y<0.?caustic(vPos.xz*.9+vPos.y*.5):0.;
+      diffuseColor=vec4(mix(vec3(.50,.95,.98),vec3(.92,1.,1.),gf),clamp(.055+gf*.42+streak*1.3+deep*.10,0.,.6)); if(distance(vPos,cameraPosition)<2.) diffuseColor.a*=.3;` });
+  const M = low ? 12 : 22, hoop = low ? 14 : 9;
+  for (const L of list) {
+    const pos = [], uv = [], idx = [], P = L.pts, spot = (p, k, R = L.R) => { const f = k / M * Math.PI * 2, c = Math.cos(f) * R; return [p[0] - p[4] * c, p[1] + Math.sin(f) * R, p[2] + p[3] * c]; };
+    P.forEach((p, i) => { for (let k = 0; k <= M; k++) { const q = spot(p, k); pos.push(...q); uv.push(p[5], away(L, q)); if (i && k) { const c = (i - 1) * (M + 1) + k - 1, d = c + M + 1; idx.push(c, d, c + 1, c + 1, d, d + 1); } } });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = kit.mesh(g, mats.sklo, 'Sklo tunelu'); m.renderOrder = 6; m.receiveShadow = false;
+    // obruče a podélné lišty; přeruší se uvnitř druhé trouby
+    let h = 0; const cut = (Q, r, color, mat = 'gloss') => { let run = []; const flush = () => { if (run.length > 1) put(mat, kit.tube(run, r, { sides: low ? 4 : 6 }), { color, shadow: false }); run = []; }; for (const q of Q) if (away(L, q) > 0) run.push(q); else flush(); flush(); };
+    for (let s = L.a + 1.5; s < L.b; s += hoop) { const p = center(L.r, s); cut(Array.from({ length: 2 * M + 1 }, (_, k) => spot(p, k / 2, L.R + 0.05)), 0.34, (h++ % 4) ? 0xffa62e : 0xfff0dc); }
+    for (const k of [M * 0.13, M * 0.37]) cut(P.map((p) => spot(p, k, L.R + 0.05)), 0.2, 0xffa62e);
+    // světla ve stropě: řada bonbonů
+    for (let s = L.a + 6, n = 0; s < L.b - 3; s += hoop, n++) { const p = center(L.r, s), q = spot(p, M / 4, L.R - 0.7); if (away(L, q) > 0.6) put('lampa', new T.SphereGeometry(0.62, 10, 8).translate(...q), { color: [0xffd76a, 0xff8fb0, 0x8ff0d0][n % 3], shadow: false }); }
+    // nohy do dna
+    for (let s = L.a + 20; s < L.b - 14; s += 27) { const p = center(L.r, s); for (const o of [-1, 1]) { const x = p[0] - p[4] * o * L.R * 0.72, z = p[2] + p[3] * o * L.R * 0.72; if (away(L, [x, p[1] - 8, z]) < 2) continue; bay.legs.push([x, p[1] - L.R * 0.7, z]); } }
+  }
+  mats.lampa = patch(make({ vertexColors: true, roughness: 0.2 }), 'lampa', { glow: 'outgoingLight+=diffuseColor.rgb*1.1;' });
+  // portály: oblouk z cukrové hůlky a šlehačkový límec tam, kde trouba začíná a končí
+  for (const [s, o] of [[a, 1], [b, -1]]) { const p = center(main, s), arc = (R, y = 0) => Array.from({ length: 25 }, (_, k) => { const f = -0.42 + (Math.PI + 0.84) * k / 24, c = Math.cos(f) * R; return [p[0] - p[4] * c, p[1] + y + Math.sin(f) * R, p[2] + p[3] * c]; });
+    put('cane', kit.tube(arc(TUBE + 1.1), 1.5, { sides: 10, cap: true }), { color: 0xe8447a }); put('gloss', kit.tube(arc(TUBE - 0.2), 0.7, { sides: 8 }), { color: 0xfff4e6 });
+    arc(TUBE + 2.6).forEach((q, k) => { if (k % 2 === 0) put('gloss', new T.SphereGeometry(1.05, 10, 8).translate(...q), { color: [0xffc94d, 0x7fe0b0, 0xff8fb0, 0xfff4e6][k / 2 % 4] }); }); }
+  kit.layer(); bay.tube = { a, b }; return G;
+}

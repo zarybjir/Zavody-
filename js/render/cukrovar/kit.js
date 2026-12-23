@@ -10,22 +10,27 @@ export const TRIO = [PAL.red, PAL.yellow, PAL.green];
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // names = díly zůstanou zvlášť pod svými jmény (kontrola scény v testech); ve hře se spojí podle materiálu a části světa
-export function makeKit(track, quality, tex, names = false) {
-  const low = quality === 'low', root = new T.Group(), chunks = new Map(), instances = new Map(), time = { value: 0 }, ticks = [];
+// open = venkovní scéna bez světelných dat haly: { env, glow } (glow = kód světla společný všem materiálům)
+export function makeKit(track, quality, tex, names = false, open = null) {
+  const low = quality === 'low', root = new T.Group(), layers = new Map(); let into = root, tag = '';
+  // vrstva: další díly patří do vlastní skupiny, kterou lze celou skrýt (cesty velryby); bez jména zpět do kořene
+  const layer = (name) => { if (!name) { into = root; tag = ''; return root; } if (!layers.has(name)) { const g = new T.Group(); g.name = name; layers.set(name, g); root.add(g); } into = layers.get(name); tag = name; return into; };
+  const chunks = new Map(), instances = new Map(), time = { value: 0 }, ticks = [];
   const light={value:null}, roof={value:null};
   // Fyzikální materiál s odrazem okolí (tex c-odraz); v nízké kvalitě jen rozptyl.
-  const env = tex['c-odraz'] || null; if (env) env.mapping = T.EquirectangularReflectionMapping;
+  const env = tex[open?.env || 'c-odraz'] || null; if (env) env.mapping = T.EquirectangularReflectionMapping;
   const make = (o) => { const { shininess = 0, specular, roughness, metalness = 0, bumpMap, bumpScale = 1, envMapIntensity = 0.62, ...rest } = o;
     return low ? new T.MeshLambertMaterial(rest) : new T.MeshStandardMaterial({ ...rest, metalness, roughness: roughness ?? Math.max(0.16, 0.78 - shininess / 170), envMap: env, envMapIntensity, ...(bumpMap ? { bumpMap, bumpScale } : {}) }); };
   // vlastní úprava barvy: color = kód za color_fragment (diffuseColor), glow = kód přičtený k výslednému světlu
-  const patch = (m, key, { pars = '', color = '', surf = '', norm = '', glow = '', vertPars = '', vert = '', uniforms = {} }) => {
-    const volume=!low && (m.isMeshStandardMaterial || m.isMeshLambertMaterial);
+  const patch = (m, key, { pars = '', color = '', surf = '', norm = '', glow = '', vertPars = '', vert = '', raw = false, uniforms = {} }) => {
+    const volume=!low && !open && (m.isMeshStandardMaterial || m.isMeshLambertMaterial);
     if(volume){
       uniforms.uHallLight=light;
       uniforms.uRoof=roof;
       pars='uniform highp sampler3D uHallLight; uniform sampler2D uRoof;\n'+pars;
       glow=radiance(key==='krouzek')+glow+fill;
     }
+    if (open) { if (!raw) glow += open.glow || ''; pars = (open.pars || '') + pars; Object.assign(uniforms, open.uniforms); }
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uTime: time }, uniforms);
       s.vertexShader = 'varying vec3 vPos; varying vec2 vTex; varying vec3 vObj; uniform float uTime;\n' + vertPars + s.vertexShader.replace('#include <project_vertex>', vert + `
         vec4 wp=vec4(transformed,1.);
@@ -34,12 +39,13 @@ export function makeKit(track, quality, tex, names = false) {
         #endif
         vPos=(modelMatrix*wp).xyz; vObj=position; vTex=uv;
         #include <project_vertex>`);
+      if (pars) pars += '\n';
       s.fragmentShader = 'varying vec3 vPos; varying vec2 vTex; varying vec3 vObj; uniform float uTime;\nfloat h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }\nfloat band(float x,float w){ float f=fract(x), e=max(fwidth(x),.0001); return clamp((min(f,1.-f)-.5+w*.5)/e+.5,0.,1.); }\n' + pars
         + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + color).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + surf).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (low ? '' : norm)).replace('#include <opaque_fragment>', glow + '\n#include <opaque_fragment>'); };
-    m.customProgramCacheKey = () => 'cukrovar/' + key + quality; return m;
+    m.customProgramCacheKey = () => (open ? open.key : 'cukrovar/') + key + quality; return m;
   };
   // Průmět vazníků ve směru slunce. Stejná maska funguje i bez stínové mapy.
-  const skylight = !low ? '' : `
+  const skylight = !low || open ? '' : `
     vec2 gridP=vPos.xz+(134.-vPos.y)*vec2(${DX},${DZ});
     float hallMask=(1.-smoothstep(185.,205.,abs(vPos.x+7.5)))*(1.-smoothstep(118.,126.,abs(vPos.z)));
     vec2 cell=abs(fract((gridP+vec2(205.,0.))/vec2(35.91,27.6)+.5)-.5);
@@ -92,9 +98,9 @@ export function makeKit(track, quality, tex, names = false) {
     if (key === undefined || !names) { geo.computeBoundingSphere(); const c = geo.boundingSphere.center; key = Math.floor((c.x + 60) / 160) + ':' + Math.floor((c.z + 80) / 160); }
     // Výsadba používá společný materiál obou pater.
     if (!names && mat === 'foliage') key = 'zahrada';
-    if (!names) name = mat; const id = mat + '|' + name + '|' + key + shadow; let ch = chunks.get(id); if (!ch) chunks.set(id, ch = { mat, name, shadow, list: [] }); ch.list.push(geo);
+    if (!names) name = mat; const id = tag + '|' + mat + '|' + name + '|' + key + shadow; let ch = chunks.get(id); if (!ch) chunks.set(id, ch = { into, mat, name, shadow, list: [] }); ch.list.push(geo);
   }
-  function inst(name, geo, mat, { shadow = true } = {}) { if (!geo.attributes.color) geo.setAttribute('color', new T.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3)); let I = instances.get(name); if (!I) instances.set(name, I = { name, geo, mat, shadow, list: [] }); return (o) => I.list.push(o); }
+  function inst(name, geo, mat, { shadow = true } = {}) { if (!geo.attributes.color) geo.setAttribute('color', new T.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3)); let I = instances.get(tag + name); if (!I) instances.set(tag + name, I = { into, name, geo, mat, shadow, list: [] }); return (o) => I.list.push(o); }
 
   // trubka po bodech [[x, y, z], …]; r = číslo nebo funkce podílu délky; uv = (metry délky, úhel)
   function tube(pts, r, { sides = low ? 6 : 9, cap = false, closed = false, flat = 1 } = {}) {
@@ -114,22 +120,22 @@ export function makeKit(track, quality, tex, names = false) {
     return { q(a, b, d, e, color, tx) { const P = [a, b, d, a, d, e], w = [0, 1, 2, 0, 2, 3]; for (let i = 0; i < 6; i++) { pos.push(P[i][0], P[i][1], P[i][2]); c.set(Array.isArray(color) ? color[w[i]] : color); col.push(c.r, c.g, c.b); const t = tx ? tx[w[i]] : [0, 0]; uv.push(t[0], t[1]); } },
       get empty() { return !pos.length; }, geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g; } }; }
   const beam = (a, b, w, h = w) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), l = A.distanceTo(B), o = new T.Object3D(); o.position.copy(A).lerp(B, 0.5); o.lookAt(B); o.updateMatrix(); return new T.BoxGeometry(w, h, l).applyMatrix4(o.matrix); };
-  const mesh = (geo, mat, name, shadow = false) => { const m = new T.Mesh(geo, mat); m.name = name; m.castShadow = shadow && !low; m.receiveShadow = !low; root.add(m); return m; };
+  const mesh = (geo, mat, name, shadow = false) => { const m = new T.Mesh(geo, mat); m.name = name; m.castShadow = shadow && !low; m.receiveShadow = !low; into.add(m); return m; };
 
   function finish() {
     for (const ch of chunks.values()) { let n = 0, t = 0; for (const g of ch.list) { n += g.attributes.position.count; t += g.index ? g.index.count : g.attributes.position.count; }
       const out = new T.BufferGeometry(), idx = n > 65535 ? new Uint32Array(t) : new Uint16Array(t); for (const [k, w] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) { const a = new Float32Array(n * w); let o = 0; for (const g of ch.list) { a.set(g.attributes[k].array.subarray(0, g.attributes[k].count * w), o); o += g.attributes[k].count * w; } out.setAttribute(k, new T.BufferAttribute(a, w)); }
       let o = 0, v = 0; for (const g of ch.list) { const c = g.attributes.position.count; if (g.index) for (let i = 0; i < g.index.count; i++) idx[o++] = g.index.array[i] + v; else for (let i = 0; i < c; i++) idx[o++] = i + v; v += c; g.dispose(); }
-      out.setIndex(new T.BufferAttribute(idx, 1)); mesh(out, mats[ch.mat], ch.name, ch.shadow); }
+      out.setIndex(new T.BufferAttribute(idx, 1)); into = ch.into; mesh(out, mats[ch.mat], ch.name, ch.shadow); }
     const o = new T.Object3D(), c = new T.Color(); for (const I of instances.values()) if (I.list.length) { const m = new T.InstancedMesh(I.geo, mats[I.mat], I.list.length); m.name = I.name; m.castShadow = I.shadow && !low; m.receiveShadow = !low;
-      I.list.forEach((e, k) => { o.position.set(...e.p); o.rotation.set(e.pitch || 0, e.yaw || 0, e.roll || 0); Array.isArray(e.s) ? o.scale.set(...e.s) : o.scale.setScalar(e.s ?? 1); o.updateMatrix(); m.setMatrixAt(k, o.matrix); m.setColorAt(k, c.set(e.color ?? 0xffffff)); }); m.computeBoundingSphere(); root.add(m); }
+      I.list.forEach((e, k) => { o.position.set(...e.p); o.rotation.set(e.pitch || 0, e.yaw || 0, e.roll || 0); Array.isArray(e.s) ? o.scale.set(...e.s) : o.scale.setScalar(e.s ?? 1); o.updateMatrix(); m.setMatrixAt(k, o.matrix); m.setColorAt(k, c.set(e.color ?? 0xffffff)); }); m.computeBoundingSphere(); I.into.add(m); }
     root.userData.flow = (t, weather, world) => { time.value = t; for (const f of ticks) f(t, world); };
-    if(!low){
+    if(!low && !open){
       light.value=bakeHall(root,T);
       roof.value=roofMask(T,track.def.cukrovar.hall,ribsX,ribsZ);
       mats.road.userData.ownedTextures=[light.value,roof.value];
     }
     return root;
   }
-  return { T, low, root, mats, time, ticks, make, patch, put, inst, tube, quads, beam, mesh, finish, track, tex, grain, brass, strand };
+  return { T, low, root, layer, mats, time, ticks, make, patch, put, inst, tube, quads, beam, mesh, finish, track, tex, grain, brass, strand };
 }
