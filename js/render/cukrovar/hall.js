@@ -1,4 +1,6 @@
 import { buildPool, spray } from './water.js';
+import { buildHorizon } from './horizon.js';
+import { buildTrim } from './trim.js';
 import { sugarLight, ribsX, ribsZ } from './daylight.js';
 // Prosklená hala: bílá žebra klenby, sloupy silnice, lana doskokové plošiny, hladina sirupu a cukrové kopce venku.
 import { mulberry32 } from '../../core/util.js';
@@ -17,7 +19,7 @@ export function buildHall(kit, road) {
   winterGarden(kit);
   galleries(kit, x0 + (x1-x0)*4/NX,baseShadow);
   // ---------- žebra ----------
-  const X = (i) => x0 + (x1 - x0) * i / NX, roof = (k) => { const a = Math.PI * k / NA; return [wall + Math.sin(a) * rise, -Math.cos(a) * z1]; }, rib = (g, x) => put('frame', g, { key: 'h' + Math.floor((x - x0) / 135), name: 'Hala', shadow: false, color: 0xffffff });
+  const X = (i) => x0 + (x1 - x0) * i / NX, roof = (k) => { const a = Math.PI * k / NA; return [wall + Math.sin(a) * rise, -Math.cos(a) * z1]; }, rib = (g, x) => put('frame', g, { key: 'h' + Math.floor((x - x0) / 135), name: 'Hala', shadow: false, color: PAL.steel });
   for (let i = 0; i <= NX; i++) { const x = X(i), main = i % 3 === 0 || i === NX; for (const z of [z0, z1]) { rib(V([x, POOL, z], [x, wall, z], main ? 2.6 : 1.6), x); if (main) put('gloss', new T.CylinderGeometry(2.6, 3.2, 3, low ? 10 : 18).translate(x, POOL + 1.5, z), { color: PAL.mint, name: 'Patky haly' }); } for (let k = 0; k < NA; k++) { const [y, z] = roof(k), [v, w] = roof(k + 1); rib(V([x, y, z], [x, v, w], main ? 2.3 : 1.3), x); } }
   for (let i = 0; i < NX; i++) { const a = X(i), b = X(i + 1); for (let k = 0; k <= NA; k++) { const [y, z] = roof(k); rib(V([a, y, z], [b, y, z], k % 7 ? 0.8 : 2), a); } for (const z of [z0, z1]) for (let y = 11; y < wall; y += 24) rib(V([a, y, z], [b, y, z], 0.8), a); }
   // Zasklení tvoří jeden plášť. Jemné příčky se vykreslí přímo na něm.
@@ -31,8 +33,8 @@ export function buildHall(kit, road) {
   const glass=kit.patch(new T.MeshBasicMaterial({transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide}), 'panes', {
     color:`float bars=max(band(vTex.x+.5,.039),band(vTex.y+.5,.04));
       float sheen=smoothstep(.78,.97,sin(vTex.x*.73+vTex.y*.42))*.32;
-      diffuseColor.rgb=mix(vec3(.39,.75,.96),vec3(1.,.98,.83),min(1.,bars+sheen));
-      diffuseColor.a=.17+.52*bars+sheen;`
+      diffuseColor.rgb=mix(vec3(.72,.8,.86),mix(vec3(.05,.075,.07),vec3(1.,.95,.85),step(bars,.01)),min(1.,bars+sheen));
+      diffuseColor.a=.06+.8*bars+sheen*.5;`
   });
   glass.forceSinglePass=true;
   kit.mesh(panes.geo(),glass,'Skleněná klenba',false);
@@ -61,7 +63,7 @@ export function buildHall(kit, road) {
   for(const e of [-1,1]) for(const side of [-1,1])
     baseShadow(27.5*e,side*Math.sin(34*Math.PI/180)*(G.RO+10),12);
   // Jedna společná síť, bez světel a stínových map navíc.
-  const contact=kit.patch(new T.MeshBasicMaterial({color:0x14434a,transparent:true,depthWrite:false}), 'contact',{
+  const contact=kit.patch(new T.MeshBasicMaterial({color:0x1d0b03,transparent:true,depthWrite:false}), 'contact',{
     color:`float radius=length(vTex-.5);
       diffuseColor.a=.36*(1.-smoothstep(.13,.5,radius));`
   });
@@ -71,9 +73,8 @@ export function buildHall(kit, road) {
 
   buildPool(kit,POOL);
 
-  // ---------- kopce ----------
-  const rnd = mulberry32(77), hill = kit.inst('Kopce', new T.SphereGeometry(1, low ? 10 : 16, low ? 5 : 7, 0, Math.PI * 2, 0, Math.PI / 2), 'sugar', { shadow: false }), HC = [0xd5efb8, 0xffd3df, 0xfff0b8, 0xc4ecd9, 0xe2d8ff];
-  for (let k = 0; k < 64; k++) { const far = k % 2, a = k * 2.399, d = (far ? 560 : 400) + rnd() * 90, x = -60 + Math.cos(a) * d * 1.15, z = Math.sin(a) * d * 0.8, r = 46 + rnd() * 56; if (Math.abs(z) < 190 && x > -470 && x < 380) continue; hill({ p: [x, POOL - 3, z], s: [r * 1.25, r * (0.42 + rnd() * 0.3), r], color: HC[k % 5], yaw: rnd() * 6 }); }
+  buildHorizon(kit,POOL);
+  buildTrim(kit,road);
 }
 
 // Ochoz zavěšený nad jižní stranou haly, s výhledem do středu prstence.
@@ -95,7 +96,7 @@ function winterGarden(kit) {
   };
   // Profil parapetu pokračuje bez spár i v zatáčkách.
   const profile=[[-6,0],[-6,-.6],[-5.7,-.6],[-5.7,-2.5],[-6,-2.5],[-6,-3],[6,-3],[6,0]];
-  const trim=[PAL.cream,PAL.cream,0x75b8a2,PAL.mint,PAL.cream,0xc0ad96,PAL.cream,PAL.cream];
+  const trim=[PAL.cream,PAL.cream,PAL.mint,PAL.mint,PAL.cream,PAL.mint2,PAL.cream,PAL.cream];
   function terrace(at,n) {
     for(let i=0;i<n;i++){
       const a=at(i/n), b=at((i+1)/n);
@@ -103,10 +104,10 @@ function winterGarden(kit) {
         const p=profile[j], q=profile[(j+1)%profile.length];
         beds.q(a(...p),b(...p),b(...q),a(...q),trim[j]);
       }
-      strut(a(-5.65,3),b(-5.65,3),.49,0x559b89);
+      strut(a(-5.65,3),b(-5.65,3),.49,PAL.steel);
       strut(a(-5.65,0),a(-5.65,3),.47,PAL.cream);
       if(!low) strut(a(-5.65,0),b(-5.65,3),.26,PAL.mint2);
-      strut(a(5.65,3),b(5.65,3),.49,0x559b89);
+      strut(a(5.65,3),b(5.65,3),.49,PAL.steel);
       if(i%2===0) strut(a(5.65,0),a(5.65,3),.47,PAL.cream);
       if(i===n-1) for(const d of [-5.65,5.65]) strut(b(d,0),b(d,3),.47,PAL.cream);
       if(i%4===0){
@@ -168,8 +169,8 @@ function galleries(kit, xBeam, baseShadow) {
       float lace=smoothstep(.35,.68,strand+.24*fleck);
       float mist=clamp(.17+lace*.46+mass*.23+foam+.23*fleck*p.y,0.,1.);
       if(p.y>.15 && strand+.28*mass<.24+.17*smoothstep(.68,1.,p.y)) discard;
-      diffuseColor.rgb=mix(vec3(.05,.34,.48),vec3(.83,.97,1.),mist*.95);`,
-    glow:'outgoingLight+=diffuseColor.rgb*(.23+.39*strand)+vec3(.37)*smoothstep(.72,.93,fleck)*mist;'
+      diffuseColor.rgb=mix(vec3(.30,.085,.008),vec3(1.,.60,.19),mist*.95);`,
+    glow:'outgoingLight+=diffuseColor.rgb*(.23+.39*strand)+vec3(.4,.24,.07)*smoothstep(.72,.93,fleck)*mist;'
   });
   const rnd=mulberry32(716), falls=[];
   for(const s of [-1,1]){
@@ -196,7 +197,7 @@ function galleries(kit, xBeam, baseShadow) {
     }
     for(const x of [-46,-13,23]){
       // Keramický přepad s hladinou napojenou na horní hranu vodopádu.
-      box(x,25.09,z,10.2,.51,12.2,0x68c8cf);
+      box(x,25.09,z,10.2,.51,12.2,0xb0520c);
       for(const d of [-1,1]) box(x+d*5.36,25.45,z,.72,1.14,13,PAL.cream);
       box(x,25.45,z+s*6.4,11.4,1.14,.8,PAL.mint2);
       const sheet=new T.PlaneGeometry(10,1,low?4:12,low?5:12);

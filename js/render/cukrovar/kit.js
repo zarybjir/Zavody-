@@ -1,10 +1,11 @@
 import {DX,DZ,ribsX,ribsZ} from './daylight.js';
-import { bakeHall, roofMask, radiance, satin, fill } from './irradiance.js';
+import { bakeHall, roofMask, radiance, fill } from './irradiance.js';
 import { hallFinish } from './finish.js';
 // Dílna Duhového cukrovaru: paleta, materiály, trubky a skládání geometrie po částech (ořez mimo záběr, málo vykreslovacích volání).
 import * as T from 'three';
 
-export const PAL = { cream: 0xfff6ea, cream2: 0xffeed8, mint: 0xb4e6d2, mint2: 0x86cdb4, white: 0xffffff, biscuit: 0xffebce, baked: 0xe9c69e, red: 0xe5263f, yellow: 0xffc51f, green: 0x35b35f, rope: 0xffd04a };
+// Krémová glazura, pistáciový smalt a mosaz. Mosaz se podle barvy vykreslí jako kov.
+export const PAL = { cream: 0xf7e6cd, cream2: 0xe6cba6, mint: 0x3fa88c, mint2: 0xd09a48, white: 0xf6f1e8, biscuit: 0xfff0d8, baked: 0xc98d4e, red: 0xc8102a, yellow: 0xf2a90f, green: 0x178a43, rope: 0xd09a48, steel: 0x2f7f70 };
 export const TRIO = [PAL.red, PAL.yellow, PAL.green];
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -12,10 +13,13 @@ export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) /
 export function makeKit(track, quality, tex, names = false) {
   const low = quality === 'low', root = new T.Group(), chunks = new Map(), instances = new Map(), time = { value: 0 }, ticks = [];
   const light={value:null}, roof={value:null};
-  const make = (o) => { const { shininess, specular, ...rest } = o; return low ? new T.MeshLambertMaterial(rest) : new T.MeshPhongMaterial({ shininess: 20, specular: 0x222222, ...rest, ...(shininess ? { shininess, specular } : {}) }); };
+  // Fyzikální materiál s odrazem okolí (tex c-odraz); v nízké kvalitě jen rozptyl.
+  const env = tex['c-odraz'] || null; if (env) env.mapping = T.EquirectangularReflectionMapping;
+  const make = (o) => { const { shininess = 0, specular, roughness, metalness = 0, bumpMap, bumpScale = 1, envMapIntensity = 0.62, ...rest } = o;
+    return low ? new T.MeshLambertMaterial(rest) : new T.MeshStandardMaterial({ ...rest, metalness, roughness: roughness ?? Math.max(0.16, 0.78 - shininess / 170), envMap: env, envMapIntensity, ...(bumpMap ? { bumpMap, bumpScale } : {}) }); };
   // vlastní úprava barvy: color = kód za color_fragment (diffuseColor), glow = kód přičtený k výslednému světlu
-  const patch = (m, key, { pars = '', color = '', glow = '', vertPars = '', vert = '', uniforms = {} }) => {
-    const volume=!low && (m.isMeshPhongMaterial || m.isMeshLambertMaterial);
+  const patch = (m, key, { pars = '', color = '', surf = '', norm = '', glow = '', vertPars = '', vert = '', uniforms = {} }) => {
+    const volume=!low && (m.isMeshStandardMaterial || m.isMeshLambertMaterial);
     if(volume){
       uniforms.uHallLight=light;
       uniforms.uRoof=roof;
@@ -31,7 +35,7 @@ export function makeKit(track, quality, tex, names = false) {
         vPos=(modelMatrix*wp).xyz; vObj=position; vTex=uv;
         #include <project_vertex>`);
       s.fragmentShader = 'varying vec3 vPos; varying vec2 vTex; varying vec3 vObj; uniform float uTime;\nfloat h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }\nfloat band(float x,float w){ float f=fract(x), e=max(fwidth(x),.0001); return clamp((min(f,1.-f)-.5+w*.5)/e+.5,0.,1.); }\n' + pars
-        + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + color).replace('#include <opaque_fragment>', glow + '\n#include <opaque_fragment>'); };
+        + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + color).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + surf).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (low ? '' : norm)).replace('#include <opaque_fragment>', glow + '\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => 'cukrovar/' + key + quality; return m;
   };
   // Průmět vazníků ve směru slunce. Stejná maska funguje i bez stínové mapy.
@@ -48,25 +52,35 @@ export function makeKit(track, quality, tex, names = false) {
     float shade=(1.-smoothstep(10.,23.,gap))*smoothstep(-6.,15.,travel);
     vec3 canopy=mix(vec3(.42,.465,.54),vec3(1.,.99,.96),lit);
     outgoingLight*=mix(vec3(1.),canopy*mix(vec3(1.),vec3(.86,.78,.76),shade),hallMask);`;
+  // Zrnitost povrchu z fotografie kovu, promítnutá podle převažující osy. Mosaz se pozná podle barvy vrcholu.
+  const grainTex = tex['c-mosaz'] || null, grain = (scale, k) => grainTex && !low ? { uniforms: { uGrain: { value: grainTex } }, pars: 'uniform sampler2D uGrain;\n',
+    color: `vec3 gA=abs(cross(dFdx(vPos),dFdy(vPos))); vec2 gUV=gA.y>gA.x&&gA.y>gA.z?vPos.xz:gA.x>gA.z?vPos.zy:vPos.xy;
+      float grainV=texture2D(uGrain,gUV*${scale}).r/.61; diffuseColor.rgb*=mix(1.,grainV,${k});` } : { uniforms: {}, pars: '', color: 'float grainV=1.;' };
+  const BR = new T.Color(PAL.mint2), brass = low ? '' : `float brassK=1.-smoothstep(.015,.07,distance(vColor.rgb,vec3(${BR.toArray().map((v) => v.toFixed(4)).join(',')})));
+      metalnessFactor=mix(metalnessFactor,1.,brassK); roughnessFactor=clamp(mix(roughnessFactor,.27,brassK)+(1.-grainV)*.55,.08,1.);`;
+  const biscuit = tex['c-susenka'] || tex.biscuit || null, crystal = tex['c-krystal'] || null, strand = tex['c-karamel'] || null;
   const mats = {
-    road: patch(make({ map: tex.biscuit || null, vertexColors: true, shininess: 14, specular: 0x2a1c0c }), 'road', { color: 'diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb,.65);',
+    road: patch(make({ map: biscuit, vertexColors: true, roughness: 0.74, bumpMap: biscuit, bumpScale: 0.9, envMapIntensity: 0.4 }), 'road', { color: `{ // zlatavá sušenka: fotografie dodá póry a připečená místa, základní tón je světlejší
+        vec3 crumb=diffuseColor.rgb/max(vColor.rgb,vec3(.02)); float cl=dot(crumb,vec3(.3,.6,.1))/.36;
+        diffuseColor.rgb=mix(vec3(.92,.52,.17),vec3(1.,.72,.36),clamp(cl*.55,0.,1.))*mix(1.,cl,.3)*mix(vec3(1.),vColor.rgb,.8);
+        // důlky po propíchání těsta: střídavé řady po 2,2 m, okraj důlku je propečenější
+        vec2 dk=vPos.xz/2.2; dk.x+=.5*mod(floor(dk.y),2.); float dr=length(fract(dk)-.5)*2.2, df=1.-smoothstep(.02,.09,fwidth(dk.x)+fwidth(dk.y));
+        diffuseColor.rgb*=1.-df*(.5*(1.-smoothstep(.09,.17,dr))+.17*(1.-smoothstep(.15,.42,dr))); }`,
       glow: `float rimRoad=1.-abs(dot(normal,normalize(vViewPosition)));
-      outgoingLight+=diffuseColor.rgb*vec3(.042,.032,.024);`+skylight+(low?'':satin) }),
-    matte: patch(make({ vertexColors: true, shininess: 24, specular: 0x24221e, emissive: 0x4a443a }), 'matte', { glow: 'outgoingLight+=diffuseColor.rgb*.035;'+skylight }),
+      outgoingLight+=diffuseColor.rgb*vec3(.042,.032,.024);`+skylight }),
+    matte: patch(make({ vertexColors: true, roughness: 0.68 }), 'matte', { ...grain('.11', '.38'), surf: brass, glow: 'outgoingLight+=diffuseColor.rgb*.05;'+skylight }),
     // lesklá poleva: část vlastní barvy svítí, aby odvrácené strany zůstaly syté jako cukroví na slunci
-    gloss: patch(make({ vertexColors: true, shininess: 95, specular: 0x8a8a8a }), 'gloss', { glow: `vec3 specR=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-      outgoingLight+=diffuseColor.rgb*.062+vec3(.26,.29,.32)*pow(max(0.,1.-abs(specR.y-.68)),14.);` }),
+    gloss: patch(make({ vertexColors: true, roughness: 0.2, envMapIntensity: 0.95 }), 'gloss', { ...grain('.16', '.3'), surf: brass, glow: 'outgoingLight+=diffuseColor.rgb*.05;' }),
     // cukrová hůlka: šikmé pruhy podle délky trubky (uv.x = metry, uv.y = úhel); bílý základ dává barvu vrcholů
-    cane: patch(make({ vertexColors: true, shininess: 100, specular: 0x909090 }), 'cane', { color: `
-      // Podélný mátový profil u pevných okrajů, výstražné šrafy u otevřených hran.
-      float mintRail=step(diffuseColor.r+.1,diffuseColor.g);
-      float stripe=mix(band(vTex.x*.19+vTex.y,.5),band(vTex.y*2.,.57)*(1.-band(vTex.x*.17,.08)),mintRail);
-      diffuseColor.rgb=mix(vec3(1.,.95,.83),diffuseColor.rgb,stripe);`,
+    cane: patch(make({ vertexColors: true, roughness: 0.2, envMapIntensity: 0.95, map: null }), 'cane', { color: `
+      float cw=vTex.x*.19+vTex.y, stripe=band(cw,.5)+band(cw+.5,.09)*.75;
+      diffuseColor.rgb=mix(vec3(.93,.87,.77),diffuseColor.rgb,min(1.,stripe))*(.95+.05*sin(cw*88.));`,
       glow: 'outgoingLight+=diffuseColor.rgb*.06;'+skylight }),
     // cukr: bílá krupice s jiskřením
-    sugar: patch(make({ vertexColors: true, shininess: 60, specular: 0x555555 }), 'sugar', { color: 'vec2 g=floor((vPos.xz+vPos.yy*vec2(.7,.31))*7.); diffuseColor.rgb*=.9+.13*h2(g);', glow: low ? 'outgoingLight+=diffuseColor.rgb*.22;' : 'outgoingLight+=diffuseColor.rgb*.22+step(.985,h2(g+floor(uTime*1.6+h2(g.yx)*9.)))*.55;' }),
+    sugar: patch(make({ vertexColors: true, roughness: 0.5 }), 'sugar', { ...(crystal ? { uniforms: { uCrystal: { value: crystal } }, pars: 'uniform sampler2D uCrystal;\n' } : {}),
+      color: 'vec2 gq=vPos.xz+vPos.yy*vec2(.7,.31), g=floor(gq*24.); ' + (crystal ? 'float cr=texture2D(uCrystal,gq*.21).r*.75+texture2D(uCrystal,gq*.047).r*.68; diffuseColor.rgb*=cr;' : 'diffuseColor.rgb*=.9+.13*h2(g);'), glow: low ? 'outgoingLight+=diffuseColor.rgb*.22;' : 'outgoingLight+=diffuseColor.rgb*.12+step(.988,h2(g+floor(uTime*1.6+h2(g.yx)*9.)))*.7*smoothstep(.45,.1,length(fract(gq*24.)-.5))*smoothstep(34.,8.,length(vViewPosition));' }),
   };
-  hallFinish({ mats, make, patch, low });
+  hallFinish({ mats, make, patch, low, grain, brass });
   for (const [k, m] of Object.entries(mats)) m.name = 'cukrovar/' + k;
   const C = new T.Color();
 
@@ -115,5 +129,5 @@ export function makeKit(track, quality, tex, names = false) {
     }
     return root;
   }
-  return { T, low, root, mats, time, ticks, make, patch, put, inst, tube, quads, beam, mesh, finish, track, tex };
+  return { T, low, root, mats, time, ticks, make, patch, put, inst, tube, quads, beam, mesh, finish, track, tex, grain, brass, strand };
 }

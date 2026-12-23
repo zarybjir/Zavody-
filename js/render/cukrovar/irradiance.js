@@ -61,36 +61,23 @@ export const radiance=(ring)=>`
   access.x*=glassSun;
   vec3 direct=reflectedLight.directDiffuse+reflectedLight.directSpecular;
   vec3 indirect=reflectedLight.indirectDiffuse;
+  vec3 mirror=reflectedLight.indirectSpecular*(.45+.55*access.y);
   vec3 bounce=mix(vec3(.96,.99,1.06),vec3(1.,.88,.69),smoothstep(-.8,.8,-worldN.y));
-  outgoingLight=direct*(.13+.87*access.x)+indirect*bounce*(.4+.58*access.y)*mix(.77,1.,glassSun);
-`;
-
-// Odraz prosklené střechy v hladké polevě. V dálce se jednotlivá okna slévají.
-export const satin=`
-  vec3 rayRoad=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
-  float roughness=dot(diffuseColor.rgb,vec3(.3,.57,.13));
-  vec3 roofHit=vPos+rayRoad*(134.-vPos.y)/max(.08,rayRoad.y);
-  vec2 pane=(roofHit.xz+vec2(205.,0.))/vec2(11.97,13.8);
-  float insideRoof=(1.-smoothstep(140.,199.,abs(roofHit.x)))*(1.-smoothstep(82.,122.,abs(roofHit.z)));
-  float windows=mix(.7,band(pane.x,.84)*band(pane.y,.8),insideRoof*.54);
-  float clearSky=smoothstep(.04,.48,rayRoad.y);
-  float sheenRoad=pow(max(0.,rimRoad),3.);
-  vec3 skyRoad=mix(vec3(.44,.55,.68),vec3(.96,.88,.72),clearSky);
-  outgoingLight+=skyRoad*(.008+.27*sheenRoad)*(.6+.4*roughness)*(.28+.72*windows)*(.18+.82*access.y);
+  outgoingLight=direct*(.13+.87*access.x)+indirect*bounce*(.4+.58*access.y)*mix(.77,1.,glassSun)+mirror+totalEmissiveRadiance;
 `;
 
 // Měkký odraz od bazénu ve spodních patrech, sluneční opar od oken.
 export const fill=`
   float poolBounce=(1.-smoothstep(-9.,36.,vPos.y))*(1.-max(worldN.y,0.));
   float caustic=sin(vPos.z*1.41+vPos.x*.76+uTime*.68)+sin(vPos.y*1.86+vPos.x*1.2+uTime*.73);
-  vec3 poolRGB=vec3(.055,.122,.136)*poolBounce*(.84+.43*pow(max(0.,caustic*.5),4.));
+  vec3 poolRGB=vec3(.19,.082,.022)*poolBounce*(.84+.43*pow(max(0.,caustic*.5),4.));
   outgoingLight+=diffuseColor.rgb*indoor*(poolRGB+vec3(.104,.082,.062)*(1.-access.x)*access.y);
   vec3 path=vPos-cameraPosition;
   // Okrajový odlesk smaltu je slabší v místech zakrytých ochozy.
   float fresnel=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
   vec3 mirrorDir=reflect(normalize(path),worldN);
   float skyLight=smoothstep(-.25,.78,mirrorDir.y)*access.y;
-  outgoingLight+=indoor*vec3(.85,.94,1.)*skyLight*(.011+.24*pow(fresnel,4.));
+  outgoingLight+=indoor*vec3(1.,.9,.78)*skyLight*.03*pow(fresnel,4.);
   float rangeFog=length(path);
   float forwardFog=pow(max(0.,dot(path/max(rangeFog,.01),normalize(vec3(${DX},1.,${DZ})))),4.);
   vec3 mid=(cameraPosition+path*.54+vec3(217.5,17.5,135.))/vec3(420.,160.,270.);

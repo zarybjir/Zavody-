@@ -7,7 +7,7 @@ export const laneD = (dye) => (dye - 2) * LANE;
 
 export function compileSugar(track) {
   const S = track.def.cukrovar; if (!S) return null; const m = S.marks;
-  return { dye: m.dye - 2, sort: m.gates, wrap: m.sort - 60, belt: [m.belt + 8, m.beltEnd - 24], len: track.main.len, ring: { y: S.YC, R: (S.RO + S.RI) / 2, r: (S.RO - S.RI) / 2 },
+  return { dye: m.dye - 2, sort: m.gates, wrap: m.sort - 60, belts: [[m.west + 8, m.belt - 34], [m.belt + 8, m.beltEnd - 24], [m.wrap + 22, m.sort - 96]], signs: [m.west + 6, m.belt + 6, (m.belt + m.beltEnd) / 2 - 8, m.wrap + 20], len: track.main.len, ring: { y: S.YC, R: (S.RO + S.RI) / 2, r: (S.RO - S.RI) / 2 },
     heaps: [0, 1, 2, 3].map((i) => ({ s: m.pull + 34 + i * 58, side: i % 2 ? 1 : -1 })).filter((h) => h.s < m.west - 30) };
 }
 // horní dopravník: side = rychlejší pás (−1 vlevo, 1 vpravo), next = kolik sekund zbývá do vystřídání, on = síla 0–1
@@ -21,7 +21,7 @@ export const inHeap = (M, track, k) => M.heaps.some((h) => { const ds = (k.ms - 
 export function sugarEffect(M, track, k, time) {
   if (!M || k.rib !== 0 || !k.ground || k.resT > 0) return null;
   if (k.ms > M.heaps[0].s - 20 && k.ms < M.heaps.at(-1).s + 20) return inHeap(M, track, k) ? { speed: 0.72, force: 0, tx: 0, tz: 1, kind: 'heap' } : null;
-  if ( k.ms < M.belt[0] || k.ms > M.belt[1] || Math.abs(k.d) < 0.4) return null;
+  if (Math.abs(k.d) < 0.4 || !M.belts.some(([a, b]) => k.ms >= a && k.ms <= b)) return null;
   const b = beltState(time); if (Math.sign(k.d) !== b.side) return null; const i = track.main.index(k.ms);
   return { speed: 1 + 0.16 * b.on, force: 7 * b.on, tx: track.main.tx[i], tz: track.main.tz[i], kind: 'belt' };
 }
@@ -50,7 +50,8 @@ export function sugarLane(M, k, time, skill = 1) {
   const gate = (ds, want) => laneD(ds < 6 + v * 0.55 ? laneOf(k.d) : want), dye = to(M.dye), sort = to(M.sort);
   if (dye < 75) return gate(dye, 1 + (k.id * 7 + Math.floor(k.dist / M.len) * 5 + 1) % 3);
   if (sort < 80 && k.dye) return gate(sort, k.dye);
-  if (k.ms > M.belt[0] - 20 && k.ms < M.belt[1] && skill > 0.35) { const b = beltState(time + Math.max(0, M.belt[0] - k.ms) / v), side = b.next < 0.9 ? -b.side : b.side; return side * 3.6; }
+  const belt = skill > 0.35 && M.belts.find(([a, b]) => k.ms > a - 20 && k.ms < b);
+  if (belt) { const b = beltState(time + Math.max(0, belt[0] - k.ms) / v), side = b.next < 0.9 ? -b.side : b.side; return side * 3.6; }
   if (k.ms > M.heaps[0].s - 40 && k.ms < M.heaps.at(-1).s + 12) { const h = M.heaps.find((h) => h.s > k.ms - 10); if (h && h.s - k.ms < 40 && h.side * k.d > 2.5) return h.side * 2; }
   return NaN;
 }

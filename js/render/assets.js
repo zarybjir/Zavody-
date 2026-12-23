@@ -134,6 +134,8 @@ export const Assets = {
       }));
     for (const key of ['skala', 'fondan', 'pendrek', 'cukr', 'prkna']) { const file = `tex/propast-${key}.webp`;
       jobs.push(withTimeout(image(file), 25000).then((img) => { if (img) this.tex['p-' + key] = plain(img, aniso, cap); else this.missing.push(file); })); }
+    for (const key of ['susenka', 'folie', 'krystal', 'karamel', 'mosaz', 'odraz', 'panorama']) { const file = `tex/cukrovar-${key}.webp`;
+      jobs.push(withTimeout(image(file), 25000).then((img) => { if (img) this.tex['c-' + key] = plain(img, aniso, key === 'panorama' ? cap * 2 : cap); else this.missing.push(file); })); }
     // Obloha je procedurální, bez externí textury.
     for (const name of ['bonbon', 'slehacka', 'klubicko', 'stit', 'magnet', 'trojka', 'vlna', 'gumy', 'zed', 'krabice', 'rybicka', ...Array.from({ length: 11 }, (x, i) => 'j' + i)])
       jobs.push(withTimeout(image('ui/' + name + '.png'), 8000).then((img) => { if (img) this.ui[name] = img.src; }));

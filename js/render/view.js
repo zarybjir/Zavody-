@@ -376,7 +376,7 @@ export class View {
       this.scene.background.set(atm.horizon);this.scene.fog.color.set(atm.horizon);
       this.weatherFar=!world.arena&&['bonbonove-mesto','cukrova-hora'].includes(world.track.id)?atm.far:0;
       this.weatherNear=atm.near;this.scene.fog.near=atm.near;this.scene.fog.far=atm.far;
-      this.skyDome.visible=!world.track.def.propast;   // propast má vlastní pozadí
+      this.skyDome.visible=!world.track.def.propast&&!(world.track.def.cukrovar&&Assets.tex['c-panorama']);   // propast má vlastní pozadí
       setSkyPalette(this.skyDome,atm);this.lightDirection=atm.direction?new THREE.Vector3(...atm.direction).normalize().multiplyScalar(100):null;
       this.sun.color.set(atm.key??(world.track.id==='pernikova-vesnicka'?0xffc089:TH.sun));this.sun.intensity=atm.sun*1.07;
       this.hemi.color.set(atm.fill??(world.track.id==='pernikova-vesnicka'?0xdad7ff:TH.sky));this.hemi.groundColor.set(atm.ground);this.hemi.intensity=atm.hemi*.9;

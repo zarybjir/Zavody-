@@ -15,7 +15,7 @@ const hall=`
   float gallery=1.-smoothstep(1.2,3.8,pillar);
   gallery=max(gallery,1.-smoothstep(1.8,3.8,abs(hit.y-23.)));
   gallery*=step(0.,tz)*step(-13.,hit.y)*step(hit.y,26.)*step(abs(hit.x+12.),56.);
-  vec3 reflection=mix(vec3(.55,.78,.9),vec3(.99,.88,.68),gallery);
+  vec3 reflection=mix(vec3(.62,.30,.10),vec3(.20,.11,.05),gallery);
   float tx=-sign(ray.x)*vPos.x/max(.001,abs(ray.x));
   vec2 disk=vPos.yz+tx*ray.yz-vec2(64.,0.);
   float ring=(1.-smoothstep(10.,15.,abs(length(disk)-41.5)))*step(0.,tx);
@@ -26,14 +26,14 @@ const hall=`
   float standT=(sign(vPos.x)*27.5-vPos.x)*sign(ray.x)/max(.001,abs(ray.x));
   vec2 foot=vPos.yz+standT*ray.yz;
   float stand=(1.-smoothstep(3.,5.,abs(abs(foot.y)-36.35)))*(1.-smoothstep(9.,13.,foot.x))*step(0.,standT);
-  reflection=mix(reflection,mix(vec3(.29,.64,.53),vec3(.88,.81,.65),smoothstep(-11.,-9.,foot.x)),stand);
+  reflection=mix(reflection,mix(vec3(.05,.13,.1),vec3(.6,.5,.38),smoothstep(-11.,-9.,foot.x)),stand);
   float reflected=max(stand,gallery);
-  diffuseColor.rgb=mix(diffuseColor.rgb,reflection,(.14+.48*fr+.25*reflected)*near);
+  diffuseColor.rgb=mix(diffuseColor.rgb,reflection,(.06+.45*fr+.22*reflected)*near);
 `;
 
 export function buildPool(kit,y) {
   const {T,low,patch,make,mesh}=kit;
-  const water=patch(make({color:0x409fae,shininess:120,specular:0x9a9a9a}),'hladina',{
+  const water=patch(make({color:0xb35a10,roughness:.07,envMapIntensity:.7}),'hladina',{
     pars:noise+`
       float wv(vec2 p){return sin(p.x*.9+uTime*.8)*sin(p.y*1.1-uTime*.6)+.6*sin(p.x*.37-p.y*.53+uTime*.5);}
     `,
@@ -46,10 +46,8 @@ export function buildPool(kit,y) {
       float detail=1.-smoothstep(.15,.8,length(fwidth(q)));
       ripple*=detail;
       float glint=smoothstep(1.64,2.28,ripple+.28*n+.21*sin(q.x*57.+q.y*26.+uTime));
-      float vein=1.-smoothstep(.02,.23,abs(wv(q*2.7+n*.35)+.12*ripple));
-      diffuseColor.rgb*=.87+.16*n+.1*ripple;
-      diffuseColor.rgb+=vein*near*.12;
-      ${low?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.88,.95),fr*.63);':hall}
+      diffuseColor.rgb*=.95+.05*n+.04*ripple;
+      ${low?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.7,.5),fr*.5);':hall}
       vec2 bank=vec2(vPos.x,abs(vPos.z));
       float shade=(1.-smoothstep(54.,64.,abs(bank.x+12.)))*(1.-smoothstep(5.,15.,abs(bank.y-66.)));
       diffuseColor.rgb*=1.-.39*shade;
@@ -62,15 +60,16 @@ export function buildPool(kit,y) {
         float wave=sin(r*3.1-uTime*4.+n);
         float foam=1.-smoothstep(1.6,6.8,r+wave*.6+3.*(splash-.5));
         float rim=smoothstep(.57,1.,wave)*(1.-smoothstep(3.,13.,radius));
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.96,1.),foam*(.53+.47*splash));
-        diffuseColor.rgb+=vec3(.53,.67,.7)*rim*splash;
-        diffuseColor.rgb+=vec3(.66,.8,.85)*smoothstep(.42,.75,splash)*foam;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.72,.34),foam*(.53+.47*splash));
+        diffuseColor.rgb+=vec3(.6,.34,.1)*rim*splash;
+        diffuseColor.rgb+=vec3(.5,.34,.14)*smoothstep(.42,.75,splash)*foam;
       }`,
-    glow:`outgoingLight+=near*glint*vec3(1.,.94,.76)*(.32+fr*.61);
+    norm:`normal=normalize(normal+(viewMatrix*vec4(.022*ripple*detail+.02*n,0.,.02*wv(q*5.1)*detail,0.)).xyz);`,
+    glow:`outgoingLight+=near*glint*vec3(1.,.8,.5)*(.2+fr*.5);
       ${low?'':'outgoingLight+=reflection*near*(reflected*.14+.18*fr+.10*ring);'}`
   });
   // Lokální stínová mapa končí uprostřed nádrže. Pro vodu používáme světlo celé haly.
-  mesh(new T.PlaneGeometry(2200,1700).rotateX(-Math.PI/2).translate(-60,y,0),water,'Hladina').receiveShadow=false;
+  mesh(new T.PlaneGeometry(399,248).rotateX(-Math.PI/2).translate(-7.5,y,0),water,'Hladina').receiveShadow=false;
 }
 
 // Dvě vrstvy tříště u paty kaskády. Rozpadají se vzhůru a prosvítá jimi pozadí.
@@ -104,7 +103,7 @@ export function spray(kit,y,falls) {
       if(p.x>1.5){
         float r=length(vec2(mod(p.x,2.),p.y)-.5);
         diffuseColor.a=.91*(1.-smoothstep(.15,.5,r));
-        diffuseColor.rgb=vec3(.98,.99,1.);
+        diffuseColor.rgb=vec3(1.,.8,.5);
       }else{
       float t=uTime+.06*vPos.x;
       float cloud=current(p*vec2(8.,4.)-vec2(.45*t,1.3*t));
@@ -113,7 +112,7 @@ export function spray(kit,y,falls) {
       float fleck=current(p*vec2(110.,55.)-vec2(0.,t*8.));
       diffuseColor.a=body*clamp(.28+.68*cloud+.77*mist-.95*p.y,0.,1.);
       diffuseColor.a=min(1.,diffuseColor.a+smoothstep(.78,.96,fleck)*body);
-      diffuseColor.rgb=mix(vec3(.57,.84,.96),vec3(1.,.97,.85),mist+.3*cloud);
+      diffuseColor.rgb=mix(vec3(.95,.62,.3),vec3(1.,.88,.68),mist+.3*cloud);
       }
     `
   });

@@ -1,20 +1,20 @@
 // Povrch smaltovaných žeber a sloupů. Žlábky mizí, jakmile jsou menší než pixel.
 export function hallFinish(kit) {
-  const { mats, make, patch, low }=kit;
-  const enamel=()=>make({vertexColors:true,shininess:62,specular:0x796f63});
-  mats.frame=patch(enamel(),'frame',{
-    color:`
+  const { mats, make, patch, low, grain }=kit, gr=grain('.09','.4');
+  const enamel=()=>make({vertexColors:true,roughness:.42,metalness:.25});
+  mats.frame=patch(enamel(),'frame',{ ...gr,
+    color:gr.color+`
       vec2 edge=min(vTex,1.-vTex);
       float across=min(edge.x,edge.y);
 
       float relief=(1.-smoothstep(.055,.18,fwidth(across)));
       float groove=1.-smoothstep(.015,.055,abs(across-.16));
-      diffuseColor.rgb*=mix(vec3(.74,.67,.59),vec3(1.,.96,.89),smoothstep(.0,.08,across));
+      diffuseColor.rgb*=mix(.72,1.,smoothstep(.0,.08,across));
       diffuseColor.rgb*=1.-.39*groove*relief;`,
-    glow:`outgoingLight+=diffuseColor.rgb*(.05+.22*relief*(1.-smoothstep(.01,.06,abs(across-.23))));`
+    glow:`outgoingLight+=diffuseColor.rgb*(.05+.5*relief*(1.-smoothstep(.01,.06,abs(across-.23))));`
   });
-  mats.porcelain=patch(enamel(),'porcelain',{
-    color:`
+  mats.porcelain=patch(make({vertexColors:true,roughness:.55}),'porcelain',{ ...gr,
+    color:gr.color+`
       float joint=min(vTex.y,1.-vTex.y);
       float flute=band(vTex.x*12.,.67);
       float relief=1.-smoothstep(.018,.08,fwidth(vTex.x));

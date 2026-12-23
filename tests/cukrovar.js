@@ -27,7 +27,7 @@ if (run('stroje')) {
   assert.equal(beltState(1).side, -1); assert.equal(beltState(BELT_T + 1).side, 1); assert.equal(litState(LIT_T + 1).dye, 2);
   for (const d of [-7, 0, 7]) assert.equal(laneD(laneOf(d)), d);
   const w = new World(base, 1, TUNE, 1, {}), k = w.karts[0], M = w.sugar, tr = w.track, at = (s, d) => Object.assign(k, { rib: 0, ground: true, resT: 0, ms: s, prog: s, d, dist: s, dye: 0, bow: false, boostT: 0 }), step = (s, d, t = 0) => { at(s - 0.1, d); k.dist = s + 0.1; sugarStep(M, k, s - 0.1, t); };
-  at((M.belt[0] + M.belt[1]) / 2, -4); assert.ok(sugarEffect(M, tr, k, 3).speed > 1.1); assert.equal(sugarEffect(M, tr, k, BELT_T + 3), null);
+  for (const [a, b] of M.belts) { assert.ok(b - a > 60, 'krátký pás'); at((a + b) / 2, -4); assert.ok(sugarEffect(M, tr, k, 3).speed > 1.1, 'pás ' + a); } at((M.belts[1][0] + M.belts[1][1]) / 2, -4); assert.ok(sugarEffect(M, tr, k, 3).speed > 1.1); assert.equal(sugarEffect(M, tr, k, BELT_T + 3), null);
   for (const [d, dye] of [[-7, 1], [0, 2], [7, 3]]) { step(M.dye, d); assert.equal(k.dye, dye); }
   const gate = (dye, d, t) => { at(M.sort - 0.1, d); k.dye = dye; k.dist = M.sort + 0.1; sugarStep(M, k, M.sort - 0.1, t); return k.boostT; };
   assert.equal(gate(1, -7, 1), LIT_BOOST); assert.equal(gate(2, 0, 1), OWN_BOOST); assert.equal(gate(1, 7, 1), 0); assert.equal(gate(0, -7, 1), 0);
@@ -43,7 +43,7 @@ if (run('stroje')) {
 
 if (run('zavody')) for (const [nm, def] of defs) for (const cls of nm === 'dlouhá' ? [0, 3] : [2]) {
   const w = new World(def, 8, TUNE, cls, { race: true, ai: 8, laps: 1, seed: 5, items: 2, fish: true, skill: 0.6 }), used = new Set(), dyes = new Set(); let fly = 0, back = 0, own = 0, fast = 0, slow = 0; const was = w.karts.map(() => 0), sorted = w.karts.map(() => -9);
-  for (let i = 0; i < 120 * 220 && w.race.phase !== 'done'; i++) { w.step(); w.karts.forEach((k, j) => { if (k.rib > 0 && w.track.ribs[k.rib].name) used.add(w.track.ribs[k.rib].name); if (k.glide) fly++; if (k.resT > 0 && !(was[j] > 0)) back++; was[j] = k.resT; if (k.dye) dyes.add(k.dye); if (k.sorted !== sorted[j]) { own++; sorted[j] = k.sorted; } if (k.rib === 0 && k.ms > w.sugar.belt[0] && k.ms < w.sugar.belt[1]) Math.sign(k.d) === beltState(w.time).side ? fast++ : slow++; }); }
+  for (let i = 0; i < 120 * 220 && w.race.phase !== 'done'; i++) { w.step(); w.karts.forEach((k, j) => { if (k.rib > 0 && w.track.ribs[k.rib].name) used.add(w.track.ribs[k.rib].name); if (k.glide) fly++; if (k.resT > 0 && !(was[j] > 0)) back++; was[j] = k.resT; if (k.dye) dyes.add(k.dye); if (k.sorted !== sorted[j]) { own++; sorted[j] = k.sorted; } if (k.rib === 0 && w.sugar.belts.some(([a, b]) => k.ms > a && k.ms < b)) Math.sign(k.d) === beltState(w.time).side ? fast++ : slow++; }); }
   assert.equal(w.race.phase, 'done', nm + ' třída ' + cls); assert.ok(fly > 400, 'let'); assert.ok(back <= 1, 'návraty ' + back); assert.ok(used.size >= 2, 'využité cesty ' + [...used]); assert.equal(dyes.size, 3, 'soupeři využijí všechny clony'); assert.ok(own >= 3, 'vlastní branka ' + own); assert.ok(fast > slow * 2, 'soupeři volí rychlejší pás');
   console.log(nm, 'třída', cls, 'osm jezdců v cíli za', w.race.t.toFixed(0), 's, cesty', [...used].join(' '), 'návraty', back, 'vlastní branka', own);
 }
