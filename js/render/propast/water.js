@@ -163,7 +163,10 @@ export function buildWater(kit, sh) {
       float air=airAmount(vP,cameraPosition), t=uTime; vec4 o;
       if(abs(vW.x-1.)<.5){ float x=abs(vU.x), y=vU.y*.5+.5; float g=pow(max(0.,1.-x),2.6)*smoothstep(0.,.3,y)*smoothstep(1.,.93,y); g*=(.8+.35*texture2D(uN,vec2(vU.x*.12+vW.y,vP.y*.006+t*.05)).g)*mix(.5,1.3,smoothstep(.10,.46,x));   // svit leží na skále po stranách, jádro proudu nepřepálí
         o=vec4(vT.rgb*g*vT.a*(1.-.55*air),0.); }
-      else if(vW.x>2.5){ float x=abs(vU.x), y=vU.y*.5+.5; float g=pow(max(0.,1.-x),1.8)*smoothstep(0.,.75,y); g*=.35+1.1*texture2D(uN,vec2(vU.x*.32+vW.y+t*.006,vW.y*7.)).r; o=vec4(vT.rgb*g*vT.a,0.); }
+      else if(vW.x>2.5){ float x=abs(vU.x), y=vU.y*.5+.5; float g=pow(max(0.,1.-x),1.8)*smoothstep(0.,.75,y); // Úzké proužky uvnitř širokého kuželu, rozostřené do hloubky.
+        vec3 shaft=texture2D(uN,vec2(vU.x*.56+vW.y+t*.003,vW.y*7.+y*.023)).rgb;
+        float rays=smoothstep(.43,.75,shaft.r*.72+shaft.g*.28);
+        g*=.46+.64*shaft.r+rays*(.32+.54*y); o=vec4(vT.rgb*g*vT.a,0.); }
       else {
         float d=length(vU); if(d>1.) discard; bool f=vW.x>1.5; vec2 w=vU*(f?.13:.23)+vW.y*vec2(7.3,3.1);
         float n=texture2D(uN,w+vec2(t*.004,f?-t*.09:-t*.006)).r*.62+texture2D(uN,w*2.3-vec2(t*.008,f?t*.16:0.)).g*.38;
@@ -194,7 +197,8 @@ export function buildWater(kit, sh) {
       float a=smoothstep(.36,.78,n*.7+m*.3)*vL.x*smoothstep(1.,24.,vL.y)*smoothstep(17.,40.,tw)*smoothstep(.05,.34,dn);
       a*=smoothstep(8.,40.,distance(vP,cameraPosition));
       float lit=clamp(.5+(n-m)*3.2+(n-.55)*.9,0.,1.);
-      vec3 c=mix(air*1.25,vec3(.52,.82,1.),lit*.78);
+      float shaft=1.-smoothstep(25.,140.,tw+26.*(m-.5));
+      vec3 c=mix(air*.92,vec3(.56,.86,1.),lit*(.50+.48*shaft));
       gl_FragColor=vec4(mix(c,air*1.5,am*.42)*a,a);
     }`), 3);
 
@@ -205,8 +209,8 @@ export function buildWater(kit, sh) {
     `varying vec3 vP; void main(){
       float d=distance(vP,cameraPosition), th=atan(vP.z,vP.x)*.9549;            // 6 opakování kolem, šev se neukáže
       float n=texture2D(uN,vec2(th,vP.y*.0062-uTime*.0016)).r*.6+texture2D(uN,vec2(th*2.+uTime*.003,vP.y*.0105)).g*.4;
-      float up=smoothstep(-45.,45.,vP.y), k=smoothstep(130.,300.,d)*smoothstep(172.,135.,vP.y)*smoothstep(-150.,-80.,vP.y);   // blízká a střední skála zůstává tmavě fialová, modrý opar leží v hloubce a řídne nahoru
-      float a=k*mix(.42+.30*n,.06+.24*n*n,up); vec3 c=mix(vec3(.15,.38,.80),vec3(.060,.110,.34),up); gl_FragColor=vec4(c*a,a);
+      float up=smoothstep(-45.,45.,vP.y), k=smoothstep(95.,275.,d)*(1.-smoothstep(135.,172.,vP.y))*smoothstep(-150.,-80.,vP.y);   // blízká a střední skála zůstává tmavě fialová, modrý opar leží v hloubce a řídne nahoru
+      float a=k*mix(.48+.32*n,.16+.34*n*n,up); vec3 c=mix(vec3(.22,.51,.94),vec3(.10,.29,.62),up); gl_FragColor=vec4(c*a,a);
     }`), 1);
 
   // ---------- otvor ve stropě: mírně vypouklý světelný disk ----------

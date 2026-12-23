@@ -320,6 +320,13 @@ const WET = (fibre, low) => `vec3 nT=normal; ${fibre && low ? `vec3 axL=normaliz
     float gl=dot(vGlow,vec3(.45,.4,.15)), wk=smoothstep(-.1,.45,(vGlow.r-vGlow.b)/max(vGlow.r+vGlow.b,.01)); vec3 warm=mix(vGlow,gl*vec3(1.9,.98,.34),.8*wk), sheen=mix(vGlow*.5,gl*vec3(1.35,.62,.34),wk)/(1.+1.1*gl);
     vec3 hiT=(warm*(.25+1.9*min(gl,1.2))+vec3(.05,.05,.06))*(.2+.8*wk)*tight*dash*fb; ${fibre ? '' : 'hiT*=vec3(.42,.52,.80);'}
     outgoingLight=(outgoingLight-diffuseColor.rgb*vGlow)*.12+diffuseColor.rgb*vGlow/(1.+gl)*.7+(sheen*.06+vec3(.010,.008,.010))*soft*(.35+.65*fb)+hiT+(sheen*.05+vec3(.004,.005,.009))*fr;
+    // Odraz světlých obručí na zakřivené lékořici. Směr určuje normála včetně jemných rýh.
+    float band=abs(q3.y-.46+.22*q3.z);
+    float strip=1.-smoothstep(.012,.085,band);
+    vec3 reflected=mix(vec3(.24,.48,.96),vec3(1.,.51,.18),wk);
+    reflected=mix(reflected,vGlow/(.12+gl),.34);
+    outgoingLight+=reflected*(.012+.16*gl/(1.+gl))*(.2+.8*fb)
+      *(.2+1.4*fr+strip*(.8+dash*2.))*(1.-smoothstep(18.,65.,dW));
     ${fibre ? `if(mT>.02){ vec3 wN=inverseTransformDirection(nT,viewMatrix); float cav=smoothstep(.34,.98,hM), up=wN.y*.5+.5, g1=gl/(1.+gl);   // ztuhlá tavenina: tmavá fialovohnědá skála, v rýhách černá; lesk drobný a studený, u luceren jen lehce teplý
       vec3 ax=abs(inverseTransformDirection(normalize(vNormal),viewMatrix)); ax=pow(ax,vec3(5.)); ax/=ax.x+ax.y+ax.z;
       vec3 sk=(texture2D(tSk,vAirP.zy*.17).rgb*ax.x+texture2D(tSk,vAirP.xz*.17).rgb*ax.y+texture2D(tSk,vAirP.xy*.17).rgb*ax.z); float sl=dot(sk,vec3(.33));   // vzor skály ze tří os
