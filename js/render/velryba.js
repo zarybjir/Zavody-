@@ -17,6 +17,7 @@ export function buildWhaleBay(track, quality, tex = {}, models = {}, names = fal
   const uWay = { value: 0 }, uBelly = { value: 1 }, kit = makeKit(track, quality, tex, names, { key: 'velryba/', env: 'v-odraz', pars: SEA_PARS(quality === 'low'), glow: SEA_GLOW, uniforms: { uWay, uBelly } }), { root } = kit; root.name = 'Limonádová velryba';
   const V = (compileWays(track), track.variants), S = track.def.velryba.marks, from = S.fork - 14, to = S.soutok + 10, inWay = (s) => s >= from && s < to;
   const B = kit.bay = { V, S, from, to, full: [0, 1, 2].map((w) => V.full(w)), way: [], models, legs: [], B0: S.fork + 40, track: track.def.velryba, tongue: { a: S.tlama - 34, b: S.zaludek - 14 }, turn: [S.tocna - 16, S.tocna + 17.5] }, turns = (s) => s >= B.turn[0] && s < B.turn[1];
+  B.dusk = { value: 0 }; B.sun = { value: new kit.T.Vector3(0.62, 0.36, -0.70) };   // 0–1: šero v hlubině, společné světlům tunelu, útesu a silnici
   dressRoad(kit); buildRoad(kit, track, (r, s) => r !== track.main || !inWay(s) && !turns(s));
   const deck = kit.layer('Točna'); buildRoad(kit, track, (r, s) => r === track.main && turns(s)); kit.layer();
   for (let w = 0; w < 3; w++) { B.way[w] = kit.layer('Cesta ' + w); buildRoad(kit, B.full[w], (r, s) => (r === B.full[w].main ? inWay(s) && !(w === 0 && s > B.tongue.a + 10 && s < B.tongue.b - 3) : r.name === 'skleny')); }

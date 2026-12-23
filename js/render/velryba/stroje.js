@@ -15,9 +15,14 @@ export function buildMachines(kit) {
       float ln=floor(vTex.y+.001), x=fract(vTex.y); int li=int(ln+.5); vec3 c=li==0?uCol[0]:li==1?uCol[1]:uCol[2];
       float on=abs(ln-uState.x)<.5?uState.z:0., soon=abs(ln-uState.y)<.5&&uState.w>.5?step(.5,fract(uTime*4.5)):0.;
       float bulb=x>.999?1.:0., side=smoothstep(.0,.05,x)*smoothstep(1.,.95,x), rim=(1.-smoothstep(.03,.07,x))+(smoothstep(.93,.97,x));
-      float ar=fract((vTex.x-abs(x-.5)*3.4)/5.-uTime*(on>.05?2.6:.0)), arrow=smoothstep(.0,.06,ar)*smoothstep(.42,.36,ar)*smoothstep(.10,.16,x)*smoothstep(.90,.84,x);
-      float lit=max(on,soon*.75); vec3 col=mix(c*.42,c*1.12,lit); col=mix(col,vec3(1.),arrow*(.25+.7*lit)); col=mix(col,vec3(1.,.97,.9)*(.55+.55*lit),rim*side);
-      diffuseColor=vec4(col,side*(.40+.52*lit));` });
+      // skleněná světelná deska: vypouklé šipky s hranou, běžící vlna světla, odraz obručí a hladiny
+      float ar=fract((vTex.x-abs(x-.5)*3.4)/5.-uTime*(on>.05?2.6:.0)), aa=max(.03,fwidth(vTex.x)*.25), arrow=smoothstep(.0,aa,ar)*smoothstep(.44,.44-aa,ar)*smoothstep(.10,.16,x)*smoothstep(.90,.84,x), bev=smoothstep(.22,.42,ar)*arrow, lo=smoothstep(.12,.0,ar)*arrow;
+      float lit=max(on,soon*.75), run=pow(.5+.5*sin(vTex.x*.32-uTime*11.),3.)*lit; vec3 ev=cameraPosition-vPos; float eh=max(.5,ev.y), el=length(ev.xz), fr=pow(1.-eh/length(ev),3.)*(1.-bulb);
+      float hit=vTex.x+el*12./eh, refl=smoothstep(.34,.5,abs(fract((hit-1.5)/9.)-.5)), glass=smoothstep(.2,1.,sin(vTex.x*.45+x*3.)*.5+.5);
+      vec3 deepC=c*c*mix(.10,.55,lit), col=mix(deepC,c*1.05,lit*(.45+.55*pow(abs(x-.5)*2.,2.))+.18*glass*(1.-lit)); col+=c*run*.55;
+      col=mix(col,mix(c*1.25,vec3(1.,.99,.94),.25+.75*lit),arrow*(.22+.72*lit)); col+=vec3(1.)*bev*(.05+.35*lit); col*=1.-lo*.38;
+      col=mix(col,mix(c*1.5,vec3(1.,.96,.86),.35+.4*lit)*(.75+.55*lit),rim*side); col+=(vec3(1.,.66,.24)*refl+vec3(.10,.38,.50))*fr*(.35+.35*lit); if(bulb>.5) col=c*(.35+1.25*lit);
+      diffuseColor=vec4(col,bulb>.5?1.:side*clamp(.30+.62*lit+.35*rim+.20*arrow+.25*fr,0.,.96));` });
     const all = []; for (let l = 0; l < b.n; l++) all.push(strip(r, b.a, b.b, 0, 0, 0, () => [0, 0]) && l); const pos = [], uv = [], step = low ? 4 : 2, N = Math.ceil((b.b - b.a) / step);
     for (const l of all) for (let i = 0; i < N; i++) { const s = b.a + (b.b - b.a) * i / N, e = b.a + (b.b - b.a) * (i + 1) / N, v = (q, f) => { const hw = r.hw[r.index(q)], w = laneWidth(b, hw) - 0.5; pos.push(...P(r, q, laneMid(b, l, hw) + (f - 0.5) * w, 0.05)); uv.push(q, l + f * 0.998); }; v(s, 0); v(s, 1); v(e, 1); v(s, 0); v(e, 1); v(e, 0); }
     // stejná světla nad silnicí: ukážou platný pruh dopředu i přes auta
