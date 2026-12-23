@@ -1,12 +1,11 @@
 // Tvar světa Pendrekové propasti: čistá geometrie odvozená z dat trati, bez Three.js. Všechny moduly scény berou polohy
 // odtud, takže otvory ve stěně, tunely a cesty na sebe navazují. Souřadnice: th = úhel kolem středu propasti ve stupních
 // (0 = +x, 90 = +z), r = vzdálenost od osy, y = výška.
-import { angDiff } from '../../core/util.js';
 
 const RAD = Math.PI / 180, D = {};
 export const polar = (th, r, y = 0) => [r * Math.cos(th * RAD), y, r * Math.sin(th * RAD)];
 export const thOf = (x, z) => Math.atan2(z, x) / RAD;
-export const dth = (a, b) => angDiff(b * RAD, a * RAD) / RAD;   // a − b ve stupních, −180 až 180
+export const dth = (a, b) => { const d = (a - b) % 360; return d > 180 ? d - 360 : d < -180 ? d + 360 : d; };   // a − b ve stupních, −180 až 180
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // hodnotový šum ve třech rozměrech, −1 až 1
@@ -52,7 +51,8 @@ export function shapeOf(track) {
     open('okno', main, j, 18.5, 9.6, 4.9); last = main.s[i];
   }
   // poloha v otvoru: < 1 uvnitř elipsy (mocnina 2,6 = mírně hranatá)
-  const holeAt = (o, th, y) => (Math.abs(dth(th, o.th)) * RAD * W.RW / (o.w / 2)) ** 2.6 + (Math.abs(y - o.y) / (o.h / 2)) ** 2.6;
+  // daleko od otvoru se mocnina nepočítá (vrací 9; nikdo se neptá na víc než 5)
+  const holeAt = (o, th, y) => { const v = Math.abs(y - o.y) / (o.h / 2); if (v > 2.33) return 9; const u = Math.abs(dth(th, o.th)) * RAD * W.RW / (o.w / 2); return u > 2.33 ? 9 : u ** 2.6 + v ** 2.6; };
 
   // --- poloměr stěny propasti: hrubé vrásy, svislé pilíře a vodorovné lavice; u otvorů a cest se drží RW + 1 ---
   const roads = [];   // cesty podél stěny (Horní a Spodní římsa, můstek): stěna do nich nesmí zasáhnout
