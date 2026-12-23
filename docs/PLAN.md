@@ -433,3 +433,5 @@ nejspíš pro M6.
 - Verze 1.19.1: vydané opravy Limonádové velryby (okraje při skoku, volná silnice, zábrany, povrchy).
 - Podmořská scéna velryby: `js/render/velryba/hlubina.js` (brány, město, záře, mládě nad tunelem), společné uniformy `uDusk`, `uSun`, `uLift` v `velryba.js`; hladina se pod vodou klene vzhůru, u ústí tunelu zůstává na místě. Kroužek cukrovaru se otáčí jen kolem své osy, kolizi těla, padáku a kamery hlídá test `krouzek`.
 - Verze 1.19.2: oprava koblihy v cukrovaru, nový vzhled podmořských tunelů a cukrovaru.
+- Břicho velryby: `js/render/velryba/bricho.js` (ostrov, maják, vrak, záře lamp, bubliny); společný uniform `uIn` (0 venku, 1 uvnitř) řídí šero a odlesky, nastavuje ho `more.js` podle polohy kamery.
+- Verze 1.19.3: světlo a předměty v břiše velryby, moře nad vodou, světelné pásy v cukrovaru.
