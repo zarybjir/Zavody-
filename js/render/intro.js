@@ -4,7 +4,8 @@ export const introDuration = 4.8;
 
 // Výrazný otevřený úsek se hledá jen při startu, včetně prodloužených tratí.
 export function introSpot(road,id) {
-  if(id==='pendrekova-jeskyne'||id==='pendrekova-propast')return {gallery:true};
+  if(id==='pendrekova-propast')return {abyss:true};
+  if(id==='pendrekova-jeskyne')return {gallery:true};
   let best=-Infinity, spot=0;
   for(let i=0;i<road.n;i++){
     if(road.deco[i]===DECO.tunnel || road.gap[i]) continue;
@@ -16,6 +17,11 @@ export function introSpot(road,id) {
 
 // Kamera se pohybuje podle času prezentace, simulace stojí na startu.
 export function introShot({time,spot},pos,yaw) {
+  if(time<3 && spot.abyss){
+    // Od Horní římsy klesavým obloukem nad propastí ke startovnímu mostu, věž zůstává v záběru.
+    const t=time/3, u=t*t*(3-2*t), a=(3.95-1.75*u), r=138-34*u;
+    return [r*Math.cos(a),86-58*u,r*Math.sin(a),64-40*u,34-14*u,-32+44*u,66];
+  }
   if(time<3 && spot.gallery){
     // Pod klenbou podél první galerie, poté pohled na společný výklenek.
     const x=-166+time*44;

@@ -117,7 +117,7 @@ function build(long) {
     pt(polar(th, r, y), { w, ...(i === 0 || i > A.length - 3 ? OPEN : W2), deco: i === 0 || i > A.length - 3 ? '' : 'tunnel' }));
   // --- Spodní římsa: vlastní ústí o patro níž, chytá pády z první půlky Horní římsy a pak na ni vystoupá ---
   const ledge = [[-88, 189, 52.2, 11], [-96, 184, 52.4, 11], [-105, 176, 52, 11], [-114, 164, 51.8, 12], [-124, 151, 51.6, 12], [-134, 147.5, 51.6, 12], [-144, 147.5, 52.6, 12], [-154, 147.5, 54.9, 12],
-    [-164, 147.5, 57.6, 12], [-174, 147.5, 60.3, 12], [-184, 151, YTOP, 11], [-195, 158, YTOP, 11]].map(([th, r, y, w], i, A) =>
+    [-164, 147.5, 57.6, 12], [-174, 147.5, 60.3, 12], [-184, 151.5, YTOP, 11], [-193, 158, YTOP, 9], [-200, 160.5, YTOP, 8]].map(([th, r, y, w], i, A) =>
     pt(polar(th, r, y), { w, ...(i === 0 || i > A.length - 3 ? OPEN : W2), deco: i > 0 && i < 4 ? 'tunnel' : '' }));
 
   const branches = [
