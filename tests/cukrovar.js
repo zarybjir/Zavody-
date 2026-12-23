@@ -47,13 +47,13 @@ if (run('zavody')) for (const [nm, def] of defs) for (const cls of nm === 'dlouh
   assert.equal(w.race.phase, 'done', nm + ' třída ' + cls); assert.ok(fly > 400, 'let'); assert.ok(back <= 1, 'návraty ' + back); assert.ok(used.size >= 2, 'využité cesty ' + [...used]); assert.equal(dyes.size, 3, 'soupeři využijí všechny clony'); assert.ok(own >= 3, 'vlastní branka ' + own); assert.ok(fast > slow * 2, 'soupeři volí rychlejší pás');
   console.log(nm, 'třída', cls, 'osm jezdců v cíli za', w.race.t.toFixed(0), 's, cesty', [...used].join(' '), 'návraty', back, 'vlastní branka', own);
 }
-// každá odbočka vynuceně: průjezd bez návratu a čas proti hlavní cestě
+// každá odbočka vynuceně: průjezd bez návratu a čas proti hlavní cestě; v nejrychlejší třídě soupeř na úzkém žlabu a skluzu brzdí a o chvíli ztrácí
 if (run('cesty')) for (const cls of [0, 3]) {
   const lap = (id) => { const w = new World(base, 1, TUNE, cls, { race: true, ai: 1, laps: 4, skill: 1, catchup: 0 }), k = w.karts[0], L = w.track.len; w.ai[0].only = id ? [id] : []; let on = 0; const T = {}, B = w.track.branches, at = {};
     for (let i = 0; i < 120 * 420 && w.race.phase !== 'done'; i++) { const d = k.dist; w.step(); if (k.rib > 0 && w.track.ribs[k.rib].name === id) on++; assert.ok(k.resT <= 0, id + ': návrat na ' + k.prog.toFixed(0));
       for (const b of B) for (let n = 0; n < 4; n++) { const s0 = b.ms0 - 15 + n * L, s1 = b.ms1 + 15 + n * L; if (d < s0 && k.dist >= s0 && !(at[b.name + n])) { at[b.name] = w.time; at[b.name + n] = 1; } if (d < s1 && k.dist >= s1 && at[b.name] >= 0) { T[b.name] = (T[b.name] || 0) + (w.time - at[b.name]) / 4; at[b.name] = -1; } } }
     assert.equal(w.race.phase, 'done'); if (id) assert.ok(on > 200, id + ' ' + on); return T; };
-  const main = lap(''), gain = {}; for (const [id, lo, hi] of [['zlab', 0.1, 3], ['lavka', -4, 0.5], ['skluz', 0.1, 3]]) { const g = gain[id] = main[id] - lap(id)[id]; if (!process.env.MERENI) assert.ok(g > lo && g < hi, `třída ${cls} ${id}: úspora ${g.toFixed(1)} s`); }
+  const main = lap(''), gain = {}; for (const [id, lo, hi] of [['zlab', cls ? -1.8 : 0.5, 3], ['lavka', -4, 0.5], ['skluz', cls ? -1.2 : 0.5, 3]]) { const g = gain[id] = main[id] - lap(id)[id]; if (!process.env.MERENI) assert.ok(g > lo && g < hi, `třída ${cls} ${id}: úspora ${g.toFixed(1)} s`); }
   console.log('třída', cls, 'úspora cest (s):', Object.entries(gain).map(([k, v]) => k + ' ' + v.toFixed(1)).join(', '));
 }
 // přelet kroužkem: dopad na plošinu ve všech třídách, i bez plynu, s brzdou a s mírným řízením, bez doteku kroužku

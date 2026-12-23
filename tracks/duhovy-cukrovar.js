@@ -63,7 +63,7 @@ function build(long) {
   const S = Object.fromEntries(Object.entries(mark).map(([k, i]) => [k, sOf(main[i].p)]));
   const objects = [
     { t: 'boost', s: gap - 46, w: 10 }, { t: 'ramp', s: gap - 9, len: 9, w: 17.4, h: 1.6, glide: true },
-    { t: 'boost', s: S.under + 30, w: 9 }, { t: 'boost', s: S.pull + 60, w: 7 }, { t: 'boost', s: S.wrap + 30, w: 7 }, { t: 'boost', rib: 'zlab', s: 118, w: 5 }, { t: 'boost', rib: 'skluz', s: 22, w: 5 },
+    { t: 'boost', s: S.under + 30, w: 9 }, { t: 'boost', s: S.pull + 60, w: 7 }, { t: 'boost', s: S.wrap + 30, w: 7 }, { t: 'boost', rib: 'zlab', s: 60, w: 5 }, { t: 'boost', rib: 'zlab', s: 118, w: 5 }, { t: 'boost', rib: 'zlab', s: 176, w: 5 }, { t: 'boost', rib: 'skluz', s: 26, w: 5 }, { t: 'boost', rib: 'skluz', s: 92, w: 5 }, { t: 'boost', rib: 'skluz', s: 158, w: 5 },
     { t: 'items', s: S.start + 60 }, { t: 'items', s: S.pull + 20 }, { t: 'items', s: S.belt - 14 }, { t: 'items', s: S.plat + 16, n: 4 },
     { t: 'fish', s: gap + 14, n: 8, gap: 10, h: 2.9, dh: 0.55 }, { t: 'fish', s: S.belt + 60, n: 6, d: -4 }, { t: 'fish', s: S.wrap + 90, n: 6, d: 3 },
     // sloupky mezi clonami barvírny a brankami třídičky (kreslí je scéna)

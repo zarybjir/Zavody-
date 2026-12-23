@@ -1,8 +1,11 @@
 {
-  "build": 158,
-  "version": "1.16.2",
+  "build": 159,
+  "version": "1.17.0",
   "date": "2026-12-23",
   "notes": [
-    "Pendreková propast: rampa ke skoku na věž je pevná až k okraji. Auto na jejím kraji už nepropadne."
+    "Nová trať Duhový cukrovar: prosklená hala, let středem obřího cukrového kroužku a zavěšená plošina.",
+    "Barvírna obarví auto do konce kola. V Třídičce zrychlí průjezd brankou stejné barvy.",
+    "Dva pásy nahoře se střídají v tom, který je rychlejší. Tři odbočky: Mycí žlab, Lávka a Skluz na zmetky.",
+    "Dlouhá varianta vede navíc přes Sklad cukru."
   ]
 }
