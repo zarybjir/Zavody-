@@ -1,11 +1,10 @@
 {
-  "build": 169,
-  "version": "1.19.0",
+  "build": 170,
+  "version": "1.19.1",
   "date": "2026-12-23",
   "notes": [
-    "Nová trať Limonádová velryba. V každém kole vede jinudy: tlamou velryby, tunelem pod vodou nebo po jejím hřbetě.",
-    "Na trati je vlna na molu, gejzír s přeletem zátoky, limonádový vír a vodní skluz se závorou pro první dvě auta.",
-    "Střídavé zrychlovací pásy jsou ve velrybě, v tunelu a ve víru.",
-    "Trať má vlastní zvuky moře, velryby a gejzíru. Pod vodou se hudba ztlumí."
+    "Limonádová velryba: okraje silnice drží auto i ve skoku, skokánky už nevyhazují mimo trať.",
+    "V silnici už nestojí sloupky, semafory ani okraj víru. Zavřenou odbočku ukazuje zvednutá zábrana.",
+    "Silnice, hřbet velryby a její tlama mají nové povrchy."
   ]
 }
