@@ -66,12 +66,13 @@ if (run('deti')) for (const [nm, def] of defs) for (const steer of [-1, 0, 1]) {
 
 // scéna: v Node bez textur, obě varianty a kvality; žádné NaN a nic v jízdním prostoru (0,15–5,5 m nad vozovkou) ani v dráze přeletu
 for (const [nm, def] of defs) if (run('scena-' + (def === base ? 'kratka' : 'dlouha'))) {
-  const { build, stats, intrusions } = await import('./propast-scena.js'), flights = [];
+  const { build, stats, intrusions, overhangs } = await import('./propast-scena.js'), flights = [];
   for (const cls of [0, 3]) { const w = new World(def, 1, TUNE, cls, { race: true, ai: 1, laps: 1 }), k = w.karts[0]; for (let i = 0; i < 120 * 200 && w.race.phase !== 'done'; i++) { w.step(); if (k.glide && i % 6 === 0) flights.push([k.x, k.y, k.z, k.prog]); } }
   // co na vozovku smí: vlastní okraj do 0,8 m od hrany, drobky na drobkové rampě, pěna u hrany řeky, průhledný modrý vzduch
   const ok = (h) => /Okraj z pendreku|Knoflíky okrajů/.test(h.name) && h.deep < 0.8 || h.name === 'Drobky na cestě' && h.h1 < 0.5 || /^Řeka – (pěna|přeliv)/.test(h.name) && h.deep < 2.1 && h.h1 < 0.6 || h.name === 'Modrý vzduch';
   for (const q of ['low', 'high']) {
     const t = new Track(def), t0 = Date.now(), root = build(t, q), ms = Date.now() - t0, s = stats(root); assert.deepEqual(s.bad, [], 'vadná čísla'); assert.ok(s.tris < (q === 'low' ? 1.4e6 : 1.8e6), q + ' ' + s.tris);
+    const out = overhangs(root, t); assert.equal(out.length, 0, `${nm} ${q}: vozovka přesahuje přes 1 m za okraj pásu\n` + out.slice(0, 20).map((p) => '  ' + p).join('\n'));
     const bad = intrusions(root, t, { flights }).filter((h) => !ok(h));
     assert.equal(bad.length, 0, `${nm} ${q}: v jízdním prostoru\n` + bad.slice(0, 25).map((h) => `  ${h.name} – ${h.rib} s ${h.s}, výš ${h.h0.toFixed(1)}–${h.h1.toFixed(1)} m, ${h.deep.toFixed(1)} m od okraje, bod ${h.p}`).join('\n'));
     console.log(nm, q, 'scéna', (s.tris / 1000).toFixed(0), 'tis. trojúhelníků, stavba', ms, 'ms, jízdní prostor volný');
