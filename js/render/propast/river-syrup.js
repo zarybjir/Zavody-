@@ -77,7 +77,7 @@ export function syrupKit(kit, lights, lip) {
           // hřbety proudů: tenké dlouhé čáry po toku, silnější u světel a pod malým úhlem
           float rl2=pow(max(0.,1.-abs(a.r*.6+b.r*.4-.52)*17.),2.5), rl3=pow(max(0.,1.-abs(a.r*.25+b.r*.75-.60)*15.),2.5); float rl4=pow(max(0.,1.-abs(w4.r*.7+b.r*.3-.51)*19.),3.), rl5=pow(max(0.,1.-abs(w4.r*.8+a.r*.2-.60)*24.),3.); col+=tone*((rl2*.34+rl3*.30)*(.35+1.1*b.g)+(rl4*.85+rl5*.6)*smoothstep(.35,.62,w4.g*.6+a.r*.4)*far)*(.09+.45*lum+.64*fr)*(1.-fall)*(.55+.45*far);   // rl4, rl5 = ostré hřebínky drobných vlnek
           // pád: oblé prameny s lesklými hřbety, nejjasnější v ohybu přes hranu
-          float rib=pow(max(0.,1.-abs(b.r-.55)*13.),2.), ri2=pow(max(0.,1.-abs(a.r*.3+b.r*.7-.45)*19.),2.); float bend=smoothstep(.02,.35,fall)*smoothstep(1.,.55,fall);
+          float rib=pow(max(0.,1.-abs(b.r-.55)*13.),2.), ri2=pow(max(0.,1.-abs(a.r*.3+b.r*.7-.45)*19.),2.); float bend=smoothstep(.02,.35,fall)*(1.-smoothstep(.55,1.,fall));
           col+=mix(vec3(.50,.44,.62),vec3(.52,.55,.80),open)*smoothstep(0.,.3,fall)*(rib*.55+ri2*.34)*(.45+.55*open)*(.6+1.7*bend);
           #ifdef WHIRL
             // lesklé hřbety stočené do víru, trhané vlnkami
@@ -85,6 +85,13 @@ export function syrupKit(kit, lights, lip) {
             col+=tone*(smoothstep(.86,.99,gz)*smoothstep(.40,.62,b.r)*.30+smoothstep(.88,.99,g2)*smoothstep(.45,.62,a.r)*.16)*(.35+dif)*smoothstep(3.,6.,r);
           #endif
           vec3 pink=mix(vec3(.62,.09,.28),vec3(1.,.46,.70),clamp(bub.a*.35+bub.r*.55+f.a*.25+(foam-.7)*.5,0.,1.))*(.45+.75*bub.r)*(vec3(.52,.46,.60)*(.55+.45*n.y)+dif*vec3(.75,.9,1.1)+vec3(.26,.22,.28)*open);
+          // Roztrhané pěnové jazyky se za hranou protáhnou a postupně mizí.
+          float crest=open*smoothstep(.09,.34,fall)*(1.-smoothstep(.38,.98,fall));
+          float lace=smoothstep(.41,.70,b.r*.52+f.g*.30+bub.r*.18);
+          float froth=clamp(crest*(.16+1.25*lace)+open*(1.-fall)*smoothstep(.39,.68,foam)*lace,0.,1.);
+          k=max(k,froth);
+          pink+=vec3(.62,.44,.55)*smoothstep(.48,.78,bub.r)*(.42+.58*lace);
+          col+=vec3(.34,.55,.88)*bend*(.18+ri2)*(.3+.7*lace);
           col=mix(col*(1.-.5*smoothstep(.45,.62,foam)*(1.-k)),pink+spec*.08,k);
           gl_FragColor=vec4(col,1.);
           #include <tonemapping_fragment>

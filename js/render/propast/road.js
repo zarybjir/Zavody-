@@ -49,6 +49,13 @@ export function buildRoad(kit, sh) {
         const uv = pl === 'most' ? [[(u0 - 0.5) * w / 9, s0 / 8.4], [(u1 - 0.5) * w / 9, s0 / 8.4], [(u1 - 0.5) * w / 9, s1 / 8.4], [(u0 - 0.5) * w / 9, s1 / 8.4]] : P.map((p) => [(p[0] + p[1] * 0.4) / 17, (p[2] + p[1] * 0.4) / 17]);
         quad(B, P[0], P[1], P[2], P[3], pl === 'most' ? 0xffffff : wet ? 0x3a2430 : crumb ? 0xbd7430 : tone(r, s0), uv);
         if (!crumb && r !== main && r.name === 'spodni') { const f = [cr(s0, u0), cr(s0, u1), cr(s1, u1), cr(s1, u0)]; if (Math.max(...f) > 0) { C.set(tone(r, s0)); const o = B.col.length - 18; [0, 1, 2, 0, 2, 3].forEach((v, n) => { D.copy(C).lerp(X, f[v]).toArray(B.col, o + n * 3); }); lastCol = null; } }
+        // Kontaktní stín u paty tunelu, bez další geometrie.
+        if (pl === 'tunel' && !wet && (k === 0 || k === NX - 1)) {
+          const start = B.col.length - 18;
+          for (const v of (k === 0 ? [0,3,5] : [1,2,4])) {
+            for (let c = 0; c < 3; c++) B.col[start + v * 3 + c] *= low ? .69 : .48;
+          }
+        }
       }
       const f0 = crumb ? 1 : r.name === 'spodni' ? cr((s0 + s1) / 2, 0.5) : 0;   // drobky k okrajům rampy řídnou
       if (f0 > 0.02 && !hide) for (let k = 0; k < Math.round((low ? 4 : 11) * f0); k++) { const u = rnd(), v = rnd(), z = 0.14 + 0.3 * rnd() ** 3; crumbs({ p: up(lerp(lerp(a, b, u), lerp(d, c, u), v), 0.02), yaw: u * 40, pitch: v * 9, s: [z * 1.2, z * 0.6, z], color: [0xe0a052, 0xb56a2c, 0xf0c27a][k % 3] }); }
