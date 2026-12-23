@@ -8,14 +8,29 @@ export function buildRing(kit) {
   const { T, track, low } = kit, { YC, RO, RI } = track.def.cukrovar, R = (RO + RI) / 2, r = (RO - RI) / 2, stage = { value: 1 };
   const mat = kit.patch(kit.make({ color: 0xffffff, shininess: 120, specular: 0x8c8c8c }), 'krouzek', { uniforms: { uStage: stage },
     pars: 'uniform float uStage;\n',
-    color: `float t=vTex.x*30.+vTex.y*3., k=mod(floor(t),3.), on=min(uStage,1.);
-      vec3 hue=k<.5?vec3(.78,.022,.05):k<1.5?vec3(1.,.52,.012):vec3(.036,.45,.115);
+    color: `
+      // Dvanáct širokých pásů, beze švu v obou směrech toru.
+      float t=vTex.x*12.+vTex.y*3.+.013*sin(vTex.x*37.699+vTex.y*12.566);
+      float k=mod(floor(t),3.), on=min(uStage,1.);
+      vec3 hue=k<.5?vec3(.69,.008,.022):k<1.5?vec3(1.,.51,.006):vec3(.012,.315,.044);
       float reveal=smoothstep(0.,.08,on-fract(vTex.x*3.+vTex.y*.5)*.92);
-      vec3 base=mix(vec3(1.,.97,.92),hue,band(t+.5,.5)*reveal);
-      vec2 g=vec2(vTex.x*900.,vTex.y*300.), c=floor(g); float s=h2(c); vec2 o=fract(g)-.5;
-      base=mix(base,vec3(1.),step(.72,s)*smoothstep(.42,.2,length(o))*.38);
-      diffuseColor.rgb=base*(.97+.05*sin(vTex.x*188.+vTex.y*12.));`,
-    glow: 'outgoingLight+=diffuseColor.rgb*(.2+max(uStage-1.,0.)*.14);' });
+      float seam=smoothstep(.43,.495,abs(fract(t)-.5));
+      float ripple=sin(t*75.+sin(vTex.x*188.496)*.65)*.54+sin(t*182.+vTex.y*25.133)*.25;
+      float detail=1.-smoothstep(.006,.027,fwidth(t));
+      diffuseColor.rgb=mix(vec3(.99,.945,.82),hue,reveal)*(1.-.21*seam+.065*ripple*detail);`,
+    glow: `
+      // Odraz prosklené střechy rozbitý taženými vlákny.
+      vec3 eye=normalize(vViewPosition);
+      vec3 ref=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+      float rim=1.-clamp(dot(eye,normal),0.,1.);
+      ref.y+=detail*(ripple*.09+.044*sin(t*34.+sin(vTex.y*50.265)*2.));
+      vec2 glass=ref.xz/max(.24,ref.y)*vec2(2.4,3.8);
+      float sky=smoothstep(.19,.62,ref.y);
+      float pane=band(glass.x,.89)*band(glass.y,.88);
+      float shine=pow(max(0.,1.-abs(ref.y-.57)),13.);
+      outgoingLight=outgoingLight*.79+diffuseColor.rgb*(.14+.12*max(0.,uStage-1.)+.27*rim);
+      outgoingLight+=vec3(.84,.95,1.)*(sky*(.018+.095*pane)+shine*(.23+1.36*pane)+.32*rim*rim);
+      outgoingLight+=vec3(1.,.78,.45)*seam*(.065+.44*sky);` });
   const g = new T.TorusGeometry(R, r, low ? 18 : 34, low ? 90 : 180), spin = kit.mesh(g, mat, 'Kroužek', true); spin.rotation.order = 'YXZ'; spin.position.set(0, YC, 0); spin.rotation.y = Math.PI / 2;
   // posyp: krátké tyčinky na povrchu, vyrostou až ve třetím kole
   const rnd = mulberry32(5), n = low ? 160 : 420, bits = new T.InstancedMesh(new T.CapsuleGeometry(0.46, 1.8, 1, low ? 4 : 6), kit.mats.gloss, n), o = new T.Object3D(), C = new T.Color(), N = new T.Vector3(), Z = new T.Vector3(0, 0, 1), Q = new T.Quaternion(), BC = [...TRIO, 0xffffff, 0xff8fb8, 0x8fd6f2]; bits.name = 'Posyp';

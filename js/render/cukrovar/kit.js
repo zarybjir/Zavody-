@@ -1,7 +1,7 @@
 // Dílna Duhového cukrovaru: paleta, materiály, trubky a skládání geometrie po částech (ořez mimo záběr, málo vykreslovacích volání).
 import * as T from 'three';
 
-export const PAL = { cream: 0xfff6ea, cream2: 0xffeed8, mint: 0xb4e6d2, mint2: 0x86cdb4, white: 0xffffff, biscuit: 0xffcb80, baked: 0xe09a50, red: 0xe5263f, yellow: 0xffc51f, green: 0x35b35f, rope: 0xffd04a };
+export const PAL = { cream: 0xfff6ea, cream2: 0xffeed8, mint: 0xb4e6d2, mint2: 0x86cdb4, white: 0xffffff, biscuit: 0xffebce, baked: 0xe9c69e, red: 0xe5263f, yellow: 0xffc51f, green: 0x35b35f, rope: 0xffd04a };
 export const TRIO = [PAL.red, PAL.yellow, PAL.green];
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -23,13 +23,22 @@ export function makeKit(track, quality, tex, names = false) {
         + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + color).replace('#include <opaque_fragment>', glow + '\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => 'cukrovar/' + key + quality; return m;
   };
+  // Průmět vazníků ve směru slunce. Stejná maska funguje i bez stínové mapy.
+  const skylight = `
+    vec2 gridP=vPos.xz+(134.-vPos.y)*vec2(.65,.375);
+    float hallMask=(1.-smoothstep(185.,205.,abs(vPos.x+7.5)))*(1.-smoothstep(118.,126.,abs(vPos.z)));
+    vec2 cell=abs(fract((gridP+vec2(205.,0.))/vec2(35.91,27.6)+.5)-.5);
+    float lit=min(smoothstep(.023,.055,cell.x),smoothstep(.017,.048,cell.y));
+    outgoingLight*=mix(vec3(1.),mix(vec3(.47,.52,.62),vec3(1.,.99,.96),lit),hallMask);`;
   const mats = {
-    road: patch(make({ map: tex.biscuit || null, vertexColors: true, shininess: 14, specular: 0x2a1c0c }), 'road', { glow: 'outgoingLight+=diffuseColor.rgb*vec3(.17,.13,.10);' }),
-    matte: patch(make({ vertexColors: true, shininess: 24, specular: 0x24221e, emissive: 0x4a443a }), 'matte', { glow: 'outgoingLight+=diffuseColor.rgb*.24;' }),
+    road: patch(make({ map: tex.biscuit || null, vertexColors: true, shininess: 14, specular: 0x2a1c0c }), 'road', { color: 'diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb,.64);',
+      glow: 'outgoingLight+=diffuseColor.rgb*vec3(.12,.10,.08);'+skylight }),
+    matte: patch(make({ vertexColors: true, shininess: 24, specular: 0x24221e, emissive: 0x4a443a }), 'matte', { glow: 'outgoingLight+=diffuseColor.rgb*.14;'+skylight }),
     // lesklá poleva: část vlastní barvy svítí, aby odvrácené strany zůstaly syté jako cukroví na slunci
-    gloss: patch(make({ vertexColors: true, shininess: 95, specular: 0x8a8a8a }), 'gloss', { glow: 'outgoingLight+=diffuseColor.rgb*.34;' }),
+    gloss: patch(make({ vertexColors: true, shininess: 95, specular: 0x8a8a8a }), 'gloss', { glow: `vec3 specR=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      outgoingLight+=diffuseColor.rgb*.22+vec3(.36,.39,.42)*pow(max(0.,1.-abs(specR.y-.68)),14.);` }),
     // sklo cukrové haly: bílá žebra bez textury
-    frame: make({ vertexColors: true, shininess: 40, specular: 0x333333, emissive: 0x6a7072 }),
+    frame: make({ vertexColors: true, shininess: 40, specular: 0x333333, emissive: 0x666058 }),
     // cukrová hůlka: šikmé pruhy podle délky trubky (uv.x = metry, uv.y = úhel); bílý základ dává barvu vrcholů
     cane: patch(make({ vertexColors: true, shininess: 100, specular: 0x909090 }), 'cane', { color: 'diffuseColor.rgb=mix(vec3(1.,.985,.96),diffuseColor.rgb,band(vTex.x*.19+vTex.y,.5));', glow: 'outgoingLight+=diffuseColor.rgb*.3;' }),
     // cukr: bílá krupice s jiskřením
