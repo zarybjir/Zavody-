@@ -5,7 +5,7 @@ import * as THREE from 'three'; import { installLook } from '../js/render/look.j
 const A = new URLSearchParams(location.search), yaw = +(A.get('yaw') || 0.6), car = A.get('car'), W = 340, cols = 4, r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
 r.setSize(cols * W, 3 * W); installLook(r, A.get('gfx') || 'high'); await Assets.load(r, A.get('gfx') || 'high', /jezdec|muffin|auto|kolo|karamel-gt|pistacie|boruvka/); r.setScissorTest(true);
 LOOK.forEach((l, i) => { const s = new THREE.Scene(); s.background = new THREE.Color(0xf4e3bd); s.add(new THREE.HemisphereLight(0xffffff, 0xc9a0a0, 1.15)); const d = new THREE.DirectionalLight(0xfff0d2, 2.2); d.position.set(2, 4, 3); s.add(d);
-  const m = buildKart(l, car === null ? i % 9 : +car, true, true); s.add(m.g); const c = new THREE.PerspectiveCamera(30, 1, 0.1, 60); c.position.set(Math.sin(yaw) * 6.4, 3.3, Math.cos(yaw) * 6.4); c.lookAt(0, 1.05, 0);
+  const m = buildKart(l, car === null ? i % 9 : +car, true, true); if (A.has('let')) { m.wing.visible = true; } s.add(m.g); const c = new THREE.PerspectiveCamera(30, 1, 0.1, 60); const D = A.has('let') ? 11 : 6.4; c.position.set(Math.sin(yaw) * D, 3.3, Math.cos(yaw) * D); c.lookAt(0, A.has('let') ? 2.1 : 1.05, 0);
   const x = (i % cols) * W, y = (2 - Math.floor(i / cols)) * W; r.setViewport(x, y, W, W); r.setScissor(x, y, W, W); r.render(s, c); });
 window.__ready = true;
 </script></body></html>

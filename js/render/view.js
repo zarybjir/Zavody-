@@ -92,6 +92,21 @@ function toyWheel(){   // volant na sloupku, který vychází z polevy
   if(!wheelGeo){ const {add,egg,box,ring,finish}=workshop(true); ring(0x2a1c30,0,0,0,.175,.034); box(0xffb028,0,0,0,.32,.035,.03); egg(0xf42849,0,0,-.02,.055,.055,.035); add(new THREE.CylinderGeometry(.034,.05,.54,8).rotateX(Math.PI/2).translate(0,0,.26),0x2a1c30,0,0,0); wheelGeo=finish(); }
   return wheelGeo;
 }
+// závěs pro přelet: obloukové křídlo z cukrových pruhů v barvě jezdce na čtyřech tkanicích
+const canopies=new Map();
+function canopy(color){
+  if(canopies.has(color))return canopies.get(color);
+  const {add,finish}=workshop(true), N=10, SPAN=2.25, white=0xfff6ea;
+  const at=(u,v,h)=>{ const x=(2*u-1), s=Math.sin(x*1.12); return [s*SPAN/Math.sin(1.12), 1.3-1.0*(1-Math.cos(x*1.12))+h+.16*Math.sin(Math.PI*Math.min(1,v*1.25)), .72-1.35*v+.22*x*x]; };
+  for(let i=0;i<N;i++){ const pos=[],q=3,m=2; // každý pruh má líc, rub a čela, ať má křídlo tloušťku
+    const face=(h,flip)=>{ for(let a=0;a<m;a++)for(let b=0;b<q;b++){ const P=[[a,b],[a+1,b],[a+1,b+1],[a,b+1]].map(([j,k])=>{const u=(i+j/m)/N; return at(u,k/q,h);}); for(const k of flip?[0,2,1,0,3,2]:[0,1,2,0,2,3])pos.push(...P[k]); } };
+    face(.1,false); face(0,true);
+    for(const v of [0,1])for(let a=0;a<m;a++){ const u0=(i+a/m)/N,u1=(i+(a+1)/m)/N,A=at(u0,v,0),B=at(u1,v,0),C=at(u1,v,.1),D=at(u0,v,.1); for(const p of v?[B,A,D,B,D,C]:[A,B,C,A,C,D])pos.push(...p); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.computeVertexNormals(); add(g,i%2?white:color,0,0,0); }
+  for(const sx of [-1,1])for(const [u,v,z] of [[.5+sx*.47,.1,.34],[.5+sx*.47,.85,-.42],[.5+sx*.24,.45,-.05]]){ const a=new THREE.Vector3(...at(u,v,0)),b=new THREE.Vector3(sx*.52,-.92,z),d=a.clone().sub(b),L=d.length();
+    const g=new THREE.CylinderGeometry(.018,.018,L,5); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())); g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2); add(g,0x2a1c30,0,0,0); }
+  const out=finish(); canopies.set(color,out); return out;
+}
 const bodyGeo = new Map();   // spojená a zabarvená síť korby podle druhu a barvy
 // car = index korby, hero = auto hráče (obrys i na kolech)
 export function buildKart(look, car = look.id % 2, hero = true, standalone = false, charm = 0) {
@@ -173,7 +188,8 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   const stars = hero ? Array.from({ length: 6 }, (x, i) => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.09), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffffff : 0xffb8e6 })); m.userData.ph = i / 6; m.userData.sx = i % 2 ? 0.28 : -0.28; body.add(m); return m; }) : [];
   // kluzák z oplatky: rozloží se při plachtění (viz kart.js)
   const wing = new THREE.Group(); wing.position.set(0, 1.95, -0.1); wing.visible = false; body.add(wing);
-  if (gWing) { const m = new THREE.Mesh(gWing, vcMat()); m.userData.shared = true; wing.add(m); }
+  if (toy) { const m = new THREE.Mesh(canopy(color), new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 30, specular: 0x332a30 })); m.userData.shared = true; m.castShadow = true; wing.add(m); }
+  else if (gWing) { const m = new THREE.Mesh(gWing, vcMat()); m.userData.shared = true; wing.add(m); }
   else {
     for (const sx of [-1, 1]) {
       const half = new THREE.Group(); half.rotation.z = sx * 0.14; wing.add(half);
