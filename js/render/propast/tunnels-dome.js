@@ -21,12 +21,15 @@ export function buildDome(kit, sh, { tubes, pMain, pAdit, pDome, clipped, arches
   for (let m = 0; m < 15; m++) { const a = m / 15 * 6.283 + kit.rand() * 0.2, r = RL - 1.2; for (let c = 0; c < 4; c++) { const b = kit.rand() * 6.283, d = c ? 1.3 : 0; cr({ p: [D.x + Math.cos(a) * r + Math.cos(b) * d, lake - 0.4, D.z + Math.sin(a) * r + Math.sin(b) * d], s: (c ? 0.7 : 1.5) * (0.8 + kit.rand() * 0.6), yaw: b, pitch: c ? 0.45 : 0.1, color: 0xfff2dc, key }); } if (m % 3 === 0) kit.halo([D.x + Math.cos(a) * r, lake + 2, D.z + Math.sin(a) * r], 4, 0xffe2b0, 0.35); }
 
   // ---------- mosty: deska a pendrekový nosník ----------
-  for (const q of [pMain, pAdit]) {
-    const list = []; for (let j = 0; j < q.n - 1; j++) { const o = q.at(j); if (pDome.F(o.C[0], o.C[1] + (q === pMain ? 0 : -1), o.C[2]) < (q === pMain ? 0.9 : 2.5)) list.push(o); }
+  let beam = null; for (const q of [pMain, pAdit]) {
+    const on = []; for (let j = 0; j < q.n - 1; j++) { const o = q.at(j); if (pDome.F(o.C[0], o.C[1] + (q === pMain ? 0 : -1), o.C[2]) < (q === pMain ? 0.9 : 2.5)) on.push(j); }
+    // most štoly pokračuje, dokud pod ním zeje trychtýř hlavního tunelu, a konec zajede 4 m do stěny
+    let j0 = on[0], j1 = on[on.length - 1]; if (q === pAdit) { const open = (j) => { const o = q.at(j), m = pMain.loc(o.C[0], o.C[1], o.C[2]); if (m && m.y < 4) return false; return [-1, 0, 1].some((x) => [-0.9, -2.3].some((y) => pMain.F(...q.place(o, x * (o.hw + 0.9), y)) < 0.5 || pDome.F(...q.place(o, x * (o.hw + 0.9), y)) < 0.5)); }, step = (d, e) => { let j = e; for (let k = e, dry = 0; k > 1 && k < q.n - 2 && dry < 4; k += d) if (open(k)) { j = k; dry = 0; } else { dry += Math.abs(q.s[k] - q.s[k - 1]); if (dry < 4.5) j = k; } return j; }; j1 = step(1, j1); j0 = step(-1, j0); }
+    if (q === pAdit) beam = [j0, j1]; const list = []; for (let j = j0; j <= j1; j++) list.push(q.at(j));
     const prof = q === pMain ? [[1, 0.55, 0.05], [1, 0.72, -0.6], [1, 0.2, -1.25], [0.45, 0, -1.6]] : [[1, 0.5, 0.05], [1, 0.85, -0.3], [1, 0.9, -0.75], [1, 0.6, -1.2], [0.86, 0, -1.65], [0.5, 0, -2.15], [0.16, 0, -2.35]], P = [...prof.map((a) => a), ...prof.slice().reverse().map(([a, b, c]) => [-a, -b, c])];
-    put('tunel', kit.sheet(list.length - 1, P.length - 1, (u, v, i, j) => { const o = list[i], [a, b, c] = P[j]; return q.place(o, o.hw * a + b, c); }, { uv: (u, v) => [v * 2.1, u * list.length * 0.22] }), { color: 0x1c1311, key, name });
+    put('tunel', kit.sheet(list.length - 1, P.length - 1, (u, v, i, j) => { const o = list[i], [a, b, c] = P[j], e = q === pAdit ? Math.min(1, (list.length - 1 - i) / 9) : 1; return q.place(o, o.hw * a + b * (0.75 + 0.25 * e), c * (0.6 + 0.4 * e)); }, { uv: (u, v) => [v * 2.1, u * list.length * 0.22] }), { color: 0x1c1311, key, name });
     // most štoly je zespodu čistý: jen lesklý oblý lem po obou hranách
-    if (q === pAdit) for (const x of [-1, 1]) put('litina', kit.tube(list.map((o) => q.place(o, x * (o.hw + 0.62), -0.95)), 0.42, { sides: low ? 6 : 10, color: 0x3a2822 }), { key, name, long: 6 });
+    if (q === pAdit) for (const x of [-1, 1]) put('litina', kit.tube(list.map((o) => q.place(o, x * (o.hw + 0.62), -0.95)), (s, t) => 0.42 * Math.min(1, 0.2 + (1 - t) * 9), { sides: low ? 6 : 10, color: 0x3a2822 }), { key, name, long: 6 });
     else for (const x of [-4.4, 4.4]) for (const g of kit.rope(list.map((o) => q.place(o, x, -2)), 1, { strands: 3, pitch: 9, sides: 5, step: 1.8 })) put('litina', g, { color: 0x241814, key, name, long: 6 });
     // sloupy hlavního mostu: točený pendrek z jezírka
     if (q === pMain) for (const f of [0.28, 0.72]) { const o = list[Math.floor(list.length * f)]; for (const x of [-4.4, 4.4]) { const p = q.place(o, x, -1.6); kit.rope([p, [p[0], (p[1] + lake) / 2, p[2]], [p[0], lake - 0.5, p[2]]], 1.35, { strands: 3, pitch: 7, sides: low ? 6 : 8, step: 1.2 }).forEach((g, m) => put('prsten', g, { color: [0x2a1814, 0xff6f9f, 0xfff8ec][m], key, name })); put('prsten', new T.TorusGeometry(1.7, 0.5, 8, 18).rotateX(Math.PI / 2).translate(p[0], lake + 0.2, p[2]), { color: 0xffd634, key, name }); } }
@@ -40,4 +43,5 @@ export function buildDome(kit, sh, { tubes, pMain, pAdit, pDome, clipped, arches
   }
   for (const [q, x, y] of [[-20, -20, 2], [-20, 20, 4], [0, -27, 6], [0, 27, 6], [20, -20, 4], [20, 20, 2], [-12, 0, 19], [12, 0, 19]]) kit.lamp([D.x + t[0] * q + n[0] * x, D.y + y, D.z + t[1] * q + n[1] * x], { color: 0xffb468, r: 24, power: 0.75, halo: 0 });
   kit.lamp([D.x, D.y + 19, D.z], { color: 0xffb870, r: 26, power: 0.6, halo: 0 }); void tubes;
+  return beam;   // rozsah vzorků štoly, pod kterými je nosník
 }
