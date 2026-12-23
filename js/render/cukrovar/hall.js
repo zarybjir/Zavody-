@@ -7,6 +7,7 @@ export const POOL = -13;
 export function buildHall(kit, road) {
   const { T, track, put, low } = kit, G = track.def.cukrovar, { x0, x1, z0, z1, top } = G.hall, wall = 84, rise = top - wall + 6, NX = 11, NA = 14, V = kit.beam;
   candyTunnel(kit, road);
+  winterGarden(kit);
   galleries(kit, x0 + (x1-x0)*4/NX);
   // ---------- žebra ----------
   const X = (i) => x0 + (x1 - x0) * i / NX, roof = (k) => { const a = Math.PI * k / NA; return [wall + Math.sin(a) * rise, -Math.cos(a) * z1]; }, rib = (g, x) => put('frame', g, { key: 'h' + Math.floor((x - x0) / 135), name: 'Hala', shadow: false, color: 0xffffff });
@@ -46,7 +47,7 @@ export function buildHall(kit, road) {
   for (const x of [x0, x1]) { for (let z = -93; z <= 93; z += 31) piece([x, POOL, z], [x, wall + Math.sqrt(1 - (z / z1) ** 2) * rise, z], 1.3); for (let y = 11; y < top; y += 24) { const z = y <= wall ? z1 : z1 * Math.sqrt(Math.max(0, 1 - ((y - wall) / rise) ** 2)); piece([x, y, -z], [x, y, z], 0.9); } }
 
   // ---------- sloupy pod silnicí ----------
-  const col = kit.inst('Sloupy', new T.CylinderGeometry(1.25, 1.55, 1, low ? 9 : 16, 1, true), 'matte'), collar = kit.inst('Hlavice sloupů', new T.CylinderGeometry(2.3, 1.35, 1.5, low ? 9 : 16), 'gloss'), foot = kit.inst('Patky sloupů', new T.CylinderGeometry(1.75, 2.5, 1.6, low ? 9 : 16), 'gloss');
+  const col = kit.inst('Sloupy', new T.CylinderGeometry(1.25, 1.55, 1, low ? 9 : 16, 1, true), 'matte'), collar = kit.inst('Hlavice sloupů', new T.CylinderGeometry(2.3, 1.35, 1.5, low ? 8 : 13), 'gloss'), foot = kit.inst('Patky sloupů', new T.CylinderGeometry(1.75, 2.5, 1.6, low ? 8 : 13), 'gloss');
   const free = (x, z, y, own) => !track.ribs.some((r) => { if (r.ramp) return false; for (let i = 0; i < r.segs; i++) if (!r.gap[i] && r.py[i] < y - 4 && Math.hypot(r.px[i] - x, r.pz[i] - z) < r.hw[i] + 3.6) return true; return false; }) && Math.abs(x) + 0 < 1e4 && !(Math.abs(x) < 33 && Math.abs(z) < 62) && !(z > -34 && z < 34 && x < 62 && x > -150 && y > 20);
   for (const r of track.ribs) { if (r.ramp) continue; let last = -99; for (let i = 0; i < r.segs; i++) { const y = r.py[i] - 1.5, d = r.s[i] - last; if (r.gap[i] || d < 26 || y < POOL + 3 || r !== track.main && road.other(r, [r.px[i], r.py[i], r.pz[i]], 2)) continue; if (!free(r.px[i], r.pz[i], r.py[i], r)) continue; last = r.s[i]; const h = y - 1.5 - POOL; col({ p: [r.px[i], POOL + h / 2, r.pz[i]], s: [1, h, 1], color: PAL.cream }); collar({ p: [r.px[i], y - 0.75, r.pz[i]], color: PAL.mint }); foot({ p: [r.px[i], POOL + 0.8, r.pz[i]], color: PAL.mint }); } }
 
@@ -66,16 +67,83 @@ export function buildHall(kit, road) {
       float shade=(1.-smoothstep(54.,64.,abs(bank.x+12.)))*(1.-smoothstep(5.,15.,abs(bank.y-66.)));
       diffuseColor.rgb*=1.-.39*shade;
       float dx=min(abs(bank.x+46.),min(abs(bank.x+13.),abs(bank.x-23.)));
+      // Světlé odrazy padající vody, rozbité pohybem hladiny.
+      float streak=1.-smoothstep(3.,7.,dx+1.7*n);
+      float reach=smoothstep(25.,49.,bank.y)*(1.-smoothstep(50.,55.,bank.y));
+      diffuseColor.rgb+=vec3(.62,.67,.67)*streak*reach*(.42+.32*n+.27*vein);
       float radius=length(vec2(dx*.55,bank.y-50.))+.4*n;
       float wave=sin(radius*3.1-uTime*4.+n);
-      float froth=1.-smoothstep(2.2,5.4,radius+n);
+      float froth=1.-smoothstep(1.7,6.6,radius+n+wave*.56);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.97,1.),froth);
       diffuseColor.rgb+=vec3(.35,.52,.56)*smoothstep(.68,1.,wave)*(1.-smoothstep(3.,11.,radius))*near;` });
   const w = kit.mesh(new T.PlaneGeometry(2200, 1700).rotateX(-Math.PI / 2).translate(-60, POOL, 0), water, 'Hladina'); w.receiveShadow = !low;
 
   // ---------- kopce ----------
-  const rnd = mulberry32(77), hill = kit.inst('Kopce', new T.SphereGeometry(1, low ? 12 : 18, low ? 6 : 8, 0, Math.PI * 2, 0, Math.PI / 2), 'sugar', { shadow: false }), HC = [0xd5efb8, 0xffd3df, 0xfff0b8, 0xc4ecd9, 0xe2d8ff];
+  const rnd = mulberry32(77), hill = kit.inst('Kopce', new T.SphereGeometry(1, low ? 10 : 16, low ? 5 : 7, 0, Math.PI * 2, 0, Math.PI / 2), 'sugar', { shadow: false }), HC = [0xd5efb8, 0xffd3df, 0xfff0b8, 0xc4ecd9, 0xe2d8ff];
   for (let k = 0; k < 64; k++) { const far = k % 2, a = k * 2.399, d = (far ? 560 : 400) + rnd() * 90, x = -60 + Math.cos(a) * d * 1.15, z = Math.sin(a) * d * 0.8, r = 46 + rnd() * 56; if (Math.abs(z) < 190 && x > -470 && x < 380) continue; hill({ p: [x, POOL - 3, z], s: [r * 1.25, r * (0.42 + rnd() * 0.3), r], color: HC[k % 5], yaw: rnd() * 6 }); }
+}
+
+// Ochoz zavěšený nad jižní stranou haly, s výhledem do středu prstence.
+function winterGarden(kit) {
+  const { T, put, beam, low }=kit;
+  const add=(g,color)=>put('matte',g,{color,name:'Zimní zahrada'});
+  const strut=(a,b,w,c)=>add(beam(a,b,w),c);
+  const rnd=mulberry32(344), beds=kit.quads();
+  const leaf=(x,y,z,r,h,c)=>{
+    const g=new T.SphereGeometry(1,low?6:8,low?3:5);
+    const v=g.attributes.position, col=new T.Color(c), rgb=[];
+    for(let i=0;i<v.count;i++){
+      const a=v.getX(i), b=v.getY(i), d=v.getZ(i);
+      const k=.74+.37*b+.13*Math.cos(a*11+d*8);
+      rgb.push(col.r*k,col.g*k,col.b*k);
+    }
+    g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+    add(g.scale(r,h,r).translate(x,y,z),c);
+  };
+  // Profil parapetu pokračuje bez spár i v zatáčkách.
+  const profile=[[-6,0],[-6,-.6],[-5.7,-.6],[-5.7,-2.5],[-6,-2.5],[-6,-3],[6,-3],[6,0]];
+  const trim=[PAL.cream,PAL.cream,0x75b8a2,PAL.mint,PAL.cream,0xc0ad96,PAL.cream,PAL.cream];
+  function terrace(at,n) {
+    for(let i=0;i<n;i++){
+      const a=at(i/n), b=at((i+1)/n);
+      for(let j=0;j<profile.length;j++){
+        const p=profile[j], q=profile[(j+1)%profile.length];
+        beds.q(a(...p),b(...p),b(...q),a(...q),trim[j]);
+      }
+      strut(a(-5.65,3),b(-5.65,3),.49,0x559b89);
+      strut(a(-5.65,0),a(-5.65,3),.47,PAL.cream);
+      if(!low) strut(a(-5.65,0),b(-5.65,3),.26,PAL.mint2);
+      strut(a(5.65,3),b(5.65,3),.49,0x559b89);
+      if(i%2===0) strut(a(5.65,0),a(5.65,3),.47,PAL.cream);
+      if(i===n-1) for(const d of [-5.65,5.65]) strut(b(d,0),b(d,3),.47,PAL.cream);
+      if(i%4===0){
+        const [x,y,z]=a(0,0), ceiling=84+50*Math.sqrt(1-(z/124)**2);
+        strut([x,y-3,z],[x,ceiling,z],.86,PAL.cream);
+        for(const d of [-1,1]) strut(a(0,10),a(d*5.7,0),.66,PAL.mint);
+        add(new T.CylinderGeometry(2.4,1.3,1.8,8).translate(x,y-3.85,z),PAL.mint2);
+      }
+      if(i%2===0 && i!==0){
+        const [x,y,z]=a(-2,0);
+        const h=3+2.6*rnd();
+        add(new T.CylinderGeometry(3.9,3.3,1.6,low?7:10).translate(x,y+.76,z),PAL.cream);
+        leaf(x,y+1.8,z,3.55,2.4,0x47702c);
+        leaf(x,y+3,z,2.6,h,0x85ad32);
+        if(!low) {
+          leaf(x+1.4,y+2.7,z-1.6,1.9,2.5,0x257342);
+          leaf(x-1,y+h+2,z,1.28,1.39,TRIO[(i/2)%3]);
+        }
+      }
+    }
+  }
+  terrace(u=>(d,h)=>[-145+238*u-d*Math.max(0,1-12*u),73-26*u+h,49+19*Math.sin(Math.PI*u*1.35)+d],low?20:36);
+  // Příčná lávka na západním konci nad doskokem.
+  terrace(u=>(d,h)=>[-145-d,73+h,-124+173*u+d*Math.max(0,12*u-11)],low?12:24);
+  const endZ=49+19*Math.sin(Math.PI*1.35);
+  const ceiling=84+50*Math.sqrt(1-(endZ/124)**2);
+  strut([93,44,endZ],[93,ceiling,endZ],.86,PAL.cream);
+  strut([93,50,endZ-5.65],[93,50,endZ+5.65],.49,PAL.mint2);
+  add(new T.BoxGeometry(.4,3,12).translate(93,45.5,endZ),PAL.cream);
+  put('matte',beds.geo(),{name:'Zimní zahrada'});
 }
 
 // Boční galerie mezi tratí a lisem. Voda přetéká přes hranu do spodní nádrže.
@@ -85,7 +153,7 @@ function galleries(kit, xBeam) {
   const enamel = (geo, color) => put('gloss',geo,{ color, name:'Galerie' });
   const box = (x,y,z,w,h,d,c) => solid(new T.BoxGeometry(w,h,d).translate(x,y,z),c);
   const post = (x,z,top) => {
-    solid(new T.CylinderGeometry(1.45,1.9,top-POOL,low?8:14).translate(x,(top+POOL)/2,z),PAL.cream);
+    solid(new T.CylinderGeometry(1.45,1.9,top-POOL,low?8:14,1,true).translate(x,(top+POOL)/2,z),PAL.cream);
     for(const y of [POOL+1,top-1]) enamel(new T.CylinderGeometry(2.1,2.1,1.8,low?8:14).translate(x,y,z),PAL.mint2);
   };
   kit.mats.cascade=kit.patch(kit.make({color:0xffffff,side:T.DoubleSide}), 'cascade',{
@@ -102,7 +170,9 @@ function galleries(kit, xBeam) {
       float foam=smoothstep(.72,1.,p.y+.11*fleck)+.26*(1.-smoothstep(0.,.20,p.y));
       float edge=smoothstep(.38,.51,abs(p.x-.5));
       if(edge>mass*.75+strand*.46) discard;
-      float mist=clamp(.06+strand*.56+mass*.22+foam+.30*fleck*p.y,0.,1.);
+      float lace=smoothstep(.35,.68,strand+.24*fleck);
+      float mist=clamp(.17+lace*.46+mass*.23+foam+.23*fleck*p.y,0.,1.);
+      if(p.y>.15 && p.y<.8 && strand+.28*mass<.24) discard;
       diffuseColor.rgb=mix(vec3(.10,.43,.54),vec3(.94,.99,1.),mist);`,
     glow:'outgoingLight+=diffuseColor.rgb*(.25+.52*strand)+vec3(.37)*smoothstep(.72,.93,fleck)*mist;'
   });
@@ -130,6 +200,10 @@ function galleries(kit, xBeam) {
       for(const d of [-w,0,w]) box(x+d,26.4,z-s*6,.42,3.2,.42,PAL.cream);
     }
     for(const x of [-46,-13,23]){
+      // Keramický přepad s hladinou napojenou na horní hranu vodopádu.
+      box(x,25.09,z,10.2,.51,12.2,0x68c8cf);
+      for(const d of [-1,1]) box(x+d*5.36,25.45,z,.72,1.14,13,PAL.cream);
+      box(x,25.45,z+s*6.4,11.4,1.14,.8,PAL.mint2);
       const sheet=new T.PlaneGeometry(10,1,low?4:12,low?5:12);
       const {position:p,uv}=sheet.attributes;
       for(let i=0;i<p.count;i++){
@@ -145,6 +219,11 @@ function galleries(kit, xBeam) {
         solid(new T.IcosahedronGeometry(radius,low?0:1).scale(1,.52,1.2)
           .translate(x+k*1.72,POOL+.23,z-s*(15.9+rnd())),0xeaffff);
       }
+      if(!low) for(let j=0;j<12;j++){
+        const a=j*2.4, r=.14+.25*Math.abs(Math.sin(a));
+        solid(new T.OctahedronGeometry(r).scale(1,1.6,1)
+          .translate(x+6*Math.cos(a),POOL+1.5+2*Math.abs(Math.sin(4*a)),z-s*(17+2*Math.sin(a))),0xe3fbff);
+      }
       const bx=x+11;
       box(bx,25.6,z,11,1.5,8,PAL.mint);
       box(bx,26.35,z,11.6,.38,8.5,PAL.cream);
@@ -154,8 +233,8 @@ function galleries(kit, xBeam) {
         const px=bx+8*rnd()-4, pz=z+5*rnd()-2.5;
         solid(new T.IcosahedronGeometry(r,low?0:1).scale(1,1.25,1).translate(px,26.45+r*.5,pz),
           [0x307641,0x87b33d,0x216545][i%3]);
-        if(i%2===0){
-          enamel(new T.IcosahedronGeometry(.77,low?0:1).translate(px,26.75+r*1.62,pz),TRIO[i%3]);
+        if(i%2===0 && i!==0){
+          enamel(new T.SphereGeometry(.97,6,3).translate(px,26.75+r*1.62,pz),TRIO[i%3]);
           if(!low) for(const d of [-1,1])
             solid(new T.IcosahedronGeometry(1,0).scale(.92,.33,.52).rotateZ(.55*d)
               .translate(px+.79*d,26.48+r*1.6,pz),0xa7cb3a);
