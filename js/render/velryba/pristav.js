@@ -74,9 +74,10 @@ export function buildHarbour(kit) {
   kit.layer('Cesta 0'); for (let s = S.tlama + 34, k = 0; s < S.zaludek - 40; s += 26, k++) for (const o of [-1, 1]) { const p = on(bay.full[0].main, s, o * 6), y = p.y + 11.5, r = bay.full[0].main; let clear = true; for (let i = 0; i < r.segs; i += 2) if (Math.abs(r.s[i] - s) > 30 && r.s[i] < bay.to && Math.hypot(r.px[i] - p.x, r.pz[i] - p.z) < r.hw[i] + 5) clear = false; if (!clear) continue; put('lampa', new T.SphereGeometry(1.05, 14, 10).translate(p.x, y, p.z), { color: 0xffc866, shadow: false }); put('gloss', new T.ConeGeometry(1.5, 1.1, 14).translate(p.x, y + 1.25, p.z), { color: [PAL.red, 0x37c9a0][k % 2], shadow: false }); put('matte', kit.tube([[p.x, y + 1.6, p.z], [p.x, y + 26, p.z]], 0.12, { sides: 4 }), { color: 0x5a2c1c, shadow: false }); }
   kit.layer();
 
-  // ---------- loďky ----------
+  // ---------- loďky (zpod hladiny skryté) ----------
+  kit.bay.high.push(kit.layer('Loďky'));
   const boat = (x, z, yaw, col) => { const m = new T.Matrix4().makeRotationY(yaw).setPosition(x, 0.2, z); put('matte', new T.SphereGeometry(1, 18, 8, 0, 6.2832, Math.PI / 2, Math.PI / 2).scale(6.4, 2.8, 2.7).translate(0, 1.8, 0), { color: 0xc98d4e, m }); put('gloss', new T.TorusGeometry(1, 0.09, 7, 28).rotateX(Math.PI / 2).scale(6.4, 4, 2.7).translate(0, 1.8, 0), { color: 0xfff4e6, m }); put('cane', kit.tube([[0, 1, 0], [0, 13, 0]], 0.28, { sides: 7 }), { color: PAL.red, m }); const sail = new T.BufferGeometry(); const P = [[0.4, 3, 0], [6, 3.4, 0.9], [0.4, 12.4, 0], [-0.4, 3, 0], [-0.4, 11.4, 0], [-4.4, 3.4, 0.7]]; sail.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 0, 2, 1, 3, 4, 5, 3, 5, 4].flatMap((i) => P[i]), 3)); put('gloss', sail, { color: col, m }); };
-  [[-250, 300, 0.4, 0xff8fb0], [-20, 330, 1.2, 0xffe08a], [-230, 40, 2.2, 0x8fe0c8], [-60, 70, 0.9, 0xff8fb0], [-230, -90, 2.8, 0xffe08a], [190, -210, 0.3, 0xffb0c8], [160, -90, 1.2, 0xfff0a0], [40, 400, 0.2, 0xc7a5f7], [420, 130, 1.9, 0x8fe0c8], [-400, 90, 1.4, 0xff8fb0]].forEach((b) => boat(...b));
+  [[-250, 300, 0.4, 0xff8fb0], [-20, 330, 1.2, 0xffe08a], [-230, 40, 2.2, 0x8fe0c8], [-60, 70, 0.9, 0xff8fb0], [-230, -90, 2.8, 0xffe08a], [190, -210, 0.3, 0xffb0c8], [160, -90, 1.2, 0xfff0a0], [40, 400, 0.2, 0xc7a5f7], [420, 130, 1.9, 0x8fe0c8], [-400, 90, 1.4, 0xff8fb0]].forEach((b) => boat(...b)); kit.layer();
 
   let was = 0; return { move(M, u, t, deck) {
     const way = M ? M.way : 0, prev = M ? M.prev : 0, k = smooth(0.1, 0.9, u), turn = way === prev || u >= 1 ? 0 : Math.PI * k, co = Math.cos(turn), si = Math.sin(turn);

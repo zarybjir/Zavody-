@@ -47,7 +47,10 @@ export function buildSea(kit) {
   // kde hladinu ohraničuje tělo velryby (poloha 0): uvnitř je malinová šťáva
   const nb = low ? 64 : 128, bd = new Uint8Array(nb * nb); for (let j = 0; j < nb; j++) for (let i = 0; i < nb; i++) bd[j * nb + i] = Math.max(0, Math.min(255, 128 + 30 * depth(toLocal(POSES[0], box.x + (i + 0.5) / nb * box.w, 0, box.z + (j + 0.5) / nb * box.w))));
   const inner = new T.DataTexture(bd, nb, nb, T.RedFormat); inner.minFilter = inner.magFilter = T.LinearFilter; inner.needsUpdate = true;
-  const water = patch(make({ color: 0x17b9bd, roughness: 0.12, envMapIntensity: 0.55, side: T.DoubleSide }), 'hladina', { raw: true, uniforms: { uHole: { value: hole }, uBody: { value: inner } },
+  const crest = near.filter((i) => r.py[i] + LIFT + TUBE > -1.5), half = (bay.from + bay.to) / 2, mouths = [crest.filter((i) => r.s[i] < half), crest.filter((i) => r.s[i] >= half)].map((L) => new T.Vector4(r.px[L[0]], r.pz[L[0]], r.px[L.at(-1)], r.pz[L.at(-1)])); bay.crest = crest.map((i) => [r.px[i], r.pz[i]]);
+  const water = patch(make({ color: 0x17b9bd, roughness: 0.12, envMapIntensity: 0.55, side: T.DoubleSide }), 'hladina', { raw: true, uniforms: { uHole: { value: hole }, uBody: { value: inner }, uMouth: { value: mouths } },
+    // pod vodou se hladina klene vzhůru, u obou ústí tunelu zůstává na místě, aby neprotínala stoupající troubu
+    vertPars: 'uniform vec4 uMouth[2]; uniform float uLift;\n', vert: 'float md=1e4; for(int n=0;n<2;n++){ vec2 e=uMouth[n].zw-uMouth[n].xy, w=position.xz-uMouth[n].xy; md=min(md,length(w-e*clamp(dot(w,e)/dot(e,e),0.,1.))); } transformed.y+=uLift*smoothstep(26.,105.,md);',
     pars: `uniform sampler2D uHole,uBody;
       float wv(vec2 p){ return sin(p.x*.9+uTime*${(RATE * 0.5).toFixed(2)})*sin(p.y*1.1-uTime*.7)+.6*sin(p.x*.37-p.y*.53+uTime*.6); }`,
     color: `
@@ -70,7 +73,7 @@ export function buildSea(kit) {
     norm: 'normal=normalize(normal+(viewMatrix*vec4(.05*n2+.05*n1*fine,0.,.05*wv(q*4.1)*fine,0.)).xyz*(gl_FrontFacing?1.:-1.));',
     glow: `if(gl_FrontFacing) outgoingLight+=vec3(1.,.86,.62)*smoothstep(1.25,1.9,wv(q*6.1+n1*1.7)*wv(q.yx*8.3-n1*2.3))*fine*.55; else outgoingLight=diffuseColor.rgb*1.05;` });
   water.userData.sea = true;
-  const W = mesh(new T.PlaneGeometry(2600, 2600).rotateX(-Math.PI / 2), water, 'Hladina'); W.receiveShadow = false; W.renderOrder = 1;
+  const W = mesh(new T.PlaneGeometry(2600, 2600, low ? 60 : 110, low ? 60 : 110).rotateX(-Math.PI / 2), water, 'Hladina'); W.receiveShadow = false; W.renderOrder = 1;
 
   // ---------- dno a cukrový útes: jedno výškové pole ----------
   const size = 1240, seg = low ? 90 : 124, g = new T.PlaneGeometry(size, size, seg, seg).rotateX(-Math.PI / 2), p = g.attributes.position, c = new Float32Array(p.count * 3), S = bay.S, main = kit.track.main, L = main.len;
@@ -106,8 +109,9 @@ export function buildSea(kit) {
   // ---------- kamera pod hladinou ----------
  const C = (h) => new T.Color(h), air = C(0xf4d9b4), sea = C(0x2cb6c4), abyss = C(0x0b5f9c), hemi0 = C(0xd3ecfa), hemi1 = C(0x9fe9f2), gr0 = C(0xd9d3c4), gr1 = C(0x2f9fb0);
   root.userData.eye = (cam, view) => {
-    const u = under.value = sm(1.2, -3.5, cam.position.y), f = view.scene.fog, deep = sm(-3.5, -11.5, cam.position.y); f.color.copy(air).lerp(sea, u).lerp(abyss, u * deep * 0.9); f.near = 240 + (30 - 240) * u; f.far = 1150 + (270 + 60 * deep - 1150) * u; lift.value = 32 * u * sm(-4.5, -11, cam.position.y); W.position.y = lift.value; view.scene.background?.copy?.(f.color);
+    const u = under.value = sm(1.2, -3.5, cam.position.y), f = view.scene.fog, deep = sm(-3.5, -11.5, cam.position.y); f.color.copy(air).lerp(sea, u).lerp(abyss, u * deep * 0.9); f.near = 240 + (30 - 240) * u; f.far = 1150 + (270 + 60 * deep - 1150) * u; lift.value = 32 * u * sm(-4.5, -11, cam.position.y); view.scene.background?.copy?.(f.color);
     view.hemi.color.copy(hemi0).lerp(hemi1, u); view.hemi.groundColor.copy(gr0).lerp(gr1, u); view.hemi.intensity = 0.9 + 0.55 * u; view.sun.intensity = 3.4 - 1.1 * u - 0.6 * u * deep; view.hemi.intensity -= 0.62 * u * deep; dusk.value = u * deep;
-    for (const o of bay.deep) o.visible = u > 0; for (const o of bay.high) o.visible = u < 1;
+    for (const o of bay.deep) o.visible = cam.position.y < 0;   // podmořský svět až po ponoření kamery, jinak by vyčníval nad hladinu
+     for (const o of bay.high) o.visible = cam.position.y > -0.4;
   };
 }

@@ -77,7 +77,7 @@ export function makeKit(track, quality, tex, names = false, open = null) {
       { // tenká cukrová poleva: při pohledu podél silnice se v ní zrcadlí nebe, klenba haly a sloupy
         vec3 gv=normalize(cameraPosition-vPos); float gt=max(.02,gv.y), gf=pow(1.-gt,5.), far=(9./gt)*.5; vec2 gp=vPos.xz-gv.xz/gt*7.;
         float patchG=.5+.5*sin(vPos.x*.21+1.7*sin(vPos.z*.13))*sin(vPos.z*.24+1.3*sin(vPos.x*.11)), bars=smoothstep(.30,.48,abs(fract(gp.x/7.)-.5))*.5+smoothstep(.32,.48,abs(fract(gp.y/9.)-.5))*.5;
-        vec3 sky=mix(vec3(1.,.80,.60),vec3(.62,.86,1.),smoothstep(.02,.30,gt))*(1.-.34*bars); outgoingLight=mix(outgoingLight,sky,gf*(.22+.42*smoothstep(.35,.8,patchG))); }`) }),
+        vec3 sky=mix(vec3(1.,.78,.52),vec3(.86,.90,.92),smoothstep(.02,.30,gt))*(1.-.34*bars); outgoingLight=mix(outgoingLight,sky,gf*(.08+.34*smoothstep(.35,.8,patchG))); }`) }),
     matte: patch(make({ vertexColors: true, roughness: 0.68 }), 'matte', { ...grain('.11', '.38'), surf: brass, glow: 'outgoingLight+=diffuseColor.rgb*.05;'+skylight }),
     // lesklá poleva: část vlastní barvy svítí, aby odvrácené strany zůstaly syté jako cukroví na slunci
     gloss: patch(make({ vertexColors: true, roughness: 0.2, envMapIntensity: 0.95 }), 'gloss', { ...grain('.16', '.3'), surf: brass, glow: 'outgoingLight+=diffuseColor.rgb*.05;' }),
@@ -88,7 +88,7 @@ export function makeKit(track, quality, tex, names = false, open = null) {
       glow: 'outgoingLight+=diffuseColor.rgb*.06;'+skylight+(low ? '' : `
       { // glazura hůlky: ostrý pás oblohy na hřbetu, měkký okraj a tmavší spodek
         vec3 kn=normalize((vec4(normalize(normal),0.)*viewMatrix).xyz), kv=normalize(cameraPosition-vPos), kr=reflect(-kv,kn); float kf=pow(1.-abs(dot(kn,kv)),4.);
-        outgoingLight*=.80+.20*smoothstep(-.6,.35,kn.y); outgoingLight+=vec3(1.,.97,.92)*(.34*smoothstep(.70,.80,kr.y)*smoothstep(.99,.90,kr.y)+.10*smoothstep(.1,.6,kr.y)+.24*kf); }`) }),
+        outgoingLight*=.80+.20*smoothstep(-.6,.35,kn.y); outgoingLight+=vec3(1.,.97,.92)*(.20*smoothstep(.70,.80,kr.y)*smoothstep(.99,.90,kr.y)+.03*smoothstep(.1,.6,kr.y)+.12*kf); }`) }),
     // cukr: bílá krupice s jiskřením
     sugar: patch(make({ vertexColors: true, roughness: 0.5 }), 'sugar', { ...(crystal ? { uniforms: { uCrystal: { value: crystal } }, pars: 'uniform sampler2D uCrystal;\n' } : {}),
       color: 'vec2 gq=vPos.xz+vPos.yy*vec2(.7,.31), g=floor(gq*24.); ' + (crystal ? 'float cr=texture2D(uCrystal,gq*.21).r*.75+texture2D(uCrystal,gq*.047).r*.68; diffuseColor.rgb*=cr;' : 'diffuseColor.rgb*=.9+.13*h2(g);'), glow: low ? 'outgoingLight+=diffuseColor.rgb*.22;' : 'outgoingLight+=diffuseColor.rgb*.12+step(.988,h2(g+floor(uTime*1.6+h2(g.yx)*9.)))*.7*smoothstep(.45,.1,length(fract(gq*24.)-.5))*smoothstep(34.,8.,length(vViewPosition));' }),

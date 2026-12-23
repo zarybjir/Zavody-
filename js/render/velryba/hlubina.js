@@ -22,8 +22,9 @@ export function buildDeep(kit, { inst, spots, near, rnd, others }) {
   const { T, low, bay, patch, make, put, mats } = kit, R = bay.full[1].main, { a, b } = bay.tube, A = {}, halo = [], POP = [0xff4f86, 0x25c4a4, 0xffa62b, 0x8d5cf0, 0x2f9fee], clear = (x, y, z) => -depth(toLocal(POSES[1], x, y, z));
   // ---------- brány: tunel projíždí dírou obří koblihy ----------
   mats.brana = donut(kit, 'brana', 84, 13); const gates = [], GR = 17.6, Gr = 4.9;
-  for (let s = a + 74; s < b - 40; s += 6) {
+  for (let s = a + 74; s < b - 40; s += 4) {
     if (gates.length && s - gates.at(-1) < 104) continue; R.at(s, 0, A); const c = [A.x, A.y + 3.4, A.z], ux = -A.tz, uz = A.tx, yaw = Math.atan2(A.tx, A.tz);
+    if (bay.crest.some((q) => Math.hypot(q[0] - c[0], q[1] - c[2]) < 72)) continue;   // u ústí je málo vody, hladina by bránu uřízla
     // místo: rovný úsek, dost daleko od druhé trouby i od velryby
     const q0 = R.at(s - 14, 0, {}), q1 = R.at(s + 14, 0, {}); if (q0.tx * q1.tx + q0.tz * q1.tz < 0.93) continue;
     if (others.some((r) => { for (let i = 0; i < r.segs; i++) if (Math.hypot(r.px[i] - c[0], r.pz[i] - c[2]) < GR + Gr + 9) return true; return false; })) continue;
