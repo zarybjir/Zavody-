@@ -80,8 +80,12 @@ export function buildRiver(kit, sh) {
   }
 
   // hrana vodopádu v půdorysu: kolik metrů za okrajem vozovky se sirup láme. Tři jazyky a zálivy mezi nimi: boky jazyků
-  // s prameny jsou vidět při jízdě; nejdál vybíhá první, za neviditelnou zdí
-  function lipOut(s) { const o = s - LIP, T = (h, a, b, c, d) => h * smooth(a, b, o) * smooth(d, c, o); return 0.5 + T(12, -17.8, -15.4, -10.5, -7) + T(6.2, -2.8, -0.4, 3.6, 6.4) + T(3.6, 12, 14.4, 17.8, 20.5) + 0.4 * noise(s / 1.9, 3, 5) * smooth(-20, -18, o); }
+  // s prameny jsou vidět při jízdě. Daleko vybíhá jen první, za neviditelnou zdí; kde se dá spadnout (open0 = 1), jsou jazyky
+  // krátké a sirup se láme dolů hned za okrajem vozovky, takže nevypadají sjízdně
+  function lipOut(s) { const o = s - LIP, T = (h, a, b, c, d) => h * smooth(a, b, o) * smooth(d, c, o); return 0.45 + T(11.5, -17.8, -15.4, -10.5, -7) + T(2.6, -2.8, -0.4, 3.6, 6.4) + T(2.1, 12, 14.4, 17.8, 20.5) + 0.3 * noise(s / 1.9, 3, 5) * smooth(-20, -18, o); }
+  function open0(s) { return smooth(LIP - 6, LIP - 2.5, s); }
+  function sag(s) { return lerp(0.014, 0.17, open0(s)); }   // prohnutí a sklon jazyka za okrajem
+  function slope0(s) { return lerp(0.05, 0.14, open0(s)); }
   // přeliv přes silnici a vodopád: jeden pás od pravého břehu přes levý okraj a oblý převis až do hloubky
   function overflow() {
     const n = low ? 28 : 46, hole = sh.openings.find((o) => o.id === 'reka'), S0 = LIP - 20.5, S1 = LIP + 21, m = low ? 24 : 36, cs = (j) => lerp(W0 - 3, W1 + 3, j / m), U = low ? 8 : 14, edge = (s) => Math.min(s - (W0 - 3), W1 + 3 - s) / 5, fe = (s) => Math.min(s - S0, S1 - s) / 5;
@@ -90,17 +94,17 @@ export function buildRiver(kit, sh) {
     const row = (s, u) => { const q = near(s), p = at(s, u), w = Math.abs(u) - q.hw; p[1] += 0.012 + (u < 0 ? 0.55 * hump(s) * smooth(-1.65, -0.15, w) * (0.8 + 0.2 * Math.sin(s * 0.9)) : 0.02 * smooth(0, 1, w)); return p; };
     // hladina na vozovce: proud se stáčí z podélného směru vlevo přes hranu
     SY.surface('Řeka – přeliv', U, m, (i, j) => { const s = cs(j), q = near(s), us = i / U, u = us < 0.6 ? lerp(q.hw + 1.4, -q.hw + 0.4, us / 0.6) : lerp(-q.hw + 0.4, -q.hw - 0.62, (us - 0.6) / 0.4), p = row(s, u), turn = (v) => lerp(0.5, 1, smooth(q.hw * 0.7, -q.hw, v)), t = turn(u); let G = 0, H = 0; for (let k = 0; k < 12; k++) { const d = (u + q.hw) / 12, c = turn(-q.hw + (k + 0.5) * d); G += (1 - c) / c * d; H += Math.hypot(1, (1 - c) / c) * d; } if (i === U) p[1] -= 0.045;   // proudnice: q.x stálé podél toku
-      return { p, uv: [s + G, q.hw - H], aux: [0.08 + 0.30 * bump(u, q.hw + 0.8, 1) + 0.34 * bump(u, -q.hw - 0.1, 0.9) * smooth(-0.25, 0.2, noise(s / 3.1, 2, 9)), 0.05, 0.35 + 0.65 * t, Math.min(1, edge(s) * 1.4 - 0.32)], dir: [lerp(q.tx, -q.rx, t), 0, lerp(q.tz, -q.rz, t)] }; });
+      return { p, uv: [s + G, q.hw - H], aux: [0.08 + 0.30 * bump(u, q.hw + 0.8, 1) + 0.85 * bump(u, -q.hw - 0.05, 0.55), 0.05, 0.35 + 0.65 * t, Math.min(1, edge(s) * 1.4 - 0.32)], dir: [lerp(q.tx, -q.rx, t), 0, lerp(q.tz, -q.rz, t)] }; });
     // řádky: skloněný pás za hranou [podíl], oblý ohyb [úhel], pak volný pád [hloubka]
     const R = 1.5, A = low ? [0, 0.5, 1] : [0, 0.3, 0.65, 1], B = low ? [0.5, 1] : [0.33, 0.66, 1], rows = [...A.map((a) => [a, 0, 0]), ...B.map((b) => [1, b, 0])]; { const cap = low ? 11 : 6.6; for (let y = 0, d = 0.8; y < 160; d = Math.min(cap, d * 1.34)) rows.push([1, 1, y += d]); }
-    const track = cols.map((s) => { const q = near(s), p = row(s, -q.hw - 0.32), th0 = thOf(p[0], p[2]), r0 = Math.hypot(p[0], p[2]), O = lipOut(s), f0 = Math.atan(0.05 + 0.02 * O), out = []; let r = r0, L = 0, py = p[1], pr = r0;
-      for (const [a, b, d] of rows) { const x = a * O, f = lerp(f0, Math.PI / 2, b), X = x + R * (Math.sin(f) - Math.sin(f0)), y = p[1] - 0.05 * x - 0.01 * x * x - R * (Math.cos(f0) - Math.cos(f)) - d, free = r0 - X - 1.8 * (1 - Math.exp(-d / 6)), th = hole.th + dth(th0, hole.th) * (1 - 0.3 * smooth(-4, -110, y));
+    const track = cols.map((s) => { const q = near(s), p = row(s, -q.hw - 0.32), th0 = thOf(p[0], p[2]), r0 = Math.hypot(p[0], p[2]), O = lipOut(s), f0 = Math.atan(slope0(s) + 2 * sag(s) * O), out = []; let r = r0, L = 0, py = p[1], pr = r0;
+      for (const [a, b, d] of rows) { const x = a * O, f = lerp(f0, Math.PI / 2, b), X = x + R * (Math.sin(f) - Math.sin(f0)), y = p[1] - slope0(s) * x - sag(s) * x * x - R * (Math.cos(f0) - Math.cos(f)) - d, free = r0 - X - 1.8 * (1 - Math.exp(-d / 6)), th = hole.th + dth(th0, hole.th) * (1 - 0.3 * smooth(-4, -110, y));
         const wall = d > 1 ? Math.min(sh.wallR(th, y), sh.wallR(th, y - 3), sh.wallR(th, y + 3)) - 1.1 + 4 * smooth(9, 1, d) * smooth(4, 1.5, Math.min(s - S0, S1 - s)) : 1e9; r = d > 1 ? Math.min(free, wall, r + 0.22 * (d - out[out.length - 1].d)) : free; L += Math.hypot(py - y, pr - r); py = y; pr = r; out.push({ p: polar(th, r, y), d, L, a, b }); }
       return out; });
     for (let pass = 0; pass < 2; pass++) for (let j = 1; j < rows.length - 1; j++) for (let k = 1; k < n; k++) { if (rows[j][2] < 6) continue; const g = track[k][j].p, a = track[k - 1][j].p, b = track[k + 1][j].p, l = Math.hypot(g[0], g[2]), m = Math.min(l, (Math.hypot(a[0], a[2]) + Math.hypot(b[0], b[2])) / 2); g[0] *= m / l; g[2] *= m / l; }
     // části pádu po výšce (vlastní nejbližší světla, ořez mimo záběr)
-    const cut = rows.findIndex((d) => d[2] > 26); for (const [j0, j1] of [[0, cut], [cut, rows.length - 1]]) SY.surface('Řeka – vodopád', n, j1 - j0, (i, j) => { const o = track[i][j + j0], s = cols[i], d = o.d, q = near(s), e = fe(s) - (0.55 + 0.75 * noise(d / 7, s < LIP ? 3 : 8, 2) + 0.3 * noise(d / 2.6, s < LIP ? 3 : 8, 6)) * smooth(2, 9, d), F0 = o.b ? 0.35 + 0.4 * o.b + 0.25 * smooth(0, 4, d) : 0.05 + 0.3 * o.a ** 3;
-      return { p: o.p, uv: [s + o.a * lipOut(s), q.hw + 0.32 + o.L], aux: [0.10 + 0.7 * Math.max(0, 1 - Math.max(0, e) / 0.95) + 0.3 * Math.max(0, 1 - Math.max(0, e) / 3) + 0.5 * bump(o.L, lipOut(s) + 0.2, 0.75) + 0.20 * smooth(8, 110, d), F0, 1, Math.min(1, e * 1.2 + 0.05 + 0.5 * smooth(3, 0, d)) * (1 - 0.75 * smooth(125, 160, d))], dir: o.b ? [-q.rx * (1 - o.b), -o.b - 0.05, -q.rz * (1 - o.b)] : [-q.rx, -0.15, -q.rz] }; });
+    const cut = rows.findIndex((d) => d[2] > 26); for (const [j0, j1] of [[0, cut], [cut, rows.length - 1]]) SY.surface('Řeka – vodopád', n, j1 - j0, (i, j) => { const o = track[i][j + j0], s = cols[i], d = o.d, q = near(s), e = fe(s) - (0.55 + 0.75 * noise(d / 7, s < LIP ? 3 : 8, 2) + 0.3 * noise(d / 2.6, s < LIP ? 3 : 8, 6)) * smooth(2, 9, d), F0 = o.b ? 0.35 + 0.4 * o.b + 0.25 * smooth(0, 4, d) : lerp(0.10 + 0.4 * o.a ** 2, 0.24 + 0.11 * o.a, open0(s));
+      return { p: o.p, uv: [s + o.a * lipOut(s), q.hw + 0.32 + o.L], aux: [0.10 + 0.7 * Math.max(0, 1 - Math.max(0, e) / 0.95) + 0.3 * Math.max(0, 1 - Math.max(0, e) / 3) + 0.5 * bump(o.L, lipOut(s) + 0.2, 0.75) * (1 - 0.6 * open0(s)) + 0.75 * bump(o.L, 0, 0.55) + 0.20 * smooth(8, 110, d), F0, 1, Math.min(1, e * 1.2 + 0.05 + 0.5 * smooth(3, 0, d)) * (1 - 0.75 * smooth(125, 160, d))], dir: o.b ? [-q.rx * (1 - o.b), -o.b - 0.05, -q.rz * (1 - o.b)] : [-q.rx, -0.15, -q.rz] }; });
     F.fallTrack = track; F.fallCols = cols; F.crest = A.length; F.row = row;
   }
 
@@ -251,7 +255,9 @@ export function buildRiver(kit, sh) {
     // pěna stržená pádem: padá v pramenech, nejhustší po stranách jazyka
     for (let k = 0; k < 300 * many; k++) { const x = k % 3 ? rnd() * N : [0.5, N - 0.5, near1(-15.6), near1(-10), near1(-0.4), near1(4.4)][k % 6] + rr(-0.9, 0.9), p = crest(Math.max(0, Math.min(N - 0.01, x)), low ? 2.5 : 3.6), l = Math.hypot(p[0], p[2]), o = rr(0.1, 0.9); add([p[0] * (l - o) / l, p[1], p[2] * (l - o) / l], rr(0.12, 0.34), rr(9, 26)); }
     // okraj vozovky: trsy s mezerami, místy zakousnuté do silnice (do 1,7 m, do 0,45 m výšky)
-    for (let k = 0; k < 620 * many; k++) { const s = rr(W0 - 1.5, W1 + 1.5), m = noise(s / 3.1, 2, 9), out = s < LIP - 20 || s > LIP + 20; if (!out && m < -0.05) continue; const bite = Math.max(0, m) * 1.7, r = 0.09 + 0.22 * size(), u = -near(s).hw + (out ? rr(-1.7, 0.15) : rr(-0.5, bite)), p = F.row(s, Math.max(u, -near(s).hw - 0.3)); if (u < -near(s).hw - 0.3) { const q = at(s, u); p[0] = q[0]; p[2] = q[2]; p[1] += out ? rr(0, 0.25) : -0.1; } p[1] += r * 0.5; add(p, r); }
+    for (let k = 0; k < 620 * many; k++) { const s = rr(W0 - 1.5, W1 + 1.5), m = noise(s / 3.1, 2, 9), out = s < LIP - 20 || s > LIP + 20; const bite = Math.max(0, m) * 1.3, r = 0.09 + 0.22 * size(), u = -near(s).hw + (out ? rr(-1.7, 0.15) : rr(-0.5, bite)), p = F.row(s, Math.max(u, -near(s).hw - 0.3)); if (u < -near(s).hw - 0.3) { const q = at(s, u); p[0] = q[0]; p[2] = q[2]; p[1] += out ? rr(0, 0.25) : -0.1; } p[1] += r * 0.5; add(p, r); }
+    // souvislá hranice sjízdné plochy: hustý pruh pěny přesně na okraji vozovky po celé délce přelivu
+    for (let s = LIP - 20.5; s < LIP + 21; s += low ? 0.3 : 0.17) { const r = 0.2 + 0.2 * rnd(), p = F.row(s, -near(s).hw + rr(-0.28, 0.12)); p[1] += r * 0.45; add(p, r); }
     for (let k = 0; k < 40 * many; k++) { const s = rr(W0 + 2, W1 - 2), u = rr(-near(s).hw + 1.8, near(s).hw), r = rr(0.05, 0.11), p = at(s, u, r * 0.75); add(p, r); }   // drobné bublinky na hladině
     for (let k = 0; k < 150 * many; k++) { const e = k % 2, s = e ? W1 + rr(-0.6, 1.6) : W0 - rr(-0.6, 1.6), h = near(s).hw, r = rr(0.05, 0.13), p = at(s, rr(-h, h), r * 0.5); add(p, r); }   // lem na začátku a konci přelivu
     // pravý břeh: pruh u paty stěny a u okraje silnice

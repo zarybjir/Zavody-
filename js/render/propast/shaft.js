@@ -9,8 +9,9 @@ const RAD = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix
 export const M = RAD * 170;   // metrů po obvodu stěny na stupeň
 const STEP = 23, K0 = -11, K1 = 8, CELLS = 72, TILES = 34;   // lavice po 23 m, pilíře po ~15 m, vzor skály ~31 m
 
-// skála je matná: odlesky a obrysové světlo nesmí přebít vzor (jinak šikmé plochy zšednou)
-export const MATNE = 'outgoingLight=min(outgoingLight,diffuseColor.rgb*(1.04+vGlow)+vec3(.004,.004,.010));';
+// skála je matná (odlesky nesmí přebít vzor), tmavá a fialová; teplé světlo luceren svítí jen v ohraničených kalužích (slabý okraj dosahu se odřízne), tyrkysové od vody zůstává
+const KALUZE = `float gT=max(0.,vGlow.r-.04*vGlow.b), gV=max(0.,vGlow.b-.06*vGlow.r); vec3 gS=vec3(1.,.50,.15)*min(gT,2.4)*smoothstep(.22,1.4,gT)+vec3(.05,.62,.90)*gV*.8;
+  outgoingLight=min(outgoingLight-diffuseColor.rgb*(vGlow-gS),diffuseColor.rgb*(1.04+gS)+vec3(.004,.004,.010));`;
 // šneci: černá lékořice s úzkým leskem po hřbetu závitu; světlo shora jen tenká čára, teplé odlesky luceren; do dálky slábne. nW = normála ve světě
 export const SNEK = `vec3 nW=inverseTransformDirection(normal,viewMatrix), vL=normalize(cameraPosition-vAirP), rL=reflect(-vL,nW); float fL=pow(1.-abs(dot(nW,vL)),5.), farL=smoothstep(45.,170.,distance(cameraPosition,vAirP));
   float gL=pow(max(dot(rL,vec3(.577,.590,.565)),0.),60.)+pow(max(dot(rL,vec3(-.620,.480,.620)),0.),60.)+pow(max(dot(rL,vec3(.545,.440,-.713)),0.),60.)+pow(max(dot(rL,vec3(-.690,.560,-.459)),0.),60.);
@@ -74,8 +75,8 @@ export function buildShaft(kit, sh) {
     r = mix(spurR(th, y, r), W.RW + 0.6, keep); const kt = smooth(146, 176, y); if (kt > 0) r = mix(r, 79 + 3.5 * noise(Math.cos(th * RAD) * 1.6, 5, Math.sin(th * RAD) * 1.6), kt); r = Math.min(r, maxR(th, y)); return Math.max(r, minR(th, y));
   }
   // výběžek vlevo od ústí (k1): stěna natočená k výjezdu z tunelu nese velké šneky, sloupec a lucernu; čelo je rovná plocha od bodu A k bodu B
-  const spur = { a: [-104.5, 171.5], b: [-98.5, 156], at: (f) => [mix(-104.5, -98.5, f), mix(171.5, 156, f)] };
-  const spurR = (th, y, r) => { const d = dth(th, 0); if (d < -106 || d > -88) return r; const w = smooth(28, 50, y) * (1 - smooth(90, 108, y)); if (!w) return r; const f = (d + 104.5) / 6, q = f < 1 ? mix(171.5, 156, Math.max(0, f)) : 156 + 1.5 * noise(d * 0.3, y / 9, 5) + 16 * smooth(-93.4, -90, d); return mix(r, Math.min(r, q), w); };
+  const spur = { a: [-104.5, 171.5], b: [-97, 152.8], at: (f) => [mix(-104.5, -97, f), mix(171.5, 152.8, f)] };
+  const spurR = (th, y, r) => { const d = dth(th, 0); if (d < -106 || d > -88) return r; const w = smooth(28, 50, y) * (1 - smooth(90, 108, y)); if (!w) return r; const f = (d + 104.5) / 7.5, q = f < 1 ? mix(171.5, 152.8, Math.max(0, f)) : 152.8 + 1.5 * noise(d * 0.3, y / 9, 5) + 19 * smooth(-93.4, -90, d); return mix(r, Math.min(r, q), w); };
   const topY = (th) => 181 + 3 * noise(Math.cos(th * RAD) * 1.3, 9, Math.sin(th * RAD) * 1.3);
   function rockR(th, y) { const c = cell(th); let k = Math.floor(y / STEP) + 1; while (level(th, k, c) > y) k--; const a = level(th, k, c), b = level(th, k + 1, c); return form(th, y, k, (y - a) / (b - a), c); }
   // okraje Spodní a Horní římsy (a = vnitřní, b = u stěny)
@@ -137,7 +138,7 @@ export function buildShaft(kit, sh) {
   const rock = kit.mats.rock; kit.mats.skala = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, map: rock.map, bumpMap: low ? null : rock.map, bumpScale: 2.6, shininess: 20, specular: 0x0c0a10 }), { key: 'skala',
     color: `float dSk=distance(vAirP,cameraPosition), farSk=smoothstep(35.,170.,dSk); vec3 bigSk=texture2D(map,vMapUv*.27+vec2(.13,.31)).rgb;
       vec3 fineSk=texture2D(map,vMapUv).rgb; vec3 mSk=mix(fineSk*mix(1.,dot(bigSk,vec3(.33))*5.2,.45),bigSk*mix(1.,dot(fineSk,vec3(.33))*5.2,.35),farSk);
-      diffuseColor.rgb=mSk*vColor*vec3(.92,1.42,1.8);`, frag: MATNE + DALKA(0.62) }); clearAir(kit.mats.skala, 0.8); kit.mats.skala.name = 'propast/skala';
+      diffuseColor.rgb=mix(mSk*vec3(.92,1.42,1.8),dot(mSk,vec3(.55,.35,.10))*vec3(1.22,.86,1.85),.72)*vColor*mix(1.,.58,smoothstep(-25.,45.,vAirP.y));`, frag: KALUZE + DALKA(0.8) }); clearAir(kit.mats.skala, 0.8); kit.mats.skala.name = 'propast/skala';
   // roztavená lékořice: hnědočerná s teplými odlesky (k5)
   kit.mats.tavenina = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, specular: 0 }), { key: 'tavenina' + low, vertPars: 'varying vec2 vTav;\n', vert: 'vTav=uv;', pars: 'varying vec2 vTav;\n' + RYHY, frag: TAV(low) + DALKA(0.75) }); kit.mats.tavenina.name = 'propast/tavenina';
   // ---------- lemy otvorů: tlustý prstenec z roztavené lékořice, nahoře stéká ----------
