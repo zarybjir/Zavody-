@@ -83,7 +83,8 @@ function probe(mesh){
     probes.set(mesh.name,{rim:rim*1.06,back:back*1.2-.03}); }
   return probes.get(mesh.name);
 }
-function tailLights(back){ const {egg,finish}=workshop(true); for(const s of [-1,1])egg(0xffffff,s*.29,.6,back,.075,.075,.05); return finish(); }
+const lights=new Map();   // brzdová světla košíčků: jedna sdílená geometrie pro každý odstup
+function tailLights(back){ const key=back.toFixed(3); if(!lights.has(key)){ const {egg,finish}=workshop(true); for(const s of [-1,1])egg(0xffffff,s*.29,.6,back,.075,.075,.05); lights.set(key,finish()); } return lights.get(key); }
 function axles(){   // krátké nápravy schované pod košíčkem, jen spojují kola s korbou
   if(!axleGeo){ const {add,finish}=workshop(true); for(const [z,w] of [[.5,1.2],[-.47,1.08]])add(new THREE.CylinderGeometry(.09,.09,w,8).rotateZ(Math.PI/2),0x2a2030,0,.4,z); axleGeo=finish(); }
   return axleGeo;
@@ -226,7 +227,7 @@ export class ChaseCam {
     const sp = Math.hypot(k.vx, k.vz);
     const want = track.isArena ? yaw : sp > 3 && k.vf > 0 ? Math.atan2(k.vx, k.vz) : yaw;
     if (this.yaw === null) {
-      this.yaw=want;this.y=pos.y;this.sweep=this.lift=this.surge=0;this.speed=sp;
+      this.yaw=want;this.y=pos.y;this.sweep=this.lift=this.surge=this.view=this.rise=this.wide=0;this.speed=sp;
     }
     // Při driftu ukázat vnitřek zatáčky. Ve vzduchu rozšířit pohled na doskok.
     const action=dynamic && !back && !track.isArena;
@@ -251,10 +252,11 @@ export class ChaseCam {
     }
     this.ledge=damp(this.ledge??0,open,2.4,dt);
     // trať může v datech předepsat mírné natočení k výhledu a zdvih kamery (def.propast.look); auto zůstává v záběru
-    let turn=0,rise=0; const L=track.def?.propast?.look;
-    if(L&&action&&k.ground){ if(k.rib===0){ const s=((k.ms%track.main.len)+track.main.len)%track.main.len; for(const [a,b,w,h=0] of L.main)if(s>a&&s<b){turn=w;rise=h;} } else turn=L.branches[track.ribs[k.rib]?.name]||0; }
+    let turn=0,rise=0,wide=0; const L=track.def?.propast?.look;
+    if(L&&action&&k.ground){ if(k.rib===0){ const s=((k.ms%track.main.len)+track.main.len)%track.main.len; for(const [a,b,w,h=0,f=0] of L.main)if(s>a&&s<b){turn=w;rise=h;wide=f;} } else turn=L.branches[track.ribs[k.rib]?.name]||0; }
     this.view=damp(this.view??0,turn,1.5,dt);
     this.rise=damp(this.rise??0,rise,1.5,dt);
+    this.wide=damp(this.wide??0,wide,1.5,dt);
     const dist = 6.3 + this.ledge*1.65 + this.surge*.74 + this.lift*.85 - 1.2*pace;   // ve vyšších třídách je kamera blíž a níž, rychlost je víc znát
     let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 3.9 + this.ledge*1.65 - .5*pace + this.lift*.95 + this.rise;   // kamera je nad autem, aby přes něj byla vidět trať
     if(track.isArena){
@@ -285,7 +287,7 @@ export class ChaseCam {
     const look=7+this.lift*3,side=back?0:this.sweep*1.6-look*Math.tan(this.view);
     this.cam.lookAt(pos.x+sx*look-sz*side,lerp(this.y,pos.y,.5)+1.3-this.lift*.85-this.ledge*1.4-this.rise*.6,pos.z+sz*look+sx*side);
     this.fov = damp(this.fov, dynamic ? 62+18*clamp((sp-12)/32,0,1)+this.surge*7+this.lift*3 : 70, 4, dt);   // širší záběr ve vyšší rychlosti
-    this.cam.fov = fitFov(this.fov, this.cam.aspect); this.cam.updateProjectionMatrix();
+    this.cam.fov = fitFov(this.fov+this.wide, this.cam.aspect); this.cam.updateProjectionMatrix();
   }
 }
 

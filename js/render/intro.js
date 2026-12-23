@@ -18,9 +18,14 @@ export function introSpot(road,id) {
 // Kamera se pohybuje podle času prezentace, simulace stojí na startu.
 export function introShot({time,spot},pos,yaw) {
   if(time<3 && spot.abyss){
-    // Od Horní římsy klesavým obloukem nad propastí ke startovnímu mostu, věž zůstává v záběru.
-    const t=time/3, u=t*t*(3-2*t), a=(3.95-1.75*u), r=138-34*u;
-    return [r*Math.cos(a),86-58*u,r*Math.sin(a),64-40*u,34-14*u,-32+44*u,66];
+    // Nejdřív klesavý oblouk nad propastí s věží v záběru, potom nízko ze startovního mostu:
+    // závodní pole pod bránou a za ním celá věž.
+    if(time<1.8){
+      const t=time/1.8, u=t*t*(3-2*t), a=3.95-.9*u, r=118-10*u;
+      return [r*Math.cos(a),92-22*u,r*Math.sin(a),50-18*u,36-8*u,-26+18*u,66];
+    }
+    const u=(time-1.8)/1.2;
+    return [-46+6*u,14.6-2.2*u,133-11*u,8,30+4*u,16,74];
   }
   if(time<3 && spot.gallery){
     // Pod klenbou podél první galerie, poté pohled na společný výklenek.
