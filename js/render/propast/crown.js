@@ -35,11 +35,12 @@ export function buildCrown(kit, sh) {
   // ---------- ozdobná šroubovice: jedna souvislá krémová cesta z levého okraje plošiny dvakrát kolem sloupu až na vrchní plošinu ----------
   // d = stupně od osy jazyka. Nad plošinou jde vně noh, výš se přitáhne ke sloupu a na konci vyjede vedle vrchní desky do její úrovně.
   const D0 = RISE[0], D1 = 822, TH = 1.3, top = YT + 3.4, turns = (D1 - D0) / 360, n = Math.round(turns * (low ? 36 : 54));
-  const yS = (d) => { const f = Math.min(1, Math.max(0, (d - D0) / (D1 - 26 - D0))); return mix(Y0 + 0.02, top + 0.03, f) + 2.2 * smooth(0, 0.13, f) * (1 - smooth(0.2, 0.9, f)) - 1.1 * smooth(0, 0.012, 0.012 - f); };
-  const near = (d) => smooth(RISE[1] - 6, RISE[1] + 62, d), out = (d) => smooth(D1 - 150, D1 - 62, d), RI = (d) => mix(26.7, 22.6, near(d)) + 6 * out(d), RO = (d) => RI(d) + 7 - 4.6 * (1 - smooth(D0, D0 + 16, d)) - 6.8 * smooth(D1 - 24, D1, d);
+  const yS = (d) => { const f = Math.min(1, Math.max(0, (d - D0) / (D1 - 26 - D0))); return mix(Y0 + 0.02, top + 0.03, f) + 5.6 * smooth(0, 0.13, f) * (1 - smooth(0.2, 0.9, f)) - 1.1 * smooth(0, 0.012, 0.012 - f); };
+  const near = (d) => smooth(RISE[1] - 6, RISE[1] + 62, d), out = (d) => smooth(D1 - 150, D1 - 62, d), RI = (d) => mix(26.7, 22.6, near(d)) + 6 * out(d), RO = (d) => RI(d) + 7 - 2.6 * (1 - smooth(D0 + 110, D0 + 210, d)) - 2 * (1 - smooth(D0, D0 + 16, d)) - 6.8 * smooth(D1 - 24, D1, d);
   const q = (d, r, h) => at(W.thT + d, r, yS(d) + h), dOf = (u) => mix(D0, D1, u);
   put('road', sheet(n, 2, (u, v) => q(dOf(u), mix(RI(dOf(u)), RO(dOf(u)), v), 0)), { color: 0xfff0d2, key, uv: 11, name });
-  put('candy', sheet(n, 2, (u, v) => q(dOf(u), mix(RI(dOf(u)), RO(dOf(u)), v), -TH), { flip: true }), { color: 0xb4809a, key, uv: 5, name });
+  put('sladke', sheet(n, 2, (u, v) => q(dOf(u), mix(RI(dOf(u)), RO(dOf(u)), v), -TH), { flip: true }), { color: (x, y, z, i) => Math.floor((Math.floor(i / 6) % n) / 3) % 2 ? 0xd8588e : 0xe8c4a8, key, uv: 5, name });
+  for (let d = D0 + 3, st = low ? 12.4 : 6.7; d < D1 - 8; d += st) put('gloss', tube([[RI, 0.15], [RI, 3.5], [RO, -0.15]].map(([r, e], i) => q(d, i === 1 ? (RI(d) + RO(d)) / 2 : r(d) + e, -TH - (i === 1 ? 0.32 : 0.05))), 0.3, { sides: 5, color: BLACK, cap: false }), { key, name });   // žebra zespodu
   const m = Math.round(turns * 40), sub = low ? 1 : 2; for (const [r, ou] of [[RO, 1], [RI, 0]]) for (let k = 0; k < m; k++) put('candy', sheet(sub, 1, (u, v) => { const d = dOf((k + u) / m); return q(d, r(d), -TH * (1 - v)); }, { flip: !!ou }), { color: k % 2 ? BLACK : PAL.yellow, key, name });
   for (const [r, e, h, w] of [[RO, -0.25, 0.22, 0.36], [RI, 0.25, 0.22, 0.3], [RO, -0.5, -TH - 0.1, 0.42]]) { const p = []; for (let i = 0; i <= n; i++) { const d = dOf(i / n); p.push(q(d, r(d) + e, h)); } put('gloss', tube(p, w, { sides: low ? 5 : 7, color: BLACK }), { key, name }); }
   // sloupky z plošiny pod patou, výš konzoly ze sloupu nebo z noh; mezi nimi lucerny po vnějším okraji
