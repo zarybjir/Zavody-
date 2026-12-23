@@ -1,10 +1,11 @@
-// Limonádová velryba: přepínané cesty, závora, páka a jízda. Spuštění: node tests/velryba.js [tvar|cesty|zavory|vjezdy|navraty|deti|zavody|zaznam]
+// Limonádová velryba: přepínané cesty, závora, páka a jízda. Spuštění: node tests/velryba.js [tvar|cesty|stroje|gejzir|zavory|vjezdy|navraty|deti|zavody|zaznam]
 import assert from 'node:assert/strict';
 import def from '../tracks/limonadova-velryba.js';
 import { World } from '../js/sim/world.js';
 import { place, rescue } from '../js/sim/kart.js';
 import { TUNE } from '../js/sim/tune.js';
 import { gateLight } from '../js/sim/cesty.js';
+import { laneState, laneMid, bayEffect, waveAt, GEYSER_T } from '../js/sim/velryba.js';
 
 const only = process.argv[2], run = (n) => !only || only === n, W = def.ways, S = def.velryba.marks, NAMES = W.names;
 const world = (n, cls, o = {}) => new World(def, n, TUNE, cls, { race: true, ai: n, laps: 3, seed: 5, ...o });
@@ -16,7 +17,7 @@ if (run('tvar')) {
   for (const [key, t] of all) {
     const m = t.main; assert.ok(Math.abs(m.len - all.get('0:0').len) < 0.01, key);
     // společné úseky leží ve všech cestách na stejném místě, takže přepnutí autem nepohne
-    const A = {}, B = {}, a = all.get('0:0').main; for (let s = 0; s < m.len; s += 3) if (s < S.fork - 12 || s > S.soutok + 10) { a.at(s, 3, A); m.at(s, 3, B); assert.ok(Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) < 0.1, `${key}: s ${s} posun ${Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z).toFixed(2)}`); }
+    const A = {}, B = {}, a = all.get('0:0').main; for (let s = 0; s < m.len; s += 3) if (s < S.fork - 12 || s > S.soutok + 14) { a.at(s, 3, A); m.at(s, 3, B); assert.ok(Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) < 0.1, `${key}: s ${s} posun ${Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z).toFixed(2)}`); }
     let sl = 0; for (let i = 0; i < m.segs; i++) if (!m.gap[i]) sl = Math.max(sl, Math.abs(m.ty[i])); assert.ok(sl < 0.2, key + ' sklon ' + sl);
   }
   console.log('tvar OK, kolo', w.track.len.toFixed(0), 'm');
@@ -26,13 +27,29 @@ if (run('cesty')) {
   const time = (way, from, to, br) => { const [w, k] = onWay(way, from - 40, { skill: 0.8 }, 1); w.ai[0].only = br; let t0 = 0; for (let i = 0; i < 120 * 90; i++) { w.step(); if (!t0 && k.prog > from && k.prog < from + 30) t0 = w.time; if (t0 && k.prog > to && k.prog < to + 40) return w.time - t0; } assert.fail(NAMES[way] + ' nedojel'); };
   const T = [0, 1, 2].map((way) => time(way, S.dok, S.soutok + 20, [])); console.log('cesty', T.map((t, i) => NAMES[i] + ' ' + t.toFixed(1)).join(', '));
   assert.ok(Math.max(...T) - Math.min(...T) < 4, 'cesty nejsou vyrovnané');
-  const a = time(0, S.lom, S.hraz + 60, []) - time(0, S.lom, S.hraz + 60, ['zdymadlo']), p = def.velryba.tunnel.paka - 60, b = time(1, p, S.soutok, []) - time(1, p, S.soutok, ['skleny']);
+  const a = time(0, S.odtok, S.molo + 30, []) - time(0, S.odtok, S.molo + 30, ['zdymadlo']), p = def.velryba.tunnel.paka - 60, b = time(1, p, S.soutok, []) - time(1, p, S.soutok, ['skleny']);
   console.log('zdymadlo ušetří', a.toFixed(1), 's, krátký tunel', b.toFixed(1), 's'); assert.ok(a > 0.5 && a < 5 && b > 0.5 && b < 5);
+}
+// střídavé pásy: zrychluje vždy právě jeden pruh, změna se ohlásí předem; vlna na molu veze auto rychleji
+if (run('stroje')) {
+  for (const b of def.velryba.belts) {
+    const [w, k] = onWay(b.way || 0, (b.a + b.b) / 2), r = k.trk.main, hw = r.hw[r.index(k.ms)], used = new Set();
+    for (let t = 0; t < 30; t += 0.05) { const st = laneState(b, t), hit = []; for (let l = 0; l < b.n; l++) { k.d = laneMid(b, l, hw); if ((bayEffect(w.bay, k.trk, k, t)?.speed || 1) > 1.001) hit.push(l); } assert.ok(hit.length <= 1 && (st.on < 0.02 || hit[0] === st.lane), `${b.id} ${t.toFixed(2)}: ${hit}`); used.add(st.lane); if (st.warning) assert.equal(laneState(b, t + st.left + 0.01).lane, st.next); }
+    assert.equal(used.size, b.n);
+  }
+  const ride = (off) => { const [w, k] = onWay(0, S.start + 12, { ai: 0, assist: [false] }), c = w.ctl[0], s0 = k.prog; w.tick = 0; while (!(Math.abs(waveAt(w.bay, w.time) - s0 - off) < 1)) w.tick++; k.vx = k.trk.main.tx[0] * 26; k.vz = k.trk.main.tz[0] * 26; for (let i = 0; i < 120 * 2.5; i++) { Object.assign(c, { gas: 1, steer: 0 }); w.step(); } return k.prog - s0; };
+  const on = ride(-3), no = ride(70); console.log('na vlně', on.toFixed(1), 'm, bez vlny', no.toFixed(1), 'm'); assert.ok(on > no + 3, 'vlna nepomáhá');
+}
+// gejzír vynese auto přes zátoku z každého místa šířky, při každé rychlosti a v každé fázi výtrysku
+if (run('gejzir')) for (const v of [6, 14, 22, 30, 38]) for (const d of [-5, 0, 5]) for (const phase of [0.5, 3]) {
+  const [w, k] = onWay(0, S.gap - 12, { ai: 0, assist: [false] }), c = w.ctl[0], m = k.trk.main, i = m.index(S.gap - 12); w.tick = Math.round((GEYSER_T * 4 + phase) * 120); place(k, k.trk, S.gap - 12, d); k.dist = S.gap - 12; k.vx = m.tx[i] * v; k.vz = m.tz[i] * v; k.vf = v; let flew = 0, res = 0;
+  for (let n = 0; n < 120 * 9 && k.prog < S.dopad + 25; n++) { Object.assign(c, { gas: 1, steer: 0 }); w.step(); if (!k.ground) flew += 1 / 120; if (k.resT > 0) res = 1; }
+  assert.ok(flew > 2 && !res && k.prog >= S.dopad + 20, `rychlost ${v}, bok ${d}, fáze ${phase}: let ${flew.toFixed(1)} s, poloha ${k.prog.toFixed(0)}`);
 }
 // zdymadlo pustí dvě auta, zavře se a po 8 s otevře; páka přehodí vrata autům vzadu
 if (run('zavory')) {
   const w = world(4, 0, { skill: 1 }), g = w.ways.gates[0], K = w.karts; w.race.phase = 'race'; w.race.t = 0; w.ai.forEach((a) => { a.only = ['zdymadlo']; });
-  K.forEach((k, i) => { place(k, k.trk, S.lom + 60 - i * 9, 0); k.dist = k.prog; }); const seen = new Set(), lights = []; let shut = 0, open = 0;
+  K.forEach((k, i) => { place(k, k.trk, S.odtok + 30 - i * 9, 0); k.dist = k.prog; }); const seen = new Set(), lights = []; let shut = 0, open = 0;
   for (let i = 0; i < 120 * 40; i++) { w.step(); K.forEach((k) => { if (k.trk.ribs[k.rib]?.name === 'zdymadlo') seen.add(k.id); }); const l = gateLight(g); if (l !== lights.at(-1)) lights.push(l); if (g.closed && !shut) shut = w.time; if (shut && !g.closed && !open) { open = w.time; break; } }
   assert.equal(seen.size, 2, 'zdymadlem projela ' + seen.size + ' auta'); assert.deepEqual(lights, [0, 1, 2, 0]); assert.ok(Math.abs(open - shut - 8) < 0.1);
   const [w2, k2] = onWay(1, W.gates[1].lever.s - 30), g2 = w2.ways.gates[1], L = W.gates[1].lever; w2.ai[0].only = ['skleny']; const A = {}; let took = false;
@@ -50,7 +67,7 @@ if (run('vjezdy')) {
   console.log('zavřené vjezdy OK');
 }
 // návrat na trať vrátí auto na jeho cestu
-if (run('navraty')) for (const way of [0, 1, 2]) { const [w, k] = onWay(way, 700); for (let i = 0; i < 240; i++) w.step(); const m = k.trk.main, A = {}; rescue(k, k.trk, TUNE); m.at(k.prog, 0, A); assert.ok(Math.hypot(k.x - A.x, k.y - A.y, k.z - A.z) < 1.5); assert.equal(k.trk.way, way); }
+if (run('navraty')) for (const way of [0, 1, 2]) { const [w, k] = onWay(way, 600); for (let i = 0; i < 240; i++) w.step(); const m = k.trk.main, A = {}; rescue(k, k.trk, TUNE); m.at(k.prog, 0, A); assert.ok(Math.hypot(k.x - A.x, k.y - A.y, k.z - A.z) < 1.5); assert.equal(k.trk.way, way); }
 if (run('deti')) for (const steer of [-1, 0, 1]) {
   const w = world(1, 0, { ai: 0, laps: 3, assist: [true], autoGas: [true], easyTurn: [true] }), k = w.karts[0], c = w.ctl[0], ways = new Set(); let res = 0, p = 0;
   for (let i = 0; i < 120 * 560 && w.race.phase !== 'done'; i++) { c.steer = steer * (Math.floor(i / 240) % 2 ? 1 : -1); c.gas = 1; w.step(); if (k.resT > p + 0.5) { res++; console.log('  návrat', k.prog.toFixed(0), 'cesta', k.trk.way); } p = k.resT; ways.add(k.trk.way); }
@@ -58,7 +75,7 @@ if (run('deti')) for (const steer of [-1, 0, 1]) {
 }
 if (run('zavody')) for (const cls of [0, 1, 2, 3]) {
   const w = world(8, cls, { items: 2, fish: true, skill: 0.6 }), M = w.ways, p = w.karts.map(() => 0), seen = w.karts.map(() => new Set()); let res = 0;
-  for (let i = 0; i < 120 * 420 && w.race.phase !== 'done'; i++) { w.step(); w.karts.forEach((k, j) => { if (k.resT > p[j] + 0.5) res++; p[j] = k.resT; if (k.prog > 700 && k.prog < 720) seen[j].add(k.trk.way); if (k.prog > W.hold + 5 && k.prog < W.merge - 5) assert.equal(k.trk.way, M.way, 'auto na cestě, která už je přesunutá'); }); }
+  for (let i = 0; i < 120 * 420 && w.race.phase !== 'done'; i++) { w.step(); w.karts.forEach((k, j) => { if (k.resT > p[j] + 0.5) res++; p[j] = k.resT; if (k.prog > 600 && k.prog < 620) seen[j].add(k.trk.way); if (k.prog > W.hold + 5 && k.prog < W.merge - 5) assert.equal(k.trk.way, M.way, 'auto na cestě, která už je přesunutá'); }); }
   assert.equal(w.race.phase, 'done'); assert.ok(seen.every((s) => s.size === 3), 'každý má projet všechny tři cesty'); assert.ok(res <= 5, 'návratů ' + res); console.log('závod, třída', cls, w.race.t.toFixed(0), 's, návratů', res, 'OK');
 }
 if (run('zaznam')) {

@@ -6,6 +6,7 @@ import { angDiff, clamp, lerp, mulberry32 } from '../core/util.js';
 import { TUNE, SURF } from './tune.js';
 import { turnRate, driftRate } from './kart.js';
 import { sugarLane, atGate } from './cukrovar.js';
+import { bayLane } from './velryba.js';
 import {orlojBranchAllowed,mechanismState,pressHeads,PRESS_SOLID} from './orloj.js';
 
 const A = {}, B = {}, G = {};
@@ -177,6 +178,7 @@ export function aiDrive(world, i) {
       aim=lerp(aim,line,D.expert);
     }
     let lane = NaN; if (world.sugar) { lane = sugarLane(world.sugar, k, world.time, D.skill); if (lane === lane) aim = clamp(lane, -hw + 2, hw - 2); }
+    if (world.bay) { const q = bayLane(world.bay, track, k, world.time, D.skill); if (q === q) aim = q; }
     const [d, near] = dodge(k, track, T, world.props, world.karts, look, aim, world.items.ents, lerp(0.45, 0.97, D.skill), world.orloj, world.time); aim = d; if (near < 1e9) look = clamp(near, 6, look);
     if (lane === lane && atGate(world.sugar, k)) aim = lane;   // mezi sloupky už se nikomu nevyhýbá
     if(track.def.spires)for(const o of track.def.spires){

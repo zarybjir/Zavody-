@@ -30,7 +30,7 @@ export function buildSea(kit) {
   }
 
   // ---------- hladina s otvory pro ústí tunelu ----------
-  const n = low ? 128 : 256, box = { x: 20, z: 0, w: 420 }, data = new Uint8Array(n * n), r = bay.full[1].main, near = []; for (let i = 0; i < r.segs; i++) if (r.s[i] > bay.from && r.s[i] < bay.to && r.py[i] < 6 && r.py[i] > -13.2) near.push(i);
+  const n = low ? 128 : 256, box = { x: 20, z: -60, w: 480 }, data = new Uint8Array(n * n), r = bay.full[1].main, near = []; for (let i = 0; i < r.segs; i++) if (r.s[i] > bay.from && r.s[i] < bay.to && r.py[i] < 6 && r.py[i] > -13.2) near.push(i);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = box.x + (i + 0.5) / n * box.w, z = box.z + (j + 0.5) / n * box.w; let d = 40; for (const k of near) d = Math.min(d, Math.hypot(r.px[k] - x, r.pz[k] - z) - Math.sqrt(Math.max(0, TUBE * TUBE - (r.py[k] + LIFT) ** 2)) - 0.3); data[j * n + i] = Math.max(0, Math.min(255, 128 + d * 8)); }
   const hole = new T.DataTexture(data, n, n, T.RedFormat); hole.minFilter = hole.magFilter = T.LinearFilter; hole.needsUpdate = true;
   // kde hladinu ohraničuje tělo velryby (poloha 0): uvnitř je malinová šťáva
@@ -60,7 +60,7 @@ export function buildSea(kit) {
 
   // ---------- dno a cukrový útes: jedno výškové pole ----------
   const size = 1240, seg = low ? 100 : 160, g = new T.PlaneGeometry(size, size, seg, seg).rotateX(-Math.PI / 2), p = g.attributes.position, c = new Float32Array(p.count * 3), S = bay.S, main = kit.track.main, L = main.len;
-  const land = (s) => (s > S.soutok + 8 && s < S.hrana - 4) || (s > S.dopad - 8 && s < S.zdymadlo - 24), pts = [];   // kde silnice leží na pevnině
+  const land = () => false, pts = [];   // celá trať vede nad vodou
   for (let i = 0; i < main.segs; i += 2) if (!main.gap[i]) pts.push([main.px[i], main.py[i], main.pz[i], land(main.s[i]) ? 1 : 0, main.hw[i]]);
   for (const f of bay.full) for (let i = 0; i < f.main.segs; i += 2) if (f.main.s[i] > bay.from && f.main.s[i] < bay.to && f.main.py[i] < 0) pts.push([f.main.px[i], f.main.py[i] - 5, f.main.pz[i], 0, f.main.hw[i]]);
   const wob = (x, z) => Math.sin(x * 0.031 + Math.sin(z * 0.019) * 2) * Math.cos(z * 0.027 - x * 0.008), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
