@@ -30,7 +30,7 @@ export function depth(p) {
 }
 // polohy pro cesty 0–2: bod čumáku a směr k ocasu
 const pose = (x, y, z, yaw) => ({ x, y, z, yaw });
-export const POSES = [pose(78, 8, 244, Math.atan2(0.686, 0.728)), pose(292, -15, 146, Math.PI), pose(-14, -10.4, 84, 0.2)];
+export const POSES = [pose(78, 8, 244, Math.atan2(0.686, 0.728)), pose(292, -15, 146, Math.PI), pose(78.5, -21, 98.6, 0.325)];
 export const toLocal = (P, x, y, z) => { const c = Math.cos(P.yaw), s = Math.sin(P.yaw), dx = x - P.x, dz = z - P.z; return [dx * c - dz * s, y - P.y, dx * s + dz * c]; };
 export const toWorld = (P, l) => { const c = Math.cos(P.yaw), s = Math.sin(P.yaw); return [P.x + l[0] * c + l[2] * s, P.y + l[1], P.z - l[0] * s + l[2] * c]; };
 // výška hřbetu nad bodem (místně), NaN mimo tělo

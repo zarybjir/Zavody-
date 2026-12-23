@@ -1,4 +1,4 @@
-// Limonádová velryba: přepínané cesty, závora, páka a jízda. Spuštění: node tests/velryba.js [tvar|cesty|stroje|gejzir|zavory|vjezdy|navraty|deti|zavody|zaznam]
+// Limonádová velryba: přepínané cesty, závora, páka a jízda. Spuštění: node tests/velryba.js [tvar|telo|cesty|stroje|gejzir|zavory|vjezdy|navraty|deti|zavody|zaznam]
 import assert from 'node:assert/strict';
 import def from '../tracks/limonadova-velryba.js';
 import { World } from '../js/sim/world.js';
@@ -21,6 +21,12 @@ if (run('tvar')) {
     let sl = 0; for (let i = 0; i < m.segs; i++) if (!m.gap[i]) sl = Math.max(sl, Math.abs(m.ty[i])); assert.ok(sl < 0.2, key + ' sklon ' + sl);
   }
   console.log('tvar OK, kolo', w.track.len.toFixed(0), 'm');
+}
+// velryba nikde nezasahuje do silnice, po které se v dané poloze jede (uvnitř těla vede jen cesta tlamou)
+if (run('telo')) {
+  const { POSES, backAt } = await import('../js/render/velryba/tvar.js'), V = world(1, 0).ways.V, A = {};
+  for (const way of [0, 1, 2]) { const m = V.get(way, 0).main; let on = 0; for (let s = 0; s < m.len; s += 8) { if (way === 0 && s > S.tlama - 40 && s < S.soutok + 6 || m.gap[m.index(s)]) continue; for (const d of [-m.hw[m.index(s)], 0, m.hw[m.index(s)]]) { m.at(s, d, A); const y = backAt(POSES[way], A.x, A.z); if (y !== y || A.y < 0) continue; assert.ok(y < A.y - 1, `${NAMES[way]}: velryba sahá ${(y - A.y).toFixed(1)} m nad silnici v ${s}`); if (!d) on += 8; } } if (way === 2) assert.ok(on > 200, 'cesta po hřbetu má vést po zádech, jen ' + on + ' m'); }
+  console.log('velryba nezasahuje do silnic OK');
 }
 // čas na každé cestě a zisk zkratek
 if (run('cesty')) {

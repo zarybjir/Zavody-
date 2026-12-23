@@ -1,9 +1,9 @@
 // Velryba podle návrhu: velké oči vpředu, obočí, úsměv se zuby, tváře, jazyk, rýhované břicho a cukrová krusta s bonbony.
 // Stejné tělo se staví dvakrát: velká velryba (tři polohy, dá se jí projet) a mládě s gejzírem na zádech.
-import { RINGS, LEN, ring, skin, depth, seam, toLocal, POSES, HINGE } from './tvar.js';
+import { RINGS, LEN, ring, skin, depth, seam, toLocal, toWorld, POSES, HINGE } from './tvar.js';
 import { smooth } from '../cukrovar/kit.js';
 
-const UP = 0.23, DOWN = 0.02, EYE = { y: 23, z: 25 };   // rozevření čelistí (rad) a místo očí na hlavě
+const SPOUT = 58, UP = 0.23, DOWN = 0.02, EYE = { y: 23, z: 25 };   // rozevření čelistí (rad) a místo očí na hlavě
 function buildBody(kit, id, { big = true, deep = [0.020, 0.030, 0.26], light = [0.06, 0.13, 0.66] } = {}) {
   const { T, tex, make, patch, mats, put, bay } = kit, low = kit.low || !big, G = kit.layer(id), P0 = POSES[0], jaw = { value: 1 }, look = { value: new T.Vector2() }, blink = { value: 0 }, eyeC = { value: new T.Vector2() }, vec = (a) => `vec3(${a.map((v) => v.toFixed(3)).join(',')})`;
   let hole = '', path = [], s1 = 0; const DOORS = 9, R0 = bay.full[0].main, A = {}, spot = (s, h = 0) => { R0.at(s, 0, A); return toLocal(P0, A.x, A.y + h, A.z); };
@@ -18,14 +18,14 @@ function buildBody(kit, id, { big = true, deep = [0.020, 0.030, 0.26], light = [
   const bend = { vertPars: 'uniform float uJaw,uBlink; uniform vec2 uLook,uEyeC;\n', vert: `
       if(uv.x>850.) transformed.yz+=uLook; else if(uv.x>750.){ float bc=cos(uBlink*1.25), bs=sin(uBlink*1.25); vec2 bq=transformed.xy-uEyeC; transformed.xy=uEyeC+vec2(bq.x*bc-bq.y*bs,bq.x*bs+bq.y*bc); }
       float jk=smoothstep(${HINGE.x + 22}.,${HINGE.x - 26}.,transformed.x)*uJaw*abs(uv.y); if(jk>0.){ float ja=(uv.y>0.?-${UP}:${DOWN})*jk, jc=cos(ja), js=sin(ja); vec2 jq=transformed.xy-vec2(${HINGE.x}.,${HINGE.y}.); transformed.xy=vec2(${HINGE.x}.,${HINGE.y}.)+vec2(jq.x*jc-jq.y*js,jq.x*js+jq.y*jc); }` };
-  const U = { uJaw: jaw, uLook: look, uBlink: blink, uEyeC: eyeC, uDoor: { value: path }, uSkin: { value: tex['v-kuze'] || null } }, pars = `uniform vec3 uDoor[${DOORS}]; uniform sampler2D uSkin;\nfloat drip(float x){ return 6.*sin(x*.21+1.)+4.5*sin(x*.47)+3.*abs(sin(x*.33+.6)); }\n`, S = tex['v-kuze'] ? (q) => `texture2D(uSkin,${q}).rgb` : () => 'vec3(.03,.12,.34)', key = (k) => id + k;
+  const U = { uJaw: jaw, uLook: look, uBlink: blink, uEyeC: eyeC, uDoor: { value: path }, uSkin: { value: tex['v-kuze'] || null } }, pars = `uniform vec3 uDoor[${DOORS}]; uniform sampler2D uSkin;\nfloat drip(float x){ x+=1.6*sin(x*.13); float c=floor(x/7.6), u=abs(fract(x/7.6)-.5)*2.; return -5.+(5.+12.*fract(sin(c*91.7+3.)*437.5))*sqrt(max(0.,1.-pow(min(1.,u/.84),2.6)))+2.*sin(x*.08); }\n`, S = tex['v-kuze'] ? (q) => `texture2D(uSkin,${q}).rgb` : () => 'vec3(.03,.12,.34)', key = (k) => id + k;
   mats[key('kuze')] = patch(make({ vertexColors: true, roughness: 0.24, envMapIntensity: 0.6 }), key('kuze'), { ...bend, uniforms: U, pars, color: hole + `
       vec3 wa=abs(normalize(cross(dFdx(vObj),dFdy(vObj)))); vec2 sq=wa.y>.6?vObj.xz:wa.z>.55?vObj.xy:vObj.zy;
       vec3 sk=${S('sq/34.')}; float sl=dot(sk,vec3(.2,.4,.4)), belly=smoothstep(.42,.58,vColor.r+(sl-.15)*.3);
       vec3 blue=mix(${vec(deep)},${vec(light)},clamp(sl*1.7,0.,1.))+sk*.10;
       float gx=abs(fract(vTex.x/6.4)-.5)*2., gw=smoothstep(.04,.42,gx); vec3 cream=vec3(1.,.87,.70)*mix(.50,1.,mix(1.,gw,smoothstep(175.,120.,vObj.x)))*(.9+sl*.35);
       // cukrová krusta: okraj stéká v kapkách, u okraje je tmavší spára a světlý hřbet
-      float edge=(27.+drip(vObj.x+(vTex.x>0.?0.:37.)))*smoothstep(34.,96.,vObj.x)*smoothstep(330.,250.,vObj.x)-abs(vTex.x)-9.*smoothstep(70.,36.,vObj.x), ice=vTex.y>0.?smoothstep(-.12,.12,edge):0.;
+      float side=(27.+7.*smoothstep(130.,60.,vObj.x)+drip(vObj.x+(vTex.x>0.?0.:37.)))*smoothstep(330.,250.,vObj.x)-abs(vTex.x), front=(vObj.x-(${big ? '8' : '96'}.+.5*drip(vObj.z*1.05+4.)))*.8, edge=min(min(side,front),(vObj.y-21.)*.8+70.*smoothstep(48.,96.,vObj.x)), ice=vTex.y>0.?smoothstep(-.12,.12,edge):0.;
       diffuseColor.rgb=mix(mix(blue,cream,belly),vec3(1.,.955,.90),ice); if(vTex.y>0.) diffuseColor.rgb*=1.-.42*smoothstep(-2.2,-.1,edge)*(1.-ice);`,
     norm: `normal=normalize(normal+(viewMatrix*vec4(0.,-1.,0.,0.)).xyz*.55*ice*smoothstep(3.4,.2,edge));`,
     glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6); outgoingLight+=diffuseColor.rgb*(.10+.30*rim)+vec3(.05,.08,.26)*rim*(1.-belly)*(1.-ice);' });
@@ -75,9 +75,9 @@ function buildBody(kit, id, { big = true, deep = [0.020, 0.030, 0.26], light = [
   // ---------- karamelová žebra, dýchací otvor, bonbony v krustě ----------
   if (big) { const road = []; for (let s = bay.S.tlama; s < s1; s += 3) road.push(spot(s, 1));
     for (let l = 108, k = 0; l < 318; l += 17, k++) { const r = ring(l), P = []; for (let q = 0; q <= 22; q++) P.push(skin(r, -0.55 + (Math.PI + 1.1) * q / 22, 3.3)); if (P.some((p) => road.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 10.5))) continue; add(kit.tube(P, (u) => 1.05 + 1.5 * Math.sin(u * Math.PI) ** 0.6, { sides: low ? 6 : 9 }), k % 2 ? 0xffb64f : 0xffe2b4); } }
-  const hump = skin(ring(112), Math.PI / 2); add(new T.TorusGeometry(6.4, 2.6, low ? 6 : 10, low ? 16 : 30).rotateX(Math.PI / 2).translate(hump[0], hump[1] + 0.6, hump[2]), blue); add(ball([5.4, 0.8, 5.4], 16).translate(hump[0], hump[1] + 0.2, hump[2]), 0x0b0c2a);
+  const hump = skin(ring(big ? SPOUT : 112), Math.PI / 2); add(new T.TorusGeometry(6.4, 2.6, low ? 6 : 10, low ? 16 : 30).rotateX(Math.PI / 2).translate(hump[0], hump[1] + 0.6, hump[2]), blue, big ? 1 : 0); add(ball([5.4, 0.8, 5.4], 16).translate(hump[0], hump[1] + 0.2, hump[2]), 0x0b0c2a, big ? 1 : 0);
   const DOT = [0xe8203a, 0xff9d1c, 0xffd62e, 0x58c82e, 0x2ea8e8, 0x9a4be0, 0xff5fa0];
-  for (let k = 0; k < (low ? 30 : 90); k++) { const h = (n) => { const v = Math.sin(k * n) * 43758.5; return v - Math.floor(v); }, l = 70 + h(12.9) * 218, f = Math.PI / 2 + (h(78.2) - 0.5) * 0.95, R = ring(l), c = skin(R, f), s = k % 6 === 0 ? 3.6 + h(3.1) * 1.8 : 1 + h(5.7) * 1.3; if (Math.hypot(c[0] - hump[0], c[2] - hump[2]) < 13) continue; if (bay.keep?.(c, s, big)) continue; add(k % 5 === 2 ? new T.CapsuleGeometry(s * 0.55, s * 1.7, 3, 8).rotateZ(Math.PI / 2).rotateY(h(9.3) * 6).translate(c[0], c[1] + s * 0.25, c[2]) : ball([s, s * 0.85, s], k % 6 ? 10 : 18).translate(...c), DOT[Math.floor(h(41.7) * 7)]); }
+  for (let k = 0; k < (low ? 30 : 90); k++) { const h = (n) => { const v = Math.sin(k * n) * 43758.5; return v - Math.floor(v); }, l = (big ? 33 : 104) + h(12.9) * (big ? 255 : 184), f = Math.PI / 2 + (h(78.2) - 0.5) * 0.95, R = ring(l), c = skin(R, f), s = k % 6 === 0 ? 3.6 + h(3.1) * 1.8 : 1 + h(5.7) * 1.3; if (Math.hypot(c[0] - hump[0], c[2] - hump[2]) < 13) continue; if (bay.keep?.(c, s, big)) continue; add(k % 5 === 2 ? new T.CapsuleGeometry(s * 0.55, s * 1.7, 3, 8).rotateZ(Math.PI / 2).rotateY(h(9.3) * 6).translate(c[0], c[1] + s * 0.25, c[2]) : ball([s, s * 0.85, s], k % 6 ? 10 : 18).translate(...c), DOT[Math.floor(h(41.7) * 7)]); }
 
   // ---------- ocasní ploutev: vztyčená, s krustou ----------
   const e = ring(LEN - 1), up = new T.Vector3(...e.t), side = new T.Vector3(...e.s);
@@ -97,7 +97,9 @@ export function buildWhale(kit) {
     const b = t % 4.6; W.blink.value = b < 0.26 ? Math.sin(b / 0.26 * Math.PI) : 0;
     const k = world?.karts?.[0]; if (k) { const c = Math.cos(P.yaw), s = Math.sin(P.yaw), dx = k.x - G.position.x, dz = k.z - G.position.z, lx = dx * c - dz * s, lz = dx * s + dz * c; W.look.value.x += (clamp((k.y - G.position.y - 25) / 30, -1, 0.6) * 1.6 - W.look.value.x) * Math.min(1, dt * 4); W.look.value.y += (clamp((lz + 6) / (Math.abs(lx) + 25), -1, 1) * 1.7 - W.look.value.y) * Math.min(1, dt * 4); }
   }
-  move(0, 0, 1, 0); return { group: G, move };
+  // místo dýchacího otvoru ve světě (zvedá se s čelistí)
+  const spout = (P) => { const [x, y, z] = W.hump, a = -UP * smooth(HINGE.x + 22, HINGE.x - 26, x) * W.jaw.value, c = Math.cos(a), s = Math.sin(a); return toWorld(P, [HINGE.x + (x - HINGE.x) * c - (y - HINGE.y) * s, HINGE.y + (x - HINGE.x) * s + (y - HINGE.y) * c, z]); };
+  move(0, 0, 1, 0); return { group: G, move, spout };
 }
 // mládě: menší tělo jiné barvy, na jeho záda vede silnice a z dýchacího otvoru tryská gejzír
 export const CALF = 0.29;

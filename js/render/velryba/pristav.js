@@ -1,4 +1,4 @@
-// Vše nad vodou v první podobě: sloupy silnic, točna s ukazatelem cesty, závora zdymadla, vrata a páka krátkého tunelu, maják, loďky, sud gejzíru.
+// Vše nad vodou: sloupy silnic, točna s ukazatelem cesty, závora zdymadla, vrata a páka krátkého tunelu, loďky; domy a majáky jsou v okoli.js.
 import { backAt, POSES } from './tvar.js';
 import { PAL, smooth } from '../cukrovar/kit.js';
 export function buildHarbour(kit) {
@@ -44,12 +44,7 @@ export function buildHarbour(kit) {
     kit.layer(); return { arm, bulb, lever, open: 1 };
   });
 
-  // ---------- dekorace: maják, loďky, domky ----------
-  const base = (x, z, r, h = 3) => { put('matte', new T.CylinderGeometry(r, r * 1.35, 46 + h, 20).translate(x, h / 2 - 23 + h / 2, z), { color: 0xffe3cf }); put('gloss', new T.TorusGeometry(r, r * 0.12, 8, 28).rotateX(Math.PI / 2).translate(x, h, z), { color: 0xfff4e6 }); };
-  const light = (x, z, k = 1) => { base(x, z, 11 * k); for (let i = 0; i < 6; i++) put('gloss', new T.CylinderGeometry((5.6 - i * 0.45) * k, (6 - i * 0.45) * k, 5.2 * k, 24).translate(x, 3 + (i + 0.5) * 5.2 * k, z), { color: i % 2 ? 0xfff4e6 : 0xe8447a }); put('matte', new T.CylinderGeometry(4.4 * k, 4.4 * k, 0.8 * k, 24).translate(x, 3 + 31.6 * k, z), { color: PAL.mint2 }); put('lampa', new T.CylinderGeometry(2.4 * k, 2.4 * k, 4 * k, 16).translate(x, 3 + 34 * k, z), { color: 0xffd76a }); put('gloss', new T.ConeGeometry(4 * k, 4.4 * k, 24).translate(x, 3 + 38.2 * k, z), { color: 0x2f6fd6 }); };
-  light(-186, 236); light(392, -20, 1.25);
-  const house = (x, z, yaw, col, h = 7) => { const m = new T.Matrix4().makeRotationY(yaw).setPosition(x, 0, z); base(x, z, 8, 3.4); put('matte', new T.BoxGeometry(9, h, 8).translate(0, 3.4 + h / 2, 0), { color: 0xc98d4e, m }); const roof = new T.CylinderGeometry(0.01, 6.9, 4.6, 4, 1).rotateY(Math.PI / 4).scale(1.08, 1, 0.98); put('gloss', roof.translate(0, 3.4 + h + 2.3, 0), { color: col, m }); put('gloss', kit.tube([[-5.2, 3.4 + h, 4.9], [5.2, 3.4 + h, 4.9], [5.2, 3.4 + h, -4.9], [-5.2, 3.4 + h, -4.9], [-5.2, 3.4 + h, 4.9]], 0.55, { sides: 7 }), { color: 0xfff4e6, m }); for (const u of [-2.4, 2.4]) for (const sd of [-1, 1]) put('lampa', new T.BoxGeometry(1.7, 1.9, 0.25).translate(u, 3.4 + h * 0.6, sd * 4.05), { color: 0xffdf94, m }); };
-  [[-182, 96, 1.5, 0xff8fb0], [-180, 126, 1.7, 0x7fe0b0], [-182, 158, 1.5, 0xffc94d], [-178, 190, 1.6, 0xb58cf0], [-112, 104, 1.6, 0x8fd0ff], [-110, 134, 1.5, 0xffc94d], [-108, 166, 1.7, 0xff8fb0], [-70, 278, 0.1, 0x7fe0b0], [-104, 256, 0.3, 0xffc94d]].forEach(([x, z, y, h], i) => house(x, z, y, h, 6 + i % 3 * 1.6));
+  // ---------- loďky ----------
   const boat = (x, z, yaw, col) => { const m = new T.Matrix4().makeRotationY(yaw).setPosition(x, 0.2, z); put('matte', new T.SphereGeometry(1, 18, 8, 0, 6.2832, Math.PI / 2, Math.PI / 2).scale(6.4, 2.8, 2.7).translate(0, 1.8, 0), { color: 0xc98d4e, m }); put('gloss', new T.TorusGeometry(1, 0.09, 7, 28).rotateX(Math.PI / 2).scale(6.4, 4, 2.7).translate(0, 1.8, 0), { color: 0xfff4e6, m }); put('cane', kit.tube([[0, 1, 0], [0, 13, 0]], 0.28, { sides: 7 }), { color: PAL.red, m }); const sail = new T.BufferGeometry(); const P = [[0.4, 3, 0], [6, 3.4, 0.9], [0.4, 12.4, 0], [-0.4, 3, 0], [-0.4, 11.4, 0], [-4.4, 3.4, 0.7]]; sail.setAttribute('position', new T.Float32BufferAttribute([0, 1, 2, 0, 2, 1, 3, 4, 5, 3, 5, 4].flatMap((i) => P[i]), 3)); put('gloss', sail, { color: col, m }); };
   [[-250, 300, 0.4, 0xff8fb0], [-20, 330, 1.2, 0xffe08a], [-230, 40, 2.2, 0x8fe0c8], [-60, 70, 0.9, 0xff8fb0], [-230, -90, 2.8, 0xffe08a], [190, -210, 0.3, 0xffb0c8], [160, -90, 1.2, 0xfff0a0], [40, 400, 0.2, 0xc7a5f7], [420, 130, 1.9, 0x8fe0c8], [-400, 90, 1.4, 0xff8fb0]].forEach((b) => boat(...b));
 

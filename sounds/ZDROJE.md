@@ -47,6 +47,20 @@ Výsledné průměry (ffmpeg volumedetect) jsou −18,5 až −21 dB, špičky �
 | rybicka.mp3 | 0,14 s | coin object | Leszek_Szary | https://freesound.org/people/Leszek_Szary/sounds/146723/ | celé; náběh 5 ms, doběh 20 ms | vysoká – zvuk sebrání mince pro hry, hodnocení 4,9 (74×) |
 | publikum.mp3 | 3,51 s | Cheer 2.wav | jayfrosting | https://freesound.org/people/jayfrosting/sounds/333404/ | úsek 0,08–3,60 s; náběh 20 ms, doběh 1,3 s | vysoká – „Small audience cheering with delight“, hodnocení 4,5 (134×); je to menší publikum s potleskem, ne stadion |
 
+## Limonádová velryba
+
+Také **CC0 1.0**, ověřeno v odpovědi API u každé nahrávky; staženy náhledy `preview-hq-mp3`. Mono, 80–96 kb/s, horní propust 45 Hz,
+hlasitost sjednocená filtrem `loudnorm`. **Nikdo je neposlechl**, výběr je podle popisu, hodnocení a průběhu hlasitosti.
+
+| Soubor | Délka | Autor | Odkaz | Úpravy |
+|---|---|---|---|---|
+| velryba.mp3 | 5,1 s | davidou | https://freesound.org/people/davidou/sounds/88449/ | celé, doběh 1,2 s |
+| gejzir.mp3 | 5,0 s | tec_studio | https://freesound.org/people/tec_studio/sounds/222641/ | celé, doběh 1,6 s |
+| zavora.mp3 | 0,9 s | kyles | https://freesound.org/people/kyles/sounds/454148/ | první sekunda |
+| racek.mp3 | 3,5 s | Snapper4298 | https://freesound.org/people/Snapper4298/sounds/166703/ | úsek 0,5–4 s |
+| hlubina.mp3 | 12 s, smyčka | Fission9 | https://freesound.org/people/Fission9/sounds/504641/ | úsek od 4 s, konec prolnutý do začátku |
+| more.mp3 | 15 s, smyčka | kkenny101 | https://freesound.org/people/kkenny101/sounds/852826/ | úsek od 1 s, konec prolnutý do začátku |
+
 ## Hudba
 
 Také z Freesound, licence **CC0 1.0** ověřena u každé nahrávky v odpovědi API (`license` =

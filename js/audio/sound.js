@@ -4,10 +4,12 @@
 // zásah, dopad…); do simulace nezapisuje. Motor a smyk má každý hráč vlastní, efekty jsou společné.
 // Prohlížeč pustí zvuk až po prvním vstupu hráče (klávesa, dotyk); v kiosku na Lenovu hned.
 // count = počty přehraných efektů podle jména (pro testy).
+import { makeBaySound } from './velryba.js';
 const ENG = 0.4, FX = 0.8, MUS = 0.5;
 const LOOP_END = { 'hudba-zavod': 56.938889, 'hudba-menu': 38.45 };   // konec smyčky hudby (s)   // základní hlasitost motoru a efektů před nastavením
 // efekt → nahrávka, která ho nahrazuje (replace) nebo doplňuje
-const SAMPLES = { wall: ['naraz', true], land: ['dopad', true], box: ['krabice', false], hit: ['zasah', true], block: ['stit', true], fish: ['rybicka', true], finish: ['publikum', false], drop: ['slehacka', true] };
+const SAMPLES = { wall: ['naraz', true], land: ['dopad', true], box: ['krabice', false], hit: ['zasah', true], block: ['stit', true], fish: ['rybicka', true], finish: ['publikum', false], drop: ['slehacka', true],
+  velryba: ['velryba', true], gejzir: ['gejzir', true], zavora: ['zavora', true], racek: ['racek', true] };
 const FILES = ['naraz', 'dopad', 'krabice', 'zasah', 'stit', 'rybicka', 'publikum', 'slehacka', 'hudba-zavod', 'hudba-menu', 'hudba-cil', ...Array.from({ length: 8 }, (x, i) => 'hlas' + i)];
 const V = new URL(import.meta.url).search;
 
@@ -72,6 +74,12 @@ export const Sound = {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g); g.connect(this.gFx); o.start(t); o.stop(t + dur + 0.05);
   },
+  // šplouchnutí: krátký šum s posouvanou propustí
+  swish(dur, f0, f1, vol) {
+    const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; s.loop = true; f.type = 'bandpass'; f.Q.value = 0.7; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.35); f.frequency.exponentialRampToValueAtTime(f0 * 0.7, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(this.gFx); s.start(t); s.stop(t + dur + 0.05);
+  },
   // hudba: smyčka jménem (bez přípony), '' = ticho; přechod mezi skladbami krátkým prolnutím
   music(name) {
     const c = this.ctx; if (!c || c.state !== 'running' || name === this.musName || (name && !this.buf[name])) return;
@@ -104,6 +112,12 @@ export const Sound = {
     else if (name === 'boost') T(200, 700, 0.45, 'sawtooth', 0.14);
     else if (name === 'hit') { T(700, 120, 0.5, 'sawtooth', 0.25); T(500, 90, 0.5, 'square', 0.12, 0.05); }
     else if (name === 'block') { T(1200, 1200, 0.08, 'sine', 0.3); T(1600, 800, 0.25, 'sine', 0.25, 0.06); }
+    else if (name === 'velryba') { T(110, 240, 1.1, 'sine', 0.35); T(230, 90, 1.6, 'sine', 0.3, 1); }
+    else if (name === 'gejzir') T(180, 1100, 0.9, 'sawtooth', 0.1);
+    else if (name === 'vlna') this.swish(0.9, 500, 1700, 0.28);
+    else if (name === 'pas') { T(784, 1175, 0.11, 'triangle', 0.16); T(1175, 1568, 0.14, 'triangle', 0.13, 0.07); }
+    else if (name === 'srdce') { T(74, 42, 0.16, 'sine', 0.4); T(66, 38, 0.18, 'sine', 0.28, 0.2); }
+    else if (name === 'zavora') T(260, 130, 0.2, 'square', 0.12);
     else if (name === 'dye') { T(520, 170, 0.28, 'sine', 0.3); T(300, 620, 0.14, 'sine', 0.2, 0.16); }   // šplouchnutí sirupu
     else if (name === 'sorted') { [659, 880, 1319].forEach((f, i) => T(f, f, 0.16, 'triangle', 0.24, i * 0.07)); }
     else if (name === 'bow') { T(1175, 1568, 0.12, 'triangle', 0.2); T(1568, 2093, 0.16, 'triangle', 0.18, 0.1); }
@@ -125,7 +139,7 @@ export const Sound = {
     this.music(running ? 'hudba-zavod' : 'hudba-menu');
     const w = this.world; if (!w) return;
     const c = this.ctx, live = !!c && c.state === 'running', R = w.race, T = w.T;
-    this.on = live;
+    this.on = live; (this.bay ??= makeBaySound(this)).frame(w, this.n, running);
     if(running&&w.arena&&R.t>0){
       const A=w.arena,left=Math.ceil(A.seconds-R.t);
       if(left>0&&left<=5&&left!==Math.ceil(A.seconds-this.lastT)){

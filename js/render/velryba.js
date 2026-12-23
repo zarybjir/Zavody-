@@ -4,6 +4,7 @@ import { makeKit } from './cukrovar/kit.js';
 import { buildRoad } from './cukrovar/road.js';
 import { buildMachines } from './velryba/stroje.js';
 import { geyserStrong } from '../sim/velryba.js';
+import { buildSurroundings } from './velryba/okoli.js';
 import { compileWays } from '../sim/cesty.js';
 import { SEA_PARS, SEA_GLOW, buildSea } from './velryba/more.js';
 import { buildWhale, buildCalf } from './velryba/telo.js';
@@ -18,13 +19,13 @@ export function buildWhaleBay(track, quality, tex = {}, models = {}, names = fal
   buildRoad(kit, track, (r, s) => r !== track.main || !inWay(s) && !turns(s));
   const deck = kit.layer('Točna'); buildRoad(kit, track, (r, s) => r === track.main && turns(s)); kit.layer();
   for (let w = 0; w < 3; w++) { B.way[w] = kit.layer('Cesta ' + w); buildRoad(kit, B.full[w], (r, s) => (r === B.full[w].main ? inWay(s) && !(w === 0 && s > B.tongue.a + 10 && s < B.tongue.b - 3) : r.name === 'skleny')); }
-  kit.layer(); buildSea(kit); const whale = buildWhale(kit), calf = buildCalf(kit); buildTunnel(kit); buildReef(kit); const gear = buildMachines(kit), port = buildHarbour(kit);
+  kit.layer(); buildSea(kit); const whale = buildWhale(kit), calf = buildCalf(kit); buildTunnel(kit); buildReef(kit); const gear = buildMachines(kit), port = buildHarbour(kit), env = buildSurroundings(kit, whale);
   kit.finish(); const flow = root.userData.flow; let shown = -1;
   root.userData.flow = (t, weather, world) => {
     flow(t, weather, world); const M = world?.ways, u = M ? Math.min(1, Math.max(0, (world.time - M.movedAt) / 6)) : 1, now = M ? (u < 0.5 ? M.prev : M.way) : 0;
     if (now !== shown) { shown = uWay.value = now; B.way.forEach((g, i) => { g.visible = i === now; }); }   // cesty se vymění, když je velryba pod hladinou
     uBelly.value = now === 0 && (u >= 1 || M?.prev === M?.way) ? 1 : 0;   // šťáva jen uvnitř velryby
-    const T = world?.time ?? t; whale.move(M ? M.prev : 0, M ? M.way : 0, u, t, world); calf.move(t, geyserStrong(T)); gear.move(T); port.move(M, u, t, deck);
+    const T = world?.time ?? t; whale.move(M ? M.prev : 0, M ? M.way : 0, u, t, world); calf.move(t, geyserStrong(T)); gear.move(T); env.move(t, M ? M.prev : 0, M ? M.way : 0, u); port.move(M, u, t, deck);
   };
   return root;
 }

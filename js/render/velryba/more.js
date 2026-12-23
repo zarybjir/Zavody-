@@ -59,7 +59,7 @@ export function buildSea(kit) {
   const W = mesh(new T.PlaneGeometry(2600, 2600).rotateX(-Math.PI / 2), water, 'Hladina'); W.receiveShadow = false; W.renderOrder = 1;
 
   // ---------- dno a cukrový útes: jedno výškové pole ----------
-  const size = 1240, seg = low ? 100 : 160, g = new T.PlaneGeometry(size, size, seg, seg).rotateX(-Math.PI / 2), p = g.attributes.position, c = new Float32Array(p.count * 3), S = bay.S, main = kit.track.main, L = main.len;
+  const size = 1240, seg = low ? 90 : 124, g = new T.PlaneGeometry(size, size, seg, seg).rotateX(-Math.PI / 2), p = g.attributes.position, c = new Float32Array(p.count * 3), S = bay.S, main = kit.track.main, L = main.len;
   const land = () => false, pts = [];   // celá trať vede nad vodou
   for (let i = 0; i < main.segs; i += 2) if (!main.gap[i]) pts.push([main.px[i], main.py[i], main.pz[i], land(main.s[i]) ? 1 : 0, main.hw[i]]);
   for (const f of bay.full) for (let i = 0; i < f.main.segs; i += 2) if (f.main.s[i] > bay.from && f.main.s[i] < bay.to && f.main.py[i] < 0) pts.push([f.main.px[i], f.main.py[i] - 5, f.main.pz[i], 0, f.main.hw[i]]);
