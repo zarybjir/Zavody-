@@ -10,6 +10,7 @@
 //   x, z místo s, d – pevný objekt mimo trať (strom)
 // Lesy (forests v datech trati): { x, z, r, n, seed } – n stromů v kruhu; { n, seed } bez polohy = roztroušeně po celé
 // mapě. Stromy nestojí na silnici ani v jezeře. Jsou to pevné objekty, takže průjezd lesem je možný, ale riskantní.
+import { trackOf } from './cesty.js';
 import { impact } from './contact.js';
 import { TAU, lerp, mulberry32 } from '../core/util.js';
 
@@ -102,12 +103,14 @@ export class Props {
   add(kind, o) {
     const K = PROP[kind], s = o.s || 0, d = o.d || 0;
     const moving = o.v !== undefined || o.s1 !== undefined || o.d1 !== undefined;
+    const trk = trackOf(this.track, o);   // objekt jen na jedné z přepínaných cest
     const p = {
+      trk, way: o.way,
       id: this.list.length, striker: -1, kind, K, r: K.r, h: K.h,
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, px: 0, py: 0, pz: 0, nx: 0, ny: 1, nz: 0,
       s, d,                         // poloha na hlavní trati pro počítačové jezdce (s = NaN, když objekt není na svém místě)
       hs: s, hd: d,                 // stálé místo na trati (u objektu s dráhou její začátek)
-      m: o.rib ? this.track.branches.find((b) => b.name === o.rib) : null,   // objekt na odbočce
+      m: o.rib ? trk.branches.find((b) => b.name === o.rib) : null,   // objekt na odbočce
       own: !!o.own,                 // kreslí ho scéna trati, ne PropsView
       path: moving ? { s0: s, s1: o.s1 === undefined ? s : o.s1, d0: d, d1: o.d1 === undefined ? d : o.d1, period: o.period || 4, phase: o.phase || 0, v: o.v } : null,
       awake: false, air: false,     // odstrčený objekt se hýbe, dokud se nezastaví
@@ -126,14 +129,14 @@ export class Props {
 
   // poloha objektu na jeho dráze (nebo na jeho stálém místě) v čase t → A { x, y, z, nx, ny, nz, s, d }
   pathPos(p, t) {
-    const m = p.m || this.track.main, P = p.path; let s = p.hs, d = p.hd;
+    const tr = p.trk || this.track, m = p.m || tr.main, P = p.path; let s = p.hs, d = p.hd;
     if (P) {
       if (P.v !== undefined) { s = P.s0 + (p.m ? (P.v * (t + P.phase * P.period)) % (P.s1 - P.s0) : P.v * t); d = P.d0; }   // na odbočce jede od začátku ke konci a znovu
       else { const u = 0.5 - 0.5 * Math.cos(TAU * (t / P.period + P.phase)); s = lerp(P.s0, P.s1, u); d = lerp(P.d0, P.d1, u); }
     }
     if (m.closed) s = ((s % m.len) + m.len) % m.len;
     m.at(s, d, A); const x = A.x, z = A.z;
-    this.track.ground(x, A.y + 0.5, z, 0.5, Q);
+    tr.ground(x, A.y + 0.5, z, 0.5, Q);
     A.x = x; A.z = z; A.y = Q.y; A.nx = Q.nx; A.ny = Q.ny; A.nz = Q.nz; A.s = p.m ? NaN : s; A.d = d;
     return A;
   }
@@ -162,7 +165,7 @@ export class Props {
 
   // volný pohyb odstrčeného objektu: let, dopad, kutálení ze svahu, tření, stěny
   moveFree(p, T, dt) {
-    const K = p.K, tr = this.track;
+    const K = p.K, tr = p.trk || this.track;
     p.x += p.vx * dt; p.z += p.vz * dt;
     tr.ground(p.x, p.y, p.z, 0.5, Q);
     if (p.air || p.y > Q.y + 0.05) {

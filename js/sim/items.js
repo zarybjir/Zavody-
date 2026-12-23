@@ -9,6 +9,7 @@
 // tři sebere. Těsně před cílem posledního kola už auto zasáhnout nejde (nedalo by se bránit ani dohnat).
 // Vše je deterministické: náhoda jde ze semínka závodu, takže předměty fungují i v záznamu.
 import { mulberry32, clamp, lerp, angDiff } from '../core/util.js';
+import { trackOf } from './cesty.js';
 import { SURF } from './tune.js';
 
 export const ITEM = [null,
@@ -48,14 +49,14 @@ export class Items {
   constructor(track, objects, freq = 0, seed = 1, fish = false) {
     this.track = track; this.respawn = FREQ[freq] || 0; this.on = this.respawn > 0; this.rnd = mulberry32(seed * 31 + 7);
     this.boxes = []; this.ents = []; this.fish = []; this.nextId = 1; this.stat = { picked: 0, used: 0, hits: 0, blocked: 0, fish: 0 };
-    const m = track.main, A = {};
+    const A = {};
     // rib = jméno souběžné cesty, h = výška nad pásem, dh = její přírůstek na rybku (stopa skoku přes propast)
-    if (fish) for (const o of objects || []) if (o.t === 'fish') { const r = o.rib ? track.branches.find((b) => b.name === o.rib) : m; for (let i = 0; i < (o.n || 5); i++) { r.at(o.s + i * (o.gap || 4), o.d || 0, A); this.fish.push({ x: A.x, y: A.y + (o.h || 0) + i * (o.dh || 0), z: A.z, t: 0 }); } }
+    if (fish) for (const o of objects || []) if (o.t === 'fish') { const tr = trackOf(track, o), r = o.rib ? tr.branches.find((b) => b.name === o.rib) : tr.main; for (let i = 0; i < (o.n || 5); i++) { r.at(o.s + i * (o.gap || 4), o.d || 0, A); this.fish.push({ x: A.x, y: A.y + (o.h || 0) + i * (o.dh || 0), z: A.z, t: 0 }); } }
     this.live = this.on || this.fish.length > 0;
     if (!this.on) return;
     for (const o of objects || []) {
       if (o.t !== 'items') continue;
-      const n = o.n || 4, hw = m.hw[m.index(o.s)] - 2.2;
+      const m = trackOf(track, o).main, n = o.n || 4, hw = m.hw[m.index(o.s)] - 2.2;
       for (let i = 0; i < n; i++) { m.at(o.s, n > 1 ? lerp(-hw, hw, i / (n - 1)) : 0, A); this.boxes.push({ x: A.x, y: A.y, z: A.z, t: 0 }); }
     }
   }
@@ -91,8 +92,8 @@ export class Items {
     else if (it === 9) this.wall(k, world);
     else {
       const dir = it === 3 && !back ? 1 : -1, sp = Math.hypot(k.vx, k.vz), v = it === 2 ? 0 : dir > 0 ? Math.max(32, sp + 14) : 22;
-      const e = { id: this.nextId++, s: NaN, d: 0, type: it === 2 ? 'pud' : 'ball', x: k.x + fx * dir * 2.6, y: k.y, z: k.z + fz * dir * 2.6, vx: fx * dir * v, vz: fz * dir * v, sp: v, life: it === 2 ? PUD_LIFE : BALL_LIFE, owner: k.id, arm: 0.6, bounces: 0 };
-      this.track.ground(e.x, e.y + 1, e.z, 0, Q); if (Q.y > e.y - 1.5) e.y = Q.y;
+      const trk = k.trk, e = { id: this.nextId++, trk, s: NaN, d: 0, type: it === 2 ? 'pud' : 'ball', x: k.x + fx * dir * 2.6, y: k.y, z: k.z + fz * dir * 2.6, vx: fx * dir * v, vz: fz * dir * v, sp: v, life: it === 2 ? PUD_LIFE : BALL_LIFE, owner: k.id, arm: 0.6, bounces: 0 };
+      (trk || this.track).ground(e.x, e.y + 1, e.z, 0, Q); if (Q.y > e.y - 1.5) e.y = Q.y;
       if (it === 2 && Q.rib === 0) { e.s = Q.s; e.d = Q.d; }   // poloha pasti na hlavní trati (počítačoví jezdci ji objíždějí)
       this.ents.push(e);
       if (this.ents.length > MAX_ENTS) this.ents.splice(this.ents.findIndex((x) => x.type === 'pud'), 1);   // nejstarší past zmizí
@@ -101,14 +102,14 @@ export class Items {
 
   // zeď před nejbližším soupeřem (přednostně před autem, jinak za ním), v jeho stopě na hlavní trati
   wall(k, world) {
-    const m = this.track.main; let best = null, bd = Infinity;
+    let best = null, bd = Infinity;
     for (const o of world.karts) {
       if (o === k || o.resT > 0) continue;
       const d = o.dist - k.dist, score = d > 0 ? d : 400 - d;   // soupeř před autem má přednost
       if (score < bd) { bd = score; best = o; }
     }
     if (!best) return;
-    this.track.ground(best.x, best.y + 1, best.z, 0, Q);
+    const trk = best.trk, m = (trk || this.track).main; (trk || this.track).ground(best.x, best.y + 1, best.z, 0, Q);
     const ms = Q.ms === Q.ms ? Q.ms : best.prog;
     // místo bez mostu, srázu a mezery (po nárazu by auto spadlo z trati) a se šířkou na objetí; jinak dál po trati
     let s = -1;
@@ -122,7 +123,7 @@ export class Items {
     // na úzké silnici je zeď užší: vedle ní musí zůstat aspoň 4,5 m na objetí
     const w = clamp(2 * hw - 9, 3, WALL_W), edge = hw - w / 2 - 0.3, d = clamp(Q.rib === 0 ? Q.d : 0, -edge, edge);
     m.at(s, d, A0);
-    this.ents.push({ id: this.nextId++, type: 'wall', s, d, w, r: w / 2, x: A0.x, y: A0.y, z: A0.z, yaw: A0.yaw, vx: 0, vz: 0, sp: 0, life: WALL_LIFE, owner: k.id, arm: 0, rise: 0, variant: this.rnd() < 0.5 ? 0 : 1, target: best.id });
+    this.ents.push({ id: this.nextId++, trk, type: 'wall', s, d, w, r: w / 2, x: A0.x, y: A0.y, z: A0.z, yaw: A0.yaw, vx: 0, vz: 0, sp: 0, life: WALL_LIFE, owner: k.id, arm: 0, rise: 0, variant: this.rnd() < 0.5 ? 0 : 1, target: best.id });
   }
 
   // auto proti zdi: obdélník WALL_W × WALL_D natočený po trati; auto se odrazí jako od stěny (bez roztočení)
@@ -146,7 +147,7 @@ export class Items {
 
   step(world, dt) {
     if (!this.live) return;
-    const K = world.karts, T = world.T, track = this.track, lake = track.lakeY;
+    const K = world.karts, T = world.T, lake = this.track.lakeY;
     let lead = -1e9; for (const k of K) lead = Math.max(lead, k.dist);
     for (const b of this.boxes) if (b.t > 0) b.t -= dt;
     for (const f of this.fish) if (f.t > 0) f.t -= dt;
@@ -184,7 +185,7 @@ export class Items {
     }
     // pasti a střely
     for (let n = this.ents.length - 1; n >= 0; n--) {
-      const e = this.ents[n]; e.life -= dt; if (e.arm > 0) e.arm -= dt;
+      const e = this.ents[n], track = e.trk || this.track; e.life -= dt; if (e.arm > 0) e.arm -= dt;
       let gone = e.life <= 0;
       if (e.type === 'wall') {
         e.rise = Math.min(1, e.rise + dt / WALL_RISE);

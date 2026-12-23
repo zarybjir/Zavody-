@@ -225,6 +225,7 @@ export class Track {
     this.pads = [];
     const A = {}, B = {};
     for (const o of def.objects || []) {
+      if (def.ways && ((o.way !== undefined && o.way !== (def.way || 0)) || (o.rib && !this.branches.some((b) => b.name === o.rib)))) continue;   // objekt jiné z přepínaných cest
       if (o.t === 'boost') {   // zrychlovací pás na hlavní trati, nebo na odbočce (rib = její jméno)
         const r = o.rib ? this.branches.find((b) => b.name === o.rib) : this.main;
         this.pads.push({ rib: r.id, s0: o.s, s1: o.s + (o.len || 6), d: o.d || 0, hw: (o.w || 4) / 2 });

@@ -12,6 +12,7 @@ import { Race } from './race.js';
 import { Items } from './items.js';
 import { aiDrive, makeDriver, dodge } from './ai.js';
 import {compileOrloj,orlojEffect,orlojBlock} from './orloj.js';
+import { compileWays, assignWay, waysStep, waysUpdate } from './cesty.js';
 import { compileSugar, sugarEffect, sugarStep, ringHit } from './cukrovar.js';
 
 // Jezdci: prvních osm zvířátek z docs/NAVRH.md (oddíl 13). Zatím se liší jen jménem a barvou.
@@ -25,6 +26,7 @@ export class World {
   //       drivers = index jezdce pro každé auto (výchozí: auto i má jezdce i)
   constructor(trackDef, count = 1, T = TUNE, cls = 0, opts = {}) {
     this.track = opts.track || new Track(trackDef); this.T = T; this.tick = 0; this.karts = []; this.opts = opts;
+    this.ways = compileWays(this.track);   // přepínané cesty: auto pak jede po své variantě trati (k.trk)
     const s0 = this.track.main.closed ? 0 : 8 + 6 * ((count - 1) >> 1);   // otevřená trať nemá nic před startem, rošt stojí za ním
     for (let i = 0; i < count; i++) {
       const k = makeKart(i);
@@ -33,7 +35,7 @@ export class World {
       k.passes=new Uint8Array(count);
       this.karts.push(k); k.look = opts.drivers ? opts.drivers[i] : i % DRIVERS.length; k.name = DRIVERS[k.look]; k.assist = !!(opts.assist && opts.assist[i]); k.autoGas = !!(opts.autoGas && opts.autoGas[i]); k.easyTurn = !!(opts.easyTurn && opts.easyTurn[i]);   // look = index jezdce (jméno, vzhled)
       const slot = opts.race ? count - 1 - i : i;   // v závodě stojí hráč vzadu, soupeři před ním
-      const s = s0 - 8 - 6 * (slot >> 1); place(k, this.track, s, slot % 2 ? 2.5 : -2.5); k.dist = s - s0;   // startovní rošt po dvojicích
+      const s = s0 - 8 - 6 * (slot >> 1); place(k, this.track, s, slot % 2 ? 2.5 : -2.5); k.dist = s - s0; if (this.ways) assignWay(this.ways, k);   // startovní rošt po dvojicích
     }
     this.ctl = this.karts.map(controls);   // vstupy pro další krok; plní je ovládání hráčů, počítačoví jezdci a přehrávání záznamu
     this.devices=opts.arena?[]:raceDevices(this.track);
@@ -83,18 +85,20 @@ export class World {
       if (k.assist) {   // asistence vede auto kolem objektů, pastí a spuštěného lisu (stejně jako soupeře, viz ai.js dodge)
         k.assistAim = NaN;
         if (k.rib === 0 && k.ground && !this.track.def.arena) {
-          const look = Math.max(12, Math.min(35, Math.hypot(k.vx, k.vz) * 1.1)), [d, near] = dodge(k, this.track, this.T, this.props, null, look, k.d, this.items.ents, 1, this.orloj, this.time);
+          const look = Math.max(12, Math.min(35, Math.hypot(k.vx, k.vz) * 1.1)), [d, near] = dodge(k, k.trk || this.track, this.T, this.props, null, look, k.d, this.items.ents, 1, this.orloj, this.time);
           if (near < look) k.assistAim = d;
         }
       }
       const from = k.dist;
-      stepKart(k, c, this.track, this.T, STEP,this.sugar ? sugarEffect(this.sugar, this.track, k, this.time) : orlojEffect(this.orloj,this.track,k,this.time));
+      stepKart(k, c, k.trk || this.track, this.T, STEP,this.sugar ? sugarEffect(this.sugar, this.track, k, this.time) : orlojEffect(this.orloj,this.track,k,this.time));
+      if (this.ways) { waysStep(this.ways, k, from, this.time); assignWay(this.ways, k); }
       if (this.sugar) { ringHit(this.sugar, k); sugarStep(this.sugar, k, from, this.time); }
       if(this.orloj)orlojBlock(this.orloj,this.track,k,this.time,this.T);   // spuštěný lis je pevný
       if(this.devices.length)interact(this.devices,k,STEP);
       if (k.resT > r0) this.freeSpot(k);
     }
     if (live) {
+      if (this.ways) waysUpdate(this.ways, this.karts, this.time);
       this.collideKarts();
       this.items.step(this, STEP);
       if(this.race)for(let i=0;i<n;i++)draft(this.karts[i],this.karts,this.ctl[i],STEP);
@@ -107,18 +111,18 @@ export class World {
 
   // po návratu na trať: auto se postaví do šířky tam, kde nestojí objekt ani jiné auto
   freeSpot(k) {
-    const m = this.track.main, hw = m.hw[m.index(k.prog)] - 1.5, A = {};
+    const m = (k.trk || this.track).main, hw = m.hw[m.index(k.prog)] - 1.5, A = {};
     for (const d0 of [0, 2.5, -2.5, 4.5, -4.5]) {
       const d = Math.max(-hw, Math.min(hw, d0)); m.at(k.prog, d, A); let free = true;
       for (const p of this.props.list) if (Math.hypot(p.x - A.x, p.z - A.z) < p.r + 1.6) { free = false; break; }
       for (const o of this.karts) if (o !== k && Math.hypot(o.x - A.x, o.z - A.z) < 2.4) { free = false; break; }
-      if (free) { if (d !== 0) { const dist = k.dist, rt = k.resT; place(k, this.track, k.prog, d); k.dist = dist; k.resT = rt; } return; }
+      if (free) { if (d !== 0) { const dist = k.dist, rt = k.resT; place(k, k.trk || this.track, k.prog, d); k.dist = dist; k.resT = rt; } return; }
     }
   }
 
   // srážky aut: kruhy v půdorysu s kontrolou výšky, stejná hmotnost; auto po návratu na trať je nehmotné
   collideKarts() {
-    const K = this.karts, T = this.T, rr = 2 * (T.kartR || T.radius);   // auta se kreslí větší než kolizní kruh pro stěny, mezi sebou proto mají větší poloměr
+    const K = this.karts, T = this.T, walls = (k) => (k.trk || this.track).walls(k, T), rr = 2 * (T.kartR || T.radius);   // auta se kreslí větší než kolizní kruh pro stěny, mezi sebou proto mají větší poloměr
     for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) {
       const a = K[i], b = K[j]; if (a.resT > 0 || b.resT > 0) continue;
       const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz;
@@ -131,11 +135,11 @@ export class World {
       a.touch=b.touch=true;
       bumpPair(a,b,nx,nz,-vn,T.kartBounce);
       const ax=a.x,az=a.z,bx=b.x,bz=b.z;
-      a.hitV=Math.max(a.hitV,this.track.walls(a,T)||0);
-      b.hitV=Math.max(b.hitV,this.track.walls(b,T)||0);
+      a.hitV=Math.max(a.hitV,walls(a)||0);
+      b.hitV=Math.max(b.hitV,walls(b)||0);
       const da=(a.x-ax)*nx+(a.z-az)*nz,db=(bx-b.x)*nx+(bz-b.z)*nz;
-      if(da>0){b.x+=nx*da;b.z+=nz*da;this.track.walls(b,T);}
-      if(db>0){a.x-=nx*db;a.z-=nz*db;this.track.walls(a,T);}
+      if(da>0){b.x+=nx*da;b.z+=nz*da;walls(b);}
+      if(db>0){a.x-=nx*db;a.z-=nz*db;walls(a);}
     }
   }
 }

@@ -25,9 +25,9 @@ export function dodge(k, track, T, props, karts, look, aim, ents, see = 1, machi
     if (Math.abs(d + side * (need + 0.4)) > room) side = -side;
     best = ds; out = clamp(d + side * (need + 0.4), -room, room);
   };
-  if (props) for (const p of props.list) if (p.s === p.s && !(p.own && karts)) test(p.s, p.d, p.r);   // odstrčený objekt (NaN) se neřeší; mezi sloupky bran si soupeř vybírá pruh (sugarLane), hýbe se jim jen asistence
+  if (props) for (const p of props.list) if (p.s === p.s && (p.way === undefined || p.way === track.way) && !(p.own && karts)) test(p.s, p.d, p.r);   // odstrčený objekt (NaN) se neřeší; mezi sloupky bran si soupeř vybírá pruh (sugarLane), hýbe se jim jen asistence
   // past: každý jezdec si jí buď všimne, nebo ne (stálé rozhodnutí podle čísla pasti a auta); vlastní čerstvě položenou neřeší
-  if (ents) for (const e of ents) if (e.s === e.s && !(e.arm > 0 && e.owner === k.id) && (e.type === 'wall' || ((Math.imul(e.id, 2654435761) + Math.imul(k.id + 1, 40503)) >>> 0) % 1000 < see * 1000)) test(e.s, e.d, e.r || 0.9);   // zeď vidí každý
+  if (ents) for (const e of ents) if (e.s === e.s && !(e.trk && e.trk.way !== track.way) && !(e.arm > 0 && e.owner === k.id) && (e.type === 'wall' || ((Math.imul(e.id, 2654435761) + Math.imul(k.id + 1, 40503)) >>> 0) % 1000 < see * 1000)) test(e.s, e.d, e.r || 0.9);   // zeď vidí každý
   // lis orloje: deska, která bude při příjezdu dole nebo právě sjíždí, je překážka na své polovině vozovky
   if (machine) for (const z of machine.zones) if (z.kind === 'press' && z.ribbon === m) {
     const v = Math.max(8, Math.hypot(k.vx, k.vz));
@@ -38,7 +38,7 @@ export function dodge(k, track, T, props, karts, look, aim, ents, see = 1, machi
       for (const S of [st, now]) if (S.amount > PRESS_SOLID * 0.5 || S.warning) { const hw = m.hw[m.index(sh)]; test(sh, S.side * (hw + 3) / 2, (hw - 3) / 2 + 0.6); }
     }
   }
-  if (karts) for (const o of karts) if (o !== k && o.rib === 0 && o.resT <= 0 && Math.hypot(o.vx, o.vz) < Math.hypot(k.vx, k.vz) - 1) test(o.prog, o.d, T.kartR || T.radius);
+  if (karts) for (const o of karts) if (o !== k && o.rib === 0 && !(o.trk && o.trk.way !== track.way) && o.resT <= 0 && Math.hypot(o.vx, o.vz) < Math.hypot(k.vx, k.vz) - 1) test(o.prog, o.d, T.kartR || T.radius);
   return [out, best];
 }
 
@@ -119,7 +119,7 @@ export function makeDriver(seed, skill) {
 
 export function aiDrive(world, i) {
   GRIP_FLOOR = world.karts[i].gripT > 0 ? 1 : 0;
-  const k = world.karts[i], c = world.ctl[i], D = world.ai[i], track = world.track, T = world.T, m = track.main, dt = 1 / 120;
+  const k = world.karts[i], c = world.ctl[i], D = world.ai[i], track = k.trk || world.track, T = world.T, m = track.main, dt = 1 / 120;
   const sp = Math.hypot(k.vx, k.vz);
   // šířka pro volbu stopy: menší z šířky pod autem a v místě, kam jezdec míří (před zúžením se včas zařadí)
   const hw = Math.min(m.hw[m.index(k.prog)], m.hw[m.index(k.prog + 8 + sp * 0.55)], m.hw[m.index(k.prog + 16 + sp * 1.1)]);
@@ -138,6 +138,7 @@ export function aiDrive(world, i) {
       if (ds > 12 + sp * 0.5 && (D.only ? D.only.includes(r.name) : D.rnd() < lerp(r.ai[0], r.ai[1], D.skill) && orlojBranchAllowed(world.orloj,r,world.time,sp,ds))) D.branch = r;
     }
   }
+  if (D.branch && k.trk && !track.branches.includes(D.branch)) D.branch = track.branches.find((r) => r.name === D.branch.name) || null;   // jiná varianta trati; za zavřenou závoru se nejede
   let br = D.branch, sb = 0, narrow = false;
   if (br) {
     sb = along(track, br, k.prog);
