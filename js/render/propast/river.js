@@ -9,7 +9,7 @@ export function buildRiver(kit, sh) {
   const { PAL, low, put, hi } = kit, T = kit.T, { S, W, smooth, noise } = sh, F = riverField(sh), { st, at, near, pool, field, probe, normal } = F, rnd = F.rnd;
   // hrana vodopádu: bez okrajové trubky (road.js nastaví sh.openLip) teče sirup přes oblou hranu a jen u neviditelné zdi se zvedá
   // do nízké vlny s pěnou; s trubkou ji přetéká jako val
-  const hump = (s) => { if (!sh.openLip) return 0.86; let w = 0; for (let k = -3; k <= 3; k++) w += sh.main.eL[sh.main.index(s + k * 1.3)] ? 1 / 7 : 0; return 0.12 + 0.34 * w; };
+  const hump = (s) => { if (!sh.openLip) return 0.86; let w = 0; for (let k = -3; k <= 3; k++) w += sh.main.eL[sh.main.index(s + k * 1.3)] ? 1 / 7 : 0; return 0.12 + 0.34 * w * (1 - 0.8 * smooth(LIP - 22, LIP - 19, s) * smooth(LIP - 9, LIP - 12, s)); };
   const lerp = (a, b, t) => a + (b - a) * t, LIP = S.lip, W0 = 525, W1 = 591.5, lights = [], C = new T.Color();
   const rr = (a, b) => a + (b - a) * rnd(), pick = (a) => a[Math.floor(rnd() * a.length)], partOf = (s) => Math.floor((s - S.river) / 50), tag = (s) => 'reka' + partOf(s);
   const lamp = (p, o) => { kit.lamp(p, o); C.set(o.color); lights.push({ p, r: o.r, c: [C.r * o.power, C.g * o.power, C.b * o.power] }); };
@@ -20,7 +20,7 @@ export function buildRiver(kit, sh) {
     vertPars: 'varying vec3 vTriN;\n', vert: 'vTriN=normal;\n#ifdef USE_INSTANCING\n vTriN=mat3(instanceMatrix)*vTriN;\n#endif\n', pars: 'uniform sampler2D tRock; varying vec3 vTriN; float triH;\n',
     color: `vec3 tw=pow(abs(normalize(cross(dFdx(vAirP),dFdy(vAirP)))*.75+normalize(vTriN)*.25*sign(dot(vTriN,cross(dFdx(vAirP),dFdy(vAirP))))),vec3(6.)); tw/=tw.x+tw.y+tw.z; vec3 tp=vAirP/21.;
       vec3 tri=texture2D(tRock,tp.zy).rgb*tw.x+texture2D(tRock,tp.xy+.37).rgb*tw.z+texture2D(tRock,tp.xz*1.3+.61).rgb*tw.y; triH=dot(tri,vec3(.5,.35,.15)); diffuseColor.rgb*=tri*1.3;`,
-    frag: 'float litR=.5+.5*dot(normal,normalize((viewMatrix*vec4(.25,.9,.3,0.)).xyz)); outgoingLight=min(outgoingLight*.62,diffuseColor.rgb*.62)+diffuseColor.rgb*(vec3(.17,.115,.21)*(.35+litR)+vGlow*vec3(.98,.98,1.02));' });
+    frag: 'float litR=.5+.5*dot(normal,normalize((viewMatrix*vec4(.25,.9,.3,0.)).xyz)); outgoingLight=min(outgoingLight*.5,diffuseColor.rgb*.5)+diffuseColor.rgb*(vec3(.115,.078,.150)*(.25+1.1*litR)+vGlow*vec3(.70,.66,.78));' });
   if (!low) { const base = rockMat.onBeforeCompile; rockMat.onBeforeCompile = (s) => { base(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `
       vec3 bx=dFdx(-vViewPosition), by=dFdy(-vViewPosition), br1=cross(by,normal), br2=cross(normal,bx); float bd=dot(bx,br1); vec2 bh=vec2(dFdx(triH),dFdy(triH))*.75;
       normal=normalize(abs(bd)*normal-sign(bd)*(bh.x*br1+bh.y*br2));`); }; }
@@ -28,7 +28,7 @@ export function buildRiver(kit, sh) {
   // bílý cukrový krystal: průsvitné plošky, zářící jádro u paty a světlé hrany
   kit.mats.rekakrystal = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0x9ab0c8, flatShading: true, transparent: true }), { key: 'rekakrystal3', vertPars: 'varying float vTip; varying vec2 vEd;\n', vert: 'vTip=position.y; vEd=uv;\n', pars: 'varying float vTip; varying vec2 vEd;\n',
     color: 'float eK=abs(vEd.x/max(vEd.y,1e-4)), hK=smoothstep(.80,.97,eK), cK=1.-smoothstep(.0,.75,eK); diffuseColor.a=.78+.22*hK;',
-    frag: 'float facet=abs(dot(normal,normalize(vViewPosition))), base=smoothstep(1.7,.0,vTip), sK=fract(sin(dot(floor(vAirP*9.),vec3(12.98,78.23,37.7)))*43758.5); float lfK=.5+.5*dot(normal,normalize((viewMatrix*vec4(-.45,.55,.5,0.)).xyz)); outgoingLight=diffuseColor.rgb*(mix(vec3(.10,.10,.17),vec3(.40,.41,.55),lfK*lfK)+vec3(1.95,1.42,.82)*base*(.35+.65*cK)*(.35+.65*facet)+vec3(.62,.66,.80)*hK+vec3(.30,.34,.46)*pow(1.-facet,2.))+vec3(.5,.5,.6)*step(.965,sK)*facet+outgoingLight*.15; diffuseColor.a=min(1.,diffuseColor.a+.35*base*cK);' });
+    frag: 'float facet=abs(dot(normal,normalize(vViewPosition))), base=smoothstep(1.7,.0,vTip), sK=fract(sin(dot(floor(vAirP*9.),vec3(12.98,78.23,37.7)))*43758.5); float lfK=.5+.5*dot(normal,normalize((viewMatrix*vec4(-.45,.55,.5,0.)).xyz)); outgoingLight=diffuseColor.rgb*(mix(vec3(.26,.26,.36),vec3(.78,.80,.98),lfK*lfK)+vec3(3.0,2.25,1.45)*base*(.35+.65*cK)*(.35+.65*facet)+vec3(1.0,1.05,1.2)*hK+vec3(.30,.34,.46)*pow(1.-facet,2.))+vec3(.5,.5,.6)*step(.965,sK)*facet+outgoingLight*.15; diffuseColor.a=min(1.,diffuseColor.a+.35*base*cK);' });
   kit.mats.rekakrystal.name = 'propast/reka-krystal';
   // hladký lesk bez vláken: rudé tkanice a černé salmiakové kosočtverce
   kit.mats.rekalesk = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, shininess: 95, specular: 0x584a54 }), { key: 'rekalesk' + (low ? 0 : 1), frag: 'outgoingLight-=max(vec3(0.),reflectedLight.indirectDiffuse-diffuseColor.rgb*.9)*.96; vec3 upL=(viewMatrix*vec4(0.,1.,0.,0.)).xyz+normalize(vViewPosition); float wetL=pow(max(dot(normal,normalize(upL)),0.),40.), rimL=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=diffuseColor.rgb*(min(vGlow,vec3(.6))*.7-vGlow)+(vGlow*.5+.20)*wetL+vGlow*.10*rimL;' });
@@ -79,11 +79,11 @@ export function buildRiver(kit, sh) {
     SY.surface('Řeka – kotel', ns, rows, (i, j) => { const t = j / rows, a = i / ns * Math.PI * 2, y = lerp(hTop, pool.y - 2.6, t), r = 2.5 - 0.9 * smooth(0, 0.4, t) + 1.7 * smooth(0.86, 1, t) + 0.16 * Math.sin(a * 3 + y * 0.25); return { p: [pool.x + Math.cos(a) * r, y, pool.z + Math.sin(a) * r], uv: [a / (Math.PI * 2) * 7, hTop - y], aux: [0.14 + 0.55 * smooth(0.8, 0.95, t), 1, 0.25, 1], dir: [0, -1, 0] }; });
   }
 
-  // hrana vodopádu v půdorysu: kolik metrů za okrajem vozovky se sirup láme. Tři jazyky a zálivy mezi nimi: boky jazyků
-  // s prameny jsou vidět při jízdě. Daleko vybíhá jen první, za neviditelnou zdí; kde se dá spadnout (open0 = 1), jsou jazyky
-  // krátké a sirup se láme dolů hned za okrajem vozovky, takže nevypadají sjízdně
-  function lipOut(s) { const o = s - LIP, T = (h, a, b, c, d) => h * smooth(a, b, o) * smooth(d, c, o); return 0.45 + T(11.5, -17.8, -15.4, -10.5, -7) + T(2.6, -2.8, -0.4, 3.6, 6.4) + T(2.1, 12, 14.4, 17.8, 20.5) + 0.3 * noise(s / 1.9, 3, 5) * smooth(-20, -18, o); }
-  function open0(s) { return smooth(LIP - 6, LIP - 2.5, s); }
+  // hrana vodopádu v půdorysu: kolik metrů za okrajem vozovky se sirup láme. Na začátku otvoru těsně u silnice, pak se stočí
+  // ven: čelo jazyka s prameny míří proti jezdci (k6). Daleko vybíhá jen první jazyk, za neviditelnou zdí; kde se dá spadnout
+  // (open0 = 1), jsou jazyky krátké a sirup se láme dolů hned za okrajem vozovky, takže nevypadají sjízdně
+  function lipOut(s) { const o = s - LIP, T = (h, a, b, c, d) => h * smooth(a, b, o) * smooth(d, c, o); return 0.45 + T(14, -12.8, -10.2, -5.4, -2.6) + T(2.4, 1.2, 3.4, 6, 8.2) + T(2.1, 12, 14.4, 17.8, 20.5) + 0.3 * noise(s / 1.9, 3, 5) * smooth(-20, -18, o); }
+  function open0(s) { return smooth(LIP - 2.6, LIP - 0.4, s); }
   function sag(s) { return lerp(0.014, 0.17, open0(s)); }   // prohnutí a sklon jazyka za okrajem
   function slope0(s) { return lerp(0.05, 0.14, open0(s)); }
   // přeliv přes silnici a vodopád: jeden pás od pravého břehu přes levý okraj a oblý převis až do hloubky
@@ -94,7 +94,7 @@ export function buildRiver(kit, sh) {
     const row = (s, u) => { const q = near(s), p = at(s, u), w = Math.abs(u) - q.hw; p[1] += 0.012 + (u < 0 ? 0.55 * hump(s) * smooth(-1.65, -0.15, w) * (0.8 + 0.2 * Math.sin(s * 0.9)) : 0.02 * smooth(0, 1, w)); return p; };
     // hladina na vozovce: proud se stáčí z podélného směru vlevo přes hranu
     SY.surface('Řeka – přeliv', U, m, (i, j) => { const s = cs(j), q = near(s), us = i / U, u = us < 0.6 ? lerp(q.hw + 1.4, -q.hw + 0.4, us / 0.6) : lerp(-q.hw + 0.4, -q.hw - 0.62, (us - 0.6) / 0.4), p = row(s, u), turn = (v) => lerp(0.5, 1, smooth(q.hw * 0.7, -q.hw, v)), t = turn(u); let G = 0, H = 0; for (let k = 0; k < 12; k++) { const d = (u + q.hw) / 12, c = turn(-q.hw + (k + 0.5) * d); G += (1 - c) / c * d; H += Math.hypot(1, (1 - c) / c) * d; } if (i === U) p[1] -= 0.045;   // proudnice: q.x stálé podél toku
-      return { p, uv: [s + G, q.hw - H], aux: [0.08 + 0.30 * bump(u, q.hw + 0.8, 1) + 0.85 * bump(u, -q.hw - 0.05, 0.55), 0.05, 0.35 + 0.65 * t, Math.min(1, edge(s) * 1.4 - 0.32)], dir: [lerp(q.tx, -q.rx, t), 0, lerp(q.tz, -q.rz, t)] }; });
+      return { p, uv: [s + G, q.hw - H], aux: [0.08 + 0.30 * bump(u, q.hw + 0.8, 1) + (0.5 + 0.5 * noise(s / 2.3, 4, 11)) * bump(u, -q.hw - 0.05, 0.4 + 0.5 * Math.max(0, noise(s / 3.1, 2, 9))), 0.05, 0.35 + 0.65 * t, Math.min(1, edge(s) * 1.4 - 0.32)], dir: [lerp(q.tx, -q.rx, t), 0, lerp(q.tz, -q.rz, t)] }; });
     // řádky: skloněný pás za hranou [podíl], oblý ohyb [úhel], pak volný pád [hloubka]
     const R = 1.5, A = low ? [0, 0.5, 1] : [0, 0.3, 0.65, 1], B = low ? [0.5, 1] : [0.33, 0.66, 1], rows = [...A.map((a) => [a, 0, 0]), ...B.map((b) => [1, b, 0])]; { const cap = low ? 11 : 6.6; for (let y = 0, d = 0.8; y < 160; d = Math.min(cap, d * 1.34)) rows.push([1, 1, y += d]); }
     const track = cols.map((s) => { const q = near(s), p = row(s, -q.hw - 0.32), th0 = thOf(p[0], p[2]), r0 = Math.hypot(p[0], p[2]), O = lipOut(s), f0 = Math.atan(slope0(s) + 2 * sag(s) * O), out = []; let r = r0, L = 0, py = p[1], pr = r0;
@@ -104,7 +104,7 @@ export function buildRiver(kit, sh) {
     for (let pass = 0; pass < 2; pass++) for (let j = 1; j < rows.length - 1; j++) for (let k = 1; k < n; k++) { if (rows[j][2] < 6) continue; const g = track[k][j].p, a = track[k - 1][j].p, b = track[k + 1][j].p, l = Math.hypot(g[0], g[2]), m = Math.min(l, (Math.hypot(a[0], a[2]) + Math.hypot(b[0], b[2])) / 2); g[0] *= m / l; g[2] *= m / l; }
     // části pádu po výšce (vlastní nejbližší světla, ořez mimo záběr)
     const cut = rows.findIndex((d) => d[2] > 26); for (const [j0, j1] of [[0, cut], [cut, rows.length - 1]]) SY.surface('Řeka – vodopád', n, j1 - j0, (i, j) => { const o = track[i][j + j0], s = cols[i], d = o.d, q = near(s), e = fe(s) - (0.55 + 0.75 * noise(d / 7, s < LIP ? 3 : 8, 2) + 0.3 * noise(d / 2.6, s < LIP ? 3 : 8, 6)) * smooth(2, 9, d), F0 = o.b ? 0.35 + 0.4 * o.b + 0.25 * smooth(0, 4, d) : lerp(0.10 + 0.4 * o.a ** 2, 0.24 + 0.11 * o.a, open0(s));
-      return { p: o.p, uv: [s + o.a * lipOut(s), q.hw + 0.32 + o.L], aux: [0.10 + 0.7 * Math.max(0, 1 - Math.max(0, e) / 0.95) + 0.3 * Math.max(0, 1 - Math.max(0, e) / 3) + 0.5 * bump(o.L, lipOut(s) + 0.2, 0.75) * (1 - 0.6 * open0(s)) + 0.75 * bump(o.L, 0, 0.55) + 0.20 * smooth(8, 110, d), F0, 1, Math.min(1, e * 1.2 + 0.05 + 0.5 * smooth(3, 0, d)) * (1 - 0.75 * smooth(125, 160, d))], dir: o.b ? [-q.rx * (1 - o.b), -o.b - 0.05, -q.rz * (1 - o.b)] : [-q.rx, -0.15, -q.rz] }; });
+      return { p: o.p, uv: [s + o.a * lipOut(s), q.hw + 0.32 + o.L], aux: [0.10 + 0.7 * Math.max(0, 1 - Math.max(0, e) / 0.95) + 0.3 * Math.max(0, 1 - Math.max(0, e) / 3) + 0.5 * bump(o.L, lipOut(s) + 0.2, 0.75) * (1 - 0.6 * open0(s)) + (0.42 + 0.42 * noise(s / 2.3, 4, 11)) * bump(o.L, 0, 0.45) + 0.20 * smooth(8, 110, d), F0, 1, Math.min(1, e * 1.2 + 0.05 + 0.5 * smooth(3, 0, d)) * (1 - 0.75 * smooth(125, 160, d))], dir: o.b ? [-q.rx * (1 - o.b), -o.b - 0.05, -q.rz * (1 - o.b)] : [-q.rx, -0.15, -q.rz] }; });
     F.fallTrack = track; F.fallCols = cols; F.crest = A.length; F.row = row;
   }
 
@@ -144,7 +144,7 @@ export function buildRiver(kit, sh) {
     const prism = (r, h, tilt, yaw, x, z) => { const g = new T.CylinderGeometry(r, r * 0.86, h, 6, 1, true).translate(0, h / 2, 0), t = new T.ConeGeometry(r, r * 1.5, 6, 1, true).translate(0, h + r * 0.75, 0); return [g, t].map((q) => edges(flat(q)).rotateX(tilt).rotateY(yaw).translate(x, 0, z)); };
     const cluster = (n, seed) => { const L = [...prism(0.21, 1.35, 0.05, seed, 0, 0)]; for (let k = 0; k < n; k++) { const a = seed + k / n * 6.283, h = 0.32 + 0.6 * ((k * 0.618 + seed) % 1); L.push(...prism(0.1 + 0.08 * h, h, 0.16 + 0.34 * ((k * 0.37 + seed) % 1), a, Math.sin(a) * 0.27, Math.cos(a) * 0.27)); } return kit.mergeGeo(L); };
     const crystals = [cluster(5, 0.3), cluster(4, 1.9), cluster(6, 3.1)].map((g, k) => inst('krystal ' + k, g, 'rekakrystal'));
-    const crystal = (p, n, r, light = true) => { const d = new T.Vector3(n.x * 0.9, Math.max(0.15, n.y) + 0.95, n.z * 0.9); pick(crystals)({ p, q: basis(d, new T.Vector3(rr(-1, 1), 0.1, rr(-1, 1))), s: r }); const c = d.normalize().multiplyScalar(r * 0.75 + 0.5); if (light) lamp([p[0] + c.x, p[1] + c.y, p[2] + c.z], { color: 0xffe6cc, r: 9 + r * 2.8, power: 1.15, halo: 0 }); kit.halo([p[0] + c.x * 0.6, p[1] + c.y * 0.6, p[2] + c.z * 0.6], r * 1.7, 0xffd9b0, 0.42); };
+    const crystal = (p, n, r, light = true) => { const d = new T.Vector3(n.x * 0.9, Math.max(0.15, n.y) + 0.95, n.z * 0.9); pick(crystals)({ p, q: basis(d, new T.Vector3(rr(-1, 1), 0.1, rr(-1, 1))), s: r }); const c = d.normalize().multiplyScalar(r * 0.75 + 0.5); if (light) lamp([p[0] + c.x, p[1] + c.y, p[2] + c.z], { color: 0xffe6cc, r: 9 + r * 2.8, power: 1.15, halo: 0 }); kit.halo([p[0] + c.x * 0.6, p[1] + c.y * 0.6, p[2] + c.z * 0.6], r * 2.1, 0xffe2c4, 0.55); };
     const wallCrystal = (s, side, v, r, light) => { const w = wallAt(s, side, v); if (w && v < 7.5) r = Math.min(r, (w.d - 0.25) / 1.3); if (w && r > 0.6) crystal([w.p[0] - w.n.x * 0.15, w.p[1], w.p[2] - w.n.z * 0.15], w.n, r, light); };
     // trsy na předloze: u přelivu po obou stranách, jinak střídavě
     for (const [s, side, v, r] of [[586, -1, 2, 2.6], [590, -1, 5, 2], [597, -1, 1.2, 2.2], [608, -1, 1.5, 1.7], [548, 1, 0.8, 3], [556, 1, 6.5, 3.6], [562, 1, 0.4, 2.6], [571, 1, 1.2, 1.9], [579, 1, 0.6, 2.4], [592, 1, 0.8, 2], [603, 1, 0.3, 1.6], [540, 1, 7, 2.4], [532, 1, 1, 2.6], [527, -1, 2, 2.2], [880, -1, 1.5, 2.4], [888, 1, 0.8, 2.8], [896, 1, 4.5, 2.4], [899, -1, 1.6, 2.2], [907, 1, 1, 2.6], [914, -1, 1.4, 1.8], [926, 1, 1.4, 2], [922, -1, 1, 1.9], [930, -1, 1.6, 1.5]]) wallCrystal(s, side, v, r, true);
@@ -235,11 +235,11 @@ export function buildRiver(kit, sh) {
 
     // bonbony plující kolem víru po celém kotli (i proti výjezdu na jihozápadě)
     for (const [a, r, L, k] of [[150, 19.5, [YE, BK, PK], 1.3], [172, 15.5, [WH, BK, YE], 1.1], [196, 20.5, [PK, BK, WH, BK, YE], 1.25], [214, 14.5, [YE, BK, WH], 1], [236, 19, [BK, PK, BK, YE], 1.3], [262, 15, [PK, BK, YE], 1.1], [20, 17, [WH, BK, PK], 1.2], [58, 20, [YE, BK, PK], 1.25], [95, 16, [PK, BK, WH], 1.1], [312, 20, [WH, BK, YE, BK, PK], 1.2]]) { const e = polar(a, r), p = [pool.x + e[0], pool.y - 0.5, pool.z + e[2]], l = F.local(p[0], 6, p[2]); if (l && l.u - l.hw < 4.2) { const q = at(l.s, l.hw + 4.4); p[0] = q[0]; p[2] = q[2]; } pile(p, L, k, a * 0.7); }
-    // dominanta druhé půlky: obří krystalová drúza v zálivu koryta, ovázaná pendrekem
+    // dominanta druhé půlky: obří krystalová drúza v zálivu koryta
     { const s = 806, w = wallAt(s, 1, 0.5), p = at(s, near(s).hw + Math.max(6, (w ? w.d : 12) - 3.6)); p[1] = level(s) - 0.4; for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283; rockAt([p[0] + Math.cos(a) * 3, p[1] + 0.2, p[2] + Math.sin(a) * 3], rr(1.3, 2.1), rr(1.4, 2.4)); }
       const lean = new T.Vector3(-near(s).rx * 0.16, 1, -near(s).rz * 0.16); crystals[2]({ p: [p[0], p[1] + 0.7, p[2]], q: basis(lean, X.set(1, 0, 0).clone()), s: [7.4, 8, 7.4] }); crystals[0]({ p: [p[0] + near(s).tx * 2.4, p[1] + 0.8, p[2] + near(s).tz * 2.4], q: basis(lean, new T.Vector3(0, 0, 1)), s: 3.4 });
       lamp([p[0] - near(s).rx * 2.6, p[1] + 5, p[2] - near(s).rz * 2.6], { color: 0xffe2c0, r: 34, power: 1.7, halo: 0 }); kit.halo([p[0], p[1] + 3.4, p[2]], 9.5, 0xffd2a4, 0.42);
-      for (const [ds, v, y] of [[-10, 11, 5.4], [-9, 9.5, 4.7], [9, 12, 5.6], [10, 10, 4.9]]) { const e = wallAt(s + ds, 1, v); if (!e) continue; const o = [], q = [p[0] + lean.x * y, p[1] + y, p[2] + lean.z * y]; for (let k = 0; k <= 12; k++) { const g = k / 12; o.push([lerp(q[0], e.p[0], g), lerp(q[1], e.p[1], g) - 2.6 * Math.sin(Math.PI * g), lerp(q[2], e.p[2], g)]); } strand(o, 0.22, s, pick(reds)); } }
+    }
 
     funnel(); cellar(); springs();
     F.springFoam = springFoam; F.wallAt = wallAt;
@@ -251,13 +251,17 @@ export function buildRiver(kit, sh) {
     const mix = (a, b, t) => a.map((v, k) => lerp(v, b[k], t)), size = () => rnd() ** 2.2;
     // hrana: bod mezi sloupci k a k + 1, kousek před ohybem až na začátek pádu
     const crest = (x, o) => { const k = Math.min(Tr.length - 2, Math.floor(x)), j = Math.max(0, Math.min(Tr[0].length - 2, F.crest - 1 + o)), i = Math.floor(j); return mix(mix(Tr[k][i].p, Tr[k][i + 1].p, j - i), mix(Tr[k + 1][i].p, Tr[k + 1][i + 1].p, j - i), x - k); }, N = Tr.length - 1, near1 = (o) => cols.findIndex((s) => s >= LIP + o);
-    for (let k = 0; k < 950 * many; k++) { const x = rnd() * N, O = lipOut(cols[Math.floor(x)]), thick = (0.5 + 0.5 * noise(x / 1.7, 5, 2)) * smooth(-0.5, 2.5, O), r = 0.08 + 0.32 * size() * (0.35 + 1.1 * thick), p = crest(x, (rnd() - 0.55) * (0.6 + 1.3 * thick)); p[1] += r * 0.45; add(p, r); }
+    // chuchvalec: velké chomáče uprostřed, drobné po okraji; f(podél, napříč) → bod, L a w = poloosy
+    const clump = (f, L, w, n, R) => { for (let k = 0; k < n * many; k++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()), e = 1 - d * d, r = 0.07 + R * (0.25 + 0.75 * rnd()) * (0.18 + e), p = f(Math.cos(a) * d * L, Math.sin(a) * d * w); if (p) { p[1] += r * (0.2 + 0.5 * e * rnd()); add(p, Math.min(0.5, r)); } } };
+    for (let x = 0.3; x < N - 0.3;) { const O = lipOut(cols[Math.floor(x)]), b = rnd() ** 1.4 * smooth(0, 3, O), x0 = x; clump((a, o) => crest(Math.max(0, Math.min(N - 0.01, x0 + a)), o - 0.2), 0.3 + 0.9 * b, 0.3 + 0.9 * b, 5 + 26 * b, 0.16 + 0.4 * b); x += (0.5 + 1.2 * b) * rr(0.8, 2.1); }
     // pěna stržená pádem: padá v pramenech, nejhustší po stranách jazyka
-    for (let k = 0; k < 300 * many; k++) { const x = k % 3 ? rnd() * N : [0.5, N - 0.5, near1(-15.6), near1(-10), near1(-0.4), near1(4.4)][k % 6] + rr(-0.9, 0.9), p = crest(Math.max(0, Math.min(N - 0.01, x)), low ? 2.5 : 3.6), l = Math.hypot(p[0], p[2]), o = rr(0.1, 0.9); add([p[0] * (l - o) / l, p[1], p[2] * (l - o) / l], rr(0.12, 0.34), rr(9, 26)); }
-    // okraj vozovky: trsy s mezerami, místy zakousnuté do silnice (do 1,7 m, do 0,45 m výšky)
-    for (let k = 0; k < 620 * many; k++) { const s = rr(W0 - 1.5, W1 + 1.5), m = noise(s / 3.1, 2, 9), out = s < LIP - 20 || s > LIP + 20; const bite = Math.max(0, m) * 1.3, r = 0.09 + 0.22 * size(), u = -near(s).hw + (out ? rr(-1.7, 0.15) : rr(-0.5, bite)), p = F.row(s, Math.max(u, -near(s).hw - 0.3)); if (u < -near(s).hw - 0.3) { const q = at(s, u); p[0] = q[0]; p[2] = q[2]; p[1] += out ? rr(0, 0.25) : -0.1; } p[1] += r * 0.5; add(p, r); }
-    // souvislá hranice sjízdné plochy: hustý pruh pěny přesně na okraji vozovky po celé délce přelivu
-    for (let s = LIP - 20.5; s < LIP + 21; s += low ? 0.3 : 0.17) { const r = 0.2 + 0.2 * rnd(), p = F.row(s, -near(s).hw + rr(-0.28, 0.12)); p[1] += r * 0.45; add(p, r); }
+    for (let k = 0; k < 300 * many; k++) { const x = k % 3 ? rnd() * N : [0.5, N - 0.5, near1(-12.6), near1(-2.8), near1(1.4), near1(8)][k % 6] + rr(-0.9, 0.9), p = crest(Math.max(0, Math.min(N - 0.01, x)), low ? 2.5 : 3.6), l = Math.hypot(p[0], p[2]), o = rr(0.1, 0.9); add([p[0] * (l - o) / l, p[1], p[2] * (l - o) / l], rr(0.12, 0.34), rr(9, 26)); }
+    // okraj vozovky: chuchvalce s mezerami, místy zakousnuté do silnice; v zálivu před jazykem nízké, ať je vidět čelo pádu
+    for (let s = W0 - 1; s < W1 + 1.5;) { const b = rnd() ** 1.3 * (s > LIP - 21 && s < LIP - 9 ? 0.2 : 1), s0 = s, out = s < LIP - 20 || s > LIP + 20, o = out ? -0.7 : 0.1 + 0.55 * b * rnd(); clump((a, v) => { const x = s0 + a, h = near(x).hw, u = Math.min(1.7, o + v - 0.35 * a * Math.sin(s0)) - h, p = F.row(x, Math.max(u, -h - 0.3)); if (u < -h - 0.3) { const q = at(x, u); p[0] = q[0]; p[2] = q[2]; p[1] -= out ? 0 : 0.12; } return p; }, 0.5 + 1.9 * b, 0.22 + 0.65 * b, 8 + 46 * b, 0.13 + 0.3 * b); s += (0.7 + 2 * b) * rr(0.8, 1.3) + (rnd() < 0.3 ? rr(0.5, 2) : 0); }
+    // drobná krajka mezi chuchvalci: okraj vozovky zůstává čitelný po celé délce přelivu
+    for (let s = LIP - 20.5; s < LIP + 21; s += (low ? 0.45 : 0.22) * rr(0.4, 1.8)) { const r = 0.05 + 0.12 * size(), p = F.row(s, -near(s).hw + rr(-0.3, 0.16)); p[1] += r * 0.3; add(p, r); }
+    // cákance na hladině u okraje: osamělé ostrůvky unášené k hraně
+    for (let k = 0; k < 16; k++) { const s0 = rr(W0 + 3, W1 - 3), o = rr(1.1, 2.6), b = rnd(); clump((a, v) => { const x = s0 + a; return at(x, -near(x).hw + o + v + 0.5 * a * Math.sin(k), 0.03); }, 0.3 + 0.7 * b, 0.15 + 0.25 * b, 5 + 8 * b, 0.08 + 0.1 * b); }
     for (let k = 0; k < 40 * many; k++) { const s = rr(W0 + 2, W1 - 2), u = rr(-near(s).hw + 1.8, near(s).hw), r = rr(0.05, 0.11), p = at(s, u, r * 0.75); add(p, r); }   // drobné bublinky na hladině
     for (let k = 0; k < 150 * many; k++) { const e = k % 2, s = e ? W1 + rr(-0.6, 1.6) : W0 - rr(-0.6, 1.6), h = near(s).hw, r = rr(0.05, 0.13), p = at(s, rr(-h, h), r * 0.5); add(p, r); }   // lem na začátku a konci přelivu
     // pravý břeh: pruh u paty stěny a u okraje silnice
@@ -273,10 +277,11 @@ export function buildRiver(kit, sh) {
   function finish() {
     const Tr = F.fallTrack, n = Tr.length - 1, puffs = [], drops = [], put2 = (p, r, k, rise, sp, c) => puffs.push({ p, r, k, rise, sp, c });
     for (let k = 0; k < (low ? 10 : 22); k++) { const c = Tr[Math.floor(rr(0, n))], o = c[F.crest + 1].p, l = Math.hypot(o[0], o[2]), e = rr(0.3, 3); put2([o[0] * (l - e) / l, o[1] + rr(-1.5, 1), o[2] * (l - e) / l], rr(1.6, 3.4), 0.18, 3.6, rr(0.05, 0.1), k % 3 ? 0xffa6d2 : 0xe6cdea); }   // růžová mlha nad hranou
+    for (let k = 0; k < (low ? 9 : 20); k++) { const c = Tr[Math.floor(k % 2 ? rr(0, n) : F.fallCols.findIndex((s) => s > LIP - 13) + rr(-1, low ? 3 : 6))], o = c[F.crest].p; put2([o[0] * 0.994, o[1] + rr(-0.6, 0.6), o[2] * 0.994], rr(1.1, 2.6), 0.34, 3.2, rr(0.08, 0.16), k % 3 ? 0xf2cfe4 : 0xd8d2f2); }   // pára stoupající nad hranou
     for (let k = 0; k < (low ? 6 : 12); k++) { const s = rr(W0, W1 + 14), q = near(s); put2(at(s, q.hw + rr(4, q.wr), rr(0.3, 1.4)), rr(2, 3.6), 0.22, 2, rr(0.04, 0.08), 0xb9a2c8); }
     for (let k = 0; k < (low ? 10 : 24); k++) { const c = Tr[Math.floor(rr(0, n))], o = c[Math.floor(rr(0.3, 1) * (c.length - 1))].p; put2([o[0] * 0.965, o[1], o[2] * 0.965], rr(4, 9) * (o[1] < -110 ? 1.7 : 1), o[1] < -110 ? 0.5 : 0.24, 5, rr(0.04, 0.08), o[1] < -110 ? 0xa8c4ea : 0xc4b4dc); }
     for (let k = 0; k < (low ? 8 : 18); k++) { const c = Tr[k % 2 ? 0 : n], o = c[Math.floor(rr(0.1, 0.5) * (c.length - 1))].p; put2([o[0] * 0.985, o[1], o[2] * 0.985], rr(2, 4), 0.28, 3, rr(0.06, 0.12), 0xff9ecb); }   // růžová tříšť po krajích pádu
-    for (let k = 0; k < (low ? 50 : 150); k++) { const e = k % 3 ? (rnd() < 0.5 ? 0 : n) : Math.floor(rr(0, n)), c = Tr[Math.max(0, Math.min(n, e + (e ? -1 : 1) * Math.floor(rr(0, 3))))], j = k % 2 ? F.crest : F.crest + Math.floor(rr(0, 7)), o = c[j].p, l = Math.hypot(o[0], o[2]); drops.push({ p: [o[0] * (l - rr(0.1, 1.6)) / l, o[1] + 0.3, o[2] * (l - rr(0.1, 1.6)) / l], r: rr(0.05, 0.17), k: 0.95, rise: rr(0.7, 2.4), sp: rr(0.35, 0.7), c: pick([0xff86bd, 0xffa8d0, 0xf06aa8]), drop: true }); }
+    for (let k = 0; k < (low ? 110 : 300); k++) { const e = k % 3 ? (rnd() < 0.5 ? 0 : n) : Math.floor(rr(0, n)), c = Tr[Math.max(0, Math.min(n, e + (e ? -1 : 1) * Math.floor(rr(0, 3))))], j = k % 2 ? F.crest : F.crest + Math.floor(rr(0, 7)), o = c[j].p, l = Math.hypot(o[0], o[2]); drops.push({ p: [o[0] * (l - rr(0.1, 1.6)) / l, o[1] + 0.3, o[2] * (l - rr(0.1, 1.6)) / l], r: 0.035 + 0.14 * rnd() ** 2.4, k: 0.95, rise: rr(0.7, 2.4), sp: rr(0.35, 0.7), c: pick([0xff86bd, 0xffa8d0, 0xf06aa8]), drop: true }); }
     SY.mist('Řeka – opar', puffs);
     // fialovomodrý opar v otvoru: velké chomáče daleko za pádem, kreslí se jen při pohledu zevnitř
     const haze = [], hole = sh.openings.find((o) => o.id === 'reka'); for (let k = 0; k < (low ? 9 : 16); k++) haze.push({ p: polar(hole.th + rr(-32, 32), rr(96, 150), hole.y + rr(-34, 16)), r: rr(17, 30), k: 0.8, rise: 5, sp: rr(0.012, 0.025), c: pick([0xa3a8f4, 0xc0b6fa, 0x93aefa]) }); SY.mist('Řeka – dálka', haze); SY.mist('Řeka – tříšť', drops);

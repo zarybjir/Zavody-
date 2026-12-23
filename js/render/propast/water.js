@@ -1,5 +1,6 @@
 // Vodopády, opar, dno, světlo shora a částice Pendrekové propasti. Všechno běží ve vlastních shaderech nad jednou malou
 // šumovou texturou (levnější než počítaný šum) a míchá se s předem násobenou průhledností: jedna síť zvládne krycí i přičítaný díl.
+import { mulberry32 } from '../../core/util.js';
 import { lipRocks } from './water-rocks.js';
 
 const RAD = Math.PI / 180;
@@ -15,15 +16,16 @@ export const FALLS = [
   { th: 45, top: 86, w: 10.5, step: [30, -46], end: -190 },
   { th: 63, top: 138, w: 13, end: -206 },
   { th: 88, top: 94, w: 10.5, step: [66, -30], end: -196 },
-  { th: 123.6, top: 100, w: 10.5, step: [28], end: -200 },
+  { th: 123.6, top: 100, w: 10.5, step: [-46], end: -200 },
   { th: 169, top: -26, w: 10, end: -198 },
 ];
 
 const NOISE = `uniform sampler2D uN; uniform float uTime;\n`;
 
-// dlaždicový šum 128 × 128, čtyři nezávislé kanály 0–1 (tři vrstvy zjemnění)
-function noiseTexture(T, rnd) {
-  const n = 128, out = new Uint8Array(n * n * 4), f = (t) => t * t * (3 - 2 * t);
+// dlaždicový šum 128 × 128, čtyři nezávislé kanály 0–1 (tři vrstvy zjemnění); na trati nezávisí, drží se jednou pro celou hru
+let NOISE_TEX = null;
+function noiseTexture(T) {
+  if (NOISE_TEX) return NOISE_TEX; const rnd = mulberry32(4711), n = 128, out = new Uint8Array(n * n * 4), f = (t) => t * t * (3 - 2 * t);
   for (let ch = 0; ch < 4; ch++) {
     const a = new Float32Array(n * n); let lo = 9, hi = -9;
     for (let o = 0, g = 5, k = 1; o < 4; o++, g *= 2, k *= 0.52) {
@@ -36,7 +38,7 @@ function noiseTexture(T, rnd) {
     for (const q of a) { lo = Math.min(lo, q); hi = Math.max(hi, q); }
     for (let i = 0; i < n * n; i++) out[i * 4 + ch] = 255 * (a[i] - lo) / (hi - lo);
   }
-  const t = new T.DataTexture(out, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new T.DataTexture(out, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return NOISE_TEX = t;
 }
 
 // dráha pádu: od pramene dolů, vždy aspoň 1,6 m před nejbližším výstupkem stěny v celé šířce proudu; pramen i lavice (steps)
@@ -50,14 +52,15 @@ function pathOf(f, sh) {
   steps.forEach((q, i) => {
     over(q); if (!q.top) splash.push([q.y, q.wall - 0.5, 1.2]);
     for (const end = steps[i + 1] ? steps[i + 1].y + 2.5 : f.end; (y -= ds) > end;) {
-      const s = f.top - y, was = r; r = Math.min(r - 0.5 * Math.exp((y - q.y) / 9), Math.max(lim(y, width(s)), was - 3)); P.push({ y, r, s: s + 3, w: width(s) }); if (was - r > 2.2) splash.push([y, r, 0.6]);
+      const s = f.top - y, was = r; r = Math.min(r - 0.5 * Math.exp((y - q.y) / 9), Math.max(lim(y, width(s)), was - 3)); P.push({ y, r, s: s + 3, w: width(s), free: 1 }); if (was - r > 2.2) splash.push([y, r, 0.6]);
     }
   });
+  for (let i = P.length - 2; i >= 0; i--) if (P[i].free && P[i + 1].free) P[i].r = Math.min(P[i].r, P[i + 1].r + 0.9);   // výstupek skály proud obloukem mine, nezalomí se o něj
   return { P, steps, splash };
 }
 
 export function buildWater(kit, sh) {
-  const { T, root, low, AIR, clock, rand, lamp } = kit, tex = noiseTexture(T, rand), smooth = sh.smooth, [TX, TZ] = sh.W.TC;
+  const { T, root, low, AIR, clock, rand, lamp } = kit, tex = noiseTexture(T), smooth = sh.smooth, [TX, TZ] = sh.W.TC;
   const on = (th, r, y) => [r * Math.cos(th * RAD), y, r * Math.sin(th * RAD)];
   const mat = (name, uniforms, vertexShader, fragmentShader, o = {}) => { const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, side: T.DoubleSide, uniforms: { uTime: clock, uN: { value: tex }, ...uniforms }, vertexShader, fragmentShader: NOISE + AIR + fragmentShader, ...o }); m.name = 'propast/' + name; return m; };
   const mesh = (name, geo, m, order) => { const q = new T.Mesh(geo, m); q.name = name; q.renderOrder = order; q.frustumCulled = false; q.matrixAutoUpdate = false; root.add(q); return q; };
@@ -85,7 +88,7 @@ export function buildWater(kit, sh) {
     for (let y = f.top - 3; y > -170; y -= 15) { const q = at(y); lamp(on(f.th, q.r - 3.5, y), { color: 0x2fcdf2, r: 26 + q.w * 1.1, power: 0.85 * (1 - 0.45 * smooth(-40, -170, y)), halo: 0 }); }
     const T0 = P[4], cut = at(-120);
     beam(on(f.th, T0.r - 1, f.top + 2), on(f.th, cut.r - 1, -150), f.w * 1.15 + 4, f.w * 1.9 + 6, 0.42, [0.09, 0.56, 0.82]);
-    foam(on(f.th, T0.r - 0.5, f.top - 1), f.w * 0.55, 0.5); if (!f.step) for (const e of [-1, 1]) foam(on(f.th + e * f.w * 0.3 / T0.r / RAD, T0.r + 0.5, f.top + 0.4), f.w * 0.42, 0.75);
+    foam(on(f.th, T0.r - 0.5, f.top - 1), f.w * 0.5, 0.3);
     for (const [y, r, k] of splash) { foam(on(f.th, r - 1.6, y + 1.4), f.w * 0.6, 0.8 * k); foam(on(f.th + 1.4, r - 1, y + 0.9), f.w * 0.42, 0.6 * k); foam(on(f.th - 1.4, r - 1, y + 0.7), f.w * 0.42, 0.6 * k); puff(on(f.th, r - 3, y + 2.5), f.w * 1.15 + 4, 0.34 * k, [0.45, 0.86, 1]); }
     // pata: proud se rozplyne v chuchvalcích
     for (let k = 0; k < (low ? 4 : 7); k++) { const y = -62 - k * 20 - rand() * 8, q = at(y); puff(on(f.th + (rand() - 0.5) * 9, q.r - 5 - rand() * 9, y), 17 + k * 2.6 + rand() * 6, 0.52 + 0.05 * k, [0.5, 0.86, 1]); }
@@ -111,7 +114,7 @@ export function buildWater(kit, sh) {
       float fil=texture2D(uN,vec2(x*1.7+sd*7.,s*.011-t*.8)).b, nit=texture2D(uN,vec2(x*.62-sd*4.,s*.0085-t*.62)).a;                       // jemné svislé prameny: úzké v šířce, dlouhé po pádu
       float px=smoothstep(.9,.2,fwidth(x)*1.7*12.8), rib=smoothstep(.34,.70,nit*.62+mix(.5,fil,px)*.38);
       float strand=smoothstep(.36,.80,b*.42+c*.42+h*.3)*(.35+.65*rib), white=smoothstep(.62,.98,c*.34+h*.28+a*.12+rib*.18+.22*exp(-s*.16)+.08*core);
-      float al=body*(.42+.46*core+.35*smoothstep(.2,.75,a*.5+b*.6))*smoothstep(0.,2.,s);
+      float al=body*(.42+.46*core+.35*smoothstep(.2,.75,a*.5+b*.6))*smoothstep(0.,6.,s+(b-.5)*7.-.5);   // pramen začíná rozedraně, žádný rovný řez
       al*=.70+.42*rib; al*=1.-smoothstep(-.12,.75,low*1.25-(1.-b)*.45-.05); al=min(al,1.);
       vec3 col=mix(vec3(.02,.30,.50),vec3(.13,.74,.90),strand); col=mix(col,vec3(.42,.93,.98),core*(.20+.30*rib+.50*rib*strand)); col=mix(col,vec3(.86,1.,1.),white*(.25+.6*core));
       col+=vec3(.5,.9,1.)*smoothstep(.76,.93,g*(.55+.6*h))*.8;
@@ -202,8 +205,8 @@ export function buildWater(kit, sh) {
     `varying vec3 vP; void main(){
       float d=distance(vP,cameraPosition), th=atan(vP.z,vP.x)*.9549;            // 6 opakování kolem, šev se neukáže
       float n=texture2D(uN,vec2(th,vP.y*.0062-uTime*.0016)).r*.6+texture2D(uN,vec2(th*2.+uTime*.003,vP.y*.0105)).g*.4;
-      float up=smoothstep(-15.,120.,vP.y), k=smoothstep(95.,235.,d)*smoothstep(172.,135.,vP.y)*smoothstep(-150.,-80.,vP.y);   // blízká stěna zůstává tmavá a ostrá, protější se noří do modré; dole je opar nejsvětlejší
-      float a=k*mix(.50+.28*n,.30+.28*n,up); vec3 c=mix(vec3(.20,.50,.92),vec3(.060,.130,.37),up); gl_FragColor=vec4(c*a,a);
+      float up=smoothstep(-45.,45.,vP.y), k=smoothstep(130.,300.,d)*smoothstep(172.,135.,vP.y)*smoothstep(-150.,-80.,vP.y);   // blízká a střední skála zůstává tmavě fialová, modrý opar leží v hloubce a řídne nahoru
+      float a=k*mix(.42+.30*n,.06+.24*n*n,up); vec3 c=mix(vec3(.15,.38,.80),vec3(.060,.110,.34),up); gl_FragColor=vec4(c*a,a);
     }`), 1);
 
   // ---------- otvor ve stropě: mírně vypouklý světelný disk ----------
