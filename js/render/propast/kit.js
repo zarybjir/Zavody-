@@ -84,7 +84,7 @@ export function makeKit(track, quality, tex = {}) {
   const mats = {
     gloss: gloss(),                                                                       // lesklá lékořice (barva ve vrcholech)
     candy: abyssal(phong({ map: sugar, bumpMap: low ? null : sugar, bumpScale: 0.5, shininess: 26, specular: 0x4a4048 }), { key: 'candy' }),   // fondán, cukr, žvýkačka
-    rock: abyssal(phong({ map: rockMap, bumpMap: low ? null : rockMap, bumpScale: 3, shininess: 12, specular: 0x2a2030, side: T.DoubleSide }), { key: 'rock' }),
+    rock: abyssal(phong({ map: rockMap, bumpMap: low ? null : rockMap, bumpScale: 3, shininess: 12, specular: 0x2a2030, side: T.DoubleSide }), { key: 'rock', frag: 'outgoingLight=min(outgoingLight,diffuseColor.rgb*(1.04+vGlow)+vec3(.004,.004,.010));' }),
     // silnice: hladký krémový fondán se saténovým odleskem luceren
     road: abyssal(phong({ map: icing, bumpMap: low ? null : icing, bumpScale: 0.3, shininess: 34, specular: 0x5a4a38 }), { key: 'road', frag: 'float satin=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=(vGlow*.34+vec3(.05,.06,.09))*satin;' }),
     planks: abyssal(phong({ map: planks, bumpMap: low ? null : planks, bumpScale: 1.2, shininess: 60, specular: 0x6a4a5c }), { key: 'planks', frag: 'float satin=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=(vGlow*.4+vec3(.06,.05,.09))*satin;' }),
@@ -97,7 +97,7 @@ export function makeKit(track, quality, tex = {}) {
   function model(name, models, o = {}) {
     const src = models[name]; if (!src) return null; let mesh = null; src.updateMatrixWorld(true); src.traverse((q) => { if (q.isMesh && !mesh) mesh = q; }); if (!mesh) return null;
     const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld); if (geo.attributes.color) geo.deleteAttribute('color');
-    mats[name] = abyssal(phong({ map: mesh.material.map, shininess: 14, specular: 0x2a2030, ...o }), { key: 'model' }); mats[name].name = 'propast/' + name; return geo;
+    mats[name] = abyssal(phong({ map: mesh.material.map, shininess: 14, specular: 0x2a2030, ...o }), { key: 'model', frag: 'outgoingLight=min(outgoingLight,diffuseColor.rgb*(1.1+vGlow)+vec3(.004,.004,.010));' }); mats[name].name = 'propast/' + name; return geo;
   }
 
   // ---------- skládání geometrie ----------
