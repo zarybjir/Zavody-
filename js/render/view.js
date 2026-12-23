@@ -31,6 +31,7 @@ import { themeOf } from './theme.js';
 import { modelParts, mergeParts, modelGeo } from './merge.js';
 import { Stage } from './stage.js';
 import { poseTarget } from './kart-motion.js';
+import { FIT } from './kart-fit.js';
 import { fallbackKartGeo,softKartShadow,twinJet,driftSpray,skidMarks } from './kart-detail.js';
 
 const SKY = 0xffe6e2, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
@@ -69,25 +70,40 @@ function tyreGeo(kind,side){
 const vcMat = (color = 0xffffff) => skinMat(GLOSS ? glazeBody(new THREE.MeshPhongMaterial({ vertexColors: true, color, specular: 0xbbbadb, shininess: 42 })) : new THREE.MeshLambertMaterial({ vertexColors: true, color }), 'glaze');   // karosérie a lemy: polevová struktura
 // malovaný model hračky (tools: předloha → 3D): barva z textury, měkký lesk, bez kovu
 const toyMats=new Map();
-function toyModel(name){
-  const src=Assets.models[name]?.getObjectByProperty('isMesh',true); if(!src)return null;
-  if(!toyMats.has(name))toyMats.set(name,new (GLOSS?THREE.MeshPhongMaterial:THREE.MeshLambertMaterial)({map:src.material.map,emissiveMap:src.material.map,emissive:0x4a4a4a,...(GLOSS?{shininess:name.startsWith('muffin')?46:12,specular:name.startsWith('muffin')?0x554a50:0x1a1618}:{})}));
-  const m=new THREE.Mesh(src.geometry,toyMats.get(name)); m.userData.shared=true; m.name=name; return m;
+// Přebarvení růžové polevy na barvu jezdce: pixel = bílý lesk + k × růžová; růžová se vymění, lesk, těsto, krém a jahody zůstanou.
+const TINT='vec3 glaze(vec3 c){ float s=c.r-c.g, q=(c.b-c.g)/max(s,1e-4), m=smoothstep(.03,.1,q)*(1.-smoothstep(.55,.85,q))*smoothstep(.02,.08,s), k=s/.77; return mix(c,max(vec3(0.),vec3(c.g-.004*k))+k*uGlaze,m); }\n';
+function tinted(mat,color){
+  const uGlaze={value:new THREE.Color(color)};
+  mat.onBeforeCompile=(sh)=>{ sh.uniforms.uGlaze=uGlaze; sh.fragmentShader='uniform vec3 uGlaze;\n'+TINT+sh.fragmentShader
+    .replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=glaze(diffuseColor.rgb);')
+    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=glaze(texture2D(emissiveMap,vEmissiveMapUv).rgb);'); };
+  mat.customProgramCacheKey=()=>'glaze'; return mat;
 }
-let axleGeo=null,wheelGeo=null;
+function toyModel(name,color=null){
+  const src=Assets.models[name]?.getObjectByProperty('isMesh',true); if(!src)return null;
+  const id=name+':'+color+':'+GLOSS, body=!name.startsWith('jezdec');
+  if(!toyMats.has(id)){ const mat=new (GLOSS?THREE.MeshPhongMaterial:THREE.MeshLambertMaterial)({map:src.material.map,emissiveMap:src.material.map,emissive:0x4a4a4a,...(GLOSS?{shininess:body?46:12,specular:body?0x554a50:0x1a1618}:{})}); toyMats.set(id,color===null?mat:tinted(mat,color)); }
+  const m=new THREE.Mesh(src.geometry,toyMats.get(id)); m.userData.shared=true; m.name=name; return m;
+}
+let wheelGeo=null;
 const probes=new Map();
-// místa na korbě: výška polevy před jezdcem (rim: tam vychází sloupek volantu) a zadní stěna košíčku (back: brzdová světla)
+// místa na košíčku v souřadnicích auta: výška polevy před jezdcem (rim: sloupek volantu), zadní stěna (back: brzdová světla, wall: kontrolky turba)
+// a kuličky výfuků (jet: střed zadních kuliček nad košíčkem)
 function probe(mesh){
   if(!probes.has(mesh.name)){ const p=mesh.geometry.attributes.position; let rim=.8,back=-.4;
     for(let i=0;i<p.count;i++){ const x=Math.abs(p.getX(i)),y=p.getY(i),z=p.getZ(i); if(x<.2&&z>.34&&z<.56)rim=Math.max(rim,y); if(Math.abs(x-.24)<.13&&y>.46&&y<.7)back=Math.min(back,z); }
-    probes.set(mesh.name,{rim:rim*1.06,back:back*1.2-.03}); }
+    let tip=0; const wall=[0,0,0], balls=[0,0,0,0];
+    for(let i=0;i<p.count;i++){ const x=Math.abs(p.getX(i)),y=p.getY(i),z=p.getZ(i); if(y>.72)tip=Math.min(tip,z); if(y>.52&&y<.74)for(let k=0;k<3;k++)if(Math.abs(x*1.24-.055-k*.103)<.09)wall[k]=Math.min(wall[k],z); }
+    for(let i=0;i<p.count;i++){ const x=Math.abs(p.getX(i)),y=p.getY(i),z=p.getZ(i); if(y>.72&&z<tip+.13&&x>.04&&x<.5){ balls[0]+=x;balls[1]+=y;balls[2]+=z;balls[3]++; } }
+    const n=balls[3]||1;
+    probes.set(mesh.name,{rim:rim*1.06,back:back*1.2-.03,wall:[.67,...wall.map(z=>z*1.2-.04)],jet:balls[3]?[balls[0]/n*1.24,balls[1]/n*1.06,balls[2]/n*1.2-.03]:[.28,.7,-1.05]}); }
   return probes.get(mesh.name);
 }
-const lights=new Map();   // brzdová světla košíčků: jedna sdílená geometrie pro každý odstup
-function tailLights(back){ const key=back.toFixed(3); if(!lights.has(key)){ const {egg,finish}=workshop(true); for(const s of [-1,1])egg(0xffffff,s*.29,.6,back,.075,.075,.05); lights.set(key,finish()); } return lights.get(key); }
-function axles(){   // krátké nápravy schované pod košíčkem, jen spojují kola s korbou
-  if(!axleGeo){ const {add,finish}=workshop(true); for(const [z,w] of [[.5,1.2],[-.47,1.08]])add(new THREE.CylinderGeometry(.09,.09,w,8).rotateZ(Math.PI/2),0x2a2030,0,.4,z); axleGeo=finish(); }
-  return axleGeo;
+const lights=new Map(), axleGeos=new Map();   // drobné díly: jedna sdílená geometrie pro každý typ auta
+function tailLights([x,y,z]){ const key=[x,y,z.toFixed(3)].join(); if(!lights.has(key)){ const {egg,finish}=workshop(true); for(const s of [-1,1])egg(0xffffff,s*x,y,z,.075,.075,.05); lights.set(key,finish()); } return lights.get(key); }
+function axles([xf,zf,xr,zr]){   // krátké nápravy schované pod korbou, jen spojují kola s korbou
+  const key=[xf,zf,xr,zr].join(); if(!axleGeos.has(key)){ const {add,finish}=workshop(true); for(const [x,z] of [[xf,zf],[xr,zr]])add(new THREE.CylinderGeometry(.09,.09,2*x-.26,8).rotateZ(Math.PI/2),0x2a2030,0,.4,z); axleGeos.set(key,finish()); }
+  return axleGeos.get(key);
 }
 function toyWheel(){   // volant na sloupku, který vychází z polevy
   if(!wheelGeo){ const {add,egg,box,ring,finish}=workshop(true); ring(0x2a1c30,0,0,0,.175,.034); box(0xffb028,0,0,0,.32,.035,.03); egg(0xf42849,0,0,-.02,.055,.055,.035); add(new THREE.CylinderGeometry(.034,.05,.54,8).rotateX(Math.PI/2).translate(0,0,.26),0x2a1c30,0,0,0); wheelGeo=finish(); }
@@ -121,40 +137,36 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   const simple=!hero || !GLOSS;
   const key = (prize||car) + ':' + (prize?0:color) + (car===3 ? ':'+simple : ''); let bg = bodyGeo.get(key);
   // Košíček: dort v papírovém košíčku, příchuť podle jezdce; jezdec: plyšové zvířátko v celku (bez modelů původní tvary)
-  const muffin=car===0 && !prize ? toyModel('muffin-'+look.id) : null, toy=toyModel('jezdec-'+look.id);
-  const shell=muffin || car>=6 && paintedModel(car===6?'karamel-gt':CARS[car]);
+  // Ostatní auta: vlastní model s úchyty v kart-fit.js, poleva aut 1–5 má barvu jezdce.
+  const spec=FIT[prize||car], muffin=car===0 && !prize ? toyModel('muffin-'+look.id) : null, toy=toyModel('jezdec-'+look.id);
+  const shell=muffin || spec && toyModel(spec.model,spec.tint?color:null);
+  const p0=muffin&&probe(muffin), fit=!shell ? null : spec || {seat:SEAT[0],driver:-.112,wheels:[.73,.5,.67,-.47],brake:[.29,.52,p0.back],lamps:p0.wall,jet:p0.jet};
   if(shell){
-    if(car===6)shell.scale.set(2.04,2.38,2.1);
-    if(car===7)shell.scale.set(3.14,2.24,2.05);
-    if(car===8){
-      shell.scale.set(2.31,2.23,2.48);
-      shell.rotation.y=Math.PI/2;
-    }
-    if(muffin){shell.scale.set(1.24,1.06,1.2);shell.position.z=-.03;} else shell.position.set(0,car===8?.665:.55,car===8?-.018:0);
+    if(muffin){shell.scale.set(1.24,1.06,1.2);shell.position.z=-.03;} else shell.position.z=spec.dz;
     shell.castShadow=true;
     body.add(shell);
   }else if (bg === undefined) { const parts = modelParts('auto-' + CARS[car]); bg = prize ? prizeKart(prize===9,simple) : car===3 ? cakeKart(color,simple) : parts ? mergeParts(parts, color) : fallbackKartGeo(car,color); bodyGeo.set(key, bg); }
   if (!shell && bg) { boxUV(bg, .6); const m = new THREE.Mesh(bg, vcMat()); m.castShadow = true; m.userData.shared = true; const ol = new THREE.Mesh(bg, outlineMat(0.009)); ol.userData.shared = true; m.add(ol); body.add(m); }
-  const seatY = SEAT[car];
+  const seatY = fit ? fit.seat : SEAT[car];
   // Jezdec se naklání kolem bodu u sedadla.
   const drv = new THREE.Group(); drv.userData.seatY = seatY + 0.03; body.add(drv);   // jezdec s čepičkou zvlášť: výstavní scéna ho umí postavit vedle auta
-  drv.scale.setScalar([.97,.94,.93,.9,.95,.9,.95,.94,.94][car]);
+  drv.scale.setScalar(fit ? .97 : [.97,.94,.93,.9,.95,.9,.95,.94,.94][car]);
   const fitted=(geo,parent,mat)=>{
     if(mat.map)boxUV(geo,.45);
     const mesh=new THREE.Mesh(geo,mat);
     mesh.castShadow=hero;mesh.userData.shared=true;parent.add(mesh);
     return mesh;
   };
-  if(!prize && !muffin) fitted(trim(car,color,simple),body,vcMat());
-  if(muffin) fitted(axles(),body,vcMat());
+  if(fit) fitted(axles(fit.wheels),body,vcMat());
+  else if(!prize) fitted(trim(car,color,simple),body,vcMat());
   if(charm) fitted(antenna(charm),body,vcMat());
   let steering=null;
   if(car===3||car>=6||toy){
-    steering=fitted(muffin?toyWheel():steeringGear(simple),body,vcMat());
-    steering.position.set(0,car===3?.902:muffin?probe(muffin).rim+.07:seatY+.26,car===3?.356:muffin?.37:toy?.3:.18);
-    if(muffin){steering.rotation.order='YXZ';steering.rotation.x=.8;}
+    steering=fitted(fit?toyWheel():steeringGear(simple),body,vcMat());
+    if(fit){steering.position.set(0,muffin?p0.rim+.07:seatY+.28,muffin?.37:fit.driver+.48);steering.rotation.order='YXZ';steering.rotation.x=.8;}
+    else steering.position.set(0,car===3?.902:seatY+.26,car===3?.356:toy?.3:.18);
   }
-  const brakeLight=fitted(muffin?tailLights(probe(muffin).back):brakeStrip(car),body,new THREE.MeshBasicMaterial({color:0xc01837}));
+  const brakeLight=fitted(fit?tailLights(fit.brake):brakeStrip(car),body,new THREE.MeshBasicMaterial({color:0xc01837}));
   const fur=skinMat(new THREE.MeshPhongMaterial({vertexColors:true,shininess:18,specular:0x271c2f}),'ginger');   // srst: jemná struktura
   if(!toy)fitted(racer(look,simple,!!steering,'body'),drv,fur);
   const model=toy || look.id>=8 && paintedModel(['myval','panda','dracek'][look.id-8]);
@@ -166,15 +178,15 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
     drv.add(head);
   }
   if(toy)head.position.set(0,-.36,.02); else head.position.set(0,model?(look.id===8?.82:.865):.45,-.08);
-  const scarf=simple||toy?null:scarfRibbon(look.id), lamps=hero?turboLights(car):null;
+  const scarf=simple||toy?null:scarfRibbon(look.id), lamps=hero?turboLights(car,fit?.lamps):null;
   if(scarf)drv.add(scarf);
   if(lamps)body.add(lamps);
-  drv.position.z=[-.112,-.095,-.118,0,-.116,-.16,-.116,-.11,-.11][car];
+  drv.position.z=fit ? fit.driver : [-.112,-.095,-.118,0,-.116,-.16,-.116,-.11,-.11][car];
   const seatPivot=seatY+.03;
   drv.position.y=seatPivot;
   // Nová kola se otáčejí ve stejném závěsu jako původní.
-  const W4=muffin?[.73,.5,.67,.47]:[.74,.6,.74,.6];
-  const wheels = [[W4[0], W4[1]], [-W4[0], W4[1]], [W4[2], -W4[3]], [-W4[2], -W4[3]]].map(([x, z]) => {
+  const W4=fit?.wheels||[.74,.6,.74,-.6];
+  const wheels = [[W4[0], W4[1]], [-W4[0], W4[1]], [W4[2], W4[3]], [-W4[2], W4[3]]].map(([x, z]) => {
     const piv = new THREE.Group(); piv.position.set(x, 0.4, z); body.add(piv);
     const rubber=skinMat(new THREE.MeshPhongMaterial({vertexColors:true,shininess:31,specular:0x393146}),'sponge');
     const w=standalone?fitted(tyre(simple,color,car),piv,rubber):new THREE.Object3D();piv.add(w);   // v závodě kreslí kola instancované sítě (View.tyres), ve výstavní scéně vlastní
@@ -184,7 +196,7 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   const gWing=modelGeo('kluzak');
   const spray=driftSpray(simple), sparks=[spray];
   body.add(spray);
-  const flame=twinJet(car,!GLOSS);body.add(flame);
+  const flame=twinJet(car,!GLOSS);if(fit){flame.position.set(0,fit.jet[1],fit.jet[2]);flame.scale.x=fit.jet[0]/.28;}body.add(flame);
   // jiskřičky za výfuky (jen auto hráče): hvězdičky, které za jízdy odlétají dozadu
   const stars = hero ? Array.from({ length: 6 }, (x, i) => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.09), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffffff : 0xffb8e6 })); m.userData.ph = i / 6; m.userData.sx = i % 2 ? 0.28 : -0.28; body.add(m); return m; }) : [];
   // kluzák z oplatky: rozloží se při plachtění (viz kart.js)

@@ -187,3 +187,7 @@ Textury `assets/tex/propast-skala.webp`, `propast-fondan.webp`, `propast-pendrek
 ## Jezdci a dortíkové korby (23. 12. 2026)
 
 `jezdec-0` až `jezdec-10.glb` (pořadí jako `DRIVERS`), `muffin-0` až `muffin-10.glb` (příchuť Košíčku podle jezdce) – vlastní předlohy a převod v Meshy, po 3 200 trojúhelnících, textura 512 px, přepočtené do herních jednotek (předek +z, sedák v počátku). Portréty `assets/ui/j0`–`j10.png` vznikly ze stejných předloh.
+
+## Auta (23. 12. 2026)
+
+`vuz-kobliha`, `vuz-rolada`, `vuz-dortik`, `vuz-makronka`, `vuz-kornout`, `vuz-karamel`, `vuz-pistacie`, `vuz-boruvka`, `vuz-mata`, `vuz-visne.glb` (pořadí jako auta 1–10 v garáži) – vlastní předlohy a převod v Meshy (text-to-image, image-to-3D), po 3 600 trojúhelnících, barevná textura 640 px, přepočtené do herních jednotek (předek +z, spodek y = 0,2 m). Kola, volant, světla a plameny doplňuje hra podle `js/render/kart-fit.js`. Růžovou polevu aut 1–5 hra přebarvuje na barvu jezdce, proto jiná část předlohy růžová být nesmí. Dřívější modely `auto-*`, `karamel-gt`, `pistacie` a `boruvka` zůstávají jako záloha a hra je nenačítá.

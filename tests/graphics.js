@@ -4,6 +4,7 @@ import './lake.js';
 import './landscape.js';
 import './landscape-themes.js';
 import './kart-visual.js';
+import './auta.js';
 import './living.js';
 import './atmosphere.js';
 import './track-graphics.js';

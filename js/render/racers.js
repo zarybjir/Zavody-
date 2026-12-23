@@ -14,10 +14,10 @@ const WINGS=[[.84,.965,.13],[.93,.86,.09],[.78,1.04,.18],[.88,.97,.06],[.77,.86,
 const REAR=[-.90,-.80,-.90,-.88,-.88,-.86,-.90,-.91,-.92];
 
 // Pořadí dvojic od středu umožní rozsvítit celý ukazatel jediným vykreslením.
-export function turboLights(car){
+export function turboLights(car,at=null){   // at = [výška, hloubky dvojic od středu] na zádi modelu, jinak pod křídlem
   const {box,finish}=workshop(true);
   for(let i=0;i<3;i++)for(const s of [-1,1])
-    box(milk,s*(.055+i*.103),WINGS[car][1]-.008,REAR[car]-.232,.084,.061,.019);
+    box(milk,s*(.055+i*.103),at?at[0]:WINGS[car][1]-.008,at?at[1+i]:REAR[car]-.232,.084,.061,.019);
   const g=finish(), mesh=new T.Mesh(g,new T.MeshBasicMaterial());
   mesh.userData.pairSize=(g.index||g.attributes.position).count/3;
   mesh.visible=false;
