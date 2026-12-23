@@ -4,15 +4,16 @@ import { lipRocks } from './water-rocks.js';
 
 const RAD = Math.PI / 180;
 // Vodopády: th = úhel, top = výška pramene, w = šířka nahoře (m), step = výšky lavic, přes které voda přepadá, end = výška rozplynutí.
+// Hlavní (bez lavic) padají z převislého svahu volně až pod most: dva až tři na každém z pohledů k1, k2, k4; ostatní jsou stupňovité u stěny.
 // Úhly se vyhýbají oknům galerií (−84, −77, −71, −9 až 10), ústím, mostu (109) i řece (152); pod římsami jen hluboký pramen.
 export const FALLS = [
-  { th: -94.5, top: 97, w: 11.5, step: [-52], end: -196 },
-  { th: -58, top: 104, w: 12.5, step: [34, -38], end: -196 },
+  { th: -94.5, top: 122, w: 12.5, end: -200 },
+  { th: -58, top: 128, w: 13.5, end: -200 },
   { th: -41, top: 112, w: 16, step: [56], end: -204 },
   { th: -22, top: 92, w: 10, step: [34, -40], end: -184 },
-  { th: 24, top: 110, w: 14.5, step: [48], end: -204 },
+  { th: 24, top: 150, w: 14, end: -206 },
   { th: 45, top: 86, w: 10.5, step: [30, -46], end: -190 },
-  { th: 66, top: 114, w: 15.5, step: [62], end: -206 },
+  { th: 63, top: 138, w: 13, end: -206 },
   { th: 88, top: 94, w: 10.5, step: [66, -30], end: -196 },
   { th: 123.6, top: 100, w: 10.5, step: [28], end: -200 },
   { th: 169, top: -26, w: 10, end: -198 },
@@ -43,7 +44,7 @@ function noiseTexture(T, rnd) {
 function pathOf(f, sh) {
   const wall = sh.rockR || sh.wallR, P = [], ds = 4.5, smooth = sh.smooth, len = f.top - f.end, splash = [], width = (s) => f.w * (1.12 + 0.4 * (s / len) ** 1.3 + 0.1 * smooth(0, 14, s));   // kraje jsou průsvitné, proud samotný je o osminu užší
   const lim = (y, w) => { let r = 1e9; for (let k = -2; k <= 2; k++) for (const e of [-2, 0, 2]) r = Math.min(r, wall(f.th + k * (w / 2 + 1) / 2 / 168 / RAD, y + e)); for (const p of sh.shaftPlan?.paths || []) for (const q of p.st) if (Math.abs(sh.dth(q.th, f.th)) < 1.2 && y < q.y + 9 && y > q.y - 5) r = Math.min(r, q.a + 0.4); return r - 1.6; };
-  const steps = [{ y: f.top, out: 2.6, top: true }, ...(f.step || []).map((y) => ({ y, out: 7 + f.w * 0.32 }))]; let r = lim(f.top, f.w), y = f.top;
+  const steps = [{ y: f.top, out: 2.6, top: true }, ...(f.step || []).map((y) => ({ y, out: 4.5 + f.w * 0.2 }))]; let r = lim(f.top, f.w), y = f.top;
   const over = (q) => { let m = r; for (let d = 0; d < 6; d += 3) m = Math.min(m, lim(q.y - d, f.w)); q.wall = r; q.r = r = m - q.out; const a = f.top - q.y;
     for (const [h, x] of [[q.top ? 0.75 : 1.3, q.wall + (q.top ? 2 : 0)], [0.7, q.wall - 0.6], [0.5, q.r + 1.9], [0.15, q.r + 0.6], [-1, q.r - 0.25]]) P.push({ y: q.y + h, r: x, s: a + (q.wall - x) * 0.6 + 1.5 - h, w: width(a) * (h > 0.6 ? 1 : 1.12) }); r -= 0.25; y = q.y - 1; };
   steps.forEach((q, i) => {
@@ -84,7 +85,7 @@ export function buildWater(kit, sh) {
     for (let y = f.top - 3; y > -170; y -= 15) { const q = at(y); lamp(on(f.th, q.r - 3.5, y), { color: 0x2fcdf2, r: 26 + q.w * 1.1, power: 0.85 * (1 - 0.45 * smooth(-40, -170, y)), halo: 0 }); }
     const T0 = P[4], cut = at(-120);
     beam(on(f.th, T0.r - 1, f.top + 2), on(f.th, cut.r - 1, -150), f.w * 1.15 + 4, f.w * 1.9 + 6, 0.42, [0.09, 0.56, 0.82]);
-    foam(on(f.th, T0.r - 0.5, f.top - 1), f.w * 0.55, 0.5);
+    foam(on(f.th, T0.r - 0.5, f.top - 1), f.w * 0.55, 0.5); if (!f.step) for (const e of [-1, 1]) foam(on(f.th + e * f.w * 0.3 / T0.r / RAD, T0.r + 0.5, f.top + 0.4), f.w * 0.42, 0.75);
     for (const [y, r, k] of splash) { foam(on(f.th, r - 1.6, y + 1.4), f.w * 0.6, 0.8 * k); foam(on(f.th + 1.4, r - 1, y + 0.9), f.w * 0.42, 0.6 * k); foam(on(f.th - 1.4, r - 1, y + 0.7), f.w * 0.42, 0.6 * k); puff(on(f.th, r - 3, y + 2.5), f.w * 1.15 + 4, 0.34 * k, [0.45, 0.86, 1]); }
     // pata: proud se rozplyne v chuchvalcích
     for (let k = 0; k < (low ? 4 : 7); k++) { const y = -62 - k * 20 - rand() * 8, q = at(y); puff(on(f.th + (rand() - 0.5) * 9, q.r - 5 - rand() * 9, y), 17 + k * 2.6 + rand() * 6, 0.52 + 0.05 * k, [0.5, 0.86, 1]); }
@@ -110,9 +111,9 @@ export function buildWater(kit, sh) {
       float fil=texture2D(uN,vec2(x*1.7+sd*7.,s*.011-t*.8)).b, nit=texture2D(uN,vec2(x*.62-sd*4.,s*.0085-t*.62)).a;                       // jemné svislé prameny: úzké v šířce, dlouhé po pádu
       float px=smoothstep(.9,.2,fwidth(x)*1.7*12.8), rib=smoothstep(.34,.70,nit*.62+mix(.5,fil,px)*.38);
       float strand=smoothstep(.36,.80,b*.42+c*.42+h*.3)*(.35+.65*rib), white=smoothstep(.62,.98,c*.34+h*.28+a*.12+rib*.18+.22*exp(-s*.16)+.08*core);
-      float al=body*(.42+.35*core+.35*smoothstep(.2,.75,a*.5+b*.6))*smoothstep(0.,2.,s);
+      float al=body*(.42+.46*core+.35*smoothstep(.2,.75,a*.5+b*.6))*smoothstep(0.,2.,s);
       al*=.70+.42*rib; al*=1.-smoothstep(-.12,.75,low*1.25-(1.-b)*.45-.05); al=min(al,1.);
-      vec3 col=mix(vec3(.02,.32,.54),vec3(.12,.72,.90),strand); col=mix(col,vec3(.36,.88,.97),core*rib*(.10+.55*strand)); col=mix(col,vec3(.82,1.,1.),white*(.25+.5*core));
+      vec3 col=mix(vec3(.02,.30,.50),vec3(.13,.74,.90),strand); col=mix(col,vec3(.42,.93,.98),core*(.20+.30*rib+.50*rib*strand)); col=mix(col,vec3(.86,1.,1.),white*(.25+.6*core));
       col+=vec3(.5,.9,1.)*smoothstep(.76,.93,g*(.55+.6*h))*.8;
       float air=airAmount(vP,cameraPosition); col=mix(col,airColor(vP.y)*1.15,air*.38); al*=1.-.26*air;
       gl_FragColor=vec4(col*al,al*.86);
@@ -201,8 +202,8 @@ export function buildWater(kit, sh) {
     `varying vec3 vP; void main(){
       float d=distance(vP,cameraPosition), th=atan(vP.z,vP.x)*.9549;            // 6 opakování kolem, šev se neukáže
       float n=texture2D(uN,vec2(th,vP.y*.0062-uTime*.0016)).r*.6+texture2D(uN,vec2(th*2.+uTime*.003,vP.y*.0105)).g*.4;
-      float up=smoothstep(-20.,95.,vP.y), k=smoothstep(60.,170.,d)*smoothstep(158.,120.,vP.y)*smoothstep(-140.,-70.,vP.y);   // dole světlý opar, nahoře jen cáry, ať skála drží barvu
-      float a=k*mix(.30+.30*n,.34*smoothstep(.48,.80,n),up); vec3 c=mix(vec3(.24,.54,.88),vec3(.12,.27,.58),up); gl_FragColor=vec4(c*a,a*.8);
+      float up=smoothstep(-15.,120.,vP.y), k=smoothstep(95.,235.,d)*smoothstep(172.,135.,vP.y)*smoothstep(-150.,-80.,vP.y);   // blízká stěna zůstává tmavá a ostrá, protější se noří do modré; dole je opar nejsvětlejší
+      float a=k*mix(.50+.28*n,.30+.28*n,up); vec3 c=mix(vec3(.20,.50,.92),vec3(.060,.130,.37),up); gl_FragColor=vec4(c*a,a);
     }`), 1);
 
   // ---------- otvor ve stropě: mírně vypouklý světelný disk ----------

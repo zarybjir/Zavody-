@@ -1,11 +1,13 @@
 // Strop propasti: z nakloněné stěny visí obří zkroucené pendreky a rampouchy; střed zůstává otevřený světlu shora.
 import { mulberry32 } from '../../core/util.js';
-import { polar, noise } from './shape.js';
+import { polar, noise, dth } from './shape.js';
+import { FALLS } from './water.js';
 
 export function buildTop(kit, sh, env) {
   const { put, rope, tube, low, PAL } = kit, { rockR, sector } = env, rnd = mulberry32(88), key = (th) => 'strop' + Math.floor(sector(th) / 3);
   for (let k = 0; k < 16; k++) {   // zkroucené pendreky
-    const th = (k + 0.2 + rnd() * 0.6) * 22.5, y = 112 + rnd() * 46, r = rockR(th, y) + 2, L = 20 + rnd() * 30, R = 1.5 + rnd() * 1.2, top = polar(th, r, y), bend = 2 + rnd() * 4, pts = [];
+    let th = (k + 0.2 + rnd() * 0.6) * 22.5; const y = 112 + rnd() * 46; for (const f of FALLS) { const d = dth(th, f.th); if (Math.abs(d) < 6.5) th = f.th + (d < 0 ? -6.5 : 6.5); }   // nevisí v proudu vodopádu
+    const r = rockR(th, y) + 2, L = 20 + rnd() * 30, R = 1.5 + rnd() * 1.2, top = polar(th, r, y), bend = 2 + rnd() * 4, pts = [];
     for (let i = 0; i <= 10; i++) { const t = i / 10, q = polar(th + Math.sin(t * 3) * 0.8, r - bend * Math.sin(t * 1.9), y - L * t); pts.push(q); }
     for (const g of rope(pts, R, { strands: 3, pitch: R * 6.5, colors: k % 3 === 0 ? [PAL.red, PAL.black, PAL.black] : k % 3 === 1 ? [PAL.black, PAL.black2, PAL.black] : [PAL.red, PAL.black, PAL.red], sides: low ? 4 : 5, step: 2.9 })) put('gloss', g, { key: key(th), name: 'Pendreky ze stropu' });
     // skalní kořen: pendrek vyrůstá z hrotu stropu, nezačíná ve vzduchu

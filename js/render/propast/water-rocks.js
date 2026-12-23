@@ -20,7 +20,7 @@ function patch(kit, sh, th, y, front, w, rows, dip, seed) {
 
 export function lipRocks(kit, sh, f, steps) {
   for (const s of steps) {
-    patch(kit, sh, f.th, s.y, s.r + 0.9, s.top ? f.w * 0.85 + 3 : f.w * 1.05 + 4, SHELF, 0, f.th + s.y);
+    patch(kit, sh, f.th, s.y, s.r + 0.9, s.top ? f.w * 0.85 + 3 : f.w * 0.9 + 3, SHELF, 0, f.th + s.y);
     if (s.top) patch(kit, sh, f.th + 0.6, s.y + 3.4 + f.w * 0.16, s.r + 2.4, f.w * 0.95 + 5, HOOD, 1.6, f.th * 1.7 - s.y);
   }
 }
