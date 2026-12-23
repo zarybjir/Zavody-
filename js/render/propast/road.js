@@ -24,7 +24,7 @@ export function buildRoad(kit, sh) {
   // ---------- povrch ----------
   const NX = low ? 4 : 8, batches = new Map();
   const quads = (mat, key) => { const id = mat + '|' + key; let b = batches.get(id); if (!b) batches.set(id, b = { mat, key, pos: [], uv: [], col: [] }); return b; };
-  let lastCol = null; const C = new T.Color(), U = {}, rnd = mulberry32(811), crumbs = kit.inst('Drobky na cestě', new T.IcosahedronGeometry(1, 0), 'candy', { far: 150 });   // drobková rampa Spodní římsy (zpomaluje)
+  let lastCol = null; const X = new T.Color(0xbd7430), D = new T.Color(), C = new T.Color(), U = {}, rnd = mulberry32(811), crumbs = kit.inst('Drobky na cestě', new T.IcosahedronGeometry(1, 0), 'candy', { far: 150 });   // drobková rampa Spodní římsy (zpomaluje)
   function quad(b, a, bb, c, d, col, uv) {
     if (col !== lastCol) C.set(lastCol = col); const { pos, uv: tx, col: cl } = b;
     pos.push(a[0], a[1], a[2], bb[0], bb[1], bb[2], c[0], c[1], c[2], a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]);
@@ -37,35 +37,39 @@ export function buildRoad(kit, sh) {
       if (r.gap[i]) continue;
       const j = (i + 1) % r.n, a = edge(r, i, -1), b = edge(r, i, 1), c = edge(r, j, 1), d = edge(r, j, -1), s0 = r.s[i], s1 = r.s[i + 1] ?? r.len, key = 'v' + r.id + ':' + Math.floor(s0 / 90);
       const O = over.get(r), hide = isB && O[0][i] && O[1][i] && O[1][j] && O[0][j], drop = isB ? -0.025 : 0;
-      const pl = place(r, i), wet = r.surf[i] === 1, crumb = r.surf[i] === 2, mat = pl === 'most' ? 'planks' : wet ? 'gloss' : crumb ? 'candy' : 'road', B = quads(mat, key);
+      const lap = isB && (O[0][i] || O[1][i] || O[0][j] || O[1][j]), sink = (p) => { if (lap) { track.ground(p[0], p[1] - 0.004, p[2], 0, U); if (U.rib >= 0 && U.rib !== r.id && p[1] - U.y < 0.16) return [p[0], Math.min(p[1] + drop, U.y - 0.03), p[2]]; } return up(p, drop); };   // překryv dvou vozovek: odbočka zajede pod hlavní bez viditelné hrany
+      const pl = place(r, i), wet = r.surf[i] === 1, crumb = r.surf[i] === 2, mat = pl === 'most' ? 'planks' : wet ? 'gloss' : 'road', B = quads(mat, key);
+      // hladký krém přechází do drobků na 5 m nepravidelnou hranou (barva po vrcholech), obě plochy se pak potkají ve stejném odstínu
+      const cr = (s, u) => { if (r.surf[0] === 2) return 1; const e = r.crumbs ||= [0, 1].map((e) => { let v = -99; for (let n = 0; n < r.segs; n++) if (r.surf[n] === 2) { v = e ? r.s[n + 1] ?? r.len : r.s[n]; if (!e) break; } return v; }); if (e[0] < 0) return 0; const j = 1.6 * sh.noise(u * 5.3 + 2, s * 0.45, 3.7); return Math.min(sh.smooth(e[0] - 5.5, e[0] - 0.2, s + j * (s < e[0] - 0.5 ? 1 : 0)), 1 - sh.smooth(e[1] + 0.2, e[1] + 5.5, s + j * (s > e[1] + 0.5 ? 1 : 0))); };
       if (!hide) for (let k = 0; k < NX; k++) {
-        const u0 = k / NX, u1 = (k + 1) / NX, w = r.hw[i] * 2, P = [lerp(a, b, u0), lerp(a, b, u1), lerp(d, c, u1), lerp(d, c, u0)].map((p) => up(p, drop));
+        const u0 = k / NX, u1 = (k + 1) / NX, w = r.hw[i] * 2, P = [lerp(a, b, u0), lerp(a, b, u1), lerp(d, c, u1), lerp(d, c, u0)].map((p) => sink(p));
         const uv = pl === 'most' ? [[(u0 - 0.5) * w / 9, s0 / 8.4], [(u1 - 0.5) * w / 9, s0 / 8.4], [(u1 - 0.5) * w / 9, s1 / 8.4], [(u0 - 0.5) * w / 9, s1 / 8.4]] : P.map((p) => [(p[0] + p[1] * 0.4) / 17, (p[2] + p[1] * 0.4) / 17]);
-        quad(B, P[0], P[1], P[2], P[3], pl === 'most' ? 0xffffff : wet ? 0x3a2430 : crumb ? 0xc9853f : tone(r, s0), uv);
+        quad(B, P[0], P[1], P[2], P[3], pl === 'most' ? 0xffffff : wet ? 0x3a2430 : crumb ? 0xbd7430 : tone(r, s0), uv);
+        if (!crumb && r !== main && r.name === 'spodni') { const f = [cr(s0, u0), cr(s0, u1), cr(s1, u1), cr(s1, u0)]; if (Math.max(...f) > 0) { C.set(tone(r, s0)); const o = B.col.length - 18; [0, 1, 2, 0, 2, 3].forEach((v, n) => { D.copy(C).lerp(X, f[v]).toArray(B.col, o + n * 3); }); lastCol = null; } }
       }
-      const spill = !crumb && (r.surf[i + 1] === 2 || r.surf[i - 1] === 2 || r.surf[i - 2] === 2);   // drobky přepadlé přes hranici povrchu
-      if ((crumb || spill) && !hide) for (let k = 0; k < (low ? 4 : crumb ? 11 : 6); k++) { const u = rnd(), v = rnd(), z = 0.14 + 0.3 * rnd() ** 3; crumbs({ p: up(lerp(lerp(a, b, u), lerp(d, c, u), v), 0.02), yaw: u * 40, pitch: v * 9, s: [z * 1.2, z * 0.6, z], color: [0xe0a052, 0xb56a2c, 0xf0c27a][k % 3] }); }
+      const f0 = crumb ? 1 : r.name === 'spodni' ? cr((s0 + s1) / 2, 0.5) : 0;   // drobky k okrajům rampy řídnou
+      if (f0 > 0.02 && !hide) for (let k = 0; k < Math.round((low ? 4 : 11) * f0); k++) { const u = rnd(), v = rnd(), z = 0.14 + 0.3 * rnd() ** 3; crumbs({ p: up(lerp(lerp(a, b, u), lerp(d, c, u), v), 0.02), yaw: u * 40, pitch: v * 9, s: [z * 1.2, z * 0.6, z], color: [0xe0a052, 0xb56a2c, 0xf0c27a][k % 3] }); }
       // kde deska leží kousek nad jinou silnicí (napojení ve svahu), uzavře schod krémový čelní pásek
       if (!hide) for (const [p, q, side] of [[a, d, -1], [b, c, 1]]) {
         const m = side < 0 ? 0 : 1; if (!O[m][i] && !O[m][j]) continue;
-        const fall = (v) => { if (!O[m][v === p ? i : j]) return 0; track.ground(v[0], v[1] - 0.04, v[2], 0, U); return U.rib >= 0 && U.rib !== r.id ? Math.min(2.5, v[1] - U.y) : 0; }, f0 = fall(p), f1 = fall(q); if (Math.max(f0, f1) < 0.05) continue;
+        const fall = (v) => { if (!O[m][v === p ? i : j]) return 0; track.ground(v[0], v[1] - 0.004, v[2], 0, U); return U.rib >= 0 && U.rib !== r.id ? Math.min(2.5, Math.max(0.05, v[1] - U.y)) : 0; }, f0 = fall(p), f1 = fall(q); if (Math.max(f0, f1) < 0.02) continue;
         const F = quads('road', key), out = (v, i, f) => [v[0] + r.rx[i] * side * f * 5, v[1] - f - 0.03, v[2] + r.rz[i] * side * f * 5], p1 = out(p, i, f0), q1 = out(q, j, f1),   // náběh do strany, ať je schod osvětlený jako vozovka
           t = [p, q, q1, p1].map((v) => [(v[0] + v[1]) / 17, (v[2] + v[1]) / 17]); side < 0 ? quad(F, up(p, drop), up(q, drop), q1, p1, PAL.cream, t) : quad(F, up(q, drop), up(p, drop), p1, q1, PAL.cream, t);
       }
       // boky a spodek desky (v tunelu nejsou vidět)
       if (pl === 'tunel' || hide) continue;
       const H = pl === 'most' ? 0.9 : 1.3, G = quads('candy', key), blk = (Math.floor(s0 / 2.6) % 2) === 0;
-      for (let [p, q, side] of [[a, d, -1], [b, c, 1]]) {   // na plošině věže je bok krémový, ať z nízkého schodu nezbude tmavý srpek
+      for (let [p, q, side] of [[a, d, -1], [b, c, 1]]) {   // na tmavé plošině věže je bok černý, ať schod nezešedne
         { const m = side < 0 ? 0 : 1; if (O[m][i] && O[m][j]) continue; if (O[m][i] !== O[m][j]) { const x = cross(r, p, q, !!O[m][i]); if (O[m][i]) p = x; else q = x; } }   // bok končí tam, kde hrana vstoupí na druhou silnici
-        const col = pl === 'vez' && p[1] > 45.7 && p[1] < 48 && Math.hypot(p[0] - W.TC[0], p[2] - W.TC[1]) < (r === main && side < 0 && s0 > S.mesa ? 31.5 : 28) ? PAL.cream : pl === 'vez' || side < 0 ? (pl === 'most' ? PAL.black2 : blk ? PAL.yellow : PAL.black) : pl === 'most' ? PAL.black2 : tint(PAL.cream2, 0.8), p1 = up(p, -H), q1 = up(q, -H), t = [[0, 0], [1, 0], [1, 1], [0, 1]];
+        const col = pl === 'vez' && p[1] > 45.7 && p[1] < 48 && Math.hypot(p[0] - W.TC[0], p[2] - W.TC[1]) < (r === main && side < 0 && s0 > S.mesa ? 31.5 : 28) ? PAL.black : pl === 'vez' || side < 0 ? (pl === 'most' ? PAL.black2 : blk ? PAL.yellow : PAL.black) : pl === 'most' ? PAL.black2 : tint(PAL.cream2, 0.8), p1 = up(p, -H), q1 = up(q, -H), t = [[0, 0], [1, 0], [1, 1], [0, 1]];
         side < 0 ? quad(G, up(p, drop), up(q, drop), q1, p1, col, t) : quad(G, up(q, drop), up(p, drop), p1, q1, col, t);
       }
-      if (pl !== 'rimsa') { const t = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => [x * 3, y * 0.5 + s0 / 4]); quad(G, up(a, -H), up(d, -H), up(c, -H), up(b, -H), pl === 'most' ? 0x7a3358 : blk ? 0x8a4a68 : 0x74395a, t); }
+      if (pl !== 'rimsa') { const t = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => [x * 3, y * 0.5 + s0 / 4]); quad(G, up(a, -H), up(d, -H), up(c, -H), up(b, -H), pl === 'most' ? 0x7a3358 : blk ? 0x3a1a2a : 0x2c1420, t); }
     }
     // čela u mezery a na volném konci
     for (let i = 0; i < r.segs; i++) if (!r.gap[i] && (r.gap[(i + 1) % r.segs] || r.gap[(i + r.segs - 1) % r.segs])) {
       const end = r.gap[(i + 1) % r.segs], n = end ? (i + 1) % r.n : i, a = edge(r, n, -1), b = edge(r, n, 1), G = quads('candy', 'v' + r.id + ':celo');
-      for (let k = 0; k < 8; k++) { const p = lerp(a, b, k / 8), q = lerp(a, b, (k + 1) / 8), col = k % 2 ? PAL.yellow : PAL.black, t = [[0, 0], [1, 0], [1, 1], [0, 1]]; end ? quad(G, q, p, up(p, -1.3), up(q, -1.3), col, t) : quad(G, p, q, up(q, -1.3), up(p, -1.3), col, t); }
+      for (let k = 0; k < 8; k++) { const p = lerp(a, b, k / 8), q = lerp(a, b, (k + 1) / 8), col = PAL.black, t = [[0, 0], [1, 0], [1, 1], [0, 1]]; end ? quad(G, p, q, up(q, -1.3), up(p, -1.3), col, t) : quad(G, q, p, up(p, -1.3), up(q, -1.3), col, t); }
     }
   }
   for (const b of batches.values()) {
@@ -95,34 +99,44 @@ export function buildRoad(kit, sh) {
   const knob = new T.SphereGeometry(1, low ? 7 : 12, low ? 5 : 8), knobs = kit.inst('Knoflíky okrajů', knob, 'gloss', { far: 200 });
   const post = new T.CylinderGeometry(0.17, 0.25, 1, 8).translate(0, 0.5, 0), posts = kit.inst('Sloupky luceren', post, 'gloss', { far: 220 });
   // spoje: konce běhů, které se potkají (špička mezi silnicemi, změna druhu okraje), dostanou společný knoflík a okraj do něj doběhne
-  const DEF = { tunel: { d: -0.32, h: 0.28, k: 0.62 }, lano: { d: -0.32, h: 0.42, k: 0.64 }, tenke: { d: -0.34, h: 0.24, k: 0.5 }, dvoj: { d: 0.3, h: 0.17, k: 0.4 }, sirup: { d: -0.3, h: 0.08, k: 0.56 }, rimsa: { d: 0.02, h: 0.16, k: 0.46 }, pata: { d: -0.2, h: 0.2, k: 0.46 } }, joints = [];
+  const DEF = { tunel: { d: -0.32, h: 0.28, k: 0.66, r: 0.55 }, lano: { d: -0.06, h: 0.3, k: 0.66, r: 0.5 }, tenke: { d: -0.08, h: 0.2, k: 0.5, r: 0.35 }, dvoj: { d: 0.3, h: 0.17, k: 0.4, r: 0.3 }, sirup: { d: -0.3, h: 0.08, k: 0.56, r: 0.5 }, rimsa: { d: 0.02, h: 0.16, k: 0.46, r: 0.3 }, pata: { d: -0.2, h: 0.2, k: 0.46, r: 0.36 } }, joints = [];
   const used = runs.filter((R) => { let l = 0; for (let k = 1; k < R.pts.length; k++) l += Math.hypot(R.pts[k][0] - R.pts[k - 1][0], R.pts[k][2] - R.pts[k - 1][2]); return R.kind !== 'most' && l > 1.6; });
-  for (const R of used) { const D = DEF[R.kind], q = inward(R, D.d, D.h); R.joint = [q[0], q[q.length - 1]].map((p) => { let J = joints.find((j) => Math.hypot(j.p[0] - p[0], j.p[1] - p[1], j.p[2] - p[2]) < 2.3); if (!J) joints.push(J = { p: [0, 0, 0], sum: [0, 0, 0], n: 0, k: 0 }); for (let m = 0; m < 3; m++) J.sum[m] += p[m]; J.n++; J.p = J.sum.map((v) => v / J.n); J.k = Math.max(J.k, D.k); return J; }); }
-  for (const J of joints) knobs({ p: J.p, s: J.k, color: PAL.black });
-  const meet = (R, pts, h = 0) => { const q = pts.slice(); q[0] = up(R.joint[0].p, h); q[q.length - 1] = up(R.joint[1].p, h); return q; };
-  const stands = [], gapAt = (r, s) => r.gap0 >= 0 && Math.abs(s - r.gap0) < 3;
+  for (const R of used) { const D = DEF[R.kind], q = inward(R, D.d, D.h); R.joint = [q[0], q[q.length - 1]].map((p) => { let J = joints.find((j) => Math.hypot(j.p[0] - p[0], j.p[1] - p[1], j.p[2] - p[2]) < 2.3); if (!J) joints.push(J = { p: [0, 0, 0], sum: [0, 0, 0], n: 0, k: 0, R: 0 }); for (let m = 0; m < 3; m++) J.sum[m] += p[m]; J.n++; J.R += D.r; J.p = J.sum.map((v) => v / J.n); J.k = Math.max(J.k, D.k); return J; }); }
+  for (const J of joints) { knobs({ p: J.p, s: J.k, color: PAL.black }); const m = used.filter((R) => R.kind === 'tunel' && R.joint.includes(J)); if (m.length > 1 && m[0].r !== m[1].r) { const d = [0, 2].map((q) => m.slice(0, 2).reduce((v, R) => { const e = R.joint[0] === J ? 0 : R.pts.length - 1, n = R.pts[e ? e - 2 : 2]; return v + (n[q] - R.pts[e][q]); }, 0)), l = Math.hypot(...d) || 1; kit.lantern([J.p[0] + d[0] / l * 1.1, J.p[1] + 1.1, J.p[2] + d[1] / l * 1.1], 0.5, { r: 14, power: 0.9 }); knobs({ p: [J.p[0] + d[0] / l * 0.2, J.p[1] - 0.25, J.p[2] + d[1] / l * 0.2], s: [0.8, 1.05, 0.8], color: PAL.black }); } }   // rozdělení cest v tunelu: jeden zaoblený nos s lucernou
+  kit.spoje = joints; kit.koule = knobs;   // na spoje navazuje obruba plošiny (tower.js)
+  // lano do společného knoflíku doběhne plynule: posun i tloušťka se vyrovnají na posledních 5 m
+  const meet = (R, pts, h = 0) => { const n = pts.length - 1, L = [0]; for (let k = 1; k <= n; k++) L.push(L[k - 1] + Math.hypot(...[0, 1, 2].map((m) => pts[k][m] - pts[k - 1][m]))); const E = [0, n].map((e, m) => { const j = up(R.joint[m].p, h); return j.map((v, q) => v - pts[e][q]); }), w = (x, e) => 1 - sh.smooth(0, Math.min(L[n] / 2, Math.hypot(...e) > 0.8 ? 2.5 : 5), x);
+    return pts.map((p, k) => { const a = k ? w(L[k], E[0]) : 1, b = k < n ? w(L[n] - L[k], E[1]) : 1; return p.map((v, q) => v + E[0][q] * a + E[1][q] * b); }); };
+  const thick = (R, r0, len) => { const [a, b] = R.joint.map((J) => J.R / J.n / DEF[R.kind].r), k = Math.min(5, len / 2); return (t) => r0 * (1 + (a - 1) * (1 - sh.smooth(0, k, t * len)) + (b - 1) * (1 - sh.smooth(0, k, (1 - t) * len))); }, lenOf = (P) => { let l = 0; for (let k = 1; k < P.length; k++) l += Math.hypot(...[0, 1, 2].map((m) => P[k][m] - P[k - 1][m])); return l; };
+  // pletené lano z trubek; tloušťka přechází mezi druhy okraje
+  const plait = (R, P, r, strands, pitch, step, sides) => { const F = kit.frames(kit.resample(P, step)), len = F[F.length - 1].s, w = thick(R, r, len); for (let k = 0; k < strands; k++) put('gloss', kit.tube(F.map((f) => { const a = (f.s / pitch + k / strands) * Math.PI * 2, q = w(f.s / len) * 0.5, c = Math.cos(a) * q, d = Math.sin(a) * q; return [f.p.x + f.n.x * c + f.b.x * d, f.p.y + f.n.y * c + f.b.y * d, f.p.z + f.n.z * c + f.b.z * d]; }), (s, t) => w(t) * 0.56, { sides, color: k === 1 ? PAL.black2 : PAL.black, cap: false }), { key: 'o' + R.r.id + ':' + Math.floor(R.s[0] / 200), name: 'Okraj z pendreku' }); }, pipe = (R, P, r, sides) => { const f = thick(R, r, lenOf(P)); return kit.tube(P, (s, t) => f(t), { sides, color: PAL.black, cap: false }); };
+  const warn = [], stands = [], gapAt = (r, s) => r.gap0 >= 0 && Math.abs(s - r.gap0) < 3;
   for (const R of used) {
     const key = 'o' + R.r.id + ':' + Math.floor(R.s[0] / 200), chunk = (list) => { for (const g of list) put('gloss', g, { key, name: 'Okraj z pendreku' }); }, D = DEF[R.kind], pts = meet(R, inward(R, D.d, D.h));
-    if (R.kind === 'tunel') chunk([kit.tube(pts, 0.55, { sides: low ? 6 : 9, color: PAL.black, cap: false })]);
-    else if (R.kind === 'sirup') chunk([kit.tube(pts, 0.5, { sides: low ? 6 : 9, color: PAL.black, cap: false })]);
-    else if (R.kind === 'dvoj') for (const d of [0.3, 1.4]) { const f = (a, b) => 0.3 + (d - 0.3) * Math.min(1, Math.min(a, b) / 5); chunk([kit.tube(meet(R, inward(R, f, 0.11), -0.04), 0.2, { sides: low ? 6 : 8, color: PAL.black, cap: false })]); }
-    else if (R.kind === 'pata') chunk([kit.tube(pts, 0.36, { sides: 8, color: PAL.black, cap: false })]);
-    else if (R.kind === 'lano' || R.kind === 'tenke') {   // lano na okraji, po 13 m lucerna na sloupku
-      const thin = R.kind === 'tenke'; chunk(kit.rope(pts, thin ? 0.33 : 0.5, { strands: 3, pitch: thin ? 2.4 : 3.4, step: thin ? 0.7 : 0.75, sides: low ? 4 : 6, colors: [PAL.black, PAL.black2, PAL.black] }));
-      const stand = inward(R, D.d - (R.r === sh.ledge ? 0 : 0.22), D.h);   // klecové lucerny o kus dál ven, ať nezasahují nad vozovku
-      if (R.side > 0 || R.r === sh.ledge) for (let k = 4; k < pts.length - 2; k += 7) { const p = stand[k]; stands.push(p); posts({ p: up(p, -0.3), s: [1, 1.15, 1], color: 0x7a1f33 }); if (R.r === sh.ledge) kit.lantern(up(p, 1.62), 0.95, { r: 17, power: 1.05 }); else cage(up(p, 1.7), 1.02, { r: 17, power: 1.05 }); }
+    if (R.kind === 'tunel') chunk([pipe(R, pts, 0.55, low ? 6 : 9)]);
+    else if (R.kind === 'sirup') chunk([pipe(R, pts, 0.5, low ? 6 : 9)]);
+    else if (R.kind === 'dvoj') for (const d of [0.3, 1.4]) { const f = (a, b) => 0.3 + (d - 0.3) * Math.min(1, Math.min(a, b) / 5); chunk([pipe(R, meet(R, inward(R, f, 0.11), -0.04), 0.2, low ? 6 : 8)]); }
+    else if (R.kind === 'pata') chunk([pipe(R, pts, 0.36, 8)]);
+    else if (R.kind === 'lano' || R.kind === 'tenke') {   // lano na okraji, po 9 m lucerna na sloupku
+      const thin = R.kind === 'tenke'; plait(R, pts, thin ? 0.38 : 0.52, 3, thin ? 2.6 : 3.4, low ? 0.8 : thin ? 0.55 : 0.62, low ? 4 : thin ? 5 : 6);
+      const stand = inward(R, R.r === sh.ledge ? -0.36 : -0.58, D.h);   // klecové lucerny o kus dál ven, ať nezasahují nad vozovku
+      if (R.side > 0 || R.r === sh.ledge) { const len = lenOf(stand), gap = R.r === sh.ledge ? 13 : 9, n = Math.max(0, Math.round((len - 10) / gap)); let k = 0, l = 0;   // u špičky mezi větvemi zůstane 5 m volných
+        for (let q = 0; q <= n; q++) { const s = 5 + (n ? q * (len - 10) / n : 0); let d; while (k < stand.length - 2 && l + (d = Math.hypot(...[0, 1, 2].map((m) => stand[k + 1][m] - stand[k][m]))) < s) { l += d; k++; } const p = lerp(stand[k], stand[k + 1], Math.min(1, (s - l) / (d || 1)));
+          if (gapAt(R.r, R.s[R.s.length - 1]) && len - s < 7 || stands.some((o) => Math.hypot(o[0] - p[0], o[2] - p[2]) < 5.5 && Math.abs(o[1] - p[1]) < 3)) continue;   // ne vedle luceren rampy ani dvakrát u jedné špičky
+          stands.push(p); posts({ p: up(p, -0.3), s: [1, 1.15, 1], color: 0x7a1f33 }); if (R.r === sh.ledge) kit.lantern(up(p, 1.62), 0.95, { r: 17, power: 1.05 }); else cage(up(p, 1.7), 1.02, { r: 17, power: 0.85 }); } }
     } else {   // volný okraj: dvě lana položená na vozovce, za nimi holý fondán; ke koncům se sbíhají do knoflíku, u rampy k okraji
       const s1 = R.s[R.s.length - 1], hold = gapAt(R.r, s1) ? 11 : 0;
-      for (const [d, e] of [[0.95, 0], [1.55, 0.34]]) { const f = (a, b) => { const t = Math.min(1, Math.min(a, Math.max(0, b - hold)) / 7), w = t * t * (3 - 2 * t); return 0.1 + e * Math.min(1, Math.min(a, b) / 2) + (d - 0.1 - e) * w; }; chunk(kit.rope(meet(R, inward(R, f, 0.12), -0.06), 0.2, { strands: 2, pitch: 2.2, step: 0.8, sides: low ? 4 : 5, colors: [PAL.black, PAL.black2] })); }
+      for (const [d, e] of [[0.22, 0], [0.72, 0.1]]) { const f = (a, b) => { const t = Math.min(1, Math.min(a, Math.max(0, b - hold)) / 7), w = t * t * (3 - 2 * t); return 0.1 + e * Math.min(1, Math.min(a, b) / 2) + (d - 0.1 - e) * w; }; plait(R, meet(R, inward(R, f, 0.15), -0.06), 0.24, 2, 3, low ? 0.9 : 0.5, low ? 4 : 5); }
+      if (main === R.r) for (let k = 0; k < R.pts.length - 1; k++) warn.push([R, k]);
     }
   }
 
   // ---------- spodky desek ve vzduchu (ostroh, můstek, vlásenka na temeni, závit): pendreková žebra a podélné trubky jako u jazyka; vnější šroubovici má tower.js ----------
-  const ribG = kit.tube([[-1.02, -1.05, 0], [-0.86, -1.72, 0], [-0.34, -2.05, 0], [0.34, -2.05, 0], [0.86, -1.72, 0], [1.02, -1.05, 0]], (s, t) => 0.34 + 0.16 * Math.sin(t * Math.PI), { sides: low ? 4 : 6, color: 0xffffff }), ribs = kit.inst('Žebra desek', ribG, 'gloss', { far: 260 });
+  const ribG = kit.tube(   /* šířka pro polovinu silnice 7 m; konce mizí v desce */ [[-6.5, -1.1, 0], [-5.7, -1.7, 0], [-2.4, -2.05, 0], [2.4, -2.05, 0], [5.7, -1.7, 0], [6.5, -1.1, 0]], (s, t) => 0.34 + 0.16 * Math.sin(t * Math.PI), { sides: low ? 4 : 6, color: 0xffffff }), ribs = kit.inst('Žebra desek', ribG, 'gloss', { far: 260 });
   for (const [r, a, b] of [[main, S.mouth, S.rim - 1], [main, S.pier + 4, main.gap0], [main, S.mesa + 14, S.helix - 2], [sh.inner, 40, sh.inner.len]]) {
     let last = -9, c = 0; const bars = [[], []]; for (let i = 0; i < r.segs; i++) { const s = r.s[i]; if (s < a || s >= b || r.gap[i] || place(r, i) !== 'vez' || (over.get(r)[0][i] && over.get(r)[1][i])) continue;
       const hw = r.hw[i], o = 0.42; bars.forEach((B, k) => B.push(sh.at(r, s, (k ? o : -o) * hw, -1.75)));
-      if (s - last > 5.2) { last = s; const p = sh.at(r, s, 0, 0.1); if (!other(r, edge(r, i, -1)) && !other(r, edge(r, i, 1))) ribs({ p, yaw: Math.atan2(-r.rz[i], r.rx[i]), roll: Math.atan(r.ry[i]), s: [hw, 1, 1], color: c++ % 2 ? 0x2a1620 : 0x7a1f33 }); } }
+      if (s - last > 5.2) { last = s; const p = sh.at(r, s, 0, 0.1); if (!other(r, edge(r, i, -1)) && !other(r, edge(r, i, 1))) ribs({ p, yaw: Math.atan2(-r.rz[i], r.rx[i]), roll: Math.atan(r.ry[i]), s: [hw / 7, 1, 1], color: c++ % 2 ? 0x2a1620 : 0x7a1f33 }); } }
     for (const B of bars) if (B.length > 2) put('gloss', kit.tube(B, 0.4, { sides: low ? 5 : 7, color: PAL.black }), { key: 'spodky' + r.id + ':' + Math.floor(a / 200), name: 'Podélníky desek' });
   }
 
@@ -130,11 +144,15 @@ export function buildRoad(kit, sh) {
   const flat = (r, s, d, h) => sh.at(r, s, d, h), glowKey = 'znaceni';
   function patch(r, s0, s1, d0, d1, col, h, mat = 'glow') { const g = new T.BufferGeometry(), n = Math.max(1, Math.ceil((s1 - s0) / 2)), pos = [], idx = []; for (let k = 0; k <= n; k++) { const s = s0 + (s1 - s0) * k / n; pos.push(...flat(r, s, d0, h), ...flat(r, s, d1, h)); if (k) { const q = k * 2; idx.push(q - 2, q - 1, q + 1, q - 2, q + 1, q); } } g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); put(mat, g, { color: col, key: glowKey, uv: 3, name: 'Značení' }); }
   // dvojité svítící šipky přes šířku w: sytě žlutá výplň s jantarovým lemem, skupiny po 2 z n šipek
-  function chevrons(r, s, d, w, n, h = 0.05) {
+  function chevrons(r, s, d, w, n, h = 0.05, c = [0xffb915, 0xffe714]) {
     const arm = (s0, half, t, col, y) => { for (const side of [-1, 1]) { const run = half * 0.62, q = [[s0 + run, 0], [s0, half], [s0 + t, half], [s0 + run + t, 0]].map(([x, z]) => flat(r, x, d + z * side, y)), g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute((side > 0 ? [q[0], q[1], q[2], q[0], q[2], q[3]] : [q[0], q[2], q[1], q[0], q[3], q[2]]).flat(), 3)); put('mark', g, { color: col, key: glowKey, uv: 3, name: 'Značení' }); } };
-    for (let k = 0; k < n; k++) { const s0 = s + k * w * 0.36; arm(s0 - 0.14, w / 2 + 0.12, w * 0.2 + 0.28, 0xffb915, h); arm(s0, w / 2, w * 0.2, 0xffe714, h + 0.02); }
+    for (let k = 0; k < n; k++) { const s0 = s + k * w * 0.36; arm(s0 - 0.14, w / 2 + 0.12, w * 0.2 + 0.28, c[0], h); arm(s0, w / 2, w * 0.2, c[1], h + 0.02); }
   }
   for (const p of track.pads) { const r = track.ribs[p.rib]; const w = Math.min(p.hw * 2, r.hw[r.index(p.s0)] * 1.7), len = p.s1 - p.s0; chevrons(r, p.s0 + 0.2, p.d, Math.min(w, len * 1.05), 2); for (const x of [-p.hw * 0.5, p.hw * 0.5]) kit.lamp(flat(r, p.s0 + 3, p.d + x, 1.2), { color: 0xffd21e, r: 8, power: 1.1, halo: 0 }); }
+  // nechráněná hrana (římsa, můstek, jazyk, temeno): za lanem pás černožlutých dílků, tady zábradlí nedrží
+  { const pos = { 0: [], 1: [] }; for (const [R, k] of warn) { const s0 = R.s[k], s1 = R.s[k + 1]; if (main.gap0 - s1 < 13 && main.gap0 > s0) continue; const n = Math.max(1, Math.round((s1 - s0) / 1.7)), q = (u, d) => { const a = lerp(R.pts[k], R.pts[k + 1], u), i = main.index(s0); return [a[0] - main.rx[i] * R.side * d, a[1] - main.ry[i] * R.side * d + 0.03, a[2] - main.rz[i] * R.side * d]; };
+      for (let m = 0; m < n; m++) { const [A, B, E, G] = [q(m / n, 1.12), q((m + 1) / n, 1.12), q((m + 1) / n, 1.62), q(m / n, 1.62)]; pos[(Math.round(s0 / 1.7) + m) % 2].push(...(R.side > 0 ? [A, B, E, A, E, G] : [A, E, B, A, G, E]).flat()); } }
+    for (const m of [0, 1]) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos[m], 3)); put('road', g, { color: m ? 0xf2b41c : 0x1c1218, key: glowKey, uv: 9, name: 'Značení' }); } }
   // stopy po smyku ve šroubovici, na temeni a v ostrohu: dvojice zužujících se oblouků, o odstín tmavších než fondán
   if (!low) { const M = W.marks, rs = mulberry32(3127); for (const [a, b, n] of [[M.mouth + 25, M.mouth + 110, 5], [M.helix - 45, M.exit - 20, 26]]) for (let k = 0; k < n; k++) {
     const s0 = a + (b - a) * (k + rs() * 0.7) / n, len = 14 + rs() * 16, d0 = (rs() - 0.5) * 7, bend = (rs() - 0.5) * 3.4, m = Math.ceil(len / 1.4);
@@ -155,9 +173,13 @@ export function buildRoad(kit, sh) {
   }
   // rozcestí: na knoflíku ve špičce mezi větvemi stojí pruhovaný sloupek, nad průjezdem míří žlutá šipka na hlavní trať a růžová do odbočky
   for (const r of track.branches) {
-    const R = used.find((q) => q.r === r && used.some((m) => m.r === main && m.cut0 && m.joint[0] === q.joint[0])); if (!R) continue; const p = R.joint[0].p, side = -R.side, i = main.index(sNear(p)), l = Math.hypot(main.rx[i], main.rz[i]) || 1, X = [main.rx[i] / l, main.rz[i] / l], H = 6.75;
+    const R = used.find((q) => q.r === r && used.some((m) => m.r === main && m.cut0 && m.joint[0] === q.joint[0])); if (!R) continue; const p = R.joint[0].p, side = -R.side, i = main.index(sNear(p)), l = Math.hypot(main.rx[i], main.rz[i]) || 1, X = [main.rx[i] / l, main.rz[i] / l], big = r === sh.inner ? 1.5 : 1, H = big > 1 ? 7.9 : 6.75;
     put('cista', braid(kit, [[p[0], p[1], p[2]], [p[0], p[1] + H / 2, p[2]], [p[0], p[1] + H + 0.9, p[2]]], 0.27, { lobes: 6, per: 2, pitch: 2.6, step: low ? 0.9 : 0.55, depth: 0.12, dark: 0.85, colors: [0xe01226, 0xffffff, 0x120d13] }), { key: 'sipky', name: 'Rozcestníky' }); knobs({ p: up(p, H + 1), s: 0.42, color: 0xe01226 });
-    const f = [X[1] * 0.42, -X[0] * 0.42]; for (const [d, c, k] of [[-side, 0xffd21a, 'sipka'], [side, 0xff4fa3, 'zkratka']]) arrowSign([p[0] + X[0] * d * 2.1 - f[0], p[1] + H, p[2] + X[1] * d * 2.1 - f[1]], X, d, 3.4, 1.7, c, k);
+    const f = [X[1] * 0.42, -X[0] * 0.42]; for (const [d, c, k] of [[-side, 0xffd21a, 'sipka'], [side, 0xff4fa3, 'zkratka']]) arrowSign([p[0] + X[0] * d * 2.1 * big - f[0], p[1] + H, p[2] + X[1] * d * 2.1 * big - f[1]], X, d, 3.4 * big, 1.7 * big, c, k);
+    if (big > 1) {   // odbočka na závit: za šipkami tmavý štít (jinak splynou s nohou koruny) a růžové šipky na vozovce
+      const M = new T.Matrix4().makeBasis(new T.Vector3(X[0], 0, X[1]), new T.Vector3(0, 1, 0), new T.Vector3(-X[1], 0, X[0])).setPosition(p[0], p[1] + H, p[2]), a = 6.3, b = 2.15, e = 0.7, oct = (g) => new T.Shape([[-a, -b + e], [-a + e, -b], [a - e, -b], [a, -b + e], [a, b - e], [a - e, b], [-a + e, b], [-a, b - e]].map(([x, y]) => new T.Vector2(x - Math.sign(x) * g, y - Math.sign(y) * g)));
+      put('gloss', new T.ExtrudeGeometry(oct(0), { depth: 0.2, bevelEnabled: false, steps: 1 }).translate(0, 0, -0.1).applyMatrix4(M), { key: 'sipky', name: 'Rozcestníky', color: PAL.black, uv: 3 }); const rim = oct(0.12); rim.holes.push(oct(0.34)); put('mark', new T.ShapeGeometry(rim).translate(0, 0, 0.12).applyMatrix4(M), { key: 'sipky', name: 'Rozcestníky', color: 0xffb915, uv: 3 });
+      for (const s of [27, 43]) chevrons(r, s, 0, 6.4, 2, 0.07, [0xffffff, 0xff4fa3]); }
   }
   // výjezd na most: tři svítící šipky doleva na vnějším okraji
   for (const s0 of [S.exit - 46, S.exit - 31, S.exit - 16]) { let s = s0; for (const o of [0, 2, -2, 4, -4, 6, -6]) { const v = sh.at(main, s0 + o, main.hw[main.index(s0 + o)] + 1.4); if (stands.every((q) => Math.hypot(q[0] - v[0], q[2] - v[2]) > 5)) { s = s0 + o; break; } }   // ne přes lucernu
