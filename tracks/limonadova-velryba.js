@@ -105,7 +105,8 @@ export default { id: 'limonadova-velryba', name: 'Limonádová velryba', laps: 3
   // sw = spínač trasy (první auto po doskoku), hold a merge = úsek, ve kterém si auto drží svou cestu
   ways: { mains, branches, hold: S.dok - 20, merge: S.soutok + 10, sw: S.vir + 30,
     gates: [{ id: 'zdymadlo', quota: 2, shut: 8 }, { id: 'skleny', way: 1, lever: { s: B.paka - 16, d: -3, r: 2.4 } }], names: ['Tlamou dovnitř', 'Tunely pod vodou', 'Po hřbetu velryby'] },
-  velryba: { marks: { ...S }, tunnel: { ...B }, back: { ...C }, eye: EYE,
+  velryba: { marks: { ...S }, cranes: [[16, 267, 0.5], [6, 207, -0.5]],   // přístavní jeřáby u tlamy: x, z, natočení
+    tunnel: { ...B }, back: { ...C }, eye: EYE,
     // střídavé pásy: vždy svítí a zrychluje právě jeden pruh z n, po T sekundách další (viz js/sim/velryba.js)
     belts: [{ id: 'srdce', way: 0, a: S.tlama + 8, b: S.zaludek - 20, n: 2, T: 3.2 }, { id: 'proudy', way: 1, a: B.tunel + 6, b: B.paka - 34, n: 3, T: 4 }, { id: 'proudy', way: 1, a: B.paka + 120, b: S.soutok - 70, n: 3, T: 4 }, { id: 'vir', a: S.vir + 24, b: S.odtok - 26, n: 2, T: 6 }],
     wave: { a: S.start - 14, b: S.tocna - 6, v: 31, T: 11 }, geyser: S.gap - 3, flume: 'zdymadlo' } };

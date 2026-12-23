@@ -20,18 +20,21 @@ export function buildRing(kit) {
       float ripple=sin(fold*9.)*.58+sin(fold*17.+vTex.y*25.133)*.32;
       float ridge=sin(fold*3.+sin(vTex.y*37.699))*.65+sin(fold*5.)*.35;
       float detail=1.-smoothstep(.006,.027,fwidth(t));
-      diffuseColor.rgb=mix(vec3(.99,.945,.82),hue,reveal)*(1.-.21*seam+.12*ripple*detail+.085*ridge);`,
+      diffuseColor.rgb=mix(vec3(1.,.97,.90),hue,reveal*(1.-smoothstep(.30-fwidth(t),.30+fwidth(t),abs(fract(t)-.5))))*(1.-.21*seam+.12*ripple*detail+.085*ridge);`,
     surf: 'roughnessFactor=clamp(.2+.16*ripple*detail+.25*seam,.08,1.);',
     norm: 'normal=normalize(normal+.10*(ridge*.5+ripple*detail)*normalize(cross(normal,vec3(.31,.9,.29))));',
     glow: `
+      // Krystalky cukru: drobné plošky, které se při pohybu zablesknou.
+      vec2 gq=vec2(vTex.x*520.,vTex.y*170.), gi=floor(gq); float gs=h2(gi), gd=length(fract(gq)-vec2(.3+.4*gs,.3+.4*h2(gi+5.)));
+      float near=1.-smoothstep(.25,.9,fwidth(gq.x)+fwidth(gq.y)), grain=near*step(.45,gs)*(1.-smoothstep(.16,.3,gd))*(.10+.55*pow(max(0.,sin(gs*40.+dot(normalize(vViewPosition),vec3(17.,23.,11.)))),8.));
       float contact=1.-smoothstep(0.,8.,length(vec2(vPos.y-10.1,abs(vPos.z)-36.35))-10.);
       float sideLight=1.-abs(dot(normal,normalize(vViewPosition)));
       // Prosvítání: cukr na okrajích a proti slunci svítí vlastní barvou.
-      outgoingLight+=diffuseColor.rgb*(.07+.3*sideLight*sideLight+.12*max(0.,uStage-1.));
+      outgoingLight+=grain*vec3(1.,.98,.92)+diffuseColor.rgb*(.13+.3*sideLight*sideLight+.12*max(0.,uStage-1.));
       outgoingLight*=1.-.49*contact;` });
   const g = new T.TorusGeometry(R, r, low ? 18 : 34, low ? 90 : 180), spin = kit.mesh(g, mat, 'Kroužek', true); spin.rotation.order = 'YXZ'; spin.position.set(0, YC, 0); spin.rotation.y = Math.PI / 2;
   // posyp: krátké tyčinky na povrchu, vyrostou až ve třetím kole
-  const rnd = mulberry32(5), n = low ? 160 : 420, bits = new T.InstancedMesh(new T.CapsuleGeometry(0.46, 1.8, 1, low ? 4 : 5), kit.mats.gloss, n), o = new T.Object3D(), C = new T.Color(), N = new T.Vector3(), Z = new T.Vector3(0, 0, 1), Q = new T.Quaternion(), BC = [...TRIO, 0xffffff, 0xff8fb8, 0x8fd6f2]; bits.name = 'Posyp';
+  const rnd = mulberry32(5), n = low ? 160 : 340, bits = new T.InstancedMesh(new T.CapsuleGeometry(0.46, 1.8, 1, low ? 4 : 5), kit.mats.gloss, n), o = new T.Object3D(), C = new T.Color(), N = new T.Vector3(), Z = new T.Vector3(0, 0, 1), Q = new T.Quaternion(), BC = [...TRIO, 0xffffff, 0xff8fb8, 0x8fd6f2]; bits.name = 'Posyp';
   const BG = bits.geometry; BG.setAttribute('color', new T.BufferAttribute(new Float32Array(BG.attributes.position.count * 3).fill(1), 3));
   const place = (k) => { for (let i = 0; i < n; i++) { const [a, b, y, c] = P[i]; N.set(Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)); o.position.set(Math.cos(a) * R, Math.sin(a) * R, 0).addScaledVector(N, r + 0.1); o.quaternion.setFromUnitVectors(Z, N).multiply(Q.setFromAxisAngle(Z, y)); o.scale.setScalar(Math.max(0.001, k)); o.updateMatrix(); bits.setMatrixAt(i, o.matrix); if (c !== undefined) bits.setColorAt(i, C.set(c)); } bits.instanceMatrix.needsUpdate = true; };
   const P = Array.from({ length: n }, () => [rnd() * 6.283, rnd() * 6.283, rnd() * 3.14, BC[Math.floor(rnd() * 6)]]); place(1); bits.computeBoundingSphere(); spin.add(bits);
@@ -55,7 +58,7 @@ export function buildRing(kit) {
   }
   // ---------- válce a stojany ----------
   const rr = 10, a = 34 * Math.PI / 180, L = 46, roll = [];
-  const face = kit.patch(kit.make({ color: 0xffffff, shininess: 90, specular: 0x777777 }), 'valec', { color: 'diffuseColor.rgb=mix(vec3(.05,.39,.27),vec3(.93,.80,.61),band(vTex.x*9.,.16));' });
+  const face = kit.patch(kit.make({ color: 0xffffff, shininess: 90, specular: 0x777777 }), 'valec', { color: 'diffuseColor.rgb=mix(vec3(.34,.74,.60),vec3(1.,.95,.86),band(vTex.x*9.,.16));' });
   for (const sd of [-1, 1]) { const y = YC - Math.cos(a) * (RO + rr), z = sd * Math.sin(a) * (RO + rr), m = new T.Mesh(new T.CylinderGeometry(rr, rr, L, low ? 28 : 56, 1, true).rotateZ(Math.PI / 2), face); m.position.set(0, y, z); m.name = 'Válec'; const ends = []; m.castShadow = m.receiveShadow = !low; roll.push(m); kit.root.add(m);
     for (const e of [-1, 1]) { const add = (g, c) => { const C = new T.Color(c), n = g.attributes.position.count, A = new Float32Array(n * 3); for (let i = 0; i < n; i++) C.toArray(A, i * 3); g.setAttribute('color', new T.BufferAttribute(A, 3)); ends.push(g.toNonIndexed()); };
       add(new T.CylinderGeometry(rr * 0.99, rr * 0.99, 0.5, low ? 28 : 56).rotateZ(Math.PI / 2).translate(e * L / 2, 0, 0), PAL.cream);
@@ -72,14 +75,15 @@ export function buildRing(kit) {
     const g = new T.BufferGeometry(); for (const [k, w] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) { const A = new Float32Array(ends.reduce((n, q) => n + q.attributes.position.count * w, 0)); let o = 0; for (const q of ends) { A.set(q.attributes[k].array, o); o += q.attributes[k].array.length; } g.setAttribute(k, new T.BufferAttribute(A, w)); }
     const d = new T.Mesh(g, kit.mats.gloss); d.name = 'Čela válců'; m.add(d); }
 
-  let shown = -1; kit.ticks.push((t, world) => { spin.rotation.x = -t * TURN; for (const m of roll) m.rotation.x = t * TURN * RO / rr;
+  let shown = -1; kit.ticks.push((t, world) => { spin.rotation.z = -t * TURN;   // kolem vlastní osy, kroužek zůstává svisle
+     for (const m of roll) m.rotation.x = t * TURN * RO / rr;
     // kolo vedoucího auta; mimo závod (náhledy, volná jízda) je kroužek hotový
     let want=2;
     const race=world?.race;
     if(race && world.karts.length){
       // První várka se vybarví ještě před prvním skokem. Posyp patří poslednímu kolu.
       const distance=Math.max(0,...world.karts.map(k=>k.dist));
-      const paint=Math.min(1,distance/(track.main.gap0*.8));
+      const paint=.45+.55*Math.min(1,distance/(track.main.gap0*.8));
       const lap=Math.floor(distance/track.main.len);
       want=lap===0 ? paint : race.laps>1 && lap>=race.laps-1 ? 2 : 1;
     }

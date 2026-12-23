@@ -62,7 +62,7 @@ export const radiance=(ring)=>`
   vec3 direct=reflectedLight.directDiffuse+reflectedLight.directSpecular;
   vec3 indirect=reflectedLight.indirectDiffuse;
   vec3 mirror=reflectedLight.indirectSpecular*(.45+.55*access.y);
-  vec3 bounce=mix(vec3(.96,.99,1.06),vec3(1.,.88,.69),smoothstep(-.8,.8,-worldN.y));
+  vec3 bounce=mix(vec3(1.,.99,1.),vec3(1.,.99,.93),smoothstep(-.8,.8,-worldN.y));
   outgoingLight=direct*(.13+.87*access.x)+indirect*bounce*(.4+.58*access.y)*mix(.77,1.,glassSun)+mirror+totalEmissiveRadiance;
 `;
 
@@ -70,8 +70,8 @@ export const radiance=(ring)=>`
 export const fill=`
   float poolBounce=(1.-smoothstep(-9.,36.,vPos.y))*(1.-max(worldN.y,0.));
   float caustic=sin(vPos.z*1.41+vPos.x*.76+uTime*.68)+sin(vPos.y*1.86+vPos.x*1.2+uTime*.73);
-  vec3 poolRGB=vec3(.19,.082,.022)*poolBounce*(.84+.43*pow(max(0.,caustic*.5),4.));
-  outgoingLight+=diffuseColor.rgb*indoor*(poolRGB+vec3(.104,.082,.062)*(1.-access.x)*access.y);
+  vec3 poolRGB=vec3(.17,.135,.105)*poolBounce*(.84+.43*pow(max(0.,caustic*.5),4.));
+  outgoingLight+=diffuseColor.rgb*indoor*(poolRGB+vec3(.20,.175,.15)*(1.-access.x)*access.y);
   vec3 path=vPos-cameraPosition;
   // Okrajový odlesk smaltu je slabší v místech zakrytých ochozy.
   float fresnel=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
@@ -82,8 +82,8 @@ export const fill=`
   float forwardFog=pow(max(0.,dot(path/max(rangeFog,.01),normalize(vec3(${DX},1.,${DZ})))),4.);
   vec3 mid=(cameraPosition+path*.54+vec3(217.5,17.5,135.))/vec3(420.,160.,270.);
   float litAir=texture(uHallLight,mid.xzy).r;
-  float haze=indoor*min(.17,rangeFog*.00068)*(.18+.82*litAir)*(.65+1.6*forwardFog);
-  outgoingLight=mix(outgoingLight,vec3(1.,.872,.69),haze);
+  float haze=indoor*min(.17,rangeFog*.0004)*(.18+.82*litAir)*(.65+1.6*forwardFog);
+  outgoingLight=mix(outgoingLight,vec3(.93,.97,1.),haze);
 `;
 
 // Každý řádek textury odpovídá jednomu slunečnímu paprsku v řezu klenbou.

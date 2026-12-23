@@ -6,14 +6,14 @@ import { enterArena, arenaStep } from './arena.js';
 import { STEP } from '../core/loop.js';
 import { Track } from './track.js';
 import { TUNE, CLASSES } from './tune.js';
-import { makeKart, place, stepKart, controls } from './kart.js';
+import { makeKart, place, stepKart, controls, rescue } from './kart.js';
 import { Props } from './props.js';
 import { Race } from './race.js';
 import { Items } from './items.js';
 import { aiDrive, makeDriver, dodge } from './ai.js';
 import {compileOrloj,orlojEffect,orlojBlock} from './orloj.js';
 import { compileWays, assignWay, waysStep, waysUpdate } from './cesty.js';
-import { compileSugar, sugarEffect, sugarStep, ringHit } from './cukrovar.js';
+import { compileSugar, sugarEffect, sugarStep, ringHit, RING_T } from './cukrovar.js';
 import { compileBay, bayEffect, bayStep } from './velryba.js';
 
 // Jezdci: prvních osm zvířátek z docs/NAVRH.md (oddíl 13). Zatím se liší jen jménem a barvou.
@@ -94,7 +94,7 @@ export class World {
       stepKart(k, c, k.trk || this.track, this.T, STEP,this.bay ? bayEffect(this.bay, k.trk || this.track, k, this.time) : this.sugar ? sugarEffect(this.sugar, this.track, k, this.time) : orlojEffect(this.orloj,this.track,k,this.time));
       if (this.bay) bayStep(this.bay, k, from, this.time);
       if (this.ways) { waysStep(this.ways, k, from, this.time); assignWay(this.ways, k); }
-      if (this.sugar) { ringHit(this.sugar, k); sugarStep(this.sugar, k, from, this.time); }
+      if (this.sugar) { ringHit(this.sugar, k); if (k.ringT > RING_T) { k.ringT = 0; rescue(k, k.trk || this.track, this.T); } sugarStep(this.sugar, k, from, this.time); }
       if(this.orloj)orlojBlock(this.orloj,this.track,k,this.time,this.T);   // spuštěný lis je pevný
       if(this.devices.length)interact(this.devices,k,STEP);
       if (k.resT > r0) this.freeSpot(k);

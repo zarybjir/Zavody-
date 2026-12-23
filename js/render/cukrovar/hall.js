@@ -33,7 +33,7 @@ export function buildHall(kit, road) {
   const glass=kit.patch(new T.MeshBasicMaterial({transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide}), 'panes', {
     color:`float bars=max(band(vTex.x+.5,.039),band(vTex.y+.5,.04));
       float sheen=smoothstep(.78,.97,sin(vTex.x*.73+vTex.y*.42))*.32;
-      diffuseColor.rgb=mix(vec3(.72,.8,.86),mix(vec3(.05,.075,.07),vec3(1.,.95,.85),step(bars,.01)),min(1.,bars+sheen));
+      diffuseColor.rgb=mix(vec3(.72,.8,.86),mix(vec3(.80,.82,.80),vec3(1.,.99,.95),step(bars,.01)),min(1.,bars+sheen));
       diffuseColor.a=.06+.8*bars+sheen*.5;`
   });
   glass.forceSinglePass=true;
@@ -63,7 +63,7 @@ export function buildHall(kit, road) {
   for(const e of [-1,1]) for(const side of [-1,1])
     baseShadow(27.5*e,side*Math.sin(34*Math.PI/180)*(G.RO+10),12);
   // Jedna společná síť, bez světel a stínových map navíc.
-  const contact=kit.patch(new T.MeshBasicMaterial({color:0x1d0b03,transparent:true,depthWrite:false}), 'contact',{
+  const contact=kit.patch(new T.MeshBasicMaterial({color:0x0c4a48,transparent:true,depthWrite:false}), 'contact',{
     color:`float radius=length(vTex-.5);
       diffuseColor.a=.36*(1.-smoothstep(.13,.5,radius));`
   });
@@ -169,8 +169,8 @@ function galleries(kit, xBeam, baseShadow) {
       float lace=smoothstep(.35,.68,strand+.24*fleck);
       float mist=clamp(.17+lace*.46+mass*.23+foam+.23*fleck*p.y,0.,1.);
       if(p.y>.15 && strand+.28*mass<.24+.17*smoothstep(.68,1.,p.y)) discard;
-      diffuseColor.rgb=mix(vec3(.30,.085,.008),vec3(1.,.60,.19),mist*.95);`,
-    glow:'outgoingLight+=diffuseColor.rgb*(.23+.39*strand)+vec3(.4,.24,.07)*smoothstep(.72,.93,fleck)*mist;'
+      diffuseColor.rgb=mix(vec3(.42,.80,.78),vec3(1.,1.,.97),mist*.95);`,
+    glow:'outgoingLight+=diffuseColor.rgb*(.23+.39*strand)+vec3(.25,.3,.3)*smoothstep(.72,.93,fleck)*mist;'
   });
   const rnd=mulberry32(716), falls=[];
   for(const s of [-1,1]){
@@ -197,7 +197,7 @@ function galleries(kit, xBeam, baseShadow) {
     }
     for(const x of [-46,-13,23]){
       // Keramický přepad s hladinou napojenou na horní hranu vodopádu.
-      box(x,25.09,z,10.2,.51,12.2,0xb0520c);
+      box(x,25.09,z,10.2,.51,12.2,0x7fdccf);
       for(const d of [-1,1]) box(x+d*5.36,25.45,z,.72,1.14,13,PAL.cream);
       box(x,25.45,z+s*6.4,11.4,1.14,.8,PAL.mint2);
       const sheet=new T.PlaneGeometry(10,1,low?4:12,low?5:12);

@@ -1,5 +1,5 @@
 // node tests/cukrovar.js – Duhový cukrovar: tvar trati, stroje, průjezdnost cest, přelet kroužkem, dětská asistence a stavba scény.
-// Část lze vybrat (každá do minuty): node tests/cukrovar.js trat | stroje | cesty | zavody | let | deti | scena-kratka | scena-dlouha
+// Část lze vybrat (každá do minuty): node tests/cukrovar.js trat | stroje | cesty | zavody | let | krouzek | deti | scena-kratka | scena-dlouha
 import assert from 'node:assert/strict';
 import base from '../tracks/duhovy-cukrovar.js';
 import { World } from '../js/sim/world.js';
@@ -56,6 +56,18 @@ if (run('cesty')) for (const cls of [0, 3]) {
   const main = lap(''), gain = {}; for (const [id, lo, hi] of [['zlab', cls ? -1.8 : 0.5, 3], ['lavka', -4, 0.5], ['skluz', cls ? -1.2 : 0.5, 3]]) { const g = gain[id] = main[id] - lap(id)[id]; if (!process.env.MERENI) assert.ok(g > lo && g < hi, `třída ${cls} ${id}: úspora ${g.toFixed(1)} s`); }
   console.log('třída', cls, 'úspora cest (s):', Object.entries(gain).map(([k, v]) => k + ' ' + v.toFixed(1)).join(', '));
 }
+// obří kroužek: korba, padák ani kamera do něj při nepřesném skoku nesmí proniknout a auto se vždy vrátí na trať
+if (run('krouzek')) {
+  (await import('node:module')).register('./three-loader.js', import.meta.url); const { ChaseCam } = await import('../js/render/view.js'), C = base.cukrovar, R = (C.RO + C.RI) / 2, r = (C.RO - C.RI) / 2, inside = (x, y, z) => r - Math.hypot(Math.hypot(y - C.YC, z) - R, x); let runs = 0, touch = 0;
+  for (const v of [12, 20, 30, 40]) for (const d of [-6, 0, 6]) for (const a of [-0.4, -0.2, 0, 0.2, 0.4]) for (const st of [-1, 0, 1]) {
+    const w = new World(base, 1, TUNE, 2, {}), k = w.karts[0], c = w.ctl[0], m = w.track.main, A = m.at(m.gap0 - 16, d, {}), yaw = A.yaw + a, cam = new ChaseCam(); Object.assign(k, { x: A.x, y: A.y, z: A.z, yaw, prog: m.gap0 - 16, safe: m.gap0 - 16, vx: Math.sin(yaw) * v, vz: Math.cos(yaw) * v }); let end = false; runs++;
+    for (let i = 0; i < 120 * 14 && !end; i++) { Object.assign(c, { gas: 1, steer: i > 60 ? st * 0.6 : 0, brake: 0 }); w.step(); if (k.ringT > 0) touch++;
+      if (i % 2 === 0) { cam.update(k, k, k.yaw, w.track, TUNE, 1 / 60, false); const p = cam.cam.position; assert.ok(inside(p.x, p.y, p.z) < 0, `kamera v kroužku: v ${v}, d ${d}, a ${a}, s ${st}`); }
+      for (const [h, q] of k.glide ? [[0.6, 1.3], [3.1, 2.6]] : [[0.6, 1.3]]) assert.ok(inside(k.x, k.y + h, k.z) + q < 0.35, `auto v kroužku: v ${v}, d ${d}, a ${a}, s ${st}`);
+      end = i > 150 && (k.ground || k.resT > 0); }
+    assert.ok(end, `uvízlé auto: v ${v}, d ${d}, a ${a}, s ${st}`); }
+  assert.ok(touch > 50); console.log('kroužek OK,', runs, 'skoků');
+}
 // přelet kroužkem: dopad na plošinu ve všech třídách, i bez plynu, s brzdou a s mírným řízením, bez doteku kroužku
 if (run('let')) {
   const MODES = { plyn: () => {}, 'bez plynu': (c) => { c.gas = 0; }, brzda: (c) => { c.gas = 0; c.brake = 1; }, 'mírně vlevo': (c) => { c.steer = -0.3; }, 'mírně vpravo': (c) => { c.steer = 0.3; }, strhnutí: (c, t) => { c.steer = t < 0.5 ? -1 : 0; }, 'naplno stranou': (c) => { c.steer = 1; } };
@@ -84,6 +96,8 @@ for (const [nm, def] of defs) if (run('scena-' + (def === base ? 'kratka' : 'dlo
   for (const q of ['low', 'high']) {
     const t = new Track(def), t0 = Date.now(), root = buildSugarWorks(t, q, {}, true), ms = Date.now() - t0, s = stats(root); assert.deepEqual(s.bad, [], 'vadná čísla'); assert.ok(s.tris < (q === 'low' ? 1.5e5 : 3e5), q + ' ' + s.tris); let draws = 0; root.traverse((o) => { if (o.isMesh) draws++; });
     for (const time of [0, 6.9, 7.1, 23, 500]) root.userData.flow(time, 0, null);
+    // kroužek se otáčí jen kolem své osy: po celý závod stojí svisle, otvor míří po směru letu
+    { const ring = root.getObjectByName('Kroužek'); assert.ok(ring); for (const time of [0, 12, 35, 70, 180, 500]) { root.userData.flow(time, 0, null); root.updateMatrixWorld(true); const e = ring.matrixWorld.elements; assert.ok(Math.abs(e[8]) > 0.999, `kroužek v čase ${time} neleží svisle: ${e[8].toFixed(2)}`); } }
     const out = overhangs(root, t); assert.equal(out.length, 0, `${nm} ${q}: vozovka přesahuje přes 1 m za okraj pásu\n` + out.slice(0, 20).map((p) => '  ' + p).join('\n'));
     const bad = intrusions(root, t, { flights }).filter((h) => !ok(h)); assert.equal(bad.length, 0, `${nm} ${q}: v jízdním prostoru\n` + bad.slice(0, 25).map((h) => `  ${h.name} – ${h.rib} s ${h.s}, výš ${h.h0.toFixed(1)}–${h.h1.toFixed(1)} m, ${h.deep.toFixed(1)} m od okraje, bod ${h.p}`).join('\n'));
     console.log(nm, q, 'scéna', (s.tris / 1000).toFixed(0), 'tis. trojúhelníků,', draws, 'sítí, stavba', ms, 'ms, jízdní prostor volný');

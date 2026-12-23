@@ -1,6 +1,8 @@
 // Duhový cukrovar: barvírna, střídavé pásy, balírna a třídička (jen tratě s def.cukrovar). Vše plyne z času simulace a polohy aut,
 // vykreslení a počítačoví jezdci čtou stejné funkce. Barva auta k.dye: 0 žádná, 1 červená, 2 žlutá, 3 zelená; k.bow = mašle z balírny.
 export const LANE = 7, BELT_T = 7, BELT_WARN = 1.4, LIT_T = 8, LIT_WARN = 1.6, OWN_BOOST = 0.8, LIT_BOOST = 1.7;
+const STEP = 1 / 120;
+export const RING_T = 4;   // po odrazu od kroužku se auto nejpozději za tolik sekund vrací na trať
 const mod = (x, n) => ((x % n) + n) % n;
 export const laneOf = (d) => (d < -LANE / 2 ? 1 : d > LANE / 2 ? 3 : 2);
 export const laneD = (dye) => (dye - 2) * LANE;
@@ -25,12 +27,22 @@ export function sugarEffect(M, track, k, time) {
   const b = beltState(time); if (Math.sign(k.d) !== b.side) return null; const i = track.main.index(k.ms);
   return { speed: 1 + 0.16 * b.on, force: 7 * b.on, tx: track.main.tx[i], tz: track.main.tz[i], kind: 'belt' };
 }
-// Kroužek je ve vzduchu pevný: auto, které mine otvor, se odrazí (osa kroužku míří po směru letu, tedy podél x).
+// Vytlačení koule (střed x, y, z, poloměr m) z kroužku; výsledek je normála a hloubka, nebo null. Osa kroužku míří po směru letu, tedy podél x.
+export function ringPush({ y: Y, R, r }, x, y, z, m) {
+  const dy = y - Y, q = Math.hypot(dy, z); if (q < 1) return null;
+  const a = q - R, l = Math.hypot(a, x), gap = r + m - l; if (gap <= 0 || l < 1e-3) return null;
+  return { nx: x / l, ny: a / l * dy / q, nz: a / l * z / q, gap };
+}
+// Kroužek je ve vzduchu pevný: auto, které mine otvor, se odrazí. Počítá se korba i rozložený padák nad ní, aby žádná část neprojela cukrem.
 export function ringHit(M, k) {
-  if (k.ground || k.resT > 0) return 0; const { y, R, r } = M.ring, dy = k.y + 0.5 - y, q = Math.hypot(dy, k.z); if (q < 1) return 0;
-  const cy = dy / q, cz = k.z / q, a = q - R, l = Math.hypot(a, k.x), gap = r + 1 - l; if (gap <= 0 || l < 1e-3) return 0;
-  const nx = k.x / l, ny = a / l * cy, nz = a / l * cz, vn = k.vx * nx + k.vy * ny + k.vz * nz; k.x += nx * gap; k.y += ny * gap; k.z += nz * gap;
-  if (vn < 0) { const j = -1.45 * vn; k.vx += nx * j; k.vy += ny * j; k.vz += nz * j; k.hitV = Math.max(k.hitV, -vn); return -vn; } return 0;
+  if (k.ground || k.resT > 0) { k.ringT = 0; return 0; } let hit = 0; if (k.ringT > 0) k.ringT += STEP;
+  for (const [h, m] of k.glide ? [[0.9, 1.7], [3.1, 2.9]] : [[0.9, 1.7]]) {
+    const p = ringPush(M.ring, k.x, k.y + h, k.z, m); if (!p) continue;
+    const vn = k.vx * p.nx + k.vy * p.ny + k.vz * p.nz; k.x += p.nx * p.gap; k.y += p.ny * p.gap; k.z += p.nz * p.gap;
+    if (vn < 0) { const j = -1.45 * vn; k.vx += p.nx * j; k.vy += p.ny * j; k.vz += p.nz * j; k.hitV = Math.max(k.hitV, -vn); hit = Math.max(hit, -vn); }
+    k.ringT = k.ringT || STEP;
+  }
+  return hit;
 }
 // průjezd clonou, balírnou, brankou a cílem; from = vzdálenost po trati před krokem
 export function sugarStep(M, k, from, time) {

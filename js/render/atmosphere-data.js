@@ -12,8 +12,8 @@ export const ATM = {
     near:90,far:620,direction:[.3,.84,.25]
   },
   'duhovy-cukrovar':{
-    horizon:0xeec0a6,zenith:0x4f86c6,cloudTop:0xffe2cd,cloudBottom:0xc9a6a8,
-    glow:0xffc995,ground:0xb98a62,key:0xffd9a8,fill:0xd8d6e2,hemi:.72,sun:3.5,near:150,far:880,direction:[DX,1,DZ]
+    horizon:0xf3ecdc,zenith:0x3f9bee,cloudTop:0xffffff,cloudBottom:0xcfe3f2,
+    glow:0xffe9c4,ground:0xf6d9b8,key:0xffedcf,fill:0xf1f2f4,hemi:1.0,sun:3.5,near:150,far:880,direction:[DX,1,DZ]
   },
   'limonadova-velryba':{
     horizon:0xf4d9b4,zenith:0x52a0e1,cloudTop:0xfff1dc,cloudBottom:0xd9b9b4,

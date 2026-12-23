@@ -1,3 +1,4 @@
+import { ringPush } from '../sim/cukrovar.js';
 import { dressKarts, updateSyrup } from './cukrovar/kart-sirup.js';
 import { EDGE } from '../sim/track.js';
 import { introShot } from './intro.js';
@@ -327,6 +328,10 @@ export class ChaseCam {
       }
     }
     track.ground(cx, track.plan?pos.y+.5:track.def?.air?pos.y+2.5:cy+3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem (kde vedou cesty nad sebou, nehledat vyšší patro)
+    if(factory){   // pohled neprojde obřím kroužkem ani při letu těsně u jeho okraje
+      const p=ringPush({y:factory.YC,R:(factory.RO+factory.RI)/2,r:(factory.RO-factory.RI)/2},cx,cy,cz,1.6);
+      if(p){ cx+=p.nx*p.gap; cy+=p.ny*p.gap; cz+=p.nz*p.gap; }
+    }
     this.cam.position.set(cx, cy, cz);
     const look=7+this.lift*3,side=back?0:this.sweep*1.6-look*Math.tan(this.view);
     const aimY=lerp(this.y,pos.y,.5)+1.3-this.lift*.85-this.ledge*1.4-this.rise*.6;

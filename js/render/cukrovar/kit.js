@@ -4,8 +4,8 @@ import { hallFinish } from './finish.js';
 // Dílna Duhového cukrovaru: paleta, materiály, trubky a skládání geometrie po částech (ořez mimo záběr, málo vykreslovacích volání).
 import * as T from 'three';
 
-// Krémová glazura, pistáciový smalt a mosaz. Mosaz se podle barvy vykreslí jako kov.
-export const PAL = { cream: 0xf7e6cd, cream2: 0xe6cba6, mint: 0x3fa88c, mint2: 0xd09a48, white: 0xf6f1e8, biscuit: 0xfff0d8, baked: 0xc98d4e, red: 0xc8102a, yellow: 0xf2a90f, green: 0x178a43, rope: 0xd09a48, steel: 0x2f7f70 };
+// Bílý smalt, světlá máta a mosaz. Mosaz se podle barvy vykreslí jako kov.
+export const PAL = { cream: 0xfaf0df, cream2: 0xefdcc0, mint: 0x86d8c0, mint2: 0xd09a48, white: 0xf6f1e8, biscuit: 0xfff0d8, baked: 0xc98d4e, red: 0xc8102a, yellow: 0xf2a90f, green: 0x178a43, rope: 0xd09a48, steel: 0xf3eee2 };
 export const TRIO = [PAL.red, PAL.yellow, PAL.green];
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -56,7 +56,7 @@ export function makeKit(track, quality, tex, names = false, open = null) {
     vec2 disk=vec2(vPos.y+travel-64.,vPos.z+${DZ}*travel);
     float gap=abs(length(disk)-41.5);
     float shade=(1.-smoothstep(10.,23.,gap))*smoothstep(-6.,15.,travel);
-    vec3 canopy=mix(vec3(.42,.465,.54),vec3(1.,.99,.96),lit);
+    vec3 canopy=mix(vec3(.69,.66,.68),vec3(1.05,1.03,.99),lit);
     outgoingLight*=mix(vec3(1.),canopy*mix(vec3(1.),vec3(.86,.78,.76),shade),hallMask);`;
   // Zrnitost povrchu z fotografie kovu, promítnutá podle převažující osy. Mosaz se pozná podle barvy vrcholu.
   const grainTex = tex['c-mosaz'] || null, grain = (scale, k) => grainTex && !low ? { uniforms: { uGrain: { value: grainTex } }, pars: 'uniform sampler2D uGrain;\n',
@@ -68,12 +68,12 @@ export function makeKit(track, quality, tex, names = false, open = null) {
   const mats = {
     road: patch(make({ map: biscuit, vertexColors: true, roughness: 0.74, bumpMap: biscuit, bumpScale: 0.9, envMapIntensity: 0.4 }), 'road', { color: `{ // zlatavá sušenka: fotografie dodá póry a připečená místa, základní tón je světlejší
         vec3 crumb=diffuseColor.rgb/max(vColor.rgb,vec3(.02)); float cl=dot(crumb,vec3(.3,.6,.1))/.36;
-        diffuseColor.rgb=mix(vec3(.92,.52,.17),vec3(1.,.72,.36),clamp(cl*.55,0.,1.))*mix(1.,cl,.3)*mix(vec3(1.),vColor.rgb,.8);
+        diffuseColor.rgb=mix(vec3(.98,.58,.20),vec3(1.,.77,.42),clamp(cl*.6,0.,1.))*mix(1.,cl,.24)*1.12*mix(vec3(1.),vColor.rgb,.8);
         // důlky po propíchání těsta: střídavé řady po 2,2 m, okraj důlku je propečenější
         vec2 dk=vPos.xz/2.2; dk.x+=.5*mod(floor(dk.y),2.); float dr=length(fract(dk)-.5)*2.2, df=1.-smoothstep(.02,.09,fwidth(dk.x)+fwidth(dk.y));
         diffuseColor.rgb*=1.-df*(.5*(1.-smoothstep(.09,.17,dr))+.17*(1.-smoothstep(.15,.42,dr))); }`,
       glow: `float rimRoad=1.-abs(dot(normal,normalize(vViewPosition)));
-      outgoingLight+=diffuseColor.rgb*vec3(.042,.032,.024);`+skylight }),
+      outgoingLight+=diffuseColor.rgb*vec3(.15,.12,.10);`+skylight }),
     matte: patch(make({ vertexColors: true, roughness: 0.68 }), 'matte', { ...grain('.11', '.38'), surf: brass, glow: 'outgoingLight+=diffuseColor.rgb*.05;'+skylight }),
     // lesklá poleva: část vlastní barvy svítí, aby odvrácené strany zůstaly syté jako cukroví na slunci
     gloss: patch(make({ vertexColors: true, roughness: 0.2, envMapIntensity: 0.95 }), 'gloss', { ...grain('.16', '.3'), surf: brass, glow: 'outgoingLight+=diffuseColor.rgb*.05;' }),

@@ -38,8 +38,8 @@ function buildBody(kit, id, { big = true, deep = [0.020, 0.030, 0.26], light = [
     glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6); outgoingLight+=diffuseColor.rgb*(.10+.30*rim)+vec3(.05,.08,.26)*rim*(1.-belly)*(1.-ice);' });
   mats[key('nitro')] = patch(make({ vertexColors: true, roughness: 0.32, envMapIntensity: 0.35 }), key('nitro'), { ...bend, uniforms: U, pars, color: hole + `
       vec2 iq=vec2(vObj.x,vObj.z+vObj.y*1.3); float il=dot(${S('iq/27.')},vec3(.2,.4,.4)), im=dot(${S('iq.yx/83.')},vec3(.2,.4,.4)), vein=smoothstep(.22,.5,il), fold=.5+.5*sin(vObj.x*.55+im*5.);
-      diffuseColor.rgb=mix(vec3(.66,.08,.20),vec3(1.,.40,.44),clamp(.2+im*1.5+vObj.y*.012+fold*.22,0.,1.))+vec3(1.,.62,.55)*vein*.25;`,
-    glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.); outgoingLight+=diffuseColor.rgb*(.28+.28*rim);' });
+      diffuseColor.rgb=mix(vec3(.40,.02,.07),vec3(.92,.24,.27),clamp(.10+im*1.3-vObj.y*.007+fold*.30,0.,1.))+vec3(1.,.45,.36)*vein*.16;`,
+    glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.); outgoingLight+=diffuseColor.rgb*(.16+.24*rim);' });
   mats[key('dil')] = patch(make({ vertexColors: true, roughness: 0.2, envMapIntensity: 0.8 }), key('dil'), { ...bend, uniforms: U, pars, color: hole, glow: 'float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.4); outgoingLight+=diffuseColor.rgb*(.12+.35*rim);' });
 
   // ---------- slupka a vnitřek ----------
