@@ -73,7 +73,7 @@ function build(long) {
     { t: 'fish', rib: 'zlab', s: 70, n: 5 }, { t: 'fish', rib: 'skluz', s: 50, n: 5 }, { t: 'fish', rib: 'lavka', s: 120, n: 6 }];
   const cukrovar = { YC, RO, RI, ZS, ZN, hall: { x0: -205, x1: 190, z0: -124, z1: 124, top: 128 }, marks: { ...S, gap, gates: S.sort + 66 },
     // kamera: [od, do, natočení, zdvih, rozšíření] – záporný zdvih zvedne pohled ke kroužku
-    look: { main: [[0, S.under - 30, 0, -1.5, 6], [road.len - 90, road.len + 1, 0, -1.5, 6], [S.belt + 20, S.beltEnd - 40, -0.16, 0, 4]], branches: {} } };
+    look: { main: [[gap - 82, gap, 0, -.96, 10], [0, S.under - 30, 0, -1.5, 6], [road.len - 90, road.len + 1, 0, -1.5, 6], [S.belt + 20, S.beltEnd - 40, -0.16, 0, 4]], branches: {} } };
   return { id: 'duhovy-cukrovar', name: 'Duhový cukrovar', laps: 3, scenery: false, goo: false, air: { fall: 15, aid: 24 },
     terrain: { size: 1000, res: 100, base: -30, lake: -14, amp: 0 }, main: mainDef, branches, objects, spires: [], cukrovar };
 }

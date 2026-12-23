@@ -1,10 +1,11 @@
 // Prosklená hala: bílá žebra klenby, sloupy silnice, lana doskokové plošiny, hladina sirupu a cukrové kopce venku.
 import { mulberry32 } from '../../core/util.js';
-import { PAL } from './kit.js';
+import { PAL, TRIO } from './kit.js';
 
 export const POOL = -13;
 export function buildHall(kit, road) {
   const { T, track, put, low } = kit, G = track.def.cukrovar, { x0, x1, z0, z1, top } = G.hall, wall = 84, rise = top - wall + 6, NX = 11, NA = 14, V = kit.beam;
+  candyTunnel(kit, road);
   galleries(kit, x0 + (x1-x0)*4/NX);
   // ---------- žebra ----------
   const X = (i) => x0 + (x1 - x0) * i / NX, roof = (k) => { const a = Math.PI * k / NA; return [wall + Math.sin(a) * rise, -Math.cos(a) * z1]; }, rib = (g, x) => put('frame', g, { key: 'h' + Math.floor((x - x0) / 135), name: 'Hala', shadow: false, color: 0xffffff });
@@ -26,6 +27,18 @@ export function buildHall(kit, road) {
   });
   glass.forceSinglePass=true;
   kit.mesh(panes.geo(),glass,'Skleněná klenba',false);
+  // Ztužení bočních oken haly a nadsvětlíky pod klenbou.
+  for(const z of [z0,z1]) for(let i=0;i<NX;i++){
+    const a=X(i), b=X(i+1), mid=(a+b)/2;
+    rib(V([a,79,z],[b,79,z],1.6),a);
+    for(const x of [a,b]) {
+      const dx=mid-x;
+      rib(V([x,63,z],[x+.28*dx,74,z],1.25),a);
+      rib(V([x+.28*dx,74,z],[mid,79,z],1.25),a);
+      if(!low) for(let j=0;j<3;j++)
+        rib(V([x+j*dx/3,79,z],[x+(j+1)*dx/3,84,z],.48),a);
+    }
+  }
   // čelní stěny: mřížka vynechá průjezdy a průlet silnic (žebro nesmí být blíž než 5 m od vozovky)
   const near = (x, y, z) => track.ribs.some((r) => { for (let i = 0; i < r.segs; i++) if (!r.gap[i] && Math.abs(r.px[i] - x) < 5 && Math.abs(r.pz[i] - z) < r.hw[i] + 4 && y > r.py[i] - 2.5 && y < r.py[i] + 13) return true; return false; });
   const piece = (a, b, w) => { const n = Math.ceil(Math.hypot(b[1] - a[1], b[2] - a[2]) / 4), P = (t) => a.map((v, i) => v + (b[i] - v) * t); let s = -1; for (let k = 0; k <= n; k++) { const free = k < n && !near(...P((k + 0.5) / n)); if (free && s < 0) s = k; if (!free && s >= 0) { rib(V(P(s / n), P(k / n), w), a[0]); s = -1; } } };
@@ -46,11 +59,21 @@ export function buildHall(kit, road) {
       float fr=pow(1.-clamp(normalize(cameraPosition-vPos).y,0.,1.),3.);
       float near=exp(-d*.0045), v=abs(wv(q*1.7+n*.35)), vein=1.-smoothstep(.02,.26,v);
       diffuseColor.rgb=mix(diffuseColor.rgb*(.86+.13*n), vec3(.74,.93,.97), fr*.8);
-      diffuseColor.rgb+=vein*near*.18;` });
+      diffuseColor.rgb+=vein*near*.18;
+      // Stín pod ochozem a eliptické vlny kolem dopadu každé kaskády.
+      vec2 bank=vec2(vPos.x,abs(vPos.z));
+      float shade=(1.-smoothstep(54.,64.,abs(bank.x+12.)))*(1.-smoothstep(5.,15.,abs(bank.y-66.)));
+      diffuseColor.rgb*=1.-.39*shade;
+      float dx=min(abs(bank.x+46.),min(abs(bank.x+13.),abs(bank.x-23.)));
+      float radius=length(vec2(dx*.55,bank.y-50.))+.4*n;
+      float wave=sin(radius*3.1-uTime*4.+n);
+      float froth=1.-smoothstep(2.2,5.4,radius+n);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.97,1.),froth);
+      diffuseColor.rgb+=vec3(.35,.52,.56)*smoothstep(.68,1.,wave)*(1.-smoothstep(3.,11.,radius))*near;` });
   const w = kit.mesh(new T.PlaneGeometry(2200, 1700).rotateX(-Math.PI / 2).translate(-60, POOL, 0), water, 'Hladina'); w.receiveShadow = !low;
 
   // ---------- kopce ----------
-  const rnd = mulberry32(77), hill = kit.inst('Kopce', new T.SphereGeometry(1, low ? 16 : 24, low ? 8 : 11, 0, Math.PI * 2, 0, Math.PI / 2), 'sugar', { shadow: false }), HC = [0xd5efb8, 0xffd3df, 0xfff0b8, 0xc4ecd9, 0xe2d8ff];
+  const rnd = mulberry32(77), hill = kit.inst('Kopce', new T.SphereGeometry(1, low ? 12 : 18, low ? 6 : 8, 0, Math.PI * 2, 0, Math.PI / 2), 'sugar', { shadow: false }), HC = [0xd5efb8, 0xffd3df, 0xfff0b8, 0xc4ecd9, 0xe2d8ff];
   for (let k = 0; k < 64; k++) { const far = k % 2, a = k * 2.399, d = (far ? 560 : 400) + rnd() * 90, x = -60 + Math.cos(a) * d * 1.15, z = Math.sin(a) * d * 0.8, r = 46 + rnd() * 56; if (Math.abs(z) < 190 && x > -470 && x < 380) continue; hill({ p: [x, POOL - 3, z], s: [r * 1.25, r * (0.42 + rnd() * 0.3), r], color: HC[k % 5], yaw: rnd() * 6 }); }
 }
 
@@ -65,20 +88,46 @@ function galleries(kit, xBeam) {
     for(const y of [POOL+1,top-1]) enamel(new T.CylinderGeometry(2.1,2.1,1.8,low?8:14).translate(x,y,z),PAL.mint2);
   };
   kit.mats.cascade=kit.patch(kit.make({color:0xffffff,side:T.DoubleSide}), 'cascade',{
+    pars:`float current(vec2 p){
+      vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+      return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),
+                 mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);
+    }\n`,
     color:`vec2 p=vTex;
-      float lane=p.x*54.+.24*sin(19.*p.y+uTime*2.);
-      float streak=.5+.5*sin(lane+.62*sin(lane*2.35));
-      float foam=smoothstep(.73,1.,p.y)+.4*(1.-smoothstep(.0,.11,p.y));
-      float splash=sin(p.y*84.-uTime*12.+lane)*sin(p.y*43.-uTime*7.-lane*.38);
-      diffuseColor.rgb=mix(vec3(.24,.62,.68),vec3(.98,1.,1.),clamp(.24+streak*.32+foam+splash*.21,0.,1.));`,
-    glow:'outgoingLight+=diffuseColor.rgb*(.43+.32*streak);'
+      float travel=p.y*9.-uTime*2.7;
+      float mass=current(vec2(p.x*12.,travel*.45));
+      float strand=current(vec2(p.x*85.+mass*2.,travel*1.6));
+      float fleck=current(vec2(p.x*42.,travel*4.));
+      float foam=smoothstep(.72,1.,p.y+.11*fleck)+.26*(1.-smoothstep(0.,.20,p.y));
+      float edge=smoothstep(.38,.51,abs(p.x-.5));
+      if(edge>mass*.75+strand*.46) discard;
+      float mist=clamp(.06+strand*.56+mass*.22+foam+.30*fleck*p.y,0.,1.);
+      diffuseColor.rgb=mix(vec3(.10,.43,.54),vec3(.94,.99,1.),mist);`,
+    glow:'outgoingLight+=diffuseColor.rgb*(.25+.52*strand)+vec3(.37)*smoothstep(.72,.93,fleck)*mist;'
   });
   const rnd=mulberry32(716);
   for(const s of [-1,1]){
     const z=s*66;
     box(-12,23,z,112,3.8,14,PAL.cream);
     box(-12,23.5,z-s*7,112,1.15,.42,PAL.mint2);
-    for(const x of [-62,-31,5,39]) post(x,z,21.2);
+    const supports=[-62,-31,5,39];
+    for(const x of supports) post(x,z,21.2);
+    // Mělká klenba mezi sloupy s mátovým podhledem.
+    for(let i=1;i<supports.length;i++){
+      const left=supports[i-1], span=supports[i]-left, n=low?6:12;
+      const path=Array.from({length:n+1},(_,j)=>{
+        const a=Math.PI*j/n;
+        return [left+span*(1-Math.cos(a))*.5,9+11.7*Math.sin(a),z];
+      });
+      for(let j=1;j<=n;j++) solid(beam(path[j-1],path[j],2.65,1.45),PAL.cream);
+      if(!low) enamel(tube(path.map(([x,y])=>[x,y-.45,z-s*1.35]),.34,{sides:5}),PAL.mint2);
+    }
+    for(const y of [21.5,24.8]) box(-12,y,z-s*7,112,.5,1.1,PAL.cream);
+    for(const x of [-62,-30,5,39]){
+      const w=x===39?4:8;
+      box(x,28,z-s*6,w*2,.4,.5,PAL.mint2);
+      for(const d of [-w,0,w]) box(x+d,26.4,z-s*6,.42,3.2,.42,PAL.cream);
+    }
     for(const x of [-46,-13,23]){
       const sheet=new T.PlaneGeometry(10,1,low?4:12,low?5:12);
       const {position:p,uv}=sheet.attributes;
@@ -90,15 +139,29 @@ function galleries(kit, xBeam) {
       }
       sheet.computeVertexNormals();
       put('cascade',sheet,{name:'Vodopády',shadow:false});
-      for(let k=-2;k<=2;k++) solid(new T.IcosahedronGeometry(1.85,low?0:1).scale(1,.55,1.2).translate(x+k*2.3,POOL+.2,z-s*16),0xeaffff);
+      for(let k=-3;k<=3;k++){
+        const radius=1.35+1.25*rnd();
+        solid(new T.IcosahedronGeometry(radius,low?0:1).scale(1,.52,1.2)
+          .translate(x+k*1.72,POOL+.23,z-s*(15.9+rnd())),0xeaffff);
+      }
       const bx=x+11;
       box(bx,25.6,z,11,1.5,8,PAL.mint);
+      box(bx,26.35,z,11.6,.38,8.5,PAL.cream);
+      box(bx,26.55,z,10.6,.16,7.5,0x538449);
       for(let i=0;i<(low?5:12);i++){
         const r=1+rnd()*1.8;
-        solid(new T.IcosahedronGeometry(r,low?0:1).translate(bx+8*rnd()-4,26+r*.5,z+5*rnd()-2.5),[0x49864b,0x88af4e,0x32825e,0xf06159,0xffc72b][i%5]);
+        const px=bx+8*rnd()-4, pz=z+5*rnd()-2.5;
+        solid(new T.IcosahedronGeometry(r,low?0:1).scale(1,1.25,1).translate(px,26.45+r*.5,pz),
+          [0x307641,0x87b33d,0x216545][i%3]);
+        if(i%2===0){
+          enamel(new T.IcosahedronGeometry(.77,low?0:1).translate(px,26.75+r*1.62,pz),TRIO[i%3]);
+          if(!low) for(const d of [-1,1])
+            solid(new T.IcosahedronGeometry(1,0).scale(.92,.33,.52).rotateZ(.55*d)
+              .translate(px+.79*d,26.48+r*1.6,pz),0xa7cb3a);
+        }
       }
     }
-    if(!low) for(const x of [-62,-31,5,39]){
+    if(!low) for(const x of supports){
       for(const d of [-1,1]) {
         solid(beam([x,10,z],[x+d*8,21,z],.85),PAL.cream);
         solid(beam([x,18,z],[x+d*6,21,z],.52),PAL.mint);
@@ -125,5 +188,43 @@ function galleries(kit, xBeam) {
       solid(new T.CylinderGeometry(4,4,9,low?10:20).rotateZ(Math.PI/2).translate(xBeam,93,a),PAL.cream);
       enamel(new T.CylinderGeometry(1.85,1.85,10,low?8:16).rotateZ(Math.PI/2).translate(xBeam,93,a),PAL.mint2);
     }
+  }
+}
+
+// Průsvit taženého cukru zevnitř, odraz skleněné střechy zvenku.
+// Dutý plášť nechává střed dopravníku volný i pro kameru.
+function candyTunnel(kit, road) {
+  const { T, track, low, tube, put }=kit;
+  const start=track.def.cukrovar.marks.belt+49;
+  const along=d=>road.at(track.main,start+d,0,4.2);
+  const pts=Array.from({length:13},(_,i)=>along(i*6));
+  kit.mats.tunnel=kit.patch(kit.make({color:0xffffff,side:T.DoubleSide,shininess:86,specular:0x878787}), 'tunel',{
+    color:`float t=vTex.x/9.+vTex.y*3.+.013*sin(vTex.y*31.416);
+      float k=mod(floor(t),3.);
+      vec3 candy=k<.5?vec3(.69,.012,.027):k<1.5?vec3(1.,.51,.012):vec3(.017,.34,.058);
+      float thread=sin(t*113.097+sin(vTex.y*50.265));
+      float ripple=thread*.048+.036*sin(t*49.+sin(vTex.y*31.416)*2.);
+      float pocket=smoothstep(.35,.5,abs(fract(t)-.5));
+      float joint=band(t+.5,.045);
+      diffuseColor.rgb=candy*(.93+.085*thread-.29*joint-.17*pocket);`,
+    glow:`vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      vec2 roof=ray.xz/max(.22,ray.y+.035*thread)*vec2(2.4,3.8);
+      float pane=band(roof.x,.88)*band(roof.y,.86);
+      float arc=abs(ray.y)+ripple;
+      float strip=pow(max(0.,1.-abs(arc-.52)),16.);
+      float glint=smoothstep(.23,.89,arc)*(.07+.34*pane)+strip*(.13+.56*pane);
+      float inner=gl_FrontFacing?0.:1.;
+      float grazing=1.-abs(dot(normal,normalize(vViewPosition)));
+      outgoingLight*=.80;
+      outgoingLight+=diffuseColor.rgb*(.09+.18*inner+.19*grazing);
+      outgoingLight+=vec3(1.,.94,.83)*(glint+.17*joint+.12*grazing*grazing);`
+  });
+  const shell=tube(pts,12.25,{sides:low?24:48});
+  kit.mesh(shell,kit.mats.tunnel,'Cukrový tunel',true);
+  for(const d of [0,72]){
+    const [x,y,z]=along(d);
+    const lip=new T.TorusGeometry(12.25,.48,low?5:9,low?24:48)
+      .rotateY(Math.PI/2).rotateZ(.118).translate(x,y,z);
+    put('gloss',lip,{color:PAL.cream,name:'Lem tunelu'});
   }
 }

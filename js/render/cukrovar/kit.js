@@ -40,7 +40,12 @@ export function makeKit(track, quality, tex, names = false) {
     // sklo cukrové haly: bílá žebra bez textury
     frame: make({ vertexColors: true, shininess: 40, specular: 0x333333, emissive: 0x666058 }),
     // cukrová hůlka: šikmé pruhy podle délky trubky (uv.x = metry, uv.y = úhel); bílý základ dává barvu vrcholů
-    cane: patch(make({ vertexColors: true, shininess: 100, specular: 0x909090 }), 'cane', { color: 'diffuseColor.rgb=mix(vec3(1.,.985,.96),diffuseColor.rgb,band(vTex.x*.19+vTex.y,.5));', glow: 'outgoingLight+=diffuseColor.rgb*.3;' }),
+    cane: patch(make({ vertexColors: true, shininess: 100, specular: 0x909090 }), 'cane', { color: `
+      // Podélný mátový profil u pevných okrajů, výstražné šrafy u otevřených hran.
+      float mintRail=step(diffuseColor.r+.1,diffuseColor.g);
+      float stripe=mix(band(vTex.x*.19+vTex.y,.5),band(vTex.y*2.,.57)*(1.-band(vTex.x*.17,.08)),mintRail);
+      diffuseColor.rgb=mix(vec3(1.,.95,.83),diffuseColor.rgb,stripe);`,
+      glow: 'outgoingLight+=diffuseColor.rgb*.23;'+skylight }),
     // cukr: bílá krupice s jiskřením
     sugar: patch(make({ vertexColors: true, shininess: 60, specular: 0x555555 }), 'sugar', { color: 'vec2 g=floor((vPos.xz+vPos.yy*vec2(.7,.31))*7.); diffuseColor.rgb*=.9+.13*h2(g);', glow: low ? 'outgoingLight+=diffuseColor.rgb*.22;' : 'outgoingLight+=diffuseColor.rgb*.22+step(.985,h2(g+floor(uTime*1.6+h2(g.yx)*9.)))*.55;' }),
   };

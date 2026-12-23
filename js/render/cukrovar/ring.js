@@ -38,6 +38,23 @@ export function buildRing(kit) {
   const place = (k) => { for (let i = 0; i < n; i++) { const [a, b, y, c] = P[i]; N.set(Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)); o.position.set(Math.cos(a) * R, Math.sin(a) * R, 0).addScaledVector(N, r + 0.1); o.quaternion.setFromUnitVectors(Z, N).multiply(Q.setFromAxisAngle(Z, y)); o.scale.setScalar(Math.max(0.001, k)); o.updateMatrix(); bits.setMatrixAt(i, o.matrix); if (c !== undefined) bits.setColorAt(i, C.set(c)); } bits.instanceMatrix.needsUpdate = true; };
   const P = Array.from({ length: n }, () => [rnd() * 6.283, rnd() * 6.283, rnd() * 3.14, BC[Math.floor(rnd() * 6)]]); place(1); bits.computeBoundingSphere(); spin.add(bits);
 
+  // Z kroužku tečou na obou stranách dva prameny do sběrných misek.
+  kit.mats.pour=kit.patch(kit.make({color:0xffffff,shininess:105,specular:0x888888}), 'proud',{
+    color:`float v=vTex.x-uTime*5.;
+      float u=vTex.y+.012*sin(.53*v+vTex.y*12.566);
+      float fibre=sin(u*144.51+sin(v*.83))*.5+.5;
+      diffuseColor.rgb=mix(vec3(.81,.021,.022),vec3(1.,.51,.018),smoothstep(.2,.3,sin(u*12.566)));
+      diffuseColor.rgb*=.79+.27*fibre;`,
+    glow:`float rim=1.-abs(dot(normal,normalize(vViewPosition)));
+      outgoingLight+=diffuseColor.rgb*.29+vec3(1.,.76,.42)*(.39*rim*rim+.14*pow(fibre,6.));`
+  });
+  for(const sign of [-1,1]){
+    const z=sign*22;
+    const pts=[[9,31,z],[12,26,z],[14,20,z],[14,8,z],[14,POOL+2,z]];
+    kit.put('pour',kit.tube(pts,u=>3.7-.85*Math.sin(u*Math.PI),{sides:low?12:24,flat:.82}),{name:'Proudy cukru'});
+    for(const [y,r,c] of [[POOL+1,6,PAL.cream],[POOL+2.25,5.25,PAL.mint2],[POOL+2.65,4.7,PAL.yellow]])
+      kit.put('gloss',new T.CylinderGeometry(r,r-.36,1.8,low?12:24).translate(14,y,z),{color:c,name:'Misky'});
+  }
   // ---------- válce a stojany ----------
   const rr = 10, a = 34 * Math.PI / 180, L = 46, roll = [];
   const face = kit.patch(kit.make({ color: 0xffffff, shininess: 90, specular: 0x777777 }), 'valec', { color: 'diffuseColor.rgb=mix(vec3(.46,.80,.67),vec3(1.,.95,.86),band(vTex.x*9.,.16));' });
@@ -53,7 +70,19 @@ export function buildRing(kit) {
 
   let shown = -1; kit.ticks.push((t, world) => { spin.rotation.x = -t * TURN; for (const m of roll) m.rotation.x = t * TURN * RO / rr;
     // kolo vedoucího auta; mimo závod (náhledy, volná jízda) je kroužek hotový
-    let want = 2; const race = world?.race; if (race && world.karts.length) { const lap = Math.max(0, Math.floor(Math.max(...world.karts.map((k) => k.dist)) / track.main.len)); want = race.laps > 1 ? Math.min(2, lap * 2 / (race.laps - 1)) : 1; }
-    stage.now = stage.now === undefined || !race || t < 1 ? want : stage.now + Math.max(-0.02, Math.min(0.006, want - stage.now)); stage.value = stage.now;
+    let want=2;
+    const race=world?.race;
+    if(race && world.karts.length){
+      // První várka se vybarví ještě před prvním skokem. Posyp patří poslednímu kolu.
+      const distance=Math.max(0,...world.karts.map(k=>k.dist));
+      const paint=Math.min(1,distance/(track.main.gap0*.8));
+      const lap=Math.floor(distance/track.main.len);
+      want=lap===0 ? paint : race.laps>1 && lap>=race.laps-1 ? 2 : 1;
+    }
+    const dt=Math.max(0,t-(stage.last??t));
+    stage.now=stage.now===undefined || !race || t<1 || t<stage.last ? want :
+      stage.now+Math.max(-1.2*dt,Math.min(.6*dt,want-stage.now));
+    stage.last=t;
+    stage.value=stage.now;
     const k = Math.max(0, Math.min(1, stage.now - 1)); if (Math.abs(k - shown) > 0.02 || (k !== shown && (k === 0 || k === 1))) { shown = k; bits.visible = k > 0; if (k > 0) place(k); } });
 }
