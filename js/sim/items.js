@@ -49,7 +49,8 @@ export class Items {
     this.track = track; this.respawn = FREQ[freq] || 0; this.on = this.respawn > 0; this.rnd = mulberry32(seed * 31 + 7);
     this.boxes = []; this.ents = []; this.fish = []; this.nextId = 1; this.stat = { picked: 0, used: 0, hits: 0, blocked: 0, fish: 0 };
     const m = track.main, A = {};
-    if (fish) for (const o of objects || []) if (o.t === 'fish') for (let i = 0; i < (o.n || 5); i++) { m.at(o.s + i * (o.gap || 4), o.d || 0, A); this.fish.push({ x: A.x, y: A.y, z: A.z, t: 0 }); }
+    // rib = jméno souběžné cesty, h = výška nad pásem, dh = její přírůstek na rybku (stopa skoku přes propast)
+    if (fish) for (const o of objects || []) if (o.t === 'fish') { const r = o.rib ? track.branches.find((b) => b.name === o.rib) : m; for (let i = 0; i < (o.n || 5); i++) { r.at(o.s + i * (o.gap || 4), o.d || 0, A); this.fish.push({ x: A.x, y: A.y + (o.h || 0) + i * (o.dh || 0), z: A.z, t: 0 }); } }
     this.live = this.on || this.fish.length > 0;
     if (!this.on) return;
     for (const o of objects || []) {

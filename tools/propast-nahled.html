@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Náhled Pendrekové propasti</title>
+<style>html,body{margin:0;height:100%;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js"}}</script></head><body><canvas id="c"></canvas>
+<script type="module">
+// Vývojový náhled scény bez závodu (rychlé načtení): tools/propast-nahled.html?delka=long|classic&gfx=high.
+// window.__shot([x, y, z], [cíl], fov) překreslí snímek; window.__at(s, { rib, back, up, side }) je pohled z herní kamery.
+import * as THREE from 'three';
+import { installLook } from '../js/render/look.js';
+import { Assets } from '../js/render/assets.js';
+import { Track } from '../js/sim/track.js';
+import { longCourse } from '../js/sim/long-course.js';
+import { atmosphereOf } from '../js/render/atmosphere-data.js';
+import { buildTrack } from '../js/render/trackmesh.js';
+import base from '../tracks/pendrekova-propast.js';
+const A = new URLSearchParams(location.search), q = A.get('gfx') || 'high', W = +A.get('w') || 1280, H = +A.get('h') || 720;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); installLook(renderer, q);
+await Assets.load(renderer, q, /propast/);
+const track = new Track(A.get('delka') === 'classic' ? base : longCourse(base)), scene = new THREE.Scene(), atm = atmosphereOf('pendrekova-propast', q);
+scene.background = new THREE.Color(atm.horizon); scene.fog = new THREE.Fog(atm.horizon, atm.near, atm.far);
+const hemi = new THREE.HemisphereLight(atm.fill, atm.ground, atm.hemi * 0.9), sun = new THREE.DirectionalLight(atm.key, atm.sun * 1.07); sun.position.set(...atm.direction).multiplyScalar(100); scene.add(hemi, sun);
+const t0 = performance.now(), mesh = buildTrack(track, q, Assets.tex); scene.add(mesh); window.__build = Math.round(performance.now() - t0);
+// zástupné auto pro měřítko (2,4 × 1,2 × 3 m)
+const kart = new THREE.Group(); kart.add(new THREE.Mesh(new THREE.BoxGeometry(2, 0.9, 2.8).translate(0, 0.75, 0), new THREE.MeshPhongMaterial({ color: 0xff7eb6 })), new THREE.Mesh(new THREE.SphereGeometry(0.75, 14, 10).translate(0, 1.9, -0.2), new THREE.MeshPhongMaterial({ color: 0xe79a4d }))); scene.add(kart);
+const cam = new THREE.PerspectiveCamera(62, W / H, 0.3, 1200);
+window.__scene = scene; window.__track = track; window.__info = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, build: window.__build, missing: Assets.missing });
+window.__shot = (p, at, fov = 62, time = 3) => { cam.position.set(...p); cam.lookAt(...at); cam.fov = fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); mesh.userData.flow?.(time); mesh.userData.cullCave?.(cam); renderer.render(scene, cam); return window.__info(); };
+window.__at = (s, { rib = '', d = 0, back = 6.6, up = 4.2, look = 9, lookUp = 1.2, side = 0, fov = 66 } = {}) => {
+  const r = rib ? track.branches.find((b) => b.name === rib) : track.main, a = r.at(s, d, {}), yaw = a.yaw + side, sx = Math.sin(a.yaw), sz = Math.cos(a.yaw), lx = Math.sin(yaw), lz = Math.cos(yaw);
+  kart.position.set(a.x, a.y, a.z); kart.rotation.y = a.yaw; return window.__shot([a.x - sx * back, a.y + up, a.z - sz * back], [a.x + lx * look, a.y + lookUp + a.ty * look, a.z + lz * look], fov); };
+window.__ready = true;
+</script></body></html>

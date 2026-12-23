@@ -5,6 +5,11 @@ export const ATM = {
     glow:0x673770,ground:0x3e9eac,fill:0xffddfa,key:0xffdfec,hemi:1.55,sun:1.65,
     near:22,far:185,direction:[.24,.86,.37]
   },
+  'pendrekova-propast':{
+    horizon:0x123066,zenith:0x0a0a1c,cloudTop:0x3a2a5c,cloudBottom:0x16122a,
+    glow:0x6a4a8a,ground:0x2c2a58,fill:0xa9bcff,key:0xe4dcff,hemi:.92,sun:.95,
+    near:90,far:620,direction:[.3,.84,.25]
+  },
   'zmrzlinovy-pohar': {
     horizon:0x9fe5fa,zenith:0x3e70df,cloudTop:0xfff4e3,cloudBottom:0xb1a3e4,
     glow:0xffdfa9,ground:0xde978e,hemi:1.04,sun:1.94,near:104,far:420

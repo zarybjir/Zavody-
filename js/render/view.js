@@ -194,7 +194,7 @@ export class ChaseCam {
     // Na otevřené římse pomalu rozšířit pohled dolů, bez pohybu při
     // vypnuté dynamické kameře. Za zatáčkou dál platí kontrola stěn.
     let open=0;
-    if(action && track.id==='pendrekova-jeskyne' && k.rib===0){
+    if(action && (track.id==='pendrekova-jeskyne'||track.id==='pendrekova-propast') && k.rib===0){
       const road=track.main;
       for(const ahead of [0,8,16]){
         const i=road.index((k.ms+ahead)%road.len);
@@ -227,7 +227,7 @@ export class ChaseCam {
         }
       }
     }
-    track.ground(cx, track.plan?pos.y+.5:cy+3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem
+    track.ground(cx, track.plan?pos.y+.5:track.def.propast?pos.y+2.5:cy+3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem (v propasti vedou cesty nad sebou: nehledat vyšší patro)
     this.cam.position.set(cx, cy, cz);
     const look=7+this.lift*3,side=back?0:this.sweep*1.6;
     this.cam.lookAt(pos.x+sx*look-sz*side,lerp(this.y,pos.y,.5)+1.3-this.lift*.85-this.ledge*1.4,pos.z+sz*look+sx*side);

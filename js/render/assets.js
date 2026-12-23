@@ -8,6 +8,7 @@ import { atmosphereOf,skyWeights } from './atmosphere-data.js';
 import { GLTFLoader } from '../../lib/GLTFLoader.js';
 
 const V = new URL(import.meta.url).search;   // ?v=<sestavení> jako u modulů, aby se podklady po vydání načetly znovu
+let skip = null;
 const url = (p) => new URL('../../assets/' + p, import.meta.url).href.split('?')[0] + V;
 const withTimeout=(p,ms)=>new Promise(resolve=>{
   const timer=setTimeout(()=>resolve(null),ms);
@@ -28,6 +29,12 @@ function detail(img, aniso, gray, maxSize, target=242) {
   g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   return t;
+}
+// obrázek → opakovatelná textura beze změny barev (povrchy Pendrekové propasti)
+function plain(img, aniso, maxSize) {
+  let src = img; const k = Math.min(1, maxSize / img.width);
+  if (k < 1) { src = document.createElement('canvas'); src.width = img.width * k; src.height = img.height * k; src.getContext('2d').drawImage(img, 0, 0, src.width, src.height); }
+  const t = new THREE.Texture(src); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
 // Reliéf pečených sušenek. Šikmé řady navazují na všech čtyřech okrajích dlaždice.
 function sponge(aniso, size = 1024) {
@@ -85,7 +92,7 @@ function softDetail(kind, size, aniso) {
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;
   t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso;return t;
 }
-const image = (p) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url(p); });
+const image = (p) => skip && !skip.test(p) ? Promise.resolve(null) : new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url(p); });
 
 // Sdílená síť z GLB, materiál jednotlivých vozů se uvolní se scénou.
 export function paintedModel(name){
@@ -106,9 +113,10 @@ export const Assets = {
   ui: {},       // jméno → adresa obrázku pro HUD a menu (ikony předmětů, portréty jezdců j0–j10), jen načtené
   missing: [], // seznam nenačtených textur a modelů pro diagnostiku
   // V nízké kvalitě se načítají stejné textury, jen v menším rozlišení.
-  async load(renderer, quality) {
+  // only = regulární výraz jmen (jen vývojové náhledy: ostatní modely, ikony a textury se nenačtou)
+  async load(renderer, quality, only) {
     const aniso = Math.min(quality === 'high' ? 8 : 2, renderer.capabilities.getMaxAnisotropy());
-    const jobs = [];
+    const jobs = []; skip = only || null;
     const cap = Math.min(renderer.capabilities.maxTextureSize, quality === 'low' ? 512 : 2048);
     this.missing = [];
     // Po opakovaném načtení nesmí zůstat starý model nebo textura, která tentokrát chybí.
@@ -124,14 +132,16 @@ export const Assets = {
         try { if (img) { this.tex[key] = detail(img, aniso, false, cap, target); return; } } catch (e) { console.warn(file, e); }
         this.missing.push(file);
       }));
+    for (const key of ['skala', 'fondan', 'pendrek', 'cukr', 'prkna']) { const file = `tex/propast-${key}.webp`;
+      jobs.push(withTimeout(image(file), 25000).then((img) => { if (img) this.tex['p-' + key] = plain(img, aniso, cap); else this.missing.push(file); })); }
     // Obloha je procedurální, bez externí textury.
     for (const name of ['bonbon', 'slehacka', 'klubicko', 'stit', 'magnet', 'trojka', 'vlna', 'gumy', 'zed', 'krabice', 'rybicka', ...Array.from({ length: 11 }, (x, i) => 'j' + i)])
       jobs.push(withTimeout(image('ui/' + name + '.png'), 8000).then((img) => { if (img) this.ui[name] = img.src; }));
     // Nejdřív povrchy a obloha, aby je desítky modelů na pomalém připojení nevytlačily.
     await Promise.all(jobs); jobs.length = 0;
     const gl = new GLTFLoader();
-    for (const name of ['bridlice', 'masiv', 'geoda', 'zed-pernik', 'zed-smetana', 'panda', 'dracek', 'pistacie', 'boruvka', 'myval', 'karamel-gt', 'vzducholod', 'temper', 'auto-kosicek', 'auto-kosicek-t', 'auto-kosicek-l', 'auto-kobliha', 'auto-kobliha-t', 'auto-rolada', 'auto-rolada-t', 'auto-dortik', 'auto-dortik-t', 'auto-dortik-l', 'auto-makronka', 'auto-makronka-t', 'auto-kornout', 'auto-kornout-t', 'auto-kornout-l', 'p-rybicka', 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit', 'kluzak', 'plamen', 'jiskra', 'stupne', 'podstavec', 'podstavec-t', 'k-kosicek', 'k-kosicek-t', 'k-zmrzlina', 'k-zmrzlina-t', 'k-lizatko', 'k-lizatko-t', 'k-zele', 'k-zele-t', 'k-susenka', 'k-susenky', 's-dort', 's-livance', 's-muffin', 's-nanuk', 's-pohar', 's-tresne', 's-jahoda', 's-kobliha', 'k-dort', 'k-dort-t', 'dum3', 'mdum3', 'mdum3-t', 'plot', 'portal', 'tunel-zebro', 'brana-sloup', 'brana-pas', 'rampa-bok'])
-      jobs.push(withTimeout(gl.loadAsync(url('models/' + name + '.glb')), 30000).then((g) => { if (g && g.scene) this.models[name] = g.scene; else this.missing.push('models/' + name + '.glb'); }));
+    for (const name of ['propast-rimsa', 'propast-stena', 'propast-jehla', 'propast-medvidek', 'bridlice', 'masiv', 'geoda', 'zed-pernik', 'zed-smetana', 'panda', 'dracek', 'pistacie', 'boruvka', 'myval', 'karamel-gt', 'vzducholod', 'temper', 'auto-kosicek', 'auto-kosicek-t', 'auto-kosicek-l', 'auto-kobliha', 'auto-kobliha-t', 'auto-rolada', 'auto-rolada-t', 'auto-dortik', 'auto-dortik-t', 'auto-dortik-l', 'auto-makronka', 'auto-makronka-t', 'auto-kornout', 'auto-kornout-t', 'auto-kornout-l', 'p-rybicka', 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit', 'kluzak', 'plamen', 'jiskra', 'stupne', 'podstavec', 'podstavec-t', 'k-kosicek', 'k-kosicek-t', 'k-zmrzlina', 'k-zmrzlina-t', 'k-lizatko', 'k-lizatko-t', 'k-zele', 'k-zele-t', 'k-susenka', 'k-susenky', 's-dort', 's-livance', 's-muffin', 's-nanuk', 's-pohar', 's-tresne', 's-jahoda', 's-kobliha', 'k-dort', 'k-dort-t', 'dum3', 'mdum3', 'mdum3-t', 'plot', 'portal', 'tunel-zebro', 'brana-sloup', 'brana-pas', 'rampa-bok'])
+      if (!only || only.test(name)) jobs.push(withTimeout(gl.loadAsync(url('models/' + name + '.glb')), 30000).then((g) => { if (g && g.scene) this.models[name] = g.scene; else this.missing.push('models/' + name + '.glb'); }));
     await Promise.all(jobs);this.missing.sort();
   },
 };

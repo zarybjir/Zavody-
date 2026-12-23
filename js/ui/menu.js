@@ -86,6 +86,7 @@ const scenery = [
 ];
 export function trackArt(id) {
   if(id==='pendrekova-jeskyne')return '<div class="track-art cave" aria-hidden="true"></div>';
+  if(id==='pendrekova-propast')return '<div class="track-art abyss" aria-hidden="true"></div>';
   const i = scenery.indexOf(id);
   if (i < 0) return '';
   return `<div class="track-art" aria-hidden="true" style="--tile:${(i%3)*50}% ${Math.floor(i/3)*100/3}%"></div>`;

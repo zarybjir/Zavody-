@@ -85,7 +85,7 @@ function shapes(hi, low) {
 
 export function buildDecor(track, quality) {
   const root = new THREE.Group(); root.userData.cull = () => {};
-  if(track.id==='pendrekova-jeskyne'){root.userData.animate=()=>{};return root;}
+  if(track.id==='pendrekova-jeskyne'||track.id==='pendrekova-propast'){root.userData.animate=()=>{};return root;}
   const low = quality === 'low', hi = quality === 'high', G = shapes(hi, low), half = track.size / 2, { grid, ok, items } = track.scenery, tile = low ? TILE_LOW : TILE, far = low ? FAR_LOW : FAR;
   // modely velkých dekorací (assets/models/d-*.glb); kde model chybí, kreslí se tvar z kódu
   const clock = { value: 0 }, leaves = mint(clock), MATS = { tuft: leaves.mat };

@@ -4,7 +4,7 @@ export const introDuration = 4.8;
 
 // Výrazný otevřený úsek se hledá jen při startu, včetně prodloužených tratí.
 export function introSpot(road,id) {
-  if(id==='pendrekova-jeskyne')return {gallery:true};
+  if(id==='pendrekova-jeskyne'||id==='pendrekova-propast')return {gallery:true};
   let best=-Infinity, spot=0;
   for(let i=0;i<road.n;i++){
     if(road.deco[i]===DECO.tunnel || road.gap[i]) continue;
