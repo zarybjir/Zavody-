@@ -38,16 +38,18 @@ export function shapeOf(track) {
   const openings = [];
   const mouthOf = (r, from, to) => { for (let i = from; i !== to; i += Math.sign(to - from)) { const j = i + Math.sign(to - from); if (rAt(r, i) > W.RW !== rAt(r, j) > W.RW) return i; } return from; };
   const iM = mouthOf(main, main.index(S.mouth - 30), main.index(S.mouth + 60)), iL = mouthOf(ledge, 8, ledge.segs - 1), iB = main.index(S.wall);
+  // šířka otvoru podle úhlu, pod kterým silnice stěnu protíná (šikmý průjezd potřebuje širší), side = rezerva po stranách
+  const slant = (r, i, side) => { const q = rAt(r, i), l = Math.hypot(r.tx[i], r.tz[i]), c = Math.max(0.42, Math.abs((r.px[i] * r.tx[i] + r.pz[i] * r.tz[i]) / q / l)); return 2 * (r.hw[i] + side) / c; };
   const open = (id, r, i, w, h, up) => openings.push({ id, th: thOf(r.px[i], r.pz[i]), y: r.py[i] + up, w, h, floor: r.py[i], rib: r.id, s: r.s[i] });
-  open('most', main, iB, 34, 24, 8); open('usti', main, iM, 24, 17, 5.6); open('spodni', ledge, iL, 19, 13, 4.2);
+  open('most', main, iB, 34, 24, 8); open('usti', main, iM, slant(main, iM, 5), 17, 5.6); open('spodni', ledge, iL, slant(ledge, iL, 3), 13, 4.2);
   if (long) { const i = main.index(S.lip); open('reka', main, i, 46, 25, 7); }
   // okna galerií: tam, kde hlavní tunel vede těsně za stěnou (r do 189 m)
   let last = -1e9;
   for (let i = main.index(S.gate + 30); i < main.index(S.mouth - 40); i++) {
-    if (rAt(main, i) > 189.5 || main.s[i] - last < 21) continue;
+    if (rAt(main, i) > 189.5 || main.s[i] - last < 25) continue;
     const j = Math.min(main.segs - 1, i + 3), th = thOf(main.px[j], main.pz[j]), y = main.py[j] + 4.6;
     if (openings.some((o) => Math.abs(dth(o.th, th)) * RAD * W.RW < (o.w + 16) / 2 && Math.abs(o.y - y) < (o.h + 9) / 2)) continue;
-    open('okno', main, j, 14, 8.4, 4.4); last = main.s[i];
+    open('okno', main, j, 18.5, 9.6, 4.9); last = main.s[i];
   }
   // poloha v otvoru: < 1 uvnitř elipsy (mocnina 2,6 = mírně hranatá)
   const holeAt = (o, th, y) => (Math.abs(dth(th, o.th)) * RAD * W.RW / (o.w / 2)) ** 2.6 + (Math.abs(y - o.y) / (o.h / 2)) ** 2.6;

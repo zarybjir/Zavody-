@@ -40,10 +40,11 @@ export function syrupKit(kit, lights, lip) {
           vec3 R=reflect(-V,n); float ndv=max(dot(n,V),0.), fr=.07+.55*pow(1.-ndv,4.);
           // okolí: švestková skála, nad hlavou teplé skvrny luceren, z propasti modrá
           vec3 toLip=uLip-vP; float dl=length(toLip), open=vA.z; float az=max(dot(R,normalize(vec3(-uLip.x,14.,-uLip.z))),0.);
-          float sky=texture2D(tN,R.xz*.8+vec2(vP.x+vP.z,vP.x-vP.z)*.004).r; vec3 env=mix(vec3(.008,.005,.010),vec3(.040,.018,.026),smoothstep(-.1,.8,R.y))+vec3(1.,.86,.98)*smoothstep(.56,.68,sky)*smoothstep(.05,.5,R.y)*.8+vec3(.17,.34,.68)*pow(az,3.)*open*(1.-.6*fall)+vec3(.62,.58,.72)*fall*smoothstep(.55,.72,a.r)*.8+vec3(.16,.01,.02)*smoothstep(.35,.0,abs(fract((R.x*1.7+R.z*2.3)*1.3)-.5))*.35*smoothstep(.1,.6,R.y);
+          float sky=texture2D(tN,vec2(dot(R,S)*1.5+q.x*.021,dot(R,F)*.32+q.y*.006)).r; vec3 env=mix(vec3(.004,.002,.005),vec3(.018,.008,.012),smoothstep(-.1,.8,R.y))+vec3(1.1,.95,1.05)*smoothstep(.59,.66,sky)*smoothstep(.05,.5,R.y)*.75+vec3(.17,.34,.68)*pow(az,3.)*open*(1.-.8*fall)+vec3(.16,.01,.02)*smoothstep(.35,.0,abs(fract((R.x*1.7+R.z*2.3)*1.3)-.5))*.35*smoothstep(.1,.6,R.y);
           vec3 spec=vec3(0.), dif=vec3(.0);
           for(int i=0;i<${n};i++){ vec3 l=uL[i].xyz-vP; float d=length(l); l/=d; float rl=max(dot(R,l),0.), at=1./(1.+d*d*.0022); spec+=uC[i]*at*(pow(rl,260.)*7.+pow(rl,34.)*.42); float w=max(0.,1.-d/(uL[i].w*1.5)); dif+=uC[i]*w*w*(.45+.55*max(dot(n,l),0.)); }
-          vec3 col=vec3(.012,.006,.013)+dif*vec3(.035,.02,.03)+env*(fr+.06)+spec*(.42+fr);
+          vec3 col=vec3(.006,.003,.007)+dif*vec3(.018,.010,.014)+env*(fr+.06)+spec*(.42+fr);
+          col+=vec3(.50,.46,.60)*fall*smoothstep(.52,.66,a.r)*smoothstep(.42,.62,b.r)*(.35+.65*open);   // stříbrné stužky v pádu
           vec3 pink=mix(vec3(.66,.10,.30),vec3(1.,.42,.66),clamp(f.a*.75+h*.7-.12,0.,1.))*(vec3(.40,.36,.46)*(.62+.38*n.y)+dif*1.0+vec3(.24,.20,.26)*open);
           col=mix(col*(1.-.45*smoothstep(.45,.62,foam)*(1.-k)),pink+spec*.05,k);
           gl_FragColor=vec4(col,1.);

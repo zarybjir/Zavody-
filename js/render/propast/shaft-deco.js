@@ -2,7 +2,7 @@
 // planDeco rozmístí kusy (bez překryvů, mimo otvory, cesty a pruhy pro vodopády) a vyhloubí jim lůžka; buildDeco je postaví.
 import { mulberry32 } from '../../core/util.js';
 import { polar, dth, noise } from './shape.js';
-import { MATNE } from './shaft.js';
+import { MATNE, MOKRE } from './shaft.js';
 const M = Math.PI / 180 * 170;
 
 // svislé pruhy bez výzdoby pro vodopády (stupně th); ostatní moduly je najdou v sh.fallLanes
@@ -28,12 +28,12 @@ export function planDeco(kit, sh, env) {
 
   // vzdálené cesty: úzké krémové římsy; { th0, th1, y, dy } (dy = stoupání po délce)
   for (const [a, b, y, dy] of [[-22, 44, -34, 10], [52, 104, -62, -8], [178, 262, -40, 8], [-98, -30, -72, 12], [120, 200, -104, 10], [-6, 66, 104, -8], [-84, -28, 96, 7], [62, 108, 62, 6]]) {
-    const n = Math.round((b - a) * M / 3.2), st = []; for (let i = 0; i <= n; i++) { const th = a + (b - a) * i / n, yy = y + dy * smooth(0, 1, i / n) + 1.6 * noise(th * 0.09, y, 2); st.push({ th, y: yy }); if (i % 3 === 0) { take(th, yy + 2.5, 5, 6); beds.push({ th, y: yy + 3.4, w: 5.5, h: 4.2, r: 0, box: 1, path: 1, deep: 1 }); } }
+    const n = Math.round((b - a) * M / 3.2), st = []; for (let i = 0; i <= n; i++) { const th = a + (b - a) * i / n, yy = y + dy * smooth(0, 1, i / n) + 1.6 * noise(th * 0.09, y, 2); st.push({ th, y: yy }); if (i % 3 === 0) { take(th, yy + 2.5, 5, 6); beds.push(st[i].bed = { th, y: yy + 3.4, w: 6, h: 4.2, r: 0, box: 1, path: 1, deep: 1 }); } }
     plan.paths.push({ st, y });
   }
   // předem daná místa pro hlavní záběry: [druh, th, y, velikost]
   const put = {
-    snail(th, y, d) { const R = d / 2; if (!free(th, y, R, R, 1.5, 7.5)) return false; const [m, lim] = mean(th, y, R, R), r = Math.min(m, lim) + 0.2; beds.push({ th, y, w: R * 1.02, h: R * 1.02, r }); plan.snails.push({ th, y, d, r, spin: rnd() * 6.3 }); take(th, y, R, R); return true; },
+    snail(th, y, d) { const R = d / 2; if (!free(th, y, R, R, 1.5, 7.5)) return false; const [m, lim] = mean(th, y, R, R), r = Math.min(m, lim) + 0.2; beds.push({ th, y, w: R * 1.12, h: R * 1.12, r }); plan.snails.push({ th, y, d, r, spin: rnd() * 6.3 }); take(th, y, R, R); return true; },
     stack(th, y, n, w) { const H = n * 2.55 * w / 5, p = w * 1.05; if (!free(th, y + H / 2 - 2, p, H / 2 + 4, 0.8) || !under(th, y, w * 1.2)) return false; const [m, lim] = mean(th, y + H / 2, w * 0.5, H / 2), rc = Math.min(m - w * 0.12, lim - w * 0.5, back(th, y, w * 1.2)); beds.push({ th, y: y + H / 2 + 1, w: w * 0.62, h: H / 2 + 0.5, r: rc + w * 0.52, box: 1 }); plan.stacks.push({ th, y, n, w, r: rc, seed: Math.floor(rnd() * 1e6) }); plan.shelves.push({ th: th + (rnd() - 0.5) * 1.5 / M, y, r: rc + 0.4, s: w * (1.02 + 0.3 * rnd()), k: 0.8 + rnd() * 0.5, lamp: true, w }); take(th, y + H / 2 - 2, p, H / 2 + 4); take(th, y - w, w * 0.6, w * 1.1); return true; },
     shelf(th, y, s) { if (!free(th, y - 1, s, s * 0.8, 0.5) || !under(th, y, s)) return false; const r = Math.min(rockR(th, y - 1.5) - 0.12 * s, back(th, y, s)); plan.shelves.push({ th, y, r, s, k: 0.7 + rnd() * 0.6, lamp: true, w: 0 }); take(th, y - 1, s * 0.9, s * 0.8); take(th, y - s, s * 0.5, s); return true; },
     wall(th, y, s) { if (!free(th, y, s * 0.35, s * 0.75, 0)) return false; let lim = 1e9; for (const b of [-1, -0.5, 0, 0.5, 1]) lim = Math.min(lim, maxR(th, y + b * s)); plan.walls.push({ th, y, r: Math.min(rockR(th, y) + 0.05 * s, lim + 1 - 0.28 * s), s }); take(th, y, s * 0.3, s * 0.8); return true; },
@@ -52,7 +52,7 @@ export function planDeco(kit, sh, env) {
   fill(24, () => put.shelf(rnd() * 360, Y(-70, 108), 7 + rnd() * 5));
   // cesty: poloměr podle hotové skály, jen mírně před stěnou
   for (const b of beds) if (b.path) b.r = Math.min(rockR(b.th, b.y), maxR(b.th, b.y)) + 1.5;
-  for (const p of plan.paths) { const raw = p.st.map((q) => Math.min(rockR(q.th, q.y + 3), maxR(q.th, q.y + 3))); p.st.forEach((q, i) => { let s = 0, n = 0; for (let k = -6; k <= 6; k++) if (raw[i + k]) { s += raw[i + k]; n++; } q.b = s / n + 1; q.a = q.b - 7.6; }); }
+  for (const p of plan.paths) { const raw = p.st.map((q) => Math.min(rockR(q.th, q.y + 3), maxR(q.th, q.y + 3))); p.st.forEach((q, i) => { let s = 0, n = 0; for (let k = -6; k <= 6; k++) if (raw[i + k]) { s += raw[i + k]; n++; } const e = smooth(0, 6, i) * smooth(0, 6, p.st.length - 1 - i); q.b = s / n + 1; q.a = q.b - 1 - 6.6 * e; if (q.bed) q.bed.r = q.b + 0.3; }); }
   return plan;
 }
 
@@ -70,9 +70,9 @@ export function buildDeco(kit, sh, env, plan) {
     const back = new T.CircleGeometry(0.99, 20).translate(0, 0, 0.015), hub = new T.SphereGeometry(w * 0.62, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(0, 0, 0.03);
     return kit.mergeGeo([g, rim, back, hub]);
   };
-  kit.mats.snek = kit.gloss({ map: null, bumpMap: null, shininess: 170, specular: 0x9a94a4, reflectivity: 0.035 }, { key: 'snek' }); kit.mats.snek.name = 'propast/snek';
+  kit.mats.snek = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, specular: 0 }), { key: 'snek', frag: MOKRE }); kit.mats.snek.name = 'propast/snek';
   const snails = inst('Lékořicoví šneci', snail(low ? 20 : 32, [[-0.5, 0], [-0.3, 0.72], [0, 1], [0.3, 0.72], [0.5, 0]]), 'snek', { far: 430 }), snailsFar = inst('Lékořicoví šneci v dálce', snail(26, [[-0.5, 0], [-0.2, 0.92], [0.2, 0.92], [0.5, 0]]), 'snek', { far: 430 });
-  for (const s of plan.snails) { const R = s.d / 2, z = R > 8 ? 0.7 : 0.4; ((Math.abs(dth(s.th, -165)) < 48 && s.y > 30) || (Math.abs(dth(s.th, 112)) < 32 && s.y > -10) ? snails : snailsFar)({ p: polar(s.th, s.r - z, s.y), q: new T.Quaternion().setFromEuler(new T.Euler(0, yawOf(s.th), 0)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), s.spin)), s: R, color: 0x0d070c, key: 's' + Math.floor(sector(s.th) / 3) }); }
+  for (const s of plan.snails) { const R = s.d / 2, z = R > 8 ? 1.3 : 0.8; ((Math.abs(dth(s.th, -165)) < 48 && s.y > 30) || (Math.abs(dth(s.th, 112)) < 32 && s.y > -10) ? snails : snailsFar)({ p: polar(s.th, s.r - z, s.y), q: new T.Quaternion().setFromEuler(new T.Euler(0, yawOf(s.th), 0)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), s.spin)), s: R, color: 0x0d070c, key: 's' + Math.floor(sector(s.th) / 3) }); }
 
   // ---------- sloupce allsorts ----------
   const block = chamfer(T, 0.5, 0.5, 0.5, 0.11), ring = new T.TorusGeometry(0.31, 0.19, low ? 6 : 8, low ? 12 : 18), LIGHT = [PAL.pink, PAL.yellow, PAL.white, PAL.orange, PAL.pink, PAL.yellow, PAL.white];
@@ -88,7 +88,7 @@ export function buildDeco(kit, sh, env, plan) {
   function at(c, x, y) { return [c.th + x / M, c.r, y]; }
 
   // ---------- skalní římsy a pilíře z modelů ----------
-  const rock = {}; for (const [n, cells] of [['propast-rimsa', low ? 8 : 13], ['propast-stena', low ? 12 : 19]]) { const g = kit.model(n, kit.models, { color: 0xe8d4e0 }); if (g) { kit.mats[n] = kit.abyssal(new T.MeshPhongMaterial({ color: new T.Color(1.35, 1.6, 1.75), vertexColors: true, map: kit.mats[n].map, shininess: 20, specular: 0x0c0a10 }), { key: 'skalka', frag: MATNE }); kit.mats[n].name = 'propast/' + n; } rock[n] = g ? { g: thin(T, g, cells), mat: n } : { g: fallback(T, n), mat: 'skala' }; }
+  const rock = {}; for (const [n, cells] of [['propast-rimsa', low ? 7 : 8.6], ['propast-stena', low ? 12 : 16]]) { const g = kit.model(n, kit.models, { color: 0xe8d4e0 }); if (g) { kit.mats[n] = kit.abyssal(new T.MeshPhongMaterial({ color: new T.Color(1.15, 1.32, 1.35), vertexColors: true, map: kit.mats[n].map, shininess: 20, specular: 0x0c0a10 }), { key: 'skalka', frag: MATNE }); kit.mats[n].name = 'propast/' + n; } rock[n] = g ? { g: thin(T, g, cells), mat: n } : { g: fallback(T, n), mat: 'skala' }; }
   const LAMPS = [0xffb640, 0xffa62e, 0xffc054];
   plan.shelves.forEach((s, i) => {
     const R = rock['propast-rimsa'], rn = mulberry32(700 + i), H = s.s * s.k, turn = (rn() - 0.5) * 0.5; put(R.mat, place(R.g.clone(), s.th, s.r + s.s * 0.02, s.y - 0.6 * H, { yaw: turn, s: [s.s * (0.92 + rn() * 0.2), H, s.s * 1.12] }), { key: 'skaly' + Math.floor(sector(s.th) / 2) + zone(s.y), name: 'Skalní římsy' });
@@ -110,7 +110,7 @@ export function buildDeco(kit, sh, env, plan) {
       put('gloss', kit.tube(l.map((q) => polar(q.th, q.a + 0.1, q.y + 0.12)), 0.32, { sides: 5, color: 0x1c1115, cap: false }), { key, name: 'Vzdálené cesty' });
     }
     for (let i = 0; i < p.st.length - 1; i += 40) env.consoleOf(p.st.slice(i, Math.min(p.st.length, i + 41)).map((q) => ({ th: q.th, y: q.y - 0.7, a: q.a + 0.15, b: q.b + 5, h: 13 })), { key: 'stena-c' + Math.floor(sector(p.st[i].th) / 2), seed: 30 + m, ends: false, rows: 4 });
-    p.st.forEach((q, i) => { if (i % 4 === 2) { const c = polar(q.th, q.a + 0.8, q.y + 1.5); bead({ key: 'q' + Math.floor(sector(q.th) / 3), p: c, s: 1.5, color: 0xffc255 }); kit.halo(c, 3.4, PAL.amber, 0.7); } if (i % 16 === 2) kit.lamp(polar(q.th, q.a + 1.5, q.y + 3), { r: 17, power: 1.0, halo: 0 }); if ((i * 7 + m * 11) % 23 === 4) car({ key: 'q' + Math.floor(sector(q.th) / 3), p: polar(q.th, q.a + 3, q.y + 0.05), yaw: yawOf(q.th) + Math.PI / 2, s: 1.25, color: CARS[(i + m) % 5] }); });
+    p.st.forEach((q, i) => { if (i % 4 === 2 && q.b - q.a > 5) { const c = polar(q.th, q.a + 0.8, q.y + 1.5); bead({ key: 'q' + Math.floor(sector(q.th) / 3), p: c, s: 1.5, color: 0xffc255 }); kit.halo(c, 3.4, PAL.amber, 0.7); } if (i % 16 === 2) kit.lamp(polar(q.th, q.a + 1.5, q.y + 3), { r: 17, power: 1.0, halo: 0 }); if ((i * 7 + m * 11) % 23 === 4 && q.b - q.a > 6) car({ key: 'q' + Math.floor(sector(q.th) / 3), p: polar(q.th, q.a + 3, q.y + 0.05), yaw: yawOf(q.th) + Math.PI / 2, s: 1.25, color: CARS[(i + m) % 5] }); });
   });
 
   // ---------- okénka pekáren ----------
@@ -127,7 +127,7 @@ export function buildDeco(kit, sh, env, plan) {
     add('skala', facet(chamfer(T, W2 + 1.35, 0.32, 1.25, 0.12).translate(0, -1.2, 0.75)), 0xf4dcd6, 9);
     for (const x of [-0.9, 0.9]) add('candy', new T.BoxGeometry(0.16, 4.4, 0.16).translate(x, 1.35, 0.32), 0x5a2a1c); add('candy', new T.BoxGeometry(W2 * 2, 0.17, 0.16).translate(0, 1.55, 0.32), 0x5a2a1c);
     // dobroty na parapetu: tmavší siluety proti světlu
-    const bake = (x, r, kind) => { const c = [0xd8742c, 0xc4552e, 0xff8fb4, 0xf0b060][Math.floor(rn() * 4)]; add('glow', new T.CylinderGeometry(r, r * 0.72, r * 0.9, 9).translate(x, -0.88 + r * 0.45, 0.75), 0x8a3a18); add('glow', kind ? new T.SphereGeometry(r * 0.98, 9, 5, 0, 6.3, 0, 1.57).translate(x, -0.88 + r * 0.85, 0.75) : new T.CylinderGeometry(r * 0.75, r * 0.9, r * 0.8, 9).translate(x, -0.88 + r * 1.2, 0.75), c); add('glow', new T.OctahedronGeometry(r * 0.24).translate(x, -0.85 + r * 1.95, 0.75), 0xd8203c); };
+    const bake = (x, r, kind) => { const c = [0xd8742c, 0xc4552e, 0xff8fb4, 0xf0b060][Math.floor(rn() * 4)]; add('glow', new T.CylinderGeometry(r, r * 0.72, r * 0.9, 7).translate(x, -0.88 + r * 0.45, 0.75), 0x8a3a18); add('glow', kind ? new T.SphereGeometry(r * 0.98, 7, 4, 0, 6.3, 0, 1.57).translate(x, -0.88 + r * 0.85, 0.75) : new T.CylinderGeometry(r * 0.75, r * 0.9, r * 0.8, 7).translate(x, -0.88 + r * 1.2, 0.75), c); add('glow', new T.OctahedronGeometry(r * 0.24).translate(x, -0.85 + r * 1.95, 0.75), 0xd8203c); };
     bake(-1.6, 0.5, 1); bake(-0.35, 0.68, 0); bake(1.05, 0.52, 1); bake(1.95, 0.36, 1);
     kit.lamp(local(o.th, o.r, o.y, 0, 0, 3.6 * S), { r: 17 * S + 4, power: 1.25, halo: 0 }); kit.halo(local(o.th, o.r, o.y, 0, 0, 1.5), 6.5 * S, 0xff9a38, 0.4);
   }

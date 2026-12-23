@@ -6,7 +6,7 @@ import { surfaceMap } from '../workshop-surfaces.js';
 
 // Paleta: lékořice nese konstrukce, silnice je krémová, skála tmavá, světlo jantarové, hloubka modrá, voda tyrkysová.
 export const PAL = {
-  black: 0x130d13, black2: 0x211820, red: 0xc4152f, rock: 0x6a4460, rock2: 0x4a3152, rockWarm: 0x7d4a4e, cream: 0xf4e3bd, cream2: 0xe8d2a2,
+  black: 0x130d13, black2: 0x211820, red: 0xe0142e, rock: 0x6a4460, rock2: 0x4a3152, rockWarm: 0x7d4a4e, cream: 0xf4e3bd, cream2: 0xe8d2a2,
   pink: 0xff78b0, yellow: 0xffcf3f, white: 0xfff4e4, orange: 0xff9540, blue: 0x7fc8f5, mint: 0x8fe6c9, violet: 0xb78cf0,
   amber: 0xffa62e, water: 0x35d8f2, foam: 0xff9fc8, salt: 0xf2fbff,
 };
@@ -16,10 +16,10 @@ export const FONDANT = [PAL.pink, PAL.yellow, PAL.white, PAL.orange, PAL.blue];
 // Mlha roste se vzdáleností pomalu (protější stěna ve 340 m zůstává vidět) a houstne směrem do hloubky, kde přechází
 // ze sytě modré do světlejšího oparu nad dnem. Stejná funkce je ve všech materiálech propasti i v zářích.
 const AIR = `
-vec3 airColor(float y){ return mix(vec3(.035,.075,.20), mix(vec3(.075,.20,.47), vec3(.20,.47,.78), smoothstep(-70.,-215.,y)), smoothstep(110.,-60.,y)); }
+vec3 airColor(float y){ return mix(vec3(.022,.034,.105), mix(vec3(.045,.125,.33), vec3(.17,.46,.82), smoothstep(-55.,-200.,y)), smoothstep(125.,-35.,y)); }
 float airAmount(vec3 p, vec3 eye){
   float d=distance(p,eye), y=.5*(p.y+min(eye.y,p.y+60.));
-  float dens=.00165+.0038*smoothstep(20.,-190.,y);
+  float dens=.00118+.0044*smoothstep(35.,-185.,y);
   return clamp(1.-exp(-pow(d*dens,1.18)),0.,.97);
 }
 `;
@@ -78,7 +78,9 @@ export function makeKit(track, quality, tex = {}) {
   const phong = (o) => new T.MeshPhongMaterial({ vertexColors: true, ...o });
   // textury podle výtvarných předloh; bez nich (testy) nastoupí procedurální vzory
   const rockMap = tex['p-skala'] || surfaceMap('cavern'), strand = tex['p-pendrek'] || surfaceMap('licorice'), sugar = tex['p-cukr'] || surfaceMap('sugar'), icing = tex['p-fondan'] || surfaceMap('glaze'), planks = tex['p-prkna'] || surfaceMap('glaze');
-  const gloss = (o = {}, extra) => abyssal(phong({ map: strand, bumpMap: low ? null : strand, bumpScale: 0.5, shininess: 110, specular: 0x35303c, envMap: low ? null : environment(), combine: T.AddOperation, reflectivity: 0.1, ...o }), { ...extra, key: 'gloss' + (extra?.key || ''), frag: 'float rimG=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.); outgoingLight+=vec3(.045,.06,.10)*rimG+vGlow*.16*pow(rimG,.5);' + (extra?.frag || '') });
+  const gloss = (o = {}, extra) => abyssal(phong({ map: strand, bumpMap: low ? null : strand, bumpScale: 0.5, shininess: 110, specular: 0x35303c, envMap: low ? null : environment(), combine: T.AddOperation, reflectivity: 0.045, ...o }), { ...extra, key: 'gloss' + (extra?.key || ''), // společný styl (look.js) přidává všem materiálům světlý okraj, ze kterého černá zešedne: z větší části se odečte;
+    // odlesk shora (lucerny a opar) kreslí čáru po hřbetu pramene
+    frag: 'outgoingLight-=max(vec3(0.),reflectedLight.indirectDiffuse-diffuseColor.rgb*.8)*.96; vec3 upV=(viewMatrix*vec4(0.,1.,0.,0.)).xyz+normalize(vViewPosition); float wetG=pow(max(dot(normal,normalize(upV)),0.),46.)*smoothstep(.7,1.35,length(upV)); outgoingLight+=wetG*(vec3(.20,.21,.25)+vGlow*.55);' + (extra?.frag || '') });
   const mats = {
     gloss: gloss(),                                                                       // lesklá lékořice (barva ve vrcholech)
     candy: abyssal(phong({ map: sugar, bumpMap: low ? null : sugar, bumpScale: 0.5, shininess: 26, specular: 0x4a4048 }), { key: 'candy' }),   // fondán, cukr, žvýkačka

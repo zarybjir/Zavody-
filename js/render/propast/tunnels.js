@@ -128,7 +128,7 @@ export function buildTunnels(kit, sh) {
       for (let m = 0; m < 3; m++) P = P.map((p, i) => { const a = P[loop ? (i || P.length - 1) - 1 : Math.max(0, i - 1)], b = P[loop ? (i === P.length - 1 ? 1 : i + 1) : Math.min(P.length - 1, i + 1)]; return [0, 1, 2].map((q) => p[q] * 0.5 + (a[q] + b[q]) * 0.25); });
       if (of) P = P.map((p) => { const l = of.loc(...p); if (!l) return p; const o = of.at(l.k + l.t), dx = l.x, dy = l.y - o.c, d = Math.hypot(dx, dy) || 1, g = r * 0.45 / d; return [p[0] + o.C[3] * dx * g, p[1] + dy * g, p[2] + o.C[4] * dx * g]; });   // vně trubky, ať nezužuje průjezd
       let run = []; const flush = () => { if (run.length > 3) { const seed = run[0][0] * 0.37; put('tunel', kit.tube(run, (s, u) => { const e = loop && run.length === P.length ? 1 : Math.min(1, 0.55 + Math.min(u, 1 - u) * 9); return r * e * (1 + rough * (0.85 * noise(s / 2.6, seed, 1) + 0.2 * noise(s / 1.2, seed, 7))); }, { sides: low ? 6 : 9, color, uvLen: 16 }), { key: key || keyAt(run[run.length >> 1]), name: 'Tunel ' + (key || keyAt(run[run.length >> 1])) }); } run = []; };
-      for (const p of P) blocked(p, r * 0.55) ? flush() : run.push(p); flush();
+      for (const p of P) blocked(p, r * 0.65) ? flush() : run.push(p); flush();
     }
   }
   const keyAt = (p) => { let m = 1e9, k = 'x'; for (const q of tubes) { const l = q.loc(...p); if (l && Math.abs(l.x) + l.e < m) { m = Math.abs(l.x) + l.e; k = q.id + Math.floor(l.s / 40); } } return k; };
@@ -160,13 +160,13 @@ export function buildTunnels(kit, sh) {
     let s = 3, n = 0; while (s < q.len - 1) { const m = mood(q, s); rings.push([q, s, m.cols[n % m.cols.length], m.r]); sites.push([q, s + m.step / 2, n, m]); s += m.step; n++; }
   }
   for (const [q, s, col, rad] of rings) ring(q.free, (a) => { const p = q.wall(q.at(q.kOf(s)), a); return p; }, q.at(q.kOf(s)), rad, col, q.id + Math.floor(s / 40));
-  // prstenec: trubka zapuštěná do stěny, jen viditelná strana; u průniků končí pod obloukem
+  // prstenec: trubka zapuštěná do stěny, jen viditelná strana; u průniků končí pod obloukem; konec u průniku se zúží
   function ring(free, wallAt, o, rad, col, key, n = low ? 20 : 36, gap = 0.26) {
     const c0 = [o.C[0], o.C[1] + o.c, o.C[2]], t = [o.C[6], 0, o.C[7]], ok = (a) => free(wallAt(a)) > gap; let run = null; const runs = [];
     for (let k = 0; k <= n; k++) { const a = k / n, g = ok(a); if (g && !run) { let lo = Math.max(0, (k - 1) / n), hi = a; if (k) for (let m = 0; m < 6; m++) { const x = (lo + hi) / 2; ok(x) ? hi = x : lo = x; } runs.push(run = [hi, a]); } if (g) run[1] = a; if (!g && run) { let lo = (k - 1) / n, hi = a; for (let m = 0; m < 6; m++) { const x = (lo + hi) / 2; ok(x) ? lo = x : hi = x; } run[1] = lo; run = null; } }
     const m = low ? 3 : 4; for (const [a, b] of runs) { const nn = Math.round((b - a) * n); if (nn < 2) continue;
       put('prsten', kit.sheet(m, nn, (u, v) => { const A = mix(a, b, v), p = wallAt(A), q = wallAt(Math.min(1, A + 0.004)), q0 = wallAt(Math.max(0, A - 0.004)), d = [q[0] - q0[0], q[1] - q0[1], q[2] - q0[2]]; let nx = d[1] * t[2] - d[2] * t[1], ny = d[2] * t[0] - d[0] * t[2], nz = d[0] * t[1] - d[1] * t[0]; const l = Math.hypot(nx, ny, nz) * (nx * (c0[0] - p[0]) + ny * (c0[1] - p[1]) + nz * (c0[2] - p[2]) < 0 ? -1 : 1); nx /= l; ny /= l; nz /= l;
-        const f = (u - 0.5) * 3.7, h = Math.cos(f) * rad + rad * 0.22, w = Math.sin(f) * rad; return [p[0] + nx * h + t[0] * w, p[1] + ny * h, p[2] + nz * h + t[2] * w]; }, { uv: (u, v) => [u * 0.06, v * (b - a) * 0.3] }), { color: col, key, name: 'Tunel ' + key }); }
+        const e = Math.min(a > 0.001 ? (A - a) * n / 1.5 : 1, b < 0.999 ? (b - A) * n / 1.5 : 1, 1), k = rad * (0.45 + 0.55 * Math.sqrt(Math.max(0, e))), f = (u - 0.5) * 3.7, h = Math.cos(f) * k + rad * 0.22 * e, w = Math.sin(f) * k; return [p[0] + nx * h + t[0] * w, p[1] + ny * h, p[2] + nz * h + t[2] * w]; }, { uv: (u, v) => [u * 0.06, v * (b - a) * 0.3] }), { color: col, key, name: 'Tunel ' + key }); }
   }
 
   // ---------- medvídkové lucerny ----------

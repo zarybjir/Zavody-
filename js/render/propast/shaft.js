@@ -11,6 +11,10 @@ const STEP = 23, K0 = -11, K1 = 8, CELLS = 72, TILES = 34;   // lavice po 23 m, 
 
 // skála je matná: odlesky a obrysové světlo nesmí přebít vzor (jinak šikmé plochy zšednou)
 export const MATNE = 'outgoingLight=min(outgoingLight,diffuseColor.rgb*(1.04+vGlow)+vec3(.004,.004,.010));';
+// mokrá lékořice: černá plocha s ostrými pruhy odlesků shora a teplým leskem od luceren (bez zašednutí obecným obrysovým světlem)
+export const MOKRE = `vec3 vL=normalize(vViewPosition), rL=inverseTransformDirection(reflect(-vL,normal),viewMatrix); float fL=pow(1.-abs(dot(normal,vL)),4.);
+  outgoingLight=diffuseColor.rgb*(.9+.5*rL.y+vGlow)+vec3(.27,.31,.42)*pow(smoothstep(.45,.98,rL.y),4.)
+    +vGlow*(.16*pow(max(0.,.5+.5*rL.y),4.)+.3*fL)+vec3(.05,.07,.13)*fL;`;
 
 export function buildShaft(kit, sh) {
   const { T, put, low } = kit, { W, openings, holeAt, smooth, main, ledge } = sh;
@@ -62,7 +66,7 @@ export function buildShaft(kit, sh) {
   const plan = sh.shaftPlan = planDeco(kit, sh, env);
 
   // ---------- plášť: řady kopírují lavice, takže hrany a ploché vršky jsou ostré ----------
-  const FINE = [0, 0.11, 0.23, 0.36, 0.49, 0.62, 0.75, 0.88, 1], ROUGH = [0, 0.22, 0.48, 0.75, 1], NF = low ? 240 : 360;
+  const FINE = [0, 0.13, 0.28, 0.43, 0.58, 0.72, 0.87, 1], ROUGH = [0, 0.22, 0.48, 0.75, 1], NF = low ? 240 : 360;
   const zones = [{ k0: K0, k1: -2, n: NF / 2, F: ROUGH, id: 'dno' }, { k0: -2, k1: 4, n: NF, F: low ? ROUGH : FINE, id: 'stred' }, { k0: 4, k1: K1, n: NF / 2, F: ROUGH, id: 'vrch' }];
   for (const z of zones) {
     const rows = z.id === 'dno' ? [] : [[z.k0 - 1, 1]]; for (let k = z.k0; k < z.k1; k++) for (const f of z.F) rows.push([k, f]);
@@ -87,7 +91,9 @@ export function buildShaft(kit, sh) {
       const N = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; FN.push(N); for (const v of [a, b, c]) for (let m = 0; m < 3; m++) NRM[v * 3 + m] += N[m];
     }
     const parts = new Map();
+    const inRoad = (t) => { for (const w of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0.34, 0.33, 0.33], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]]) { const q = [0, 1, 2].map((m) => P[t[0] * 3 + m] * w[0] + P[t[1] * 3 + m] * w[1] + P[t[2] * 3 + m] * w[2]), r = Math.hypot(q[0], q[2]), th = thOf(q[0], q[2]); if (q[1] > 48 && q[1] < 70 && dodge(th, q[1], r, 0) !== r) return true; } return false; };
     tris.forEach((t, m) => {
+      if (split && inRoad(t)) return;
       const F = FN[m], fl = Math.hypot(...F); if (fl < 1e-3) return; const id = Math.floor(t[3] / n * (split ? 12 : 6)) + z.id; let p = parts.get(id); if (!p) parts.set(id, p = { pos: [], nor: [], uv: [], col: [] });
       for (const v of [t[0], t[1], t[2]]) { p.pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); const l = Math.hypot(NRM[v * 3], NRM[v * 3 + 1], NRM[v * 3 + 2]) || 1, nn = [0, 1, 2].map((q) => NRM[v * 3 + q] / l * 0.5 + F[q] / fl * 0.5), w = Math.hypot(...nn) || 1; p.nor.push(nn[0] / w, nn[1] / w, nn[2] / w); const up = Math.max(0, F[1] / fl); p.col.push(C[v * 3] * (1 - 0.42 * up), C[v * 3 + 1] * (1 - 0.54 * up), C[v * 3 + 2] * (1 - 0.6 * up));
         }
@@ -103,25 +109,27 @@ export function buildShaft(kit, sh) {
       vec3 fineSk=texture2D(map,vMapUv).rgb; vec3 mSk=mix(fineSk*mix(1.,dot(bigSk,vec3(.33))*5.2,.45),bigSk*mix(1.,dot(fineSk,vec3(.33))*5.2,.35),farSk);
       diffuseColor.rgb=mSk*vColor*vec3(.92,1.42,1.8);`, frag: MATNE }); kit.mats.skala.name = 'propast/skala';
   // roztavená lékořice: hnědočerná s teplými odlesky (k5)
-  kit.mats.tavenina = kit.gloss({ map: null, bumpMap: null, shininess: 85, specular: 0x9a7458, reflectivity: 0.07 }, { key: 'tavenina' }); kit.mats.tavenina.name = 'propast/tavenina';
+  kit.mats.tavenina = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, specular: 0 }), { key: 'tavenina', frag: MOKRE }); kit.mats.tavenina.name = 'propast/tavenina';
   // ---------- lemy otvorů: tlustý prstenec z roztavené lékořice, nahoře stéká ----------
   openings.forEach((o, m) => {
-    const nu = low ? 40 : Math.round((o.w + o.h) * (o.w > 30 ? 1.6 : 2.4)), nv = low ? 5 : 7, rnd = mulberry32(900 + m), kx = Math.min(o.w, 30) / 14, thick = 1.05 + 0.3 * Math.min(1.6, kx);
+    const nu = low ? 40 : Math.round((o.w + o.h) * (o.w > 30 ? 1.3 : 1.9)), nv = low ? 5 : 7, rnd = mulberry32(900 + m), kx = Math.min(o.w, 30) / 14, thick = 1.05 + 0.3 * Math.min(1.6, kx);
     const outline = (u) => { const a = u * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), k = (Math.abs(c) ** 2.6 + Math.abs(s) ** 2.6) ** (-1 / 2.6); return [c * k * o.w / 2, s * k * o.h / 2, c, s]; };
     const PR = [[2.3, 171.8], [2.15, 169.6], [1.55, 168.2], [0.75, 167.7], [0.05, 168.3], [-0.22, 169.4], [-0.15, 171], [0, 172.4]];
+    const bad = Array.from({ length: nu + 1 }, (_, i) => { const [x, y, c, s] = outline(i / nu), l = Math.hypot(c, s); return PR.some(([w, r]) => { const th = o.th + (x + c / l * w * thick * 1.2) / M, Y = o.y + y + s / l * w * thick * 1.2, q = 172 - (172 - r) * 1.2; return r < 170 && dodge(th, Y, q, 0.3) !== q; }) ? 1 : 0; });
+    const calm = bad.map((_, i) => { let m = 1; for (let k = -5; k <= 5; k++) if (bad[(i + k + nu) % nu]) m = Math.min(m, Math.max(0, Math.abs(k) - 1) / 5); return m * m * (3 - 2 * m); });
     const wall = (x, y) => clamp(rockR(o.th + x / M, y), 164, 174);
-    const g = kit.sheet(nu, nv, (u, v) => {
-      const [x, y, c, s] = outline(u), f = v * (PR.length - 1), i = Math.min(PR.length - 2, Math.floor(f)), t = f - i, w = PR.map((q) => q);
-      const lump = 1 + 0.55 * noise(c * 2.2 + m * 9, s * 2.2, 4) + 0.2 * noise(c * 5 + v * 1.5, s * 5 + m, 9), river = o.id === 'reka' && s < -0.2 ? 0.45 : 1, out = mix(w[i][0], w[i + 1][0], t) * thick * lump * river, r0 = mix(w[i][1], w[i + 1][1], t);
-      const drip = s > 0.12 ? Math.max(0, noise(c * 6 + m * 5, 7, m)) ** 2 * 1.8 * Math.sin(Math.PI * clamp(v * 1.05, 0, 1)) : 0;
-      const nx = Math.sign(c) * Math.abs(c) ** 0.8, ny = Math.sign(s) * Math.abs(s) ** 0.8, l = Math.hypot(nx, ny), X = x + nx / l * out, Y = y + ny / l * out - drip, bulge = (172 - r0) * (0.75 + 0.45 * lump) * (o.id === 'okno' ? 0.8 : 1.15) * river;
-      const th = o.th + X / M; return polar(th, dodge(th, o.y + Y, Math.max(v < 0.001 ? wall(X, o.y + Y) + 1.6 : r0 > 172 ? 172.4 : 172 - bulge, minR(th, o.y + Y) - 0.3)), o.y + Y);
-    }, { uv: (u, v) => [v * 2, u * (o.w + o.h) * 1.6 / 6] });
+    const g = kit.sheet(nu, nv, (u, v, i0) => {
+      const st = calm[i0], [x, y, c, s] = outline(u), f = v * (PR.length - 1), i = Math.min(PR.length - 2, Math.floor(f)), t = f - i, w = PR.map((q) => q);
+      const lump = 1 + 0.55 * noise(c * 2.2 + m * 9, s * 2.2, 4) + 0.2 * noise(c * 5 + v * 1.5, s * 5 + m, 9), river = o.id === 'reka' && s < -0.2 ? 0.45 : 1, out = mix(w[i][0], w[i + 1][0], t) * thick * lump * river * st, r0 = mix(w[i][1], w[i + 1][1], t);
+      const drip = s > 0.12 ? Math.max(0, noise(c * 6 + m * 5, 7, m)) ** 2 * 1.8 * Math.sin(Math.PI * clamp(v * 1.05, 0, 1)) * st : 0;
+      const nx = Math.sign(c) * Math.abs(c) ** 0.8, ny = Math.sign(s) * Math.abs(s) ** 0.8, l = Math.hypot(nx, ny), X = x + nx / l * out, Y = y + ny / l * out - drip, bulge = (172 - r0) * (0.75 + 0.45 * lump) * (o.id === 'okno' ? 0.8 : 1.15) * river * st;
+      const rr = 172.3 + ((v < 0.001 ? wall(X, o.y + Y) + 1.6 : r0 > 172 ? 172.4 : 172 - bulge) - 172.3) * st; return polar(o.th + X / M, dodge(o.th + X / M, o.y + Y, rr, 0.9), o.y + Y);
+    }, { skip: (i) => calm[i] + calm[i + 1] < 0.02, uv: (u, v) => [v * 2, u * (o.w + o.h) * 1.6 / 6] });
     // hladký šev na začátku a konci prstence
     const N = g.attributes.normal; for (let j = 0; j <= nv; j++) { const a = j * (nu + 1), b = a + nu, q = [N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)], l = Math.hypot(...q) || 1; for (const e of [a, b]) N.setXYZ(e, q[0] / l, q[1] / l, q[2] / l); }
-    put('tavenina', g, { color: 0x20120f, key: 'lem' + Math.floor(sector(o.th) / 3), name: 'Lem otvoru' });
+    put('tavenina', g, { color: 0x180e0d, key: 'lem' + Math.floor(sector(o.th) / 3), name: 'Lem otvoru' });
     // pramínky roztavené lékořice visící z horního okraje (nad jízdní prostor nezasahují)
-    const cnt = Math.round(o.w / 3); for (let k = 0; k < cnt; k++) { const x = (k + 0.5 + 0.5 * (rnd() - 0.5)) / cnt * 1.5 - 0.75, u = Math.acos(clamp(x, -1, 1)) / 6.28318, [X, Y] = outline(u), room = Y + o.y - o.floor - 7.4, L = Math.min(0.8 + rnd() * 2.2 * kx, room); if (L < 0.5 || o.id === 'okno') continue; const r = Math.max(168.4 + rnd() * 2.4, minR(o.th + X / M, o.y + Y - L) + 0.2), R0 = 0.24 + 0.2 * rnd() * kx; put('tavenina', kit.tube([0.9, 0.3, 0, -0.35, -0.7, -0.92, -1].map((h) => polar(o.th + X / M, r, o.y + Y + (h > 0 ? h : h * L))), (s, f) => R0 * (f < 0.25 ? 2.2 - 4 * f : f > 0.8 && f < 0.95 ? 1.25 : f >= 0.95 ? 0.35 : 0.85), { sides: 7, color: 0x20120f }), { key: 'lem' + Math.floor(sector(o.th) / 3), name: 'Lem otvoru' }); }
+    const cnt = Math.round(o.w / 3); for (let k = 0; k < cnt; k++) { const x = (k + 0.5 + 0.5 * (rnd() - 0.5)) / cnt * 1.5 - 0.75, u = Math.acos(clamp(x, -1, 1)) / 6.28318, [X, Y] = outline(u), room = Y + o.y - o.floor - 7.4, L = Math.min(0.8 + rnd() * 2.2 * kx, room); if (L < 0.5 || o.id === 'okno' || calm[Math.round(u * nu) % nu] < 0.9) continue; const r = Math.max(168.4 + rnd() * 2.4, minR(o.th + X / M, o.y + Y - L) + 0.2), R0 = 0.24 + 0.2 * rnd() * kx; put('tavenina', kit.tube([0.9, 0.3, 0, -0.35, -0.7, -0.92, -1].map((h) => polar(o.th + X / M, r, o.y + Y + (h > 0 ? h : h * L))), (s, f) => R0 * (f < 0.25 ? 2.2 - 4 * f : f > 0.8 && f < 0.95 ? 1.25 : f >= 0.95 ? 0.35 : 0.85), { sides: 7, color: 0x180e0d }), { key: 'lem' + Math.floor(sector(o.th) / 3), name: 'Lem otvoru' }); }
     if (o.w > 16) for (const e of [-1, 1]) kit.lamp(polar(o.th + e * (o.w / 2 + 3.4) / M, 162, o.y + 1), { r: 17, power: 0.8, halo: 0 });
   });
 
@@ -145,34 +153,45 @@ export function buildShaft(kit, sh) {
   env.facet = facet;
 
   // ---------- Horní a Spodní římsa ----------
-  const low0 = []; for (let i = 0; i < ledge.segs; i++) if (!sh.buried(ledge, i)) { const L = sh.edge(ledge, i, -1), R = sh.edge(ledge, i, 1); low0.push({ th: thOf(ledge.px[i], ledge.pz[i]), y: ledge.py[i], a: Math.hypot(L[0], L[2]), b: Math.hypot(R[0], R[2]) }); }
-  const lowAt = (th) => { let q = null, m = 1.6; for (const o of low0) { const d = Math.abs(dth(o.th, th)); if (d < m) { m = d; q = o; } } return q; };
-  const up = []; for (let i = main.index(W.marks.mouth - 14); i < main.index(W.marks.gap - 20); i++) { const L = sh.edge(main, i, -1), R = sh.edge(main, i, 1), q = { th: thOf(main.px[i], main.pz[i]), y: main.py[i], a: Math.hypot(L[0], L[2]), b: Math.hypot(R[0], R[2]), yb: R[1], ya: L[1] }; if (q.b < 158) break; if (q.b < 171.5) up.push(q); }
+  const low0 = []; for (let i = 0; i < ledge.segs; i++) if (!sh.buried(ledge, i)) { const L = sh.edge(ledge, i, -1), R = sh.edge(ledge, i, 1); low0.push({ th: thOf(ledge.px[i], ledge.pz[i]), ta: thOf(L[0], L[2]), tb: thOf(R[0], R[2]), y: ledge.py[i], a: Math.hypot(L[0], L[2]), b: Math.hypot(R[0], R[2]) }); }
+  const lowAt = (th) => { let q = null, m = 1.6; for (const o of low0) { const d = Math.abs(dth(o.tb, th)); if (d < m) { m = d; q = o; } } return q; };
+  const up = []; for (let i = main.index(W.marks.mouth - 14); i < main.index(W.marks.gap - 20); i++) { const L = sh.edge(main, i, -1), R = sh.edge(main, i, 1), q = { th: thOf(main.px[i], main.pz[i]), ta: thOf(L[0], L[2]), tb: thOf(R[0], R[2]), y: main.py[i], a: Math.hypot(L[0], L[2]), b: Math.hypot(R[0], R[2]), yb: R[1], ya: L[1] }; if (q.b < 158) break; if (q.b < 171.5) up.push(q); }
   // podlaha mezi silnicí a skálou
-  function apron(list, key) { if (list.length < 3) return; const g = kit.sheet(list.length - 1, 2, (u, v, i, j) => { const q = list[i], w = j === 0 ? q.b - 0.3 : j === 1 ? q.b + 1 : Math.max(q.b + 2.6, rockR(q.th, q.y + 0.5) + 2); return polar(q.th, w, (q.yb ?? q.y) + (j === 0 ? -0.12 : j === 1 ? 0.08 : 0.9 + 0.8 * noise(q.th * 0.5, 1, 8))); }, { uv: (u, v, p) => [p[0] / 20, p[2] / 20] }); if (g.attributes.normal.getY(1) < 0) { const x = g.index.array; for (let i = 0; i < x.length; i += 3) { const t = x[i]; x[i] = x[i + 1]; x[i + 1] = t; } g.computeVertexNormals(); } put('skala', facet(g, 0.5, true), { key, name: 'Podlaha u stěny' }); }
+  function apron(list, key) { if (list.length < 3) return; const g = kit.sheet(list.length - 1, 2, (u, v, i, j) => { const q = list[i], w = j === 0 ? q.b - 0.3 : j === 1 ? q.b + 1 : Math.max(q.b + 2.6, rockR(q.tb, q.y + 0.5) + 2); return polar(q.tb, w, (q.yb ?? q.y) + (j === 0 ? -0.12 : j === 1 ? 0.08 : 0.9 + 0.8 * noise(q.th * 0.5, 1, 8))); }, { uv: (u, v, p) => [p[0] / 20, p[2] / 20] }); if (g.attributes.normal.getY(1) < 0) { const x = g.index.array; for (let i = 0; i < x.length; i += 3) { const t = x[i]; x[i] = x[i + 1]; x[i + 1] = t; } g.computeVertexNormals(); } put('skala', facet(g, 0.5, true), { key, name: 'Podlaha u stěny' }); }
   const chunks = (list, n, f) => { for (let i = 0; i < list.length - 1; i += n) f(list.slice(i, Math.min(list.length, i + n + 1)), i / n); };
-  chunks(up, 24, (l, k) => apron(l, 'rimsa' + sector(l[0].th))); chunks(low0.filter((q) => !up.length || true), 24, (l) => apron(l, 'rimsa' + sector(l[0].th)));
-  let nextLamp = 0; up.forEach((q, i) => { if (i < nextLamp || i > up.length - 4) return; const w = rockR(q.th, q.y + 2) - q.b; if (w < 2.6) return; const s = 1.25 + 0.2 * (i % 3), r = q.b + Math.min(w - 0.5, 3), h = 1.1 + 0.5 * (i % 2);
-    put('skala', facet(new T.CylinderGeometry(1.25, 1.7, h + 1, 7, 1).translate(...polar(q.th, r, q.yb + h / 2 - 0.5)), 0.8, true), { key: 'rimsa' + sector(q.th), name: 'Podlaha u stěny' }); kit.lantern(polar(q.th, r, q.yb + h + 0.72 * s), s, { r: 24, power: 1.35 }); nextLamp = i + 13; });
+  chunks(up, 24, (l, k) => apron(l, 'rimsa' + sector(l[0].th))); { const first = low0.findIndex((q) => up.some((o) => Math.abs(dth(o.th, q.th)) < 0.6 && o.a < q.b + 7)); apron(low0.slice(0, first < 0 ? low0.length : first + 2), 'rimsa' + sector(low0[0].th)); }
+  let nextLamp = 0; up.forEach((q, i) => { if (i < nextLamp || i > up.length - 4) return; const w = rockR(q.tb, q.y + 2) - q.b; if (w < 2.6) return; const s = 1.25 + 0.2 * (i % 3), r = q.b + Math.min(w - 0.5, 3), h = 1.1 + 0.5 * (i % 2);
+    put('skala', facet(new T.CylinderGeometry(1.25, 1.7, h + 1, 7, 1).translate(...polar(q.tb, r, q.yb + h / 2 - 0.5)), 0.8, true), { key: 'rimsa' + sector(q.th), name: 'Podlaha u stěny' }); kit.lantern(polar(q.tb, r, q.yb + h + 0.72 * s), s, { r: 24, power: 1.35 }); nextLamp = i + 13; });
   // spodek horní římsy: kde pod ní vede spodní cesta, padá svislý útes až k jejímu okraji; jinde konzola ke stěně
   const cliff = kit.sheet(up.length - 1, 7, (u, v, i, j) => {
-    const q = up[i], L = lowAt(q.th), gap = L ? q.y - L.y : 0, two = L && gap > 1.6, c = cell(q.th), n = 1.1 * noise(q.th * 0.45, j * 0.8, 3) + 1.2 * crack(c.f), e = smooth(0, 5, up.length - 1 - i);
-    if (two) { const foot = Math.max(L.b + 0.35, Math.min(q.a + 0.3, L.b + 7)), t = j / 7; return polar(q.th, j === 0 ? q.a + 0.18 : Math.max(mix(q.a + 0.5, foot, t) + (0.7 + n) * Math.sin(Math.PI * t), L.b + 0.3), mix(q.y - 0.9, L.y - 0.4, t)); }
-    if (L && gap > -0.5) return polar(q.th, mix(q.a, q.a + 1.5, j / 7), q.y - 0.9 - j * 0.12);
-    const h = 17 * (0.75 + 0.5 * hash(c.id, 77)) * (0.45 + 0.55 * e), t = j / 7, k = t < 0.15 ? 0 : (t - 0.15) / 0.85; return polar(q.th, Math.max(mix(q.a + 0.18, 173, k ** 1.7) + (j ? (n + 0.7) * (1 - k) : 0), q.a + 0.12), q.y - (j ? t * h : 0.9));
+    const q = up[i], L = lowAt(q.ta), gap = L ? q.y - L.y : 0, two = L && gap > 1.6, c = cell(q.th), n = 1.1 * noise(q.th * 0.45, j * 0.8, 3) + 1.2 * crack(c.f), e = smooth(0, 5, up.length - 1 - i);
+    if (two) { const foot = Math.max(L.b + 0.6, Math.min(q.a + 0.3, L.b + 7)) + 5 * smooth(162, 167, L.b), t = j / 7; return polar(q.ta, j === 0 ? q.a + 0.18 : Math.max(mix(q.a + 0.5, foot, t) + (0.7 + n) * Math.sin(Math.PI * t), L.b + 0.55), mix(q.y - 0.9, L.y - 0.4, t)); }
+    if (L && gap > -0.5) return polar(q.ta, mix(q.a, q.a + 1.5, j / 7), q.y - 0.9 - j * 0.12);
+    const h = 17 * (0.75 + 0.5 * hash(c.id, 77)) * (0.45 + 0.55 * e), t = j / 7, k = t < 0.15 ? 0 : (t - 0.15) / 0.85; return polar(q.ta, Math.max(mix(q.a + 0.18, 173, k ** 1.7) + (j ? (n + 0.7) * (1 - k) : 0), q.a + 0.12), q.y - (j ? t * h : 0.9));
   }, { uv: (u, v, p) => [thOf(p[0], p[2]) / 360 * TILES, p[1] / 31] });
   if (up.length > 3) { put('skala', facet(cliff, 0.5, true), { key: 'rimsa-utes', name: 'Skalní konzoly' }); }
-  chunks(low0, 26, (l, k) => consoleOf(l.map((q) => ({ th: q.th, y: q.y - 0.95, a: q.a, b: 172, h: 24 })), { key: 'rimsa' + sector(l[0].th), seed: 11, ends: false }));
+  chunks(low0, 26, (l, k) => consoleOf(l.map((q) => ({ th: q.ta, y: q.y - 0.95, a: q.a, b: 172, h: 24 })), { key: 'rimsa' + sector(l[0].th), seed: 11, ends: false }));
+
+  // ---------- skalní brány u ústí: mohutný oblouk z roztavené lékořice přes silnici těsně před stěnou (výjezd z k1) ----------
+  for (const [r, H, R] of [[main, 10, 2], [ledge, 9, 1.25]]) {
+    const o = openings.find((q) => q.id === (r === main ? 'usti' : 'spodni')); let i = r.index(o.s); while (i < r.segs - 2 && sh.rAt(r, i) > 166.5) i++;
+    const l = Math.hypot(r.tx[i], r.tz[i]), side = [r.rx[i], r.rz[i]], hw = r.hw[i] + R + 1.25, y0 = r.py[i], pts = [];
+    for (let k = r === main ? -1 : -2; k <= 22; k++) { const a = Math.PI * clamp(k / 18, 0, 1), dn = k < 0 ? k : k > 18 ? 18 - k : 0, c = -Math.cos(a), x = Math.sign(c) * Math.abs(c) ** 0.8 * hw * (1 - (k < 0 ? 0.16 : -0.02) * -dn), h = Math.sin(a) ** 0.75 * H + dn * (k < 0 ? 0.75 : 1), w = 0.9 * noise(k * 0.35, r.id * 5 + 2, 1); pts.push([r.px[i] + side[0] * x + r.tx[i] / l * w, y0 + h, r.pz[i] + side[1] * x + r.tz[i] / l * w]); }
+    for (const g of kit.rope(pts, R * 1.02, { strands: 4, pitch: 24, sides: low ? 6 : 8, step: 1.8 })) put('tavenina', g, { color: 0x150c0d, key: 'lem' + Math.floor(sector(o.th) / 3), name: 'Brána ústí' });
+    const rnd = mulberry32(77 + r.id); for (let k = 0; k < 7; k++) { const x = (k - 3) / 3 * hw * 0.62 + rnd() * 0.6, h = Math.sqrt(1 - (x / hw) ** 2) ** 0.75 * H - R * 0.7, L = Math.min(0.9 + rnd() * 1.4, h - 6.3); if (L < 0.4) continue; const b = [r.px[i] + side[0] * x, y0 + h, r.pz[i] + side[1] * x]; put('tavenina', kit.tube([0.6, 0, -0.5, -0.85, -1].map((q) => [b[0], b[1] + q * L, b[2]]), (q, t) => 0.32 * (t < 0.3 ? 1.9 - 3 * t : t > 0.75 && t < 0.98 ? 1.2 : t >= 0.98 ? 0.3 : 0.9), { sides: 7, color: 0x180e0d }), { key: 'lem' + Math.floor(sector(o.th) / 3), name: 'Brána ústí' }); }
+    for (const x of [-1, 1]) kit.lamp([r.px[i] + side[0] * x * hw * 0.8 + r.tx[i] / l * 4, y0 + 4, r.pz[i] + side[1] * x * hw * 0.8 + r.tz[i] / l * 4], { r: 16, power: 1.1, halo: 0 });
+  }
 
   // ---------- vzpěry můstku: mohutná skalní ramena opletená pendrekem ----------
   const s0 = W.marks.pier, s1 = W.marks.gap - 9;
   for (const [f, spread] of [[0.3, -5], [0.52, -3], [0.74, 0], [0.95, 4]]) {
     const s = mix(s0, s1, f), p = sh.at(main, s, 0, -1.2), th0 = thOf(p[0], p[2]), th = th0 + spread, y = 24 - 26 * f, foot = polar(th, rockR(th, y) + 3, y), pts = [];
     for (let k = 0; k <= 12; k++) { const t = k / 12, a = t * t * (3 - 2 * t), sag = Math.sin(Math.PI * t) * 5; pts.push([mix(foot[0], p[0], mix(t, a, 0.3)), mix(foot[1], p[1] - 1.9, t ** 1.12) - sag, mix(foot[2], p[2], mix(t, a, 0.3))]); }
-    const arm = kit.tube(pts, (q, t) => 4.6 - 2.5 * t + 0.5 * noise(q / 5, f * 9, 1) + (t > 0.85 ? (t - 0.85) * 5 : 0), { sides: 9, color: 0xffffff, uvLen: 22 }); const uv = arm.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 1.1); put('skala', facet(arm, 0.6), { color: 0xffffff, key: 'mustek', name: 'Vzpěry můstku' });
+    const arm = kit.tube(pts, (q, t) => 4.6 - 2.5 * t + 1.3 * noise(q / 5.5, f * 9, 1) + (t > 0.85 ? (t - 0.85) * 5 : 0), { sides: 9, color: 0xffffff, uvLen: 44 }); const uv = arm.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.6); put('skala', facet(arm, 0.6), { color: 0xffffff, key: 'mustek', name: 'Vzpěry můstku' });
     const F = kit.frames(pts), twist = F.map((q, k) => { const t = k / 12, a = t * 9 + f * 5, r = 4.4 - 2.4 * t + 0.35; return [q.p.x + (q.n.x * Math.cos(a) + q.b.x * Math.sin(a)) * r, q.p.y + (q.n.y * Math.cos(a) + q.b.y * Math.sin(a)) * r, q.p.z + (q.n.z * Math.cos(a) + q.b.z * Math.sin(a)) * r]; });
     const smoothPts = []; const cr = new T.CatmullRomCurve3(twist.slice(0, 12).map((q) => new T.Vector3(...q))); for (const q of cr.getPoints(40)) smoothPts.push([q.x, q.y, q.z]); put('gloss', kit.tube(smoothPts, 0.55, { sides: 7, color: f > 0.6 ? 0xb01830 : 0x130d13 }), { key: 'mustek', name: 'Vzpěry můstku' });
-    kit.lantern([p[0], p[1] - 3.4, p[2]], 1.7, { r: 20, power: 1.1 });
+    put('tavenina', new T.SphereGeometry(1, 12, 7).scale(3.7, 1.3, 3.7).translate(p[0], p[1] - 0.7, p[2]), { color: 0x1c1115, key: 'mustek', name: 'Vzpěry můstku' });
+    kit.lantern([p[0], p[1] - 3.9, p[2]], 1.7, { r: 20, power: 1.1 });
   }
 
   buildDeco(kit, sh, env, plan); buildTop(kit, sh, env);

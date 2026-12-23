@@ -184,7 +184,7 @@ export function buildWater(kit, sh) {
     `varying vec3 vP; void main(){
       float d=distance(vP,cameraPosition), th=atan(vP.z,vP.x)*.9549;            // 6 opakování kolem, šev se neukáže
       float n=texture2D(uN,vec2(th,vP.y*.0062-uTime*.0016)).r*.6+texture2D(uN,vec2(th*2.+uTime*.003,vP.y*.0105)).g*.4;
-      float k=smoothstep(60.,170.,d)*(.42+.58*smoothstep(125.,62.,vP.y))*smoothstep(158.,146.,vP.y)*smoothstep(-140.,-60.,vP.y), a=k*(.30+.34*n);
+      float k=smoothstep(60.,170.,d)*(.42+.58*smoothstep(125.,62.,vP.y))*smoothstep(158.,146.,vP.y)*smoothstep(-140.,-60.,vP.y), a=k*(.13+.24*n);
       vec3 c=mix(vec3(.10,.26,.56),vec3(.17,.42,.72),smoothstep(60.,-60.,vP.y)); gl_FragColor=vec4(c*a,a*.72);
     }`), 1);
 

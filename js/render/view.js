@@ -71,7 +71,7 @@ const vcMat = (color = 0xffffff) => skinMat(GLOSS ? glazeBody(new THREE.MeshPhon
 const toyMats=new Map();
 function toyModel(name){
   const src=Assets.models[name]?.getObjectByProperty('isMesh',true); if(!src)return null;
-  if(!toyMats.has(name))toyMats.set(name,new (GLOSS?THREE.MeshPhongMaterial:THREE.MeshLambertMaterial)({map:src.material.map,emissiveMap:src.material.map,emissive:0x2a2a2a,...(GLOSS?{shininess:name.startsWith('muffin')?46:12,specular:name.startsWith('muffin')?0x554a50:0x1a1618}:{})}));
+  if(!toyMats.has(name))toyMats.set(name,new (GLOSS?THREE.MeshPhongMaterial:THREE.MeshLambertMaterial)({map:src.material.map,emissiveMap:src.material.map,emissive:0x4a4a4a,...(GLOSS?{shininess:name.startsWith('muffin')?46:12,specular:name.startsWith('muffin')?0x554a50:0x1a1618}:{})}));
   const m=new THREE.Mesh(src.geometry,toyMats.get(name)); m.userData.shared=true; m.name=name; return m;
 }
 let axleGeo=null,wheelGeo=null;

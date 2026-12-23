@@ -74,12 +74,12 @@ export function buildRoad(kit, sh) {
     const key = 'o' + R.r.id + ':' + Math.floor(R.s[0] / 200), chunk = (list) => { for (const g of list) put('gloss', g, { key, name: 'Okraj z pendreku' }); };
     const split = (pts, fn) => { for (let k = 0; k < pts.length - 1; k += 60) fn(pts.slice(k, Math.min(pts.length, k + 61))); };   // dlouhé běhy po částech
     const cap = (pts, rad) => { knobs({ p: up(pts[0], 0), s: rad, color: PAL.black }); knobs({ p: pts[pts.length - 1], s: rad, color: PAL.black }); };
-    if (R.kind === 'tunel') { const pts = inward(R, -0.32, 0.28); split(pts, (q) => chunk([kit.tube(q, 0.55, { sides: low ? 7 : 11, color: PAL.black, cap: false })])); cap(pts, 0.62); }
+    if (R.kind === 'tunel') { const pts = inward(R, -0.32, 0.28); split(pts, (q) => chunk([kit.tube(q, 0.55, { sides: low ? 6 : 9, color: PAL.black, cap: false })])); cap(pts, 0.62); }
     else if (R.kind === 'lano') {   // tlusté lano na okraji, po 13 m lucerna na sloupku
-      const pts = inward(R, -0.1, 0.42); split(pts, (q) => chunk(kit.rope(q, 0.5, { strands: 3, pitch: 3.4, colors: [PAL.black, PAL.black2, PAL.black] }))); cap(pts, 0.62);
+      const pts = inward(R, -0.1, 0.42); split(pts, (q) => chunk(kit.rope(q, 0.5, { strands: 3, pitch: 3.4, step: 0.75, sides: low ? 4 : 6, colors: [PAL.black, PAL.black2, PAL.black] }))); cap(pts, 0.62);
       if (R.side > 0) for (let k = 4; k < pts.length - 2; k += 7) { const p = pts[k]; posts({ p: up(p, -0.3), s: [1, 1.15, 1], color: 0x7a1f33 }); kit.lantern(up(p, 1.62), 0.95, { r: 17, power: 1.05 }); }
     } else if (R.kind === 'rimsa') {   // volný okraj: dvě lana položená na vozovce, za nimi holý fondán
-      for (const [d, rad] of [[1.0, 0.2], [1.62, 0.2]]) { const pts = inward(R, d, 0.1); split(pts, (q) => chunk(kit.rope(q, rad, { strands: 2, pitch: 1.7, step: 0.5, sides: low ? 4 : 6, colors: [PAL.black, PAL.black2] }))); cap(pts, 0.27); }
+      for (const [d, rad] of [[1.0, 0.2], [1.62, 0.2]]) { const pts = inward(R, d, 0.1); split(pts, (q) => chunk(kit.rope(q, rad, { strands: 2, pitch: 2.2, step: 0.8, sides: low ? 4 : 5, colors: [PAL.black, PAL.black2] }))); cap(pts, 0.27); }
     } else if (R.kind === 'pata') { const pts = inward(R, -0.15, 0.2); split(pts, (q) => chunk([kit.tube(q, 0.36, { sides: 8, color: PAL.black, cap: false })])); cap(pts, 0.44); }
   }
 

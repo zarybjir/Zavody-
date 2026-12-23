@@ -5,7 +5,7 @@ import * as T from 'three';
 import { mulberry32 } from '../../core/util.js';
 import { thOf } from './shape.js';
 
-const H = 2.4, OX = -290, OZ = -52, OY = -13.4, NX = 208, NZ = 125, NY = 24;   // krok mřížky (m), počátek a rozměry
+const H = 2.6, OX = -290, OZ = -52, OY = -13.4, NX = 192, NZ = 116, NY = 22;   // krok mřížky (m), počátek a rozměry
 const POOL_Y = 2.45;                                                       // hladina kotle
 // průřez podle s: [s, místo vlevo od okraje silnice, místo vpravo (koryto), výška klenby nad vozovkou]
 const SHAPE = [[170, 1.5, 1.8, 9.4], [181, 1.6, 3, 10], [192, 3, 11, 17], [215, 3.5, 12, 20], [250, 6, 14, 24], [298, 3, 11, 18], [345, 5.5, 14, 26], [380, 5, 17, 24], [398, 6, 27, 25], [494, 4.5, 27, 25], [506, 3.2, 27, 25],
@@ -23,7 +23,7 @@ export function riverField(sh) {
   { let n = 0; for (const q of st) if (q.s > 402 && q.s < 486) { pool.x += q.x + q.rx * 32; pool.z += q.z + q.rz * 32; n++; } pool.x /= n; pool.z /= n; }
 
   // nejbližší vzorek silnice pro sloupec mřížky
-  const col = new Int16Array(NX * NZ).fill(-1), dist = new Float32Array(NX * NZ).fill(1e9), REACH = 18;
+  const col = new Int16Array(NX * NZ).fill(-1), dist = new Float32Array(NX * NZ).fill(1e9), REACH = 17;
   st.forEach((q, k) => { const cx = Math.round((q.x - OX) / H), cz = Math.round((q.z - OZ) / H); for (let a = -REACH; a <= REACH; a++) for (let b = -REACH; b <= REACH; b++) { const x = cx + a, z = cz + b; if (x < 0 || z < 0 || x >= NX || z >= NZ) continue; const d = (OX + x * H - q.x) ** 2 + (OZ + z * H - q.z) ** 2, c = z * NX + x; if (d < dist[c]) { dist[c] = d; col[c] = k; } } });
   const L = { k: 0, u: 0, v: 0, a: 0, hw: 0, wl: 0, wr: 0, h: 0, s: 0 };
   // místní souřadnice bodu: u = vpravo od osy, v = nad vozovkou, a = podél od vzorku
@@ -66,7 +66,7 @@ export function riverField(sh) {
     return d;
   }
   // první skála od bodu ve směru (dx, dy, dz): vzdálenost, nebo null
-  function probe(x, y, z, dx, dy, dz, max = 40) { let t = 0; for (; t < max; t += 0.5) if (field(x + dx * t, y + dy * t, z + dz * t) > 0) { let a = t - 0.5, b = t; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (field(x + dx * m, y + dy * m, z + dz * m) > 0) b = m; else a = m; } return Math.max(0, a); } return null; }
+  function probe(x, y, z, dx, dy, dz, max = 40) { let t = 0; if (field(x, y, z) > 0) return null; for (; t < max; t += 0.5) if (field(x + dx * t, y + dy * t, z + dz * t) > 0) { let a = t - 0.5, b = t; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (field(x + dx * m, y + dy * m, z + dz * m) > 0) b = m; else a = m; } return Math.max(0, a); } return null; }
   function normal(x, y, z) { const e = 0.9, n = new T.Vector3(field(x - e, y, z) - field(x + e, y, z), field(x, y - e, z) - field(x, y + e, z), field(x, y, z - e) - field(x, y, z + e)); return n.lengthSq() < 1e-8 ? n.set(0, 1, 0) : n.normalize(); }   // ze skály do vzduchu
   const at = (s, u, v = 0) => { const q = near(s), t = s - q.s; return [q.x + q.tx * t + q.rx * u, q.y + q.bank * Math.max(-q.hw, Math.min(q.hw, u)) + v, q.z + q.tz * t + q.rz * u]; };
 
