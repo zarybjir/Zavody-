@@ -41,30 +41,42 @@ export class Stage {
       const bb = m.geometry.boundingBox; m.scale.setScalar(h / Math.max(0.01, bb.max.y - bb.min.y)); m.position.set(x, -bb.min.y * m.scale.y, z); m.rotation.y = x * 0.37; this.scenery.push(m); scene.add(m);
     }
     // Fotografický kout v cukrárně. Zaoblený přechod do podlahy,
-    // měděný rám a dvojice světelných řad v jediné síti.
-    const {add,egg,finish}=workshop(true);
+    // šachovnice a barevné obruče v jediné síti.
+    const {add,finish}=workshop(true);
     // Plynulý přechod mezi podlahou a pozadím bez hrany horizontu.
-    const profile=[[.043,30],[.043,-1.68],[.14,-2.16],[.39,-2.57],[.8,-2.91],[1.3,-3.04],[4.6,-3.04],[7,-3.04],[24,-3.04]];
-    for(let i=1;i<profile.length;i++){
-      const [a,z]=profile[i-1],[b,w]=profile[i];
-      const g=new THREE.PlaneGeometry(90,Math.hypot(b-a,w-z));
-      g.rotateX(Math.atan2(w-z,b-a));
-      add(g,0x293867,0,(a+b)/2,(z+w)/2);
+    const profile=[[.043,30],[.043,5],[.043,2],[.043,0],[.043,-1.68],[.14,-2.16],[.39,-2.57],[.8,-2.91],[1.3,-3.04],[2.5,-3.04],[4.6,-3.04],[7,-3.04],[24,-3.04]];
+    const steps=90, sweep=new THREE.PlaneGeometry(90,1,steps,profile.length-1);
+    // Jeden souvislý pás bez posunu jednotlivých dílů v dílně.
+    for(let i=0;i<sweep.attributes.position.count;i++){
+      const [y,z]=profile[Math.floor(i/(steps+1))];
+      sweep.attributes.position.setXYZ(i,i%(steps+1)-steps/2,y,z);
+      sweep.attributes.normal.setXYZ(i,0,0,0);
     }
-    for(const [r,t,c] of [[2.34,.08,0xffbb4a],[2.45,.055,0x743459],[2.85,.093,0xea526b],[2.98,.037,0xffba57]]){
-      add(new THREE.TorusGeometry(r,t,8,72),c,0,2.1,-2.87);
+    add(sweep,0x293867,0,0,0);
+    // Cílový oblouk v barvách nabídky. Dílky tvoří jednu síť s pozadím.
+    for(const [r,t,c] of [[2.55,.026,0xff85ad],[2.65,.063,0xff306f],[3.14,.028,0xffcf70]]) {
+      add(new THREE.TorusGeometry(r,t,8,96),c,0,2.1,-2.87);
     }
-    for(let i=0;i<40;i++){
-      const a=i*Math.PI/20;
-      egg(0xffedb5,2.64*Math.cos(a),2.1+2.64*Math.sin(a),-2.835,.094,.094,.086);
+    for(let i=0;i<64;i++){
+      const a=i*Math.PI/32;
+      for(let j=0;j<2;j++) if((i+j)%2===0){
+        const r=2.74+j*.17;
+        add(new THREE.RingGeometry(r,r+.17,3,1,a,Math.PI/32),0x935687,0,2.1,-2.92);
+      }
+    }
+    // Cukrové zdobení jen mimo siluetu vozu.
+    for(let i=0;i<32;i++){
+      const x=(i%2?1:-1)*(3.45+(i*1.73)%4), y=1.1+(i*2.39)%5;
+      add(new THREE.CapsuleGeometry(.048,.21,3,6).rotateZ(i*2.2),SPR[i%SPR.length],x,y,-2.55);
     }
     this.booth=new THREE.Mesh(finish(),new THREE.MeshPhongMaterial({vertexColors:true,side:THREE.DoubleSide}));
     const geo=this.booth.geometry, pos=geo.attributes.position, col=geo.attributes.color;
-    const c=new THREE.Color(), blue=new THREE.Color(0x397bb0), purple=new THREE.Color(0x271340);
-    for(let i=0;i<(profile.length-1)*6;i++){
+    const c=new THREE.Color(), glow=new THREE.Color(0xa859a3), purple=new THREE.Color(0x24103c);
+    for(let i=0;i<(profile.length-1)*6*steps;i++){
       const angle=Math.min(Math.PI/2,Math.max(0,(1.31-pos.getY(i))*1.24));
       geo.attributes.normal.setXYZ(i,0,Math.sin(angle),Math.cos(angle));
-      c.copy(blue).lerp(purple,Math.min(1,pos.getY(i)/7));
+      const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+      c.copy(purple).lerp(glow,Math.exp(-.12*x*x-.19*(y-2.1)**2-.07*(z+3)**2));
       col.setXYZ(i,c.r,c.g,c.b);
     }
     const shade=softKartShadow();
@@ -124,7 +136,7 @@ export class Stage {
     if(!pick && this.karts.length)this.celebration+=dt;
     const ceremony=this.reduced?1:Math.min(1,this.celebration/1.65);
     this.karts.forEach((m, i) => {
-      m.g.rotation.y = TURN + (angle!=null ? t*.42+angle*Math.PI/180 : pick ? Math.sin(t * 0.7) * 0.12 : Math.sin(t * 0.9 + i * 2) * 0.06);   // auto je pootočené o 30°, aby byla přes příď vidět hlava zvířátka, a lehce se pohupuje
+      m.g.rotation.y = TURN + (angle!=null ? angle*Math.PI/180 : pick ? Math.sin(t * 0.7) * 0.12 : Math.sin(t * 0.9 + i * 2) * 0.06);   // auto je pootočené o 30°, aby byla přes příď vidět hlava zvířátka, a lehce se pohupuje
       m.g.position.y = m.y0 + (!pick && i === 0 ? Math.abs(Math.sin(t * 3.2)) * 0.22 : 0);
       m.head.rotation.y=.17*Math.sin(t*1.6+i);
       m.head.rotation.x=.034*Math.sin(t*2.7+i);

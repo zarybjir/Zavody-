@@ -647,9 +647,11 @@ Rybičky jdou vypnout v nastavení závodu.
 
 ### Více hráčů
 
-V nabídce **Hráči** se přihlas tlačítkem A na svém ovladači nebo Enterem na klávesnici.
+V **Garáži** drží auto stálý úhel. Na řádku **Otočit** měň úhel šipkami po 30°. Potvrzením se vrátíš k pohledu šikmo zepředu.
+
+V nabídce **Hráči** se přihlas tlačítkem A na svém ovladači nebo Enterem na klávesnici. Můžeš také klepnout na konkrétní zařízení.
 Další hráči se mohou přihlásit už během výběru. Na řádcích **Jezdec**, **Auto** a **Asistent** měníš volbu doleva a doprava.
-Zvol **Připraven** a výběr se přesune k dalšímu hráči. Každý jezdec smí jet jen jednou, stejná auta mít můžete.
+Zvol **Další hráč** a předej výběr dalšímu hráči. Poslední hráč zvolí **Připraven**. Každý jezdec smí jet jen jednou, stejná auta mít můžete.
 B nebo Backspace vrátí připraveného hráče k výběru a při výběru ho odhlásí. Po potvrzení všech zvol **Potvrdit hráče** a vyber režim.
 Z pauzy nebo výsledků lze sestavu potvrdit přímo spuštěním závodu.
 

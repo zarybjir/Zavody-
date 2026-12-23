@@ -220,8 +220,8 @@ function quick(){
 function garage(){
   angle=0;
   menu.open('garage','Garáž',[option('drv'),option('car'),
-    {label:'Otočit',value:()=>angle+'°',step:d=>{angle=(angle+d*30+360)%360;}},
-    ...(availableCharms()>1?[option('charm')]:[]),backHome()],'',padHint()+' · Anténa platí pro všechny hráče.');
+    {label:'Otočit',value:()=>angle===0?'Výchozí':angle+'°',step:(d,reset)=>{angle=reset?0:(angle+d*30+360)%360;}},
+    ...(availableCharms()>1?[option('charm')]:[]),backHome()],'','Otočit · ← → po 30° · potvrzením vrátíš pohled');
   const next=rewards.find(r=>r.tracks>records.completed);
   const progress=next?`<div class="join">${next.name} · dokončené tratě ${records.completed}/${next.tracks}</div>`:'';
   menu.preview=()=>portraits(Settings.data.drv)+progress+'<div class="rules">'+CARSPEC[Settings.data.car].note+'</div>';
@@ -352,16 +352,19 @@ function portraits(drv, group=[]) {
 }
 function lineupPreview() {
   const {players,active,current,done}=lobby;
-  const cards=players.map((p,i)=>`<button class="seat" data-seat="${i}" style="--team:${playerColors[i]}" aria-pressed="${!done&&active===i}">
+  const seats=players.map((p,i)=>`<button class="seat" data-seat="${i}" style="--team:${playerColors[i]}" aria-pressed="${!done&&active===i}">
     ${face(p.drv)}<b>${i+1} · ${p.ready?'✓ Hotovo':active===i?'Vybírá':'Čeká'}</b>
     <small>${Input.name(p.dev)}</small></button>`).join('');
-  return (cards?'<div class="seats">'+cards+'</div>':'')+
-    (players.length<4?`<div class="join">Hráč ${players.length+1} · A na ovladači nebo Enter na klávesnici</div>`:'')+
-    (done?'':portraits(current?.drv ?? Settings.data.drv,players));
+  const devices=['kb',...Input.pads().map(g=>'pad:'+g.index)].filter(d=>!players.some(p=>p.dev===d));
+  const join=players.length<4 ? `<div class="devices">${devices.map(d=>`<button data-join="${d}">＋ ${Input.name(d)}</button>`).join('')}</div>` : '';
+  if(!current) return `<div class="invite"><b>Každý hráč se připojí vlastním ovladačem</b>
+    <p>Stiskni A na ovladači nebo Enter na klávesnici. Zařízení můžeš vybrat i tady.</p>${join}</div>`;
+  return '<div class="seats">'+seats+'</div>'+join+(done?'':portraits(current.drv,players));
 }
 menu.extra.addEventListener('click', e=>{
   const button=e.target.closest('button');
   if(!button || button.disabled || !['garage','lobby'].includes(menu.id)) return;
+  if(button.dataset.join) { lobby.join(button.dataset.join,Settings.data); showLobby(); return; }
   if(button.dataset.seat!==undefined) { lobby.edit(+button.dataset.seat); showLobby(); return; }
   if(button.dataset.look===undefined) return;
   if(menu.id==='lobby' && lobby.current) lobby.current.drv=+button.dataset.look;
@@ -385,16 +388,21 @@ function showLobby() {
     if(direct) start(); else back();
   };
   const submit={label:direct?'Spustit závod':'Potvrdit hráče',act:finish};
-  const items=!p ? [submit,option('drv'),option('car'),assistRow(()=>openLobby(back))] :
+  const hint = !p ? padHint() : [
+    done ? 'Potvrď sestavu nebo vyber hráče pro úpravu.' : '← → Jezdec · ↑ ↓ Volby · A / Enter potvrdit',
+    lobby.players.length<4 ? 'Další ovladač se přidá tlačítkem A.' : ''
+  ].filter(Boolean).join(' · ');
+  const items=!p ? [{label:'Připojit hráče',act:()=>{lobby.join('kb',Settings.data);showLobby();}},
+    {label:'Hrát sólo',act:finish}] :
     done ? [submit,...lobby.players.map((q,i)=>({label:`Upravit · ${i+1}. ${DRIVERS[q.drv]} · ${carNames[q.car]}`,act:()=>{lobby.edit(i);showLobby();}}))] : [
-      {label:'Připraven',act:()=>{lobby.confirm();showLobby();}},
+      {label:lobby.players.some(q=>q!==p&&!q.ready)?'Další hráč':'Připraven',act:()=>{lobby.confirm();showLobby();}},
       {label:'Jezdec',value:()=>DRIVERS[p.drv],step:d=>lobby.cycle(d)},
       {label:'Auto',value:()=>carNames[p.car],step:d=>p.car=(p.car+d+availableCars())%availableCars()},
       {label:'Asistent',value:()=>p.assist?'zapnuto':'vypnuto',step:()=>{p.assist=!p.assist;p.assistChanged=true;}},
       {label:'Odhlásit hráče',act:()=>{lobby.remove(lobby.active);showLobby();}}
     ];
-  menu.open('lobby',done?'Všichni připraveni':p?'Hráč '+(lobby.active+1):'Hráči',
-    [...items,{label:'Zpět',act:back}],'',padHint()+' · '+(p?'A / Enter potvrdit · B / Backspace '+(done?'upravit':'odhlásit'):'Pro jednoho stačí vybrat jezdce a auto.'));
+  menu.open('lobby',done?'Startovní sestava':p?'Hráč '+(lobby.active+1)+' · '+Input.name(p.dev):'Kdo jede?',
+    [...items,{label:'Zpět',act:back}],'',hint);
   menu.sel=0;
   menu.preview=lineupPreview;
   menu.render();

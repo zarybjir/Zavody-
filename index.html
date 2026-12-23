@@ -249,6 +249,68 @@
   #menu .champion {flex-basis:100%;text-align:center;color:#663622;background:#ffdc81;
     border-radius:.6em;font-size:.7em;padding:.22em .5em;margin-top:.25em}
   @media(prefers-reduced-motion:no-preference){#menu .champion {animation:arrive .4s ease-out}}
+  #menu:is([data-id=lobby],[data-id=garage]) .val button[data-d] {font:800 1.15em/1 "Baloo 2",sans-serif;width:1.55em;height:1.55em}
+  #menu[data-id=lobby] .seat {padding:.2em 0}
+  #menu[data-id=lobby] .seat img {max-height:5.2vh}
+  #menu[data-id=lobby] .in {padding-bottom:1vh}
+  #menu[data-id=lobby] .portraits button {max-height:7vh}
+  #menu[data-id=lobby] .portraits img {max-height:6.7vh}
+  /* Závodní nabídka a výběr posádky */
+  #menu:is([data-id=start],[data-id=garage],[data-id=lobby]) {
+    --paper:#211632;--cocoa:#fff6e9;--berry:#ff5284;
+    --gold:#ffda69;background:linear-gradient(90deg,#1b1131 0%,#1b1131aa 35%,transparent 68%);
+  }
+  #menu[data-id=start]::before {
+    background:repeating-conic-gradient(#ffffff15 0 25%,transparent 0 50%) right top / 1em 1em repeat-y,
+      radial-gradient(ellipse at 5% 0%,#572354,transparent 58%),linear-gradient(155deg,#271a42,#160e28);
+    border-right:.18em solid #ff5284;box-shadow:.17em 0 #ffda69,.5em 0 2em #200f33;
+  }
+  #menu[data-id=start] h2 {color:#fff3dd;font-size:2.26em;text-shadow:0 .06em #d5386a,0 .12em #761939,0 .2em .22em #160b29;letter-spacing:-.045em}
+  #menu[data-id=start] h2 strong {color:var(--gold);text-shadow:0 .06em #ed6844,0 .11em #a32151,0 .17em .24em #160b29}
+  #menu[data-id=start] h2::after {background:var(--gold);box-shadow:0 0 .4em #ffda69}
+  #menu[data-id=start] .row {color:#fff4ea;border-radius:.54em;transition:background .12s,transform .12s}
+  #menu[data-id=start] .row:nth-child(-n+3) {background:#ffffff0d;margin-bottom:.8vh}
+  #menu[data-id=start] .row svg {color:#ff83ac}
+  #menu[data-id=start] .row:nth-child(n+4) svg {color:#c4a4ef}
+  #menu:is([data-id=start],[data-id=lobby],[data-id=garage]) .row:hover {background:#56315f}
+  #menu:is([data-id=start],[data-id=lobby],[data-id=garage]) .row.sel {
+    background:linear-gradient(110deg,#ffdf71,#ffb84d);box-shadow:0 .15em #cf5244,inset 0 .08em #fff7be;color:#33142f
+  }
+  #menu[data-id=start] .row.sel svg {color:#992645}
+  #menu:is([data-id=start],[data-id=garage],[data-id=lobby]) .note {color:#d5bfdf}
+  #menu:is([data-id=lobby],[data-id=garage]) .box {
+    background:linear-gradient(150deg,#38204cfa,#1b132f);border:1px solid #b46caa80;
+    border-radius:1.2em;box-shadow:0 .23em #120b21,0 .7em 2em #14082366
+  }
+  #menu:is([data-id=lobby],[data-id=garage]) h2 {color:var(--gold);font-size:1.34em}
+  #menu:is([data-id=lobby],[data-id=garage]) .row {background:#ffffff09;line-height:1.25;border-radius:.55em;margin:.48vh 0;padding:.6vh .72em}
+  #menu:is([data-id=lobby],[data-id=garage]) .row .val button {color:inherit;background:#0002;border-radius:50%}
+  #menu .portraits button {background:#53375f;box-shadow:inset 0 -.16em #281833;border-radius:.65em}
+  #menu .portraits [aria-pressed=true] {outline:2px solid #fff4cd;background:#ffb94e;box-shadow:0 0 .7em #ff668f77}
+  #menu[data-id=garage] .rules {background:#ffffff0b;color:#ffeacf;padding:.48em .8em;border-left:3px solid #ff5284;border-radius:.22em}
+  #menu[data-id=garage] .join {color:#efc5ed}
+  #menu .invite {text-align:center;padding:1em .3em}
+  #menu .invite p {font-size:.87em;color:#e3c9f3;line-height:1.35;margin:.5em 0 1em}
+  #menu .devices {display:flex;flex-wrap:wrap;justify-content:center;gap:.4em;margin:.58em 0}
+  #menu .devices button {width:auto;height:auto;background:#573266;border:1px solid #b570b1;padding:.35em .72em;border-radius:2em}
+  #menu .devices button:hover {background:#924574}
+  #menu .seat {background:#ffffff0e;border-bottom:.22em solid var(--team)}
+  #menu .seat[aria-pressed=true] {background:var(--team);outline:2px solid #ffda69}
+  @media(max-aspect-ratio:1/1){
+    #menu[data-id=lobby] {font-size:min(3.75vw,2.1vh)}
+    #menu[data-id=lobby] .box {max-height:61vh}
+    #menu[data-id=lobby] .note {font-size:.77em;line-height:1.28}
+    #menu[data-id=lobby] .portraits {margin:.3em 0;gap:.22em}
+    #menu[data-id=lobby] .seat img {max-height:3.4vh}
+    #menu[data-id=lobby] .in {padding:1vh 3vw}
+    #menu[data-id=lobby] .row {margin:.3vh 0;padding:.28vh .7em}
+    #menu[data-id=lobby] .devices {margin:.35em 0}
+    #menu:is([data-id=start],[data-id=garage],[data-id=lobby]) {background:linear-gradient(transparent 25%,#170e2f 80%)}
+    #menu[data-id=start] h2 {font-size:1.38em}
+    #menu[data-id=start] .row:nth-child(n) {height:6vh}
+    #menu:is([data-id=garage],[data-id=lobby]) .portraits button {max-height:6vh}
+    #menu:is([data-id=garage],[data-id=lobby]) .portraits img {max-height:5.7vh}
+  }
 </style>
 </head>
 <body>
