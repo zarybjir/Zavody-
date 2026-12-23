@@ -78,7 +78,7 @@ export function makeKit(track, quality, tex = {}) {
   const phong = (o) => new T.MeshPhongMaterial({ vertexColors: true, ...o });
   // textury podle výtvarných předloh; bez nich (testy) nastoupí procedurální vzory
   const rockMap = tex['p-skala'] || surfaceMap('cavern'), strand = tex['p-pendrek'] || surfaceMap('licorice'), sugar = tex['p-cukr'] || surfaceMap('sugar'), icing = tex['p-fondan'] || surfaceMap('glaze'), planks = tex['p-prkna'] || surfaceMap('glaze');
-  const gloss = (o = {}, extra) => abyssal(phong({ map: strand, bumpMap: low ? null : strand, bumpScale: 0.7, shininess: 70, specular: 0x443c4e, envMap: low ? null : environment(), combine: T.AddOperation, reflectivity: 0.1, ...o }), { ...extra, key: 'gloss' + (extra?.key || ''), frag: 'float rimG=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.); outgoingLight+=vec3(.045,.06,.10)*rimG+vGlow*.16*pow(rimG,.5);' + (extra?.frag || '') });
+  const gloss = (o = {}, extra) => abyssal(phong({ map: strand, bumpMap: low ? null : strand, bumpScale: 0.5, shininess: 110, specular: 0x35303c, envMap: low ? null : environment(), combine: T.AddOperation, reflectivity: 0.1, ...o }), { ...extra, key: 'gloss' + (extra?.key || ''), frag: 'float rimG=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.); outgoingLight+=vec3(.045,.06,.10)*rimG+vGlow*.16*pow(rimG,.5);' + (extra?.frag || '') });
   const mats = {
     gloss: gloss(),                                                                       // lesklá lékořice (barva ve vrcholech)
     candy: abyssal(phong({ map: sugar, bumpMap: low ? null : sugar, bumpScale: 0.5, shininess: 26, specular: 0x4a4048 }), { key: 'candy' }),   // fondán, cukr, žvýkačka

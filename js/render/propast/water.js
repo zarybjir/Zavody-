@@ -1,1 +1,213 @@
-export function buildWater(kit, sh) {}
+// Vodopády, opar, dno, světlo shora a částice Pendrekové propasti. Všechno běží ve vlastních shaderech nad jednou malou
+// šumovou texturou (levnější než počítaný šum) a míchá se s předem násobenou průhledností: jedna síť zvládne krycí i přičítaný díl.
+import { lipRocks } from './water-rocks.js';
+
+const RAD = Math.PI / 180;
+// Vodopády: th = úhel, top = výška pramene, w = šířka nahoře (m), step = výšky lavic, přes které voda přepadá, end = výška rozplynutí.
+// Úhly se vyhýbají oknům galerií (−84, −77, −71, −9 až 10), ústím, mostu (109) i řece (152); pod římsami jen hluboký pramen.
+export const FALLS = [
+  { th: -94.5, top: 97, w: 7.6, end: -196 },
+  { th: -58, top: 104, w: 8, step: [38, -34], end: -196 },
+  { th: -41, top: 112, w: 10, end: -204 },
+  { th: -22, top: 92, w: 6, step: [20], end: -184 },
+  { th: 24, top: 108, w: 9, end: -204 },
+  { th: 45, top: 84, w: 6.2, step: [30, -46], end: -190 },
+  { th: 66, top: 114, w: 9.8, end: -206 },
+  { th: 88, top: 90, w: 6.4, step: [-22], end: -196 },
+  { th: 122, top: 100, w: 6.4, end: -200 },
+  { th: 169, top: -26, w: 6.5, end: -198 },
+];
+
+const NOISE = `uniform sampler2D uN; uniform float uTime;\n`;
+
+// dlaždicový šum 128 × 128, čtyři nezávislé kanály 0–1 (tři vrstvy zjemnění)
+function noiseTexture(T, rnd) {
+  const n = 128, out = new Uint8Array(n * n * 4), f = (t) => t * t * (3 - 2 * t);
+  for (let ch = 0; ch < 4; ch++) {
+    const a = new Float32Array(n * n); let lo = 9, hi = -9;
+    for (let o = 0, g = 5, k = 1; o < 4; o++, g *= 2, k *= 0.52) {
+      const L = Float32Array.from({ length: g * g }, rnd);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const x = i / n * g, y = j / n * g, xi = x | 0, yi = y | 0, u = f(x - xi), v = f(y - yi), x1 = (xi + 1) % g, y1 = (yi + 1) % g;
+        a[j * n + i] += k * ((L[yi * g + xi] * (1 - u) + L[yi * g + x1] * u) * (1 - v) + (L[y1 * g + xi] * (1 - u) + L[y1 * g + x1] * u) * v);
+      }
+    }
+    for (const q of a) { lo = Math.min(lo, q); hi = Math.max(hi, q); }
+    for (let i = 0; i < n * n; i++) out[i * 4 + ch] = 255 * (a[i] - lo) / (hi - lo);
+  }
+  const t = new T.DataTexture(out, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
+// dráha pádu: od pramene dolů, vždy aspoň 1,6 m před nejbližším výstupkem stěny v celé šířce proudu; pramen i lavice (steps)
+// vodu vysunou dál od stěny: teče po desce, přes oblou hranu a padá volně dolů
+function pathOf(f, sh) {
+  const wall = sh.rockR || sh.wallR, P = [], ds = 4.5, smooth = sh.smooth, len = f.top - f.end, splash = [], width = (s) => f.w * (1 + 0.55 * (s / len) ** 1.3 + 0.12 * smooth(0, 14, s));
+  const lim = (y, w) => { let r = 1e9; for (let k = -2; k <= 2; k++) for (const e of [-2, 0, 2]) r = Math.min(r, wall(f.th + k * (w / 2 + 1) / 2 / 168 / RAD, y + e)); return r - 1.6; };
+  const steps = [{ y: f.top, out: 3.2, top: true }, ...(f.step || []).map((y) => ({ y, out: 5.5 + f.w * 0.3 }))]; let r = lim(f.top, f.w), y = f.top;
+  const over = (q) => { let m = r; for (let d = 0; d < 6; d += 3) m = Math.min(m, lim(q.y - d, f.w)); q.wall = r; q.r = r = m - q.out; const a = f.top - q.y;
+    for (const [h, x] of [[q.top ? 0.75 : 1.3, q.wall + (q.top ? 2 : 0)], [0.7, q.wall - 0.6], [0.5, q.r + 1.9], [0.15, q.r + 0.6], [-1, q.r - 0.25]]) P.push({ y: q.y + h, r: x, s: a + (q.wall - x) * 0.6 + 1.5 - h, w: width(a) * (h > 0.6 ? 1 : 1.12) }); r -= 0.25; y = q.y - 1; };
+  steps.forEach((q, i) => {
+    over(q); if (!q.top) splash.push([q.y, q.wall - 0.5, 1.2]);
+    for (const end = steps[i + 1] ? steps[i + 1].y + 2.5 : f.end; (y -= ds) > end;) {
+      const s = f.top - y, was = r; r = Math.min(r - 0.5 * Math.exp((y - q.y) / 9), Math.max(lim(y, width(s)), was - 3)); P.push({ y, r, s: s + 3, w: width(s) }); if (was - r > 2.2) splash.push([y, r, 0.6]);
+    }
+  });
+  return { P, steps, splash };
+}
+
+export function buildWater(kit, sh) {
+  const { T, root, low, AIR, clock, rand, lamp } = kit, tex = noiseTexture(T, rand), smooth = sh.smooth, [TX, TZ] = sh.W.TC;
+  const on = (th, r, y) => [r * Math.cos(th * RAD), y, r * Math.sin(th * RAD)];
+  const mat = (name, uniforms, vertexShader, fragmentShader, o = {}) => { const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, side: T.DoubleSide, uniforms: { uTime: clock, uN: { value: tex }, ...uniforms }, vertexShader, fragmentShader: NOISE + AIR + fragmentShader, ...o }); m.name = 'propast/' + name; return m; };
+  const mesh = (name, geo, m, order) => { const q = new T.Mesh(geo, m); q.name = name; q.renderOrder = order; q.frustumCulled = false; q.matrixAutoUpdate = false; root.add(q); return q; };
+  const geom = (at, idx) => { const g = new T.BufferGeometry(); for (const [k, [a, w]] of Object.entries(at)) g.setAttribute(k, new T.Float32BufferAttribute(a, w)); if (idx) g.setIndex(idx); return g; };
+
+  // ---------- závoje: natočené čtverce (0 = chomáč mlhy, 1 = záře podél osy, 2 = pěna, 3 = svazek světla) ----------
+  const veil = [];
+  const puff = (p, r, k, tint = [0.42, 0.7, 0.95]) => veil.push({ a: p, b: p, r, r1: r, kind: 0, k, tint });
+  const foam = (p, r, k) => veil.push({ a: p, b: p, r, r1: r, kind: 2, k, tint: [0.66, 0.95, 1] });
+  const beam = (a, b, r, r1, k, tint, kind = 1) => veil.push({ a, b, r, r1, kind, k, tint });
+
+  // ---------- vodopády ----------
+  const pos = [], str = [], inf = [], idx = [], drops = [];
+  FALLS.forEach((f, n) => {
+    const { P, steps, splash } = pathOf(f, sh), a = f.th * RAD, tx = -Math.sin(a), tz = Math.cos(a), nx = low ? 5 : 8, seed = n * 0.373 + 0.11, len = f.top - f.end, base = pos.length / 3;
+    P.forEach((q, i) => {
+      for (let k = 0; k <= nx; k++) {                                         // vypouklý průřez: ze strany není proud placka
+        const u = k / nx * 2 - 1, r = q.r + 0.22 * q.w * u * u * Math.min(1, q.s / 9), x = u * q.w / 2;
+        pos.push(r * Math.cos(a) + tx * x, q.y, r * Math.sin(a) + tz * x); str.push(u, q.s, q.w, seed); inf.push(q.s / len, len);
+        if (i && k) { const v = base + i * (nx + 1) + k; idx.push(v - nx - 2, v - nx - 1, v - 1, v - nx - 1, v, v - 1); }
+      }
+    });
+    const at = (y) => P.find((q) => q.y <= y) || P[P.length - 1];
+    // světlo vody na skále: řada zdrojů těsně před proudem, do hloubky slábne
+    for (let y = f.top - 3; y > -170; y -= 15) { const q = at(y); lamp(on(f.th, q.r - 3.5, y), { color: 0x35d8f2, r: 21 + q.w, power: 0.55 * (1 - 0.45 * smooth(-40, -170, y)), halo: 0 }); }
+    const T0 = P[4], cut = at(-120);
+    beam(on(f.th, T0.r - 1, f.top + 2), on(f.th, cut.r - 1, -150), f.w * 1.5 + 4, f.w * 2.4 + 6, 0.34, [0.1, 0.62, 0.85]);
+    foam(on(f.th, T0.r - 0.5, f.top - 1), f.w * 0.55, 0.5);
+    for (const [y, r, k] of splash) { foam(on(f.th, r - 0.8, y + 1), f.w * 0.8, 0.7 * k); foam(on(f.th + 1.1, r + 0.4, y + 0.8), f.w * 0.62, 0.55 * k); foam(on(f.th - 1.1, r + 0.4, y + 0.4), f.w * 0.62, 0.55 * k); puff(on(f.th, r - 2, y + 1.5), f.w * 1.6 + 3, 0.3 * k, [0.42, 0.85, 0.97]); }
+    // pata: proud se rozplyne v chuchvalcích
+    for (let k = 0; k < (low ? 4 : 7); k++) { const y = -62 - k * 20 - rand() * 8, q = at(y); puff(on(f.th + (rand() - 0.5) * 9, q.r - 5 - rand() * 9, y), 17 + k * 2.6 + rand() * 6, 0.52 + 0.05 * k, [0.5, 0.86, 1]); }
+    for (let k = 0; k < (low ? 26 : 60); k++) drops.push({ f, at, x: (rand() - 0.5) * 1.9, d: rand(), len, tx, tz });
+    lipRocks(kit, sh, f, steps);
+  });
+  mesh('Vodopády', geom({ position: [pos, 3], str: [str, 4], inf: [inf, 2] }, idx), mat('vodopady', {},
+    `attribute vec4 str; attribute vec2 inf; varying vec4 vS; varying vec2 vI; varying vec3 vP; void main(){ vS=str; vI=inf; vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
+    `varying vec4 vS; varying vec2 vI; varying vec3 vP;
+    void main(){
+      float x=vS.x*vS.z*.5, s=vS.y, sd=vS.w, t=uTime;
+      float a=texture2D(uN,vec2(x*.055+sd,s*.0062-t*.17)).r, b=texture2D(uN,vec2(x*.15+sd*3.,s*.013-t*.42)).g, c=texture2D(uN,vec2(x*.37+sd*5.,s*.026-t*.95)).b;
+      float h=texture2D(uN,vec2(x*.95-sd*2.,s*.034-t*1.25)).r, g=texture2D(uN,vec2(x*.8+sd,s*.21-t*6.)).a;
+      float e=1.-abs(vS.x), low=smoothstep(.42,1.,vI.x);
+      float body=smoothstep(0.,.42,e+(a-.55)*.7+(b-.5)*.38-.06-low*.12);
+      float strand=smoothstep(.40,.86,b*.42+c*.42+h*.3), white=smoothstep(.62,.98,c*.40+h*.36+a*.2+.22*exp(-s*.16)+.05);
+      float al=body*(.5+.5*smoothstep(.2,.75,a*.5+b*.6))*smoothstep(0.,2.,s);
+      al*=1.-smoothstep(-.12,.75,low*1.25-(1.-b)*.45-.05);
+      vec3 col=mix(vec3(.03,.42,.60),vec3(.17,.77,.89),strand); col=mix(col,vec3(.74,.99,1.),white*.9);
+      col+=vec3(.5,.9,1.)*smoothstep(.76,.93,g*(.55+.6*h))*.8; col+=vec3(.0,.10,.14)*(1.-e*e);
+      float air=airAmount(vP,cameraPosition); col=mix(col,airColor(vP.y)*1.15,air*.5); al*=1.-.3*air;
+      gl_FragColor=vec4(col*al,al*.93);
+    }`), 2);
+
+  // ---------- chuchvalce kolem věže a v hloubce ----------
+  const more = low ? 0.55 : 1;
+  for (let k = 0; k < 26 * more; k++) { const a = rand() * 6.283, d = 27 + rand() * 24, y = -58 - 140 * rand() ** 0.8; puff([TX + Math.cos(a) * d, y, TZ + Math.sin(a) * d], 18 + rand() * 13, 0.4 + 0.25 * smooth(-60, -160, y)); }
+  for (let k = 0; k < 34 * more; k++) { const th = rand() * 360, y = -72 - 130 * rand(), r = 60 + (sh.wallR(th, y) - 84) * Math.sqrt(rand()); puff(on(th, r, y), 22 + rand() * 16, 0.32 + 0.25 * smooth(-60, -180, y)); }
+  // ---------- světlo shora: šikmé svazky od stropu ----------
+  for (const [x, z, dx, dz, r, k] of [[-22, 8, -34, 26, 15, 1], [18, -30, 14, -40, 20, 0.8], [40, 22, 40, 44, 13, 0.9], [-8, -46, -46, -50, 17, 0.7], [6, 46, -14, 56, 12, 0.85], [48, -10, 70, 2, 16, 0.6]].slice(0, low ? 3 : 6)) beam([x, 172, z], [x + dx, -30, z + dz], r, r * 2.6, 0.17 * k, [0.4, 0.68, 1], 3);
+
+  for (let k = 0; k < 7; k++) puff(on(k * 51 + 12, 58 + (k % 2) * 12, 150 + (k % 3) * 6), 46, 0.34, [0.24, 0.47, 0.84]); beam([0, 176, 0], [14, 40, -8], 62, 92, 0.2, [0.2, 0.42, 0.8], 3);   // změkčení okraje otvoru ve stropě
+
+  veil.sort((p, q) => (p.kind === 3) - (q.kind === 3) || p.a[1] - q.a[1]);    // zdola nahoru: kamera je vždy nad oparem
+  const q = new T.PlaneGeometry(2, 2), vg = new T.InstancedBufferGeometry(); vg.index = q.index; vg.setAttribute('position', q.attributes.position); vg.instanceCount = veil.length;
+  const ia = (name, w, fn) => vg.setAttribute(name, new T.InstancedBufferAttribute(Float32Array.from(veil.flatMap(fn)), w));
+  ia('pa', 4, (o) => [...o.a, o.r]); ia('pb', 4, (o) => [...o.b, o.r1]); ia('tint', 4, (o) => [...o.tint, o.k]); ia('what', 2, (o) => [o.kind, rand()]);
+  mesh('Opar a záře vody', vg, mat('zavoje', {},
+    `attribute vec4 pa, pb, tint; attribute vec2 what; varying vec2 vU; varying vec4 vT; varying vec3 vP; varying vec3 vW; uniform float uTime;
+    void main(){
+      vU=position.xy; vT=tint; vec3 c=pa.xyz; float r=pa.w, k=1.;
+      if(what.x==1.||what.x==3.){
+        float v=.5-.5*position.y; c=mix(pa.xyz,pb.xyz,v); r=mix(pa.w,pb.w,v); vec3 ax=normalize(pb.xyz-pa.xyz), e=normalize(c-cameraPosition), sd=normalize(cross(ax,e));
+        vP=c+sd*position.x*r; k=1.-smoothstep(.75,.97,abs(dot(ax,e))); r=6.;
+      } else {
+        c.x+=sin(uTime*.11+what.y*40.)*r*.12; c.y+=sin(uTime*.17+what.y*70.)*r*.06;
+        vP=c+(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*position.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*position.y)*r;
+        k=smoothstep(r*.9,r*2.4,distance(c,cameraPosition));                  // zblízka se chuchvalec rozplyne, neořízne se o kameru
+      }
+      vT.a*=k; vW=vec3(what,pa.w);
+      vec4 m=viewMatrix*vec4(vP,1.); m.xyz*=1.-min(.12,r*.6/max(1.,length(m.xyz)));   // přitažení ke kameře po paprsku: žádný řez o skálu
+      gl_Position=projectionMatrix*m;
+    }`,
+    `varying vec2 vU; varying vec4 vT; varying vec3 vP; varying vec3 vW;
+    void main(){
+      float air=airAmount(vP,cameraPosition), t=uTime; vec4 o;
+      if(abs(vW.x-1.)<.5){ float x=abs(vU.x), y=vU.y*.5+.5; float g=pow(max(0.,1.-x),2.6)*smoothstep(0.,.3,y)*smoothstep(1.,.93,y); g*=.8+.35*texture2D(uN,vec2(vU.x*.12+vW.y,vP.y*.006+t*.05)).g; o=vec4(vT.rgb*g*vT.a*(1.-.55*air),0.); }
+      else if(vW.x>2.5){ float x=abs(vU.x), y=vU.y*.5+.5; float g=pow(max(0.,1.-x),1.8)*smoothstep(0.,.75,y); g*=.35+1.1*texture2D(uN,vec2(vU.x*.32+vW.y+t*.006,vW.y*7.)).r; o=vec4(vT.rgb*g*vT.a,0.); }
+      else {
+        float d=length(vU); if(d>1.) discard; bool f=vW.x>1.5; vec2 w=vU*(f?.13:.23)+vW.y*vec2(7.3,3.1);
+        float n=texture2D(uN,w+vec2(t*.004,f?-t*.09:-t*.006)).r*.62+texture2D(uN,w*2.3-vec2(t*.008,f?t*.16:0.)).g*.38;
+        float k=(1.-d)*(1.-d*.35), a=smoothstep(.0,.58,k*1.32-(1.-n)*.86)*vT.a, lit=clamp(.45+(n-.5)*1.5+vU.y*.22,0.,1.);
+        vec3 col=f?mix(vec3(.25,.75,.9),vT.rgb*1.05,lit):mix(airColor(vP.y)*1.05,vT.rgb,max(lit*.66,smoothstep(100.,140.,vP.y)));
+        o=vec4(mix(col,airColor(vP.y)*1.12,air*(f?.45:.6))*a,a*(f?.75:.9));
+      }
+      gl_FragColor=o;
+    }`), 4);
+
+  // ---------- opar: vodorovné vrstvy a svítící hladina na dně (jedna síť, kreslí se zdola nahoru) ----------
+  const lp = [], li = [], lx = [], nth = low ? 48 : 72, nr = 7;
+  [[-228, 1], [-160, 0.72], [-110, 0.62], [-70, 0.5], [-35, 0.34]].forEach(([y, k], j) => {
+    if (low && j === 3) return; const b = lp.length / 3;
+    for (let i = 0; i <= nr; i++) for (let m = 0; m <= nth; m++) { const th = m / nth * 360, R = sh.wallR(th, y) + (j ? 0 : 3), r = R * (i / nr) ** 0.8, p = on(th, r, y); lp.push(...p); li.push(j ? k : 2, R - r, j * 0.31);
+      if (i && m) { const v = b + i * (nth + 1) + m; lx.push(v - nth - 2, v - 1, v - nth - 1, v - nth - 1, v - 1, v); } }
+  });
+  mesh('Opar v hloubce', geom({ position: [lp, 3], lay: [li, 3] }, lx), mat('opar', { uTC: { value: new T.Vector2(TX, TZ) } },
+    `attribute vec3 lay; varying vec3 vL; varying vec3 vP; void main(){ vL=lay; vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
+    `uniform vec2 uTC; varying vec3 vL; varying vec3 vP;
+    void main(){
+      vec3 e=normalize(vP-cameraPosition); float t=uTime, dn=abs(e.y), tw=distance(vP.xz,uTC), sd=vL.z; vec2 p=vP.xz;
+      vec2 par=e.xz/max(.25,dn)*7.;                                           // druhý vzorek o kus dál po paprsku: vrstva dostane tloušťku a stín
+      float n=texture2D(uN,p*.0043+sd+vec2(t*.0011,-t*.0007)).r*.6+texture2D(uN,p*.0121-sd+vec2(-t*.0019,t*.0012)).g*.4;
+      float m=texture2D(uN,(p+par)*.0043+sd+vec2(t*.0011,-t*.0007)).r*.6+texture2D(uN,(p+par)*.0121-sd+vec2(-t*.0019,t*.0012)).g*.4;
+      vec3 air=airColor(vP.y); float am=airAmount(vP,cameraPosition);
+      if(vL.x>1.5){ vec3 c=mix(vec3(.10,.42,.72),vec3(.55,.92,1.),smoothstep(.45,.8,n)); gl_FragColor=vec4(mix(mix(air,c,smoothstep(2.,55.,vL.y)),air,am*.8),1.); return; }
+      float a=smoothstep(.36,.78,n*.7+m*.3)*vL.x*smoothstep(1.,24.,vL.y)*smoothstep(17.,40.,tw)*smoothstep(.05,.34,dn);
+      a*=smoothstep(8.,40.,distance(vP,cameraPosition));
+      float lit=clamp(.5+(n-m)*3.2+(n-.55)*.9,0.,1.);
+      vec3 c=mix(air*1.02,vec3(.40,.70,.95),lit*.72);
+      gl_FragColor=vec4(mix(c,air*1.14,am*.5)*a,a);
+    }`), 3);
+
+  // ---------- modrý vzduch před protější stěnou: jeden svislý plášť, který odděluje věž od skály ----------
+  const cp = [], ci = []; for (let j = 0; j <= 9; j++) for (let m = 0; m <= 48; m++) { const y = 158 - 298 * j / 9, p = on(m * 7.5, Math.min(137, sh.wallR(m * 7.5, y) - 9), y); cp.push(...p); if (j && m) { const v = j * 49 + m; ci.push(v - 50, v - 1, v - 49, v - 49, v - 1, v); } }
+  mesh('Modrý vzduch', geom({ position: [cp, 3] }, ci), mat('vzduch', {},
+    `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
+    `varying vec3 vP; void main(){
+      float d=distance(vP,cameraPosition), th=atan(vP.z,vP.x)*.9549;            // 6 opakování kolem, šev se neukáže
+      float n=texture2D(uN,vec2(th,vP.y*.0062-uTime*.0016)).r*.6+texture2D(uN,vec2(th*2.+uTime*.003,vP.y*.0105)).g*.4;
+      float k=smoothstep(60.,170.,d)*(.42+.58*smoothstep(125.,62.,vP.y))*smoothstep(158.,146.,vP.y)*smoothstep(-140.,-60.,vP.y), a=k*(.30+.34*n);
+      vec3 c=mix(vec3(.10,.26,.56),vec3(.17,.42,.72),smoothstep(60.,-60.,vP.y)); gl_FragColor=vec4(c*a,a*.72);
+    }`), 1);
+
+  // ---------- otvor ve stropě: mírně vypouklý světelný disk ----------
+  const dp = [], dx = []; for (let i = 0; i <= 5; i++) for (let m = 0; m <= 36; m++) { const a = m / 36 * 6.2832, r = 128 * i / 5; dp.push(Math.cos(a) * r, 184 - 14 * (i / 5) ** 2, Math.sin(a) * r); if (i && m) { const v = i * 37 + m; dx.push(v - 38, v - 1, v - 37, v - 37, v - 1, v); } }
+  mesh('Světlo shora', geom({ position: [dp, 3] }, dx), mat('nebe', {},
+    `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
+    `varying vec3 vP; void main(){ float r=length(vP.xz)/128., n=texture2D(uN,vP.xz*.0045+uTime*.0012).r*.6+texture2D(uN,vP.xz*.012-uTime*.0016).g*.4;
+      float k=1.-smoothstep(.02,.68,r+(n-.5)*.22); vec3 c=mix(vec3(.05,.15,.36),vec3(.22,.50,.86),smoothstep(0.,.55,k)); c=mix(c,vec3(.72,.90,1.),smoothstep(.45,1.,k)); gl_FragColor=vec4(c,1.); }`, { transparent: false }), -5);
+
+  // ---------- částice: teplé jiskřičky, cukrový prach a kapky u vodopádů ----------
+  const sp = [], sa = [], sb = [];
+  for (let k = 0; k < (low ? 420 : 1100); k++) { const th = rand() * 360, y = -60 + 175 * rand(), r = Math.sqrt(rand()) * 150, p = on(th, r, y), warm = rand() < 0.42; sp.push(...p); sa.push(warm ? 1 : 0, 0.05 + 0.10 * rand() ** 2, rand(), 0); sb.push(0, 0); }
+  for (const { f, at, x, d, len, tx, tz } of drops) { const q = at(f.top - d * len * 0.75), p = on(f.th, q.r - 0.8 - rand() * 1.6, 0); sp.push(p[0] + tx * x * q.w * 0.6, f.top, p[2] + tz * x * q.w * 0.6); sa.push(2, 0.09 + 0.12 * rand(), d, 30 + rand() * 26); sb.push(d * len * 0.75, 12 + rand() * 10); }
+  const pts = new T.Points(geom({ position: [sp, 3], sa: [sa, 4], sb: [sb, 2] }), mat('jiskry', { uH: { value: 720 } },
+    `attribute vec4 sa; attribute vec2 sb; varying vec4 vC; uniform float uTime, uH; ${AIR}
+    void main(){
+      vec3 p=position; float t=uTime, h=sa.z*50., k; vec3 c;
+      if(sa.x>1.5){ float q=fract(sa.z*7.+t*sb.y/sa.w); p.y-=sb.x+q*sa.w; k=sin(q*3.14159)*(.55+.45*sin(t*17.+h*9.)); c=vec3(.6,.97,1.); }
+      else { p+=vec3(sin(t*.21+h),sin(t*.16+h*1.7),cos(t*.19+h*2.3))*2.6; p.y+=mod(t*.35+h,14.)-7.; k=.35+.65*pow(.5+.5*sin(t*(.7+fract(h)*1.6)+h*3.),3.); c=mix(vec3(.55,.80,1.)*.7,vec3(1.,.70,.28),sa.x); }
+      vec4 m=viewMatrix*vec4(p,1.); float d=length(m.xyz); gl_Position=projectionMatrix*m; float px=sa.y*uH*projectionMatrix[1][1]*2.2/max(1.,-m.z);
+      gl_PointSize=clamp(px,2.,22.); k*=min(1.,px/2.+.25)*smoothstep(3.,9.,d)*(1.-.75*airAmount(p,cameraPosition)); vC=vec4(c,k);
+    }`,
+    `varying vec4 vC; void main(){ float d=length(gl_PointCoord*2.-1.); if(d>1.) discard; float k=(pow(1.-d,2.)*.75+exp(-d*d*14.)*.7)*vC.a; gl_FragColor=vec4(vC.rgb*k,0.); }`));
+  pts.name = 'Jiskřičky a kapky'; pts.renderOrder = 6; pts.frustumCulled = false; pts.matrixAutoUpdate = false; const size = new T.Vector2(); pts.onBeforeRender = (r) => { r.getDrawingBufferSize(size); pts.material.uniforms.uH.value = size.y; }; root.add(pts);
+}

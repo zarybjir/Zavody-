@@ -1,1 +1,269 @@
-export function buildTunnels(kit, sh) {}
+// Tunely Pendrekové propasti: vnitřek duté lékořicové trubky s fondánovými prstenci a medvídkovými lucernami.
+// Každý dutý díl (trubka, okno, ústí, dóm) má pole F(x, y, z): záporné uvnitř dutiny. Kreslí se jen obrys SJEDNOCENÍ dutin:
+// plocha dílu se ořízne tam, kde leží uvnitř jiného, a hranu průniku zakryje lékořicový oblouk. Rozcestí jsou tak průjezdná.
+import { thOf, dth, polar } from './shape.js';
+import { buildDome } from './tunnels-dome.js';
+import { buildHall } from './tunnels-hall.js';
+
+const RAD = Math.PI / 180, mix = (a, b, t) => a + (b - a) * t, lerp3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)], P26 = 2.6;
+
+export function buildTunnels(kit, sh) {
+  const { T, PAL, low, put } = kit, { main, adit, ledge, W, S, smooth, noise, dome } = sh, FACE = W.RW + 0.4;
+  materials(kit);
+
+  // ---------- průřez trubky ----------
+  // elipsa se středem ve výšce c: nahoru poloosa H, dolů D; v úrovni silnice má polovinu šířky w, nejširší je X (kulatá roura jako v náhledu)
+  const section = (r, i) => {
+    const q = sh.tube(r, i) || sh.tube(r, i - 3) || sh.tube(r, i + 3), hw = r.hw[i], big = r === main ? 1 : 0, w = q.w, sg = r === main ? r.s[i] - S.gate : 0, h = q.h + (big ? 0.7 + 1.9 * (1 - smooth(285, 302, sg) * (1 - smooth(352, 372, sg))) : 1), X = w + (big ? 1.5 : 1.15), c = h * 0.42;
+    return { hw, w, h, X, c, H: h - c, D: c / Math.sqrt(1 - (w / X) ** 2) };
+  };
+  const KEYS = ['hw', 'w', 'h', 'X', 'c', 'H', 'D'];
+
+  // ---------- díly ----------
+  const parts = [];
+  // trubka pásu r mezi vzorky a … b; low0 = o kolik leží podlaha níž než silnice
+  function tubePart(id, r, a, b, sink) {
+    const n = b - a + 1, wrap = (k) => r.closed ? (k + r.n) % r.n : k, sec = [], C = [], s = []; let len = 0;
+    for (let k = 0; k < n; k++) { const i = wrap(a + k), l = Math.hypot(r.rx[i], r.rz[i]), tl = Math.hypot(r.tx[i], r.tz[i]);
+      C.push([r.px[i], r.py[i], r.pz[i], r.rx[i] / l, r.rz[i] / l, r.ry[i] / l, r.tx[i] / tl, r.tz[i] / tl]); sec.push(section(r, i)); if (k) len += Math.hypot(C[k][0] - C[k - 1][0], C[k][1] - C[k - 1][1], C[k][2] - C[k - 1][2]); s.push(len); }
+    const grid = new Map(), G = 10; C.forEach((c, k) => { const x = Math.floor(c[0] / G), z = Math.floor(c[2] / G); for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const q = (x + i) * 4096 + z + j; let l = grid.get(q); if (!l) grid.set(q, l = []); l.push(k); } });
+    const Z = {};
+    // poloha bodu vůči trubce: kk = vzorek (necelý), x = do strany, y = nad silnicí, e = přesah za konec v m
+    function loc(x, y, z) {
+      const l = grid.get(Math.floor(x / G) * 4096 + Math.floor(z / G)); if (!l) return null;
+      let m = 1e9, b0 = -1; for (const k of l) { const c = C[k], dy = y - c[1] - 4, d = (c[0] - x) ** 2 + (c[2] - z) ** 2 + dy * dy * 0.25; if (d < m) { m = d; b0 = k; } } if (b0 < 0) return null;
+      const c = C[b0], al = (x - c[0]) * c[6] + (z - c[2]) * c[7]; let j = al >= 0 ? b0 : b0 - 1, e = 0; if (j < 0) { j = 0; } if (j > n - 2) j = n - 2;
+      const p = C[j], q = C[j + 1], dx = q[0] - p[0], dz = q[2] - p[2], L2 = dx * dx + dz * dz; let t = ((x - p[0]) * dx + (z - p[2]) * dz) / L2; if (t < 0) { if (j === 0) e = -t * Math.sqrt(L2); t = 0; } else if (t > 1) { if (j === n - 2) e = (t - 1) * Math.sqrt(L2); t = 1; }
+      const rx = mix(p[3], q[3], t), rz = mix(p[4], q[4], t), X = (x - mix(p[0], q[0], t)) * rx + (z - mix(p[2], q[2], t)) * rz;
+      Z.k = j; Z.t = t; Z.x = X; Z.y = y - mix(p[1], q[1], t) - mix(p[5], q[5], t) * X; Z.e = e; Z.s = mix(s[j], s[j + 1], t); return Z;
+    }
+    const at = (kf) => { const j = Math.min(n - 2, Math.max(0, Math.floor(kf))), t = kf - j, o = {}; for (const k of KEYS) o[k] = mix(sec[j][k], sec[j + 1][k], t); o.C = C[j].map((v, m) => mix(v, C[j + 1][m], t)); o.s = mix(s[j], s[j + 1], t); return o; };
+    function F(x, y, z) {
+      const q = loc(x, y, z); if (!q) return 9; const o = sec[q.k], p = sec[q.k + 1], m = (k) => mix(o[k], p[k], q.t), c = m('c'), X = m('X'), v = q.y - c, H = m(v > 0 ? 'H' : 'D');
+      return Math.max((Math.hypot(q.x / X, v / H) - 1) * Math.min(X, m('H')), -sink - q.y, q.e > 0.02 ? q.e : -9);
+    }
+    // bod profilu: a 0 … 1 od pravé paty přes strop k levé
+    const wall = (o, a, inset = 0) => { const f0 = Math.asin(Math.min(1, o.c / o.D)), f = mix(-f0, Math.PI + f0, a), x = (o.X - inset) * Math.cos(f), y = o.c + (Math.sin(f) > 0 ? o.H - inset : o.D) * Math.sin(f); return [o.C[0] + o.C[3] * x, o.C[1] + o.C[5] * x + y, o.C[2] + o.C[4] * x, x, y]; };
+    const place = (o, x, y) => [o.C[0] + o.C[3] * x, o.C[1] + o.C[5] * x + y, o.C[2] + o.C[4] * x];
+    const p = { id, kind: 'tube', rank: 1, r, a, n, sec, C, s, len, loc, at, F, wall, place, sink, s0: r.s[wrap(a)], kOf: (v) => { let k = 0; while (k < n - 2 && s[k + 1] < v) k++; return k + Math.min(1, Math.max(0, (v - s[k]) / (s[k + 1] - s[k]))); } };
+    parts.push(p); return p;
+  }
+  // průchod skálou ke stěně propasti (okno, ústí): řez ve válci r = konst. je elipsa otvoru; k(r) mění střed a velikost
+  function bore(o, r1, K, floorOf) {
+    const seed = o.th * 3.1, wob = (f, r) => (0.055 * noise(Math.cos(f) * 1.7 + seed, Math.sin(f) * 1.7, r / 3.5) + 0.03 * noise(Math.cos(f) * 5 + seed, Math.sin(f) * 5, r / 1.6)) * smooth(FACE, FACE + 2, r);
+    function F(x, y, z) {
+      const r = Math.hypot(x, z); if (r < FACE - 9 || r > r1 + 9) return 9; const dt = dth(thOf(x, z), o.th); if (Math.abs(dt) > 25) return 9;
+      const k = K(r), u = (dt - k.th) * RAD * W.RW / k.a, v = (y - k.y) / k.b, q = (Math.abs(u) ** P26 + Math.abs(v) ** P26) ** (1 / P26); return Math.max((q - 1 - wob(Math.atan2(v, u), r)) * Math.min(k.a, k.b), floorOf ? floorOf(x, z, r) - y : -9, FACE - 0.3 - r, r - r1);
+    }
+    const pt = (f, r) => { const k = K(r), c = Math.cos(f), s = Math.sin(f), l = 1 / (Math.abs(c) ** P26 + Math.abs(s) ** P26) ** (1 / P26), g = l * (1 + wob(Math.atan2(s, c), r)), y = k.y + k.b * s * g, p = polar(o.th + k.th + k.a * c * g / RAD / W.RW, r, y); if (floorOf) p[1] = Math.max(p[1], floorOf(p[0], p[2], r)); return p; };
+    const p = { id: o.id + Math.round(o.th), kind: 'bore', rank: 2, o, r1, F, pt }; parts.push(p); return p;
+  }
+
+  // běhy ve skále; na koncích u propasti přesahují ven a ořízne je válec stěny
+  const reach = (r, i, d) => { while (i > 0 && i < r.segs - 1 && sh.rAt(r, i) > W.RW - 14 && sh.rAt(r, i) < W.RW + 12) i += d; return i; };
+  const iw = main.index(S.wall); let iEnd = reach(main, main.index(S.mouth + 6), 1);
+  const tubes = [], iS = iw - 3;
+  if (sh.long) { tubes.push(tubePart('sin', main, iS, main.index(S.river), 0.05)); tubes.push(tubePart('hlavni', main, main.index(S.gate) + 1, iEnd, 0.05)); }
+  else tubes.push(tubePart('hlavni', main, iS, iEnd, 0.05));
+  const pMain = tubes[tubes.length - 1], aFrom = (() => { let k = 1; for (; k < 20; k++) { const l = pMain.loc(adit.px[k], adit.py[k], adit.pz[k]); if (l && l.e < 0.01) break; } return k; })(), pAdit = tubePart('stola', adit, aFrom, adit.segs, 0.08), pLedge = tubePart('spodni', ledge, 1, reach(ledge, ledge.index(sh.openings.find((o) => o.id === 'spodni').s) - 2, 1), 0.08); tubes.push(pAdit, pLedge);
+
+  // Silnice protíná stěnu šikmo: ústí se rozšíří tak, aby se do něj vešly oba okraje.
+  function widen(o) {
+    const r = sh.track.ribs[o.rib], hit = []; for (const side of [-1, 1]) for (let i = Math.max(1, r.index(o.s) - 14); i < Math.min(r.segs, r.index(o.s) + 14); i++) { const e = (k) => sh.edge(r, k, side, 0.9), a = e(i - 1), b = e(i); if (Math.hypot(a[0], a[2]) > FACE !== Math.hypot(b[0], b[2]) > FACE) hit.push(dth(thOf(b[0], b[2]), o.th)); }
+    if (hit.length < 2) return o; const lo = Math.min(...hit), hi = Math.max(...hit), need = (hi - lo) * RAD * W.RW + 2.5, c = (lo + hi) / 2; return need > o.w - 2 * Math.abs(c) * RAD * W.RW ? { ...o, th: o.th + c, w: Math.max(o.w, need) } : o;
+  }
+  for (const o0 of sh.openings) {
+    if (o0.id === 'reka') continue; const o = o0.id === 'okno' ? o0 : widen(o0);
+    const r = sh.track.ribs[o.rib], i = r.index(o.s), rc = sh.rAt(r, i);
+    if (o.id === 'okno') {   // okno galerie: k tunelu se mírně rozevírá a nahoře drží pod stropem
+      const r1 = rc + 1;
+      bore(o, r1, (q) => { const t = smooth(FACE + 1, FACE + 8, q), e = smooth(rc - 8, r1, q); return { th: 0, y: o.y - 0.5 * e, a: o.w / 2 * (1 + 0.1 * t - 0.12 * e), b: o.h / 2 * (1 - 0.02 * t - 0.14 * e) }; });
+    } else {   // ústí: trychtýř se zužuje do trubky, střed sleduje silnici
+      const depth = o.id === 'most' ? 14 : 9, r1 = FACE + depth, road = [], d = sh.rAt(r, Math.min(r.segs - 1, i + 2)) > rc ? 1 : -1;
+      for (let k = i - 3 * d; k >= 0 && k < r.segs && sh.rAt(r, k) < r1 + 3; k += d) road.push([sh.rAt(r, k), dth(thOf(r.px[k], r.pz[k]), o.th), r.py[k]]);
+      const cen = (q) => { let k = 0; while (k < road.length - 2 && road[k + 1][0] < q) k++; const a = road[k], b = road[k + 1], t = Math.min(1.2, Math.max(-1, (q - a[0]) / (b[0] - a[0] || 1))); return [mix(a[1], b[1], t), mix(a[2], b[2], t)]; };
+      const T0 = section(r, r.index(o.s));
+      bore(o, r1, (q) => { const t = Math.max(0, (q - FACE) / depth) ** 0.8, c = cen(q), y0 = o.y - o.floor; return { th: c[0] * smooth(0, 0.3, t), y: c[1] + mix(y0, T0.h * 0.47, t), a: mix(o.w / 2 + 0.1, T0.X * 0.86, t), b: mix(o.h / 2 + 0.1, T0.h * 0.44, t) }; }, (x, z, q) => cen(q)[1] - 0.45);
+    }
+  }
+  const pDome = { id: 'dom', kind: 'dome', rank: 0, F: (x, y, z) => (Math.sqrt(((x - dome.x) ** 2 + (z - dome.z) ** 2) / dome.R ** 2 + ((y - dome.y) / dome.ry) ** 2) - 1) * dome.ry }; parts.push(pDome);
+  parts.push({ id: 'propast', kind: 'void', rank: -1, F: (x, y, z) => Math.hypot(x, z) - FACE + 0.3 });
+
+  // ---------- ořez a skládání ----------
+  // nejmenší hodnota pole ostatních dílů: > 0 = bod leží na obrysu sjednocení
+  const others = (me) => { const L = parts.filter((q) => q !== me); return (p, out) => { let m = 9, w = null; for (const q of L) { const f = q.F(p[0], p[1], p[2]); if (f < m) { m = f; w = q; } } if (out) out.w = w; return m; }; };
+  for (const p of parts) p.free = others(p);
+  // síť nu × nv z bodů f(i, j) → { p, uv, c }; nechá jen část mimo ostatní díly. key(j) = část světa podle řady. Vrátí úsečky řezu.
+  function clipped(me, nu, nv, f, { mat, key, closed = false, seams = true, keep = null }) {
+    const V = [], N = [], w = nu + 1, cuts = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = f(i, j); q.f = me.free(q.p); V.push(q); N.push([0, 0, 0]); }
+    const tri = []; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * w + i, b = a + 1, c = a + w + 1, d = a + w; if (keep && !keep(i, j)) continue; tri.push([a, b, c, j], [a, c, d, j]); }
+    for (const [a, b, c] of tri) { const A = V[a].p, B = V[b].p, C = V[c].p, u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const k of [a, b, c]) for (let m = 0; m < 3; m++) N[k][m] += n[m]; }
+    if (closed) for (let j = 0; j <= nv; j++) { const a = j * w, b = a + nu; for (let m = 0; m < 3; m++) N[a][m] = N[b][m] = N[a][m] + N[b][m]; }
+    const id = (k) => closed && k % w === nu ? k - nu : k, cache = new Map(), out = new Map();
+    const cross = (a, b) => { if (id(a) > id(b)) [a, b] = [b, a]; const k = id(a) + '_' + id(b); let q = cache.get(k); if (q && q.a === a) return q; const A = V[a], B = V[b], sgn = A.f > 0; let lo = 0, hi = 1; for (let m = 0; m < 9; m++) { const t = (lo + hi) / 2; if (me.free(lerp3(A.p, B.p, t)) > 0 === sgn) lo = t; else hi = t; } const t = (lo + hi) / 2; q = { a, k, p: lerp3(A.p, B.p, t), uv: [mix(A.uv[0], B.uv[0], t), mix(A.uv[1], B.uv[1], t)], c: t < 0.5 ? A.c : B.c, n: [0, 1, 2].map((m) => mix(N[a][m], N[b][m], t)) }; cache.set(k, q); return q; };
+    for (const [a, b, c, j] of tri) {
+      const t = [a, b, c], ins = t.map((k) => V[k].f > 0), n = ins.filter(Boolean).length; if (!n) continue; const full = (k) => ({ ...V[k], n: N[k] }), poly = [], x = [];
+      if (n === 3) poly.push(...t.map(full)); else for (let k = 0; k < 3; k++) { const g = (k + 1) % 3; if (ins[k]) poly.push(full(t[k])); if (ins[k] !== ins[g]) { const q = cross(t[k], t[g]); poly.push(q); x.push(q); } }
+      if (x.length === 2 && seams) { const o = {}; me.free(lerp3(x[0].p, x[1].p, 0.5), o); if (o.w && (o.w.rank < me.rank || (o.w.rank === me.rank && parts.indexOf(o.w) < parts.indexOf(me)))) cuts.push([x[0], x[1], o.w]); }
+      const kk = key(j); let g = out.get(kk); if (!g) out.set(kk, g = { p: [], n: [], u: [], c: [] });
+      for (let k = 1; k < poly.length - 1; k++) for (const q of [poly[0], poly[k], poly[k + 1]]) { const l = Math.hypot(...q.n) || 1; g.p.push(...q.p); g.n.push(q.n[0] / l, q.n[1] / l, q.n[2] / l); g.u.push(...q.uv); C.set(q.c); g.c.push(C.r, C.g, C.b); }
+    }
+    for (const [k, g] of out) { const G = new T.BufferGeometry(); for (const [a, l, m] of [['position', g.p, 3], ['normal', g.n, 3], ['uv', g.u, 2], ['color', g.c, 3]]) G.setAttribute(a, new T.Float32BufferAttribute(l, m)); put(mat, G, { key: k, name: 'Tunel ' + k }); }
+    return cuts;
+  }
+  const C = new T.Color();
+
+  // volný jízdní prostor: bod s poloměrem rad nesmí zasáhnout do 6 m nad žádnou silnicí
+    function blocked(p, rad = 0) { for (const q of tubes) { const l = q.loc(p[0], p[1], p[2]); if (!l || l.e > 1) continue; const hw = mix(q.sec[l.k].hw, q.sec[l.k + 1].hw, l.t); if (Math.abs(l.x) < hw + rad && l.y > -0.6 - rad && l.y < 6.1 + rad) return true; } return false; }
+
+  // ---------- oblouky na hranách průniků ----------
+  function arches(cuts, { r = 0.6, of = null, rough = 0, color = 0x2a1a16, key = null } = {}) {
+    const link = new Map(), pos = new Map(), add = (a, b) => { let l = link.get(a.k); if (!l) link.set(a.k, l = []); l.push(b.k); pos.set(a.k, a.p); };
+    for (const [a, b] of cuts) { if (a.k === b.k) continue; add(a, b); add(b, a); }
+    const used = new Set(), E = (a, b) => a < b ? a + '|' + b : b + '|' + a, chains = [];
+    const walk = (k) => { const L = [k]; for (;;) { const c = L[L.length - 1], n = link.get(c).find((q) => !used.has(E(c, q))); if (n === undefined) break; used.add(E(c, n)); L.push(n); } return L; };
+    for (const [k, l] of link) if (l.length !== 2) while (l.some((q) => !used.has(E(k, q)))) chains.push(walk(k)); for (const [k, l] of link) if (l.some((q) => !used.has(E(k, q)))) chains.push(walk(k));
+    for (const c of chains) {
+      let P = c.map((k) => pos.get(k)); if (P.length < 4) continue; const loop = c[0] === c[c.length - 1]; P = kit.resample(P, 0.8); if (P.length < 4) continue;
+      for (let m = 0; m < 3; m++) P = P.map((p, i) => { const a = P[loop ? (i || P.length - 1) - 1 : Math.max(0, i - 1)], b = P[loop ? (i === P.length - 1 ? 1 : i + 1) : Math.min(P.length - 1, i + 1)]; return [0, 1, 2].map((q) => p[q] * 0.5 + (a[q] + b[q]) * 0.25); });
+      if (of) P = P.map((p) => { const l = of.loc(...p); if (!l) return p; const o = of.at(l.k + l.t), dx = l.x, dy = l.y - o.c, d = Math.hypot(dx, dy) || 1, g = r * 0.45 / d; return [p[0] + o.C[3] * dx * g, p[1] + dy * g, p[2] + o.C[4] * dx * g]; });   // vně trubky, ať nezužuje průjezd
+      let run = []; const flush = () => { if (run.length > 3) { const seed = run[0][0] * 0.37; put('tunel', kit.tube(run, (s, u) => { const e = loop && run.length === P.length ? 1 : Math.min(1, 0.55 + Math.min(u, 1 - u) * 9); return r * e * (1 + rough * (0.85 * noise(s / 2.6, seed, 1) + 0.2 * noise(s / 1.2, seed, 7))); }, { sides: low ? 6 : 9, color, uvLen: 16 }), { key: key || keyAt(run[run.length >> 1]), name: 'Tunel ' + (key || keyAt(run[run.length >> 1])) }); } run = []; };
+      for (const p of P) blocked(p, r * 0.55) ? flush() : run.push(p); flush();
+    }
+  }
+  const keyAt = (p) => { let m = 1e9, k = 'x'; for (const q of tubes) { const l = q.loc(...p); if (l && Math.abs(l.x) + l.e < m) { m = Math.abs(l.x) + l.e; k = q.id + Math.floor(l.s / 40); } } return k; };
+
+  // ---------- nálady ----------
+  const pk = 0xff6a9c, ye = 0xffd634, wh = 0xfff8ec, or = 0xff8f3c, mi = 0x7fe0c4, bl = 0x79bff2, vi = 0xb08af0, re = 0xe0213f, G0 = pMain.s0 > 500 || sh.long ? 0 : S.gate - pMain.s0;
+  function mood(q, s) {   // s = metry po trubce; hlavní trať měřená od rozcestí
+    if (q === pAdit) return { cols: [mi, wh, bl], bears: [0x7ff0d0, 0xfff0c8, 0x8fd0ff], step: 6.6, r: 0.36 };
+    if (q === pLedge) return { cols: [vi, pk, wh], bears: [0xc9a2ff, 0xff86b8], step: 6.2, r: 0.36 };
+    if (q.id === 'sin' || s < G0 - 150) return { cols: [ye, pk, wh, or], bears: [0xffc84a, 0xff7fae, 0xffe6b0], step: 8.6, r: 0.62, big: 1 };
+    const g = s - G0;
+    if (g < 215) return { cols: [ye, pk, wh], bears: [0xff6f98, 0xffc93a, 0xffe9c8], step: 7.6, r: 0.43 };                 // rozcestí a galerie: náhled k5
+    if (g < 380) return { cols: [mi, wh, vi, wh], bears: [0x8ff0d4, 0xc7a4ff], step: 5.6, r: 0.38 };                     // za dómem: máta a fialka, hustě
+    if (g < 475) return { cols: [or, ye, wh], bears: [0xffa040, 0xffd84a], step: 8.4, r: 0.54 };                          // druhá galerie: pomeranč, mohutné prstence
+    return { cols: [re, wh], bears: [0xff7090, 0xfff0d8], step: 5, r: 0.42 };                                            // před ústím: červenobílý pendrek
+  }
+
+  // ---------- trubky ----------
+  const dark = (x, y, z) => { const n = noise(x / 3, y / 3, z / 3); return n > 0.25 ? 0x33211b : n < -0.3 ? 0x1f1413 : 0x281917; };
+  const sites = [], rings = [];
+  for (const q of tubes) {
+    const nu = low ? 20 : 28, sub = 1, nv = (q.n - 1) * sub, tk = (j) => q.id + Math.floor(q.at(Math.min(j, nv - 1) / sub).s / 40), O = Array.from({ length: nv + 1 }, (_, j) => q.at(j / sub));
+    const cuts = clipped(q, nu, nv, (i, j) => { const o = O[j], p = q.wall(o, i / nu), L = 2.6 * o.X; return { p: [p[0], p[1], p[2]], uv: [o.s / 8.5, i / nu * L / 9], c: dark(p[0], p[1], p[2]) }; }, { mat: 'tunel', key: tk });
+    // podlaha vedle silnice
+    const hallish = q.sec.some((o) => o.w > o.hw + 3), nf = hallish ? 5 : 1;
+    for (const side of [-1, 1]) clipped(q, nf, nv, (i, j) => { const o = O[j], x = mix(o.hw - 0.4, o.w + 0.02, side > 0 ? i / nf : 1 - i / nf) * side, p = q.place(o, x, -q.sink); return { p, uv: [p[0] / 5, p[2] / 5], c: hallish ? 0x8a5846 : 0x33211e }; }, { mat: hallish ? 'candy' : 'tunel', key: tk, seams: false });
+    arches(cuts.filter((c) => c[2].kind !== 'dome'), { r: 0.62, of: q }); arches(cuts.filter((c) => c[2].kind === 'dome'), { r: 1.1, key: 'dom', of: q });
+    // prstence a místa pro lucerny
+    let s = 3, n = 0; while (s < q.len - 1) { const m = mood(q, s); rings.push([q, s, m.cols[n % m.cols.length], m.r]); sites.push([q, s + m.step / 2, n, m]); s += m.step; n++; }
+  }
+  for (const [q, s, col, rad] of rings) ring(q.free, (a) => { const p = q.wall(q.at(q.kOf(s)), a); return p; }, q.at(q.kOf(s)), rad, col, q.id + Math.floor(s / 40));
+  // prstenec: trubka zapuštěná do stěny, jen viditelná strana; u průniků končí pod obloukem
+  function ring(free, wallAt, o, rad, col, key, n = low ? 20 : 36, gap = 0.26) {
+    const c0 = [o.C[0], o.C[1] + o.c, o.C[2]], t = [o.C[6], 0, o.C[7]], ok = (a) => free(wallAt(a)) > gap; let run = null; const runs = [];
+    for (let k = 0; k <= n; k++) { const a = k / n, g = ok(a); if (g && !run) { let lo = Math.max(0, (k - 1) / n), hi = a; if (k) for (let m = 0; m < 6; m++) { const x = (lo + hi) / 2; ok(x) ? hi = x : lo = x; } runs.push(run = [hi, a]); } if (g) run[1] = a; if (!g && run) { let lo = (k - 1) / n, hi = a; for (let m = 0; m < 6; m++) { const x = (lo + hi) / 2; ok(x) ? lo = x : hi = x; } run[1] = lo; run = null; } }
+    const m = low ? 3 : 4; for (const [a, b] of runs) { const nn = Math.round((b - a) * n); if (nn < 2) continue;
+      put('prsten', kit.sheet(m, nn, (u, v) => { const A = mix(a, b, v), p = wallAt(A), q = wallAt(Math.min(1, A + 0.004)), q0 = wallAt(Math.max(0, A - 0.004)), d = [q[0] - q0[0], q[1] - q0[1], q[2] - q0[2]]; let nx = d[1] * t[2] - d[2] * t[1], ny = d[2] * t[0] - d[0] * t[2], nz = d[0] * t[1] - d[1] * t[0]; const l = Math.hypot(nx, ny, nz) * (nx * (c0[0] - p[0]) + ny * (c0[1] - p[1]) + nz * (c0[2] - p[2]) < 0 ? -1 : 1); nx /= l; ny /= l; nz /= l;
+        const f = (u - 0.5) * 3.7, h = Math.cos(f) * rad + rad * 0.22, w = Math.sin(f) * rad; return [p[0] + nx * h + t[0] * w, p[1] + ny * h, p[2] + nz * h + t[2] * w]; }, { uv: (u, v) => [u * 0.06, v * (b - a) * 0.3] }), { color: col, key, name: 'Tunel ' + key }); }
+  }
+
+  // ---------- medvídkové lucerny ----------
+  const bear = bears(kit);
+  for (const [q, s, n, m] of sites) {
+    if (s > q.len - 3) continue; const o = q.at(q.kOf(s)), side = n % 2 ? 1 : -1, size = m.big ? 1.5 : q === pMain ? 0.95 : 0.82;
+    for (const sd of m.big ? [-1, 1] : [side, -side]) {
+      const x = sd * (o.hw + 0.12 + 0.43 * size + (m.big ? (o.w - o.hw) * 0.35 : 0)), top = o.c + o.H * Math.sqrt(Math.max(0, 1 - (x / o.X) ** 2)), root = q.place(o, x, top); if (q.free(root) < 0.8 || q.free(q.place(o, x, top - 2)) < 0.8) continue;
+      const drop = m.big ? Math.max(0.5, top - 8.5) : 0.3, y = top - drop - 0.98 * size, p = q.place(o, x, y); if (blocked(p, 0.42 * size)) continue;
+      bear(p, size, m.bears[(n + (sd < 0 ? 1 : 0)) % m.bears.length], Math.atan2(o.C[6], o.C[7]) + Math.PI, q.id + Math.floor(s / 40), drop); break;
+    }
+    // jemné teplé světlo pod stropem, aby byl tunel čitelný i mezi lucernami
+    kit.lamp(q.place(o, -side * o.hw * 0.4, Math.min(o.h - 1.6, 9)), { color: 0xffb060, r: 12 + o.w * 0.4, power: 0.42, halo: 0 });
+  }
+
+  // ---------- okna a ústí ----------
+  for (const b of parts.filter((q) => q.kind === 'bore')) {
+    const okno = b.o.id === 'okno', nu = low ? 28 : 44, r0 = FACE - 0.25, nv = Math.round((b.r1 - r0) / (low ? 1.8 : okno ? 1 : 1.3)), key = 'o' + b.id;
+    const cuts = clipped(b, nu, nv, (i, j) => { const r = mix(r0, b.r1, j / nv), p = b.pt(-i / nu * Math.PI * 2, r); return { p, uv: [i / nu * 4, r / 9], c: okno ? dark(...p) : lerpHex(0xb08a90, dark(...p), smooth(FACE + 3, FACE + 12, r)) }; }, { mat: okno ? 'tunel' : 'tunel', key: () => key, closed: true });
+    arches(cuts, { r: okno ? 0.72 : 0.6, rough: okno ? 0.5 : 0.35, key });
+    const th = b.o.th, c = polar(th, FACE + 2.5, b.o.y); kit.lamp(c, { color: 0x5aa8f4, r: okno ? 15 : 24, power: okno ? 1.5 : 1.2, halo: 0 });
+  }
+  function lerpHex(a, b, t) { C.set(a).lerp(new T.Color(b), t); return C.getHex(); }
+
+  // ---------- boky silnic, které vedou uvnitř jiné dutiny výš než její podlaha ----------
+  for (const q of tubes) for (const side of [-1, 1]) {
+    let run = []; const flush = () => { if (run.length > 1) { const R = run.slice(); put('tunel', kit.sheet(R.length - 1, 3, (u, v, i, j) => { const o = R[i], x = side * (o.hw + [0.5, 0.75, 0.5, 0][j]), p = q.place(o, x, [0.05, -0.7, -1.5, -2.2][j]); return p; }, { flip: side > 0, uv: (u, v) => [v, u * R.length] }), { color: 0x2c1c19, key: q.id + Math.floor(R[0].s / 40), name: 'Tunel ' + q.id + Math.floor(R[0].s / 40) }); } run = []; };
+    for (let k = 0; k < q.n; k++) { const o = q.at(Math.min(k, q.n - 1.001)), p = q.place(o, side * (o.hw + 0.8), -0.8); let inside = false; for (const e of parts) if (e !== q && e.kind === 'tube' && e.F(...p) < 0) inside = true; if (inside && !blocked(q.place(o, side * (o.hw + 0.55), 0.05)) && !blocked(q.place(o, side * (o.hw + 0.55), -0.7))) run.push(o); else flush(); } flush();
+  }
+
+  // ---------- límce na koncích u řeky ----------
+  if (sh.long) for (const [q, k, d] of [[tubes[0], tubes[0].n - 1.001, 1], [pMain, 0, -1]]) {
+    const o = q.at(k), key = q.id + Math.floor(o.s / 40), n = 40;
+    put('rock', kit.sheet(n, 4, (u, v) => { const p = q.wall(o, u), g = v * 7; const x = p[3] * (1 + g / o.X), y = p[4] + g * (p[4] - o.c) / o.H; const w = q.place(o, x, y), b = (v ? 1 : 0) * noise(w[0] / 3, w[1] / 3, w[2] / 3) * 0.8; return [w[0] + o.C[6] * (d * 0.1 + b), w[1], w[2] + o.C[7] * (d * 0.1 + b)]; }), { color: 0xe8dcd8, uv: 9, key, name: 'Tunel ' + key });
+    ring(() => 9, (a) => q.wall(o, a), o, 0.95, 0x2a1a18, key);
+  }
+
+  const api = { parts, tubes, pMain, pAdit, pDome, clipped, arches, ring, blocked, bear, dark, others, FACE, mood, mix, lerp3 };
+  buildDome(kit, sh, api); buildHall(kit, sh, api);
+  culling(kit, sh);
+  return api;
+}
+
+// ---------- materiály ----------
+function materials(kit) {
+  const { T, mats, low } = kit;
+  // vnitřní stěna: rýhovaná lékořice; odlesk luceren běží po vláknech tam, kam se odráží pohled ke stropu a po ose tunelu
+  const ribs = grooves(kit);
+  mats.tunel = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, map: ribs.map, normalMap: low ? null : ribs.normal, normalScale: new T.Vector2(0.9, 0.9), shininess: 60, specular: 0x1c1410, side: T.DoubleSide }), { key: 'tunel',
+    color: 'float fib=clamp(diffuseColor.g/max(vColor.g,.001),0.,1.); diffuseColor.rgb=vColor.rgb*(.16+.84*fib*fib);',
+    frag: `vec3 vv=normalize(vViewPosition), rw=inverseTransformDirection(reflect(-vv,normal),viewMatrix); float fr=pow(1.-abs(dot(normal,vv)),3.);
+    // lucerny visí před autem pod stropem: odlesk tam, kam míří odražený pohled
+    vec3 lv=normalize(normalize(vAirP-cameraPosition)*.62+vec3(0.,.72,0.)); float dl=max(0.,dot(rw,lv)), sk=pow(dl,5.)*.20+pow(dl,26.)*1.15;
+    float ga=dot(rw,normalize(vAirP-cameraPosition)); sk+=smoothstep(.2,1.,sin(ga*8.+vAirP.y*.3))*exp(-abs(rw.y-.14)*3.)*.50*fib*smoothstep(95.,12.,distance(vAirP,cameraPosition));   sk*=.45+.75*smoothstep(-.7,1.,sin(vAirP.x*.21+vAirP.y*.5)+.6*sin(vAirP.z*.27-vAirP.y*.8));   // protější řada luceren se láme na pramenech
+    outgoingLight=(outgoingLight-diffuseColor.rgb*vGlow)*vec3(.36,.27,.23)+diffuseColor.rgb*vGlow*.95+(vGlow*vec3(1.,.74,.46)+vec3(.05,.045,.05))*sk*(.10+.90*fib)+vGlow*vec3(1.,.7,.4)*fr*.10*fib;` });
+  mats.tunel.name = 'propast/tunel';
+  mats.prsten = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, map: mats.road.map, shininess: 70, specular: 0x6a5a50, side: T.DoubleSide }), { key: 'prsten', frag: `float fP=abs(dot(normal,normalize(vViewPosition))); vec3 rp=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+    outgoingLight=outgoingLight*(.55+.45*fP)+diffuseColor.rgb*(.10+.16*fP)+(vGlow*.26+.07)*(pow(clamp(rp.y*.5+.5,0.,1.),14.)*2.+pow(1.-fP,3.)*.8+smoothstep(.86,.99,dot(rp,normalize(normalize(vAirP-cameraPosition)*.8+vec3(0.,.5,0.))))*.9);` });
+  mats.prsten.name = 'propast/prsten';
+}
+
+// vzor stěny: hladké oblé prameny podél obruče (svisle v textuře), mírně zvlněné; hladší než textura pendreku, aby odlesk běžel po celém prameni
+function grooves(kit) {
+  const { T } = kit, n = 256, H = new Float32Array(n * n), d = new Uint8Array(n * n * 4), e = new Uint8Array(n * n * 4), R = kit.rand, K = [[3, 0.8], [6, 0.9], [9, 0.3]].map(([k, a]) => ({ k, a, p: R() * 6.3, w: [1, 2, 3].map((m) => [m, (R() - 0.5) * 2.2 / m, R() * 6.3]) }));
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let h = 0, q = 0; for (const o of K) { let f = o.k * x / n * 6.2832 + o.p; for (const [m, a, p] of o.w) f += a * Math.sin(m * y / n * 6.2832 + p + (o.k & 1) * Math.sin(x / n * 6.2832)); const c = Math.sin(o.k & 1 ? f : f / 2); h += o.a * (c * c + 0.02) ** 0.38; q += o.a; } H[y * n + x] = h / q; }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, at = (a, b) => H[((y + b + n) % n) * n + (x + a + n) % n], v = Math.round(255 * Math.min(1, Math.max(0, (H[i] - 0.18) / 0.72)));
+    const gx = (at(-1, 0) - at(1, 0)) * 11, gy = (at(0, -1) - at(0, 1)) * 11, l = Math.hypot(gx, gy, 1); d.set([v, v, v, 255], i * 4); e.set([gx / l, gy / l, 1 / l].map((q) => Math.round((q * 0.5 + 0.5) * 255)).concat(255), i * 4); }
+  const tex = (a) => { const t = new T.DataTexture(a, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  return { map: tex(d), normal: tex(e) };
+}
+
+// medvídek z želé: svítí zevnitř (jasné jádro, sytý okraj). Vrátí add(p, měřítko, barva, natočení, část, délka háčku)
+function bears(kit) {
+  const { T, low } = kit; let far = null, geo = kit.model('propast-medvidek', kit.models || {}); 
+  if (!geo) { const ball = (x, y, z, r, sy = 1) => new T.SphereGeometry(r, low ? 7 : 10, low ? 5 : 7).scale(1, sy, 1).translate(x, y, z); geo = kit.mergeGeo([ball(0, -0.25, 0, 0.4, 1.25), ball(0, 0.5, 0, 0.34), ball(-0.24, 0.8, 0, 0.13), ball(0.24, 0.8, 0, 0.13), ball(-0.33, 0, 0.14, 0.14, 1.4), ball(0.33, 0, 0.14, 0.14, 1.4), ball(-0.2, -0.78, 0.12, 0.17), ball(0.2, -0.78, 0.12, 0.17)]); }
+  else { far = thin(kit, geo, low ? 0.17 : 0.11); geo = geo.index ? geo.toNonIndexed() : geo; for (const g of [geo, far]) { const p = g.attributes.position; g.setAttribute('color', new T.Float32BufferAttribute(Array.from({ length: p.count * 3 }, (_, i) => p.getY(Math.floor(i / 3)) > 0.61 && Math.abs(p.getX(Math.floor(i / 3))) < 0.2 ? 0.03 : 1), 3)); } }
+  const m = new T.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: 0x88776a }); m.name = 'propast/medvídek';
+  kit.mats.medved = kit.abyssal(m, { key: 'medved', frag: 'float fB=abs(dot(normal,normalize(vViewPosition))); vec3 cB=diffuseColor.rgb; float lit=smoothstep(.05,.3,max(cB.r,cB.g)); outgoingLight=outgoingLight*.18+cB*(.44+.40*fB)+lit*mix(cB,vec3(1.,.93,.78),.6)*pow(fB,6.)*.5+cB*pow(1.-fB,3.)*.45;' });
+  const near = kit.inst('Tunel medvídci zblízka', geo, 'medved'), away = kit.inst('Tunel medvídci', far || geo, 'medved');
+  return (p, s, color, yaw, key, drop = 0.3, light = {}) => { const k = key + ':' + Math.floor(p[0] / 26) + ':' + Math.floor(p[2] / 26); for (const f of far ? [near, away] : [away]) f({ p, s, yaw, color, key: k }); const top = p[1] + 0.9 * s, w = Math.min(1.6, s);
+    kit.put('tunel', kit.tube([[p[0], top - (far ? 0.02 : 0.1), p[2]], [p[0], top + drop + 0.6, p[2]]], 0.07 * w, { sides: 6, color: 0x1c1210, cap: false }), { key, name: 'Tunel ' + key });
+    kit.lamp(p, { color, r: 13 * Math.sqrt(s), power: 0.85, halo: 2.3 * s, ...light }); };
+}
+// zředění modelu: vrcholy v jedné buňce mřížky splynou (medvídků je v záběru mnoho)
+function thin(kit, g, c) {
+  const { T } = kit, p = g.attributes.position, idx = g.index ? [...g.index.array] : [...Array(p.count).keys()], cell = new Map(), of = []; for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v / c)).join(); let q = cell.get(k); if (!q) cell.set(k, q = { i: cell.size, s: [0, 0, 0], n: 0 }); q.s[0] += p.getX(i); q.s[1] += p.getY(i); q.s[2] += p.getZ(i); q.n++; of.push(q); }
+  const pos = [], out = []; for (const q of cell.values()) pos.push(q.s[0] / q.n, q.s[1] / q.n, q.s[2] / q.n); for (let k = 0; k < idx.length; k += 3) { const a = of[idx[k]].i, b = of[idx[k + 1]].i, d = of[idx[k + 2]].i; if (a !== b && b !== d && a !== d) out.push(a, b, d); }
+  const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); G.setIndex(out); G.computeVertexNormals(); return G;
+}
+
+// Viditelnost: ve skále jen okolí kamery (dál tunel zakryjí zatáčky), z propasti jen části u otvorů.
+function culling(kit, sh) {
+  let list = null, pair = false; const c = new kit.T.Vector3();
+  kit.culls.push((eye) => {
+    if (!list) { const holes = sh.openings.map((o) => { const a = o.th * RAD; return { p: [sh.W.RW * Math.cos(a), o.y, sh.W.RW * Math.sin(a)], r: o.id === 'most' ? 95 : 26 }; });   // do síně je z mostu vidět hluboko
+      list = kit.root.children.filter((m) => m.name.startsWith('Tunel ')).map((m) => { if (m.isInstancedMesh) { if (!m.boundingSphere) m.computeBoundingSphere(); } else m.geometry.computeBoundingSphere(); const b = m.isInstancedMesh ? m.boundingSphere : m.geometry.boundingSphere; return { m, near: m.name.endsWith('zblízka') ? 1 : m.name === 'Tunel medvídci' ? -1 : 0, c: b.center, r: b.radius, open: holes.some((h) => c.set(...h.p).distanceTo(b.center) < b.radius + h.r) }; }); }
+    pair = list.some((q) => q.near > 0); const out = Math.hypot(eye.x, eye.z) < sh.W.RW - 1;
+    for (const q of list) { const d = eye.distanceTo(q.c) - q.r; q.m.visible = (out ? q.open && d < 330 : d < 125) && (!q.near || !pair || (q.near > 0) === d < 19); }
+  });
+}

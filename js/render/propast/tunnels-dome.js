@@ -1,0 +1,42 @@
+// Dóm: elipsoidní síň, kde štola přejíždí hlavní tunel. Osa obručí běží po směru hlavní trati, takže prstence jsou z jízdy
+// soustředné jako v náhledu k5; dole žhne karamelové jezírko, obě silnice vedou jako mosty na pendrekových nosnících.
+export function buildDome(kit, sh, { tubes, pMain, pAdit, pDome, clipped, arches, ring, blocked, bear, dark }) {
+  const { T, low } = kit, put = (m, g, o) => { if (o.long) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, u.getY(i) / o.long); } kit.put(m, g, o); }, D = sh.dome, k = sh.main.index(D.sMain), l = Math.hypot(sh.main.tx[k], sh.main.tz[k]), t = [sh.main.tx[k] / l, sh.main.tz[k] / l], n = [-t[1], t[0]], lake = D.y - 13, key = 'dom', name = 'Tunel dom';
+  const at = (q, f, inset = 0) => { const g = Math.sqrt(Math.max(0, 1 - (q / D.R) ** 2)), x = (D.R - inset) * g * Math.cos(f), y = (D.ry - inset) * g * Math.sin(f); return [D.x + t[0] * q + n[0] * x, D.y + y, D.z + t[1] * q + n[1] * x]; };
+
+  // ---------- plášť, lemy otvorů a prstence ----------
+  const nu = low ? 40 : 64, nv = low ? 20 : 30, cuts = clipped(pDome, nu, nv, (i, j) => { const q = D.R * Math.sin((j / nv - 0.5) * 3.08), p = at(q, i / nu * Math.PI * 2 - Math.PI / 2); return { p, uv: [q / 9, i / nu * 12], c: dark(...p) }; }, { mat: 'tunel', key: () => key, closed: true, keep: (i, j) => at(0, (i + 0.5) / nu * Math.PI * 2 - Math.PI / 2)[1] * 0 + D.y + D.ry * Math.cos((j / nv - 0.5) * 3.08) * Math.sin((i + 0.5) / nu * Math.PI * 2 - Math.PI / 2) > lake - 2.5 });
+  void cuts; void arches;
+  const cols = [0xffd634, 0xff6f9f, 0xfff8ec, 0xffd634, 0xff6f9f, 0xfff8ec, 0xffd634, 0xff6f9f, 0xfff8ec], O = { C: [D.x, D.y, D.z, n[0], n[1], 0, t[0], t[1]], c: 0 };
+  [-32.4, -29.5, -24, -17.5, -10.5, -3.5, 3.5, 10.5, 17.5, 24, 29.5, 32.4].forEach((q, m) => { const g = Math.sqrt(1 - (q / D.R) ** 2), dip = Math.asin(Math.max(-1, (lake - D.y) / (D.ry * g))), o = { ...O, C: [D.x + t[0] * q, D.y, D.z + t[1] * q, n[0], n[1], 0, t[0], t[1]] }; ring(pDome.free, (a) => at(q, dip + (Math.PI - 2 * dip) * a), o, 0.78, cols[m % cols.length], key, low ? 26 : 48, 0.5); });
+
+  // ---------- karamelové jezírko ----------
+  const RL = D.R * Math.sqrt(1 - ((lake - D.y) / D.ry) ** 2) + 0.6;
+  kit.mats.karamel = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, map: kit.mats.road.map, shininess: 90, specular: 0xffd9a0 }), { key: 'karamel', pars: 'float kw(vec2 p){ return sin(p.x+1.7*sin(p.y*.7+uTime*.25))+sin(p.y*1.3-1.4*sin(p.x*.8-uTime*.2)); }\n',
+    frag: 'vec2 kp=vAirP.xz*.30; float k0=kw(kp+vec2(uTime*.05,0.)), k1=kw(kp*2.3+k0*.6); float kv=smoothstep(-1.6,2.2,k0+.5*k1); outgoingLight=outgoingLight*.25+mix(vec3(.55,.13,.008),vec3(1.05,.50,.07),kv)+vec3(1.,.72,.25)*pow(max(0.,1.-abs(k0+.35*k1)*1.6),4.)*.35;' });
+  put('karamel', kit.sheet(low ? 24 : 40, 6, (u, v) => { const a = u * Math.PI * 2; return [D.x + Math.cos(a) * RL * v, lake, D.z + Math.sin(a) * RL * v]; }, { uv: (u, v, p) => [p[0] / 12, p[2] / 12] }), { color: 0xc87a28, key, name });
+  for (let m = 0; m < 7; m++) { const a = m / 7 * 6.283, r = m ? RL * 0.62 : 0; kit.lamp([D.x + Math.cos(a) * r, lake + 2.5, D.z + Math.sin(a) * r], { color: 0xff9a30, r: 25, power: 0.8, halo: 0 }); }
+  // salmiakové krystaly na břehu
+  const cr = kit.inst('Tunel krystaly', kit.mergeGeo([new T.CylinderGeometry(0.5, 0.42, 2.2, 6, 1).translate(0, 1.1, 0), new T.ConeGeometry(0.5, 0.9, 6, 1).translate(0, 2.65, 0)].map((g) => { const q = g.toNonIndexed(); q.computeVertexNormals(); return q; })), 'crystal');
+  for (let m = 0; m < 15; m++) { const a = m / 15 * 6.283 + kit.rand() * 0.2, r = RL - 1.2; for (let c = 0; c < 4; c++) { const b = kit.rand() * 6.283, d = c ? 1.3 : 0; cr({ p: [D.x + Math.cos(a) * r + Math.cos(b) * d, lake - 0.4, D.z + Math.sin(a) * r + Math.sin(b) * d], s: (c ? 0.7 : 1.5) * (0.8 + kit.rand() * 0.6), yaw: b, pitch: c ? 0.45 : 0.1, color: 0xfff2dc, key }); } if (m % 3 === 0) kit.halo([D.x + Math.cos(a) * r, lake + 2, D.z + Math.sin(a) * r], 4, 0xffe2b0, 0.35); }
+
+  // ---------- mosty: deska a pendrekový nosník ----------
+  for (const q of [pMain, pAdit]) {
+    const list = []; for (let j = 0; j < q.n - 1; j++) { const o = q.at(j); if (pDome.F(o.C[0], o.C[1] + (q === pMain ? 0 : -1), o.C[2]) < 0.9) list.push(o); }
+    const prof = [[1, 0.55, 0.05], [1, 0.72, -0.6], [1, 0.2, -1.25], [0.45, 0, -1.6]], P = [...prof.map((a) => a), ...prof.slice().reverse().map(([a, b, c]) => [-a, -b, c])];
+    put('tunel', kit.sheet(list.length - 1, P.length - 1, (u, v, i, j) => { const o = list[i], [a, b, c] = P[j]; return q.place(o, o.hw * a + b, c); }, { uv: (u, v) => [v * 4, u * list.length * 0.1] }), { color: 0x3a2420, key, name });
+    if (q === pAdit) for (const g of kit.rope(list.map((o) => q.place(o, 0, -2.5)), 1.55, { strands: 3, pitch: 17, sides: low ? 6 : 10, step: 1.6 })) put('tunel', g, { color: 0x3a2620, key, name, long: 6 });
+    else for (const x of [-4.4, 4.4]) for (const g of kit.rope(list.map((o) => q.place(o, x, -2)), 1, { strands: 3, pitch: 9, sides: low ? 5 : 7, step: 1.4 })) put('tunel', g, { color: 0x3a2620, key, name, long: 6 });
+    // sloupy hlavního mostu: točený pendrek z jezírka
+    if (q === pMain) for (const f of [0.28, 0.72]) { const o = list[Math.floor(list.length * f)]; for (const x of [-4.4, 4.4]) { const p = q.place(o, x, -1.6); kit.rope([p, [p[0], (p[1] + lake) / 2, p[2]], [p[0], lake - 0.5, p[2]]], 1.35, { strands: 3, pitch: 7, sides: low ? 6 : 9, step: 1 }).forEach((g, m) => put('prsten', g, { color: [0x2a1814, 0xff6f9f, 0xfff8ec][m], key, name })); put('prsten', new T.TorusGeometry(1.7, 0.5, 8, 18).rotateX(Math.PI / 2).translate(p[0], lake + 0.2, p[2]), { color: 0xffd634, key, name }); } }
+  }
+
+  // ---------- velké lucerny na dlouhých lanech ----------
+  const bearCols = [0xff6f98, 0xffd634, 0xffe9c8, 0xff6f98, 0xffd634]; let c = 0;
+  for (const [q, x, y, s] of [[-13, -14, 45.5, 2.3], [5, 15, 47.5, 2.6], [18, 8, 52, 2.2], [-6, 19, 42, 2], [16, -17, 43.5, 2.2], [-20, 6, 53, 2.1], [1, -20, 53, 2.2]]) {
+    const p = [D.x + t[0] * q + n[0] * x, y, D.z + t[1] * q + n[1] * x]; if (blocked(p, 0.5 * s) || Array.from({ length: 12 }, (_, m) => blocked([p[0], y + m * 1.8, p[2]], 0.4)).some(Boolean)) continue;
+    const top = D.y + D.ry * Math.sqrt(1 - (q * q + x * x) / D.R ** 2); bear(p, s, bearCols[c++ % 5], Math.atan2(t[0], t[1]) + Math.PI, key, top - y - 0.9 * s, { r: 24, power: 0.9, halo: 2 * s });
+  }
+  for (const [q, x, y] of [[-20, -20, 2], [-20, 20, 4], [0, -27, 6], [0, 27, 6], [20, -20, 4], [20, 20, 2], [-12, 0, 19], [12, 0, 19]]) kit.lamp([D.x + t[0] * q + n[0] * x, D.y + y, D.z + t[1] * q + n[1] * x], { color: 0xffb468, r: 24, power: 0.75, halo: 0 });
+  kit.lamp([D.x, D.y + 19, D.z], { color: 0xffb870, r: 26, power: 0.6, halo: 0 }); void tubes;
+}

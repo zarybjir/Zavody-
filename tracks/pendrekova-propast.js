@@ -27,9 +27,8 @@ function arc([x, z], h, R, a, steps) {
 // Hlavní tunel od rozcestí po ústí: [th, r, y, šířka]. U stěny propasti (r do 188) má galerie okna.
 const TUNNEL = [
   [28, 208, 15.6, 15], [16, 192, 19.4, 14], [5, 186, 23, 14], [-6, 187, 26.4, 14], [-17, 201, 29.8, 14], [-28, 217, 33.2, 15], [-39, 219, 36.6, 15],
-  [-50, 208, 40.2, 14], [-61, 197, 43.8, 14], [-72, 188, 47.4, 15], [-82, 186, 50.4, 14], [-92, 194, 53.4, 14], [-101, 200, 56.2, 13], [-109, 190, 58.8, 12]];
+  [-50, 208, 40.2, 14], [-61, 197, 43.8, 14], [-72, 188, 47.4, 15], [-82, 186, 50.4, 14], [-90.5, 196, 53.2, 14]];
 const GATE = [40, 217, 12.2, 17];       // rozcestí hlavního tunelu a štoly
-const MOUTH = -116;                     // ústí hlavního tunelu do propasti (th)
 
 function build(long) {
   const main = [], mark = {};
@@ -69,8 +68,20 @@ function build(long) {
   mark.gate = add(polar(GATE[0], GATE[1], GATE[2]), { w: GATE[3], ...TUN });
   for (const [th, r, y, w] of TUNNEL) add(polar(th, r, y), { w, ...TUN });
   // --- ústí do propasti a Horní římsa (vlevo hloubka, vpravo stěna) ---
-  mark.mouth = add(polar(MOUTH, 176, 60.8), { w: 13, L: 'wall', R: 'wall' });
-  const rim = [[-123, 163, 61.8], [-133, 160, YTOP], [-144, 161, YTOP], [-155, 159, YTOP], [-166, 161, YTOP], [-177, 160, YTOP], [-188, 161, YTOP], [-199, 160, YTOP]];
+  // slepá vlásenka vlevo ve skále, výjezd kolmo proti propasti s věží před sebou, na ostrohu ostře vpravo na římsu
+  { const s0 = polar(-98.5, 214, 0), tan = [Math.sin(-98.5 * RAD), -Math.cos(-98.5 * RAD)], h = rotL(tan, -34), RV = 29; let turn = null, miss = 9;
+    for (let a = 90; a < 200; a += 0.5) { const t = arc([s0[0], s0[2]], h, RV, a, 5), q = t.pts[4], want = rotL([TC[0] - q[0], TC[1] - q[1]], -13), m = Math.abs(ang(want[0], want[1]) - ang(t.h[0], t.h[1])); if (m < miss) { miss = m; turn = t; } }
+    add([s0[0], 55.4, s0[2]], { w: 13, ...TUN, bank: -0.05 }); turn.pts.forEach((q, k) => add([q[0], 56.2 + 0.85 * (k + 1), q[1]], { w: 13 - 0.2 * k, ...TUN, bank: k < 4 ? -0.1 : 0 }));
+    const q = turn.pts[4], go = (d) => [q[0] + turn.h[0] * d, YTOP, q[1] + turn.h[1] * d]; let d = 8; while (Math.hypot(...[0, 2].map((k) => go(d)[k])) > RW + 3) d += 1;
+    mark.mouth = add(go(d), { w: 13, ...W2 }); const out = go(d + 13); add(out, { w: 14, ...W2 });
+    // zatáčka na ostrohu končí ve směru k začátku římsy; odtud rovný můstek zpátky ke stěně
+    const land = polar(-150, 161, YTOP); let bend = null; miss = 9;
+    for (let a = 30; a < 130; a += 0.5) { const t = arc([out[0], out[2]], turn.h, 26, -a, 4), q = t.pts[3], l = Math.hypot(land[0] - q[0], land[2] - q[1]), m = Math.hypot(t.h[0] - (land[0] - q[0]) / l, t.h[1] - (land[2] - q[1]) / l); if (m < miss) { miss = m; bend = t; } }
+    bend.pts.forEach((b) => add([b[0], YTOP, b[1]], { w: 14.5, ...W2, bank: 0.07 }));
+    const b = bend.pts[3], l = Math.hypot(land[0] - b[0], land[2] - b[1]), n = Math.round(l / 22);
+    for (let k = 1; k < n; k++) add([b[0] + (land[0] - b[0]) * k / n, YTOP, b[1] + (land[2] - b[1]) * k / n], { w: 14, ...W2 }); }
+  mark.rim = add(polar(-150, 160, YTOP), { w: 13, L: 'none', R: 'wall' });
+  const rim = [[-158, 160, YTOP], [-166, 161, YTOP], [-177, 160, YTOP], [-188, 161, YTOP], [-199, 160, YTOP]];
   for (const [th, r, y] of rim) add(polar(th, r, y), { w: 13, L: 'none', R: 'wall' });
   // --- můstek: oblouk vlevo od stěny nad hloubku, na konci plachtící rampa mířící na osu věže ---
   const a0 = polar(-210, 160, YTOP), h0 = [Math.sin(-210 * RAD), -Math.cos(-210 * RAD)], RP = 62;
@@ -116,9 +127,9 @@ function build(long) {
     [-42, 203, 47.2, 11], [-52, 190, 47.6, 10], [-62, 184, 47.8, 10], [-72, 186, 48.2, 11], [-82, 186, 50.4, 12]].map(([th, r, y, w], i, A) =>
     pt(polar(th, r, y), { w, ...(i === 0 || i > A.length - 3 ? OPEN : W2), deco: i === 0 || i > A.length - 3 ? '' : 'tunnel' }));
   // --- Spodní římsa: vlastní ústí o patro níž, chytá pády z první půlky Horní římsy a pak na ni vystoupá ---
-  const ledge = [[-88, 189, 52.2, 11], [-96, 184, 52.4, 11], [-105, 176, 52, 11], [-114, 164, 51.8, 12], [-124, 151, 51.6, 12], [-134, 147.5, 51.6, 12], [-144, 147.5, 52.6, 12], [-154, 147.5, 54.9, 12],
-    [-164, 147.5, 57.6, 12], [-174, 147.5, 60.3, 12], [-184, 151.5, YTOP, 11], [-193, 158, YTOP, 9], [-200, 160.5, YTOP, 8]].map(([th, r, y, w], i, A) =>
-    pt(polar(th, r, y), { w, ...(i === 0 || i > A.length - 3 ? OPEN : W2), deco: i > 0 && i < 4 ? 'tunnel' : '' }));
+  const ledge = [[-88, 189, 52.2, 11], [-96, 186, 51.2, 11], [-106, 187, 50, 11], [-116, 188, 49.8, 11], [-124, 178, 49.8, 11], [-131, 161, 49.9, 12], [-138, 148.5, 50.2, 12], [-147, 146.5, 50.2, 12], [-156, 146.5, 51.4, 12],
+    [-165, 147, 53.8, 12], [-174, 147, 56.8, 12], [-183, 147.5, 59.8, 12], [-192, 151.5, YTOP, 11], [-200, 158, YTOP, 9], [-206, 160.5, YTOP, 8]].map(([th, r, y, w], i, A) =>
+    pt(polar(th, r, y), { w, ...(i === 0 || i > A.length - 3 ? OPEN : W2), deco: i > 0 && i < 5 ? 'tunnel' : '' }));
 
   const branches = [
     { id: 'stola', ai: [0.2, 0.55], points: adit },
@@ -130,11 +141,11 @@ function build(long) {
   const objects = [
     { t: 'boost', s: gap - 60, w: 10 }, { t: 'ramp', s: gap - 9, len: 9, w: 15, h: 1.6, glide: true },
     { t: 'boost', rib: 'stola', s: 215, w: 7 }, { t: 'boost', rib: 'zavit', s: 60, w: 6 },
-    { t: 'items', s: S.wall + 22 }, { t: 'items', s: S.gate + 175 }, { t: 'items', s: S.mouth + 60, n: 3 }, { t: 'items', s: S.mesa - 6 },
-    { t: 'fish', s: S.gate + 90, n: 5, d: -3 }, { t: 'fish', s: S.mouth + 120, n: 6, d: -3.5 },
+    { t: 'items', s: S.wall + 22 }, { t: 'items', s: S.gate + 175 }, { t: 'items', s: S.rim + 14, n: 3 }, { t: 'items', s: S.mesa - 6 },
+    { t: 'fish', s: S.gate + 90, n: 5, d: -3 }, { t: 'fish', s: S.rim + 70, n: 6, d: -3.5 },
     { t: 'fish', s: gap + 14, n: 8, gap: 10, h: 2.9, dh: 0.55 },                          // stopa přeletu: rybky ve vzduchu
     { t: 'fish', s: S.helix + 90, n: 5, d: -3 },
-    { t: 'fish', rib: 'stola', s: 150, n: 6 }, { t: 'fish', rib: 'spodni', s: 110, n: 6 }, { t: 'fish', rib: 'zavit', s: 95, n: 6 },
+    { t: 'fish', rib: 'stola', s: 150, n: 6 }, { t: 'fish', rib: 'spodni', s: 150, n: 6 }, { t: 'fish', rib: 'zavit', s: 95, n: 6 },
     // pěnové bonbony v síni a dvě kobližky přejíždějící cestu (v dómu pod mostem štoly, u řeky)
     { t: 'mallow', s: S.wall + 62, n: 6, form: 'tri' }, { t: 'donut', s: S.gate + 268, d: -4.4, d1: 4.4, period: 3.8 },
     ...(long ? [{ t: 'donut', s: S.river + 130, d: -4.6, d1: 4.6, period: 4.4 }, { t: 'items', s: S.river + 60 }, { t: 'fish', s: S.lip - 14, n: 5, d: -3 }, { t: 'boost', s: S.under + 6, w: 8 }] : []),
@@ -143,11 +154,11 @@ function build(long) {
   // --- popis světa pro vykreslení (js/render/propast.js) ---
   const zones = [
     { id: 'most', a: S.exit, b: S.wall }, { id: 'sin', a: S.wall, b: long ? S.river : S.gate }, ...(long ? [{ id: 'reka', a: S.river, b: S.gate }] : []),
-    { id: 'tunel', a: S.gate, b: S.mouth }, { id: 'rimsa', a: S.mouth, b: S.pier }, { id: 'mustek', a: S.pier, b: gap }, { id: 'prelet', a: gap, b: S.tongue },
+    { id: 'tunel', a: S.gate, b: S.mouth }, { id: 'ostroh', a: S.mouth, b: S.rim }, { id: 'rimsa', a: S.rim, b: S.pier }, { id: 'mustek', a: S.pier, b: gap }, { id: 'prelet', a: gap, b: S.tongue },
     { id: 'temeno', a: S.tongue, b: S.helix }, { id: 'sroubovice', a: S.helix, b: S.exit }];
   const propast = { RW, RS, RI, TC, YTOP, YMESA, YLOW, YHALL, floor: -230, ceil: 170, zones, marks: { ...S, gap },
     bridge: { from: [e0[0], e0[2]], dir, len: bl, y: YHALL, thWall: ang(onBridge(bl, 0)[0], onBridge(bl, 0)[2]) },
-    pier: { tip, dir: fl }, tongue: { tip: [along(dTip - TG, 0)[0], along(dTip - TG, 0)[2]], len: TG, w: 30 }, thT, flight: dTip - TG, thMouth: MOUTH };
+    pier: { tip, dir: fl }, tongue: { tip: [along(dTip - TG, 0)[0], along(dTip - TG, 0)[2]], len: TG, w: 30 }, thT, flight: dTip - TG, thMouth: ang(main[mark.mouth].p[0], main[mark.mouth].p[2]) };
   return { id: 'pendrekova-propast', name: 'Pendreková propast', laps: 3, scenery: false, goo: false,
     terrain: { size: 1000, res: 100, base: -45, lake: -25, amp: 0 }, main: mainDef, branches, objects, spires: [], propast };
 }
