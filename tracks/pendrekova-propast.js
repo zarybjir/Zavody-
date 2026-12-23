@@ -161,6 +161,9 @@ function build(long) {
     { id: 'tunel', a: S.gate, b: S.mouth }, { id: 'ostroh', a: S.mouth, b: S.rim }, { id: 'rimsa', a: S.rim, b: S.pier }, { id: 'mustek', a: S.pier, b: gap }, { id: 'prelet', a: gap, b: S.tongue },
     { id: 'temeno', a: S.tongue, b: S.helix }, { id: 'sroubovice', a: S.helix, b: S.exit }];
   const propast = { RW, RS, RI, TC, YTOP, YMESA, YLOW, YHALL, floor: -230, ceil: 170, zones, marks: { ...S, gap },
+    // kam se má dynamická kamera mírně natočit (radiány, kladné = vlevo k propasti): výjezd z tunelu, Horní římsa, šroubovice, vodopád;
+    // klíč = dráha jen na hlavní cestě [od, do, úhel], branches = celé odbočky
+    look: { main: [[S.lip - 45, S.lip + 25, 0.2], [S.mouth - 8, S.mouth + 62, 0.3], [S.rim, S.pier, 0.1], [S.helix - 10, S.exit - 25, 0.27]].filter((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])), branches: { zavit: 0.24, spodni: 0.12 } },
     bridge: { from: [e0[0], e0[2]], dir, len: bl, y: YHALL, thWall: ang(onBridge(bl, 0)[0], onBridge(bl, 0)[2]) },
     pier: { tip, dir: fl }, tongue: { tip: [along(dTip - TG, 0)[0], along(dTip - TG, 0)[2]], len: TG, w: 30 }, thT, flight: dTip - TG, thMouth: ang(main[mark.mouth].p[0], main[mark.mouth].p[2]) };
   return { id: 'pendrekova-propast', name: 'Pendreková propast', laps: 3, scenery: false, goo: false, air: { fall: 15, aid: 24 },   // air: rychlý návrat z pádu a pomoc při přeletu (viz kart.js)
