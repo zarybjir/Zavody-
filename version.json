@@ -1,8 +1,8 @@
 {
-  "build": 154,
-  "version": "1.15.0",
+  "build": 155,
+  "version": "1.15.1",
   "date": "2026-12-23",
   "notes": [
-    "Pendreková propast – světla na autech a jezdcích, záře luceren a krystalů, odlesky lékořice, stín u stěn tunelu a hlubší modrý opar"
+    "Číslo verze v hlavní nabídce a pauze i při rozdělené obrazovce. Diagnostiku lze během závodu otevřít klávesou F2."
   ]
 }

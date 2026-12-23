@@ -130,7 +130,7 @@ function start(replay = false) {
   if (FREE && ARGS.has('s')) place(world.karts[0], world.track, +ARGS.get('s') || 0, +ARGS.get('d') || 0);   // start jinde na trati (ladění)
   if (AUTO && !FREE && ARGS.has('cesta')) world.ai[0].only = ARGS.get('cesta').split(',');   // ladění: sledovaný jezdec bere jen tyto souběžné cesty
   const rects = splitRects(cfg.humans, cfg.split);
-  diag.hidden = rects.length > 1;   // štítek verze by při více hráčích zakrýval HUD prvního výřezu
+  diag.classList.toggle('split', rects.length > 1);
   if (DYN && S.dyn && view?.rects.length!==rects.length) {
     const ratio=Math.min(devicePixelRatio||1,quality==='low'?1:2)*S.scale;
     dyn.k=gridScale(rects.length,innerWidth*innerHeight*ratio*ratio);
@@ -449,9 +449,15 @@ function prepareFrame() {
 
 // ---------- test zařízení (po klepnutí na údaj o snímcích nebo klávesou F2) ----------
 let version='',fps=0,fpsT=0,full=false,frameTimes=[],timing={ms:0,p95:0};
-fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => { version = v.version; }).catch(() => {});
+fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => { version = v.version; diag.textContent = diagText(); }).catch(() => {});
 const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'neznámá';
-diag.addEventListener('click', () => { full = !full; }); addEventListener('keydown', (e) => { if (e.code === 'F2') full = !full; });
+function toggleDiagnostics() {
+  full = !full;
+  diag.classList.toggle('expanded', full);
+  diag.textContent = diagText();
+}
+diag.addEventListener('click', toggleDiagnostics);
+addEventListener('keydown', (e) => { if (e.code === 'F2' && !e.repeat) toggleDiagnostics(); });
 function diagText() {
   const head = `Sladké závody ${version}` + (Settings.data.fps || full ? ` · ${fps} sn./s` : '');
   if (!full) return head;
