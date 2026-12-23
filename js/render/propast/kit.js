@@ -59,7 +59,7 @@ function environment() {
     const d = new Uint8Array(n * n * 4);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const u = 2 * (i + 0.5) / n - 1, v = 2 * (j + 0.5) / n - 1; let x = a[6] + u * a[0] + v * a[3], y = a[7] + u * a[1] + v * a[4], z = a[8] + u * a[2] + v * a[5]; const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
-      const h = Math.atan2(z, x), t = Math.max(0, -y), c = [0.05 + 0.03 * y + 0.10 * t, 0.07 + 0.05 * y + 0.24 * t, 0.17 + 0.10 * y + 0.48 * t];
+      const h = Math.atan2(z, x), t = Math.max(0, -y), c = [0.03 + 0.04 * t, 0.04 + 0.09 * t, 0.07 + 0.17 * t];
       for (const f of falls) { const q = Math.abs(Math.atan2(Math.sin(h - f), Math.cos(h - f))), k = Math.exp(-((q / 0.06) ** 2)) * (1 - Math.abs(y) ** 3); c[0] += 0.12 * k; c[1] += 0.75 * k; c[2] += 0.95 * k; }
       for (const [lh, ly, r] of lamps) { const q = Math.hypot(Math.atan2(Math.sin(h - lh), Math.cos(h - lh)) * Math.sqrt(1 - y * y), y - ly), k = Math.exp(-((q / r) ** 2)); c[0] += 1.0 * k; c[1] += 0.6 * k; c[2] += 0.2 * k; }
       const top = Math.max(0, y - 0.55) * 1.3; c[0] += top * 0.55; c[1] += top * 0.62; c[2] += top * 0.85;
@@ -78,13 +78,13 @@ export function makeKit(track, quality, tex = {}) {
   const phong = (o) => new T.MeshPhongMaterial({ vertexColors: true, ...o });
   // textury podle výtvarných předloh; bez nich (testy) nastoupí procedurální vzory
   const rockMap = tex['p-skala'] || surfaceMap('cavern'), strand = tex['p-pendrek'] || surfaceMap('licorice'), sugar = tex['p-cukr'] || surfaceMap('sugar'), icing = tex['p-fondan'] || surfaceMap('glaze'), planks = tex['p-prkna'] || surfaceMap('glaze');
-  const gloss = (o = {}, extra) => abyssal(phong({ map: strand, bumpMap: low ? null : strand, bumpScale: 0.7, shininess: 70, specular: 0x443c4e, envMap: low ? null : environment(), combine: T.AddOperation, reflectivity: 0.1, ...o }), { ...extra, key: 'gloss' + (extra?.key || ''), frag: 'float rimG=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.); outgoingLight+=vec3(.10,.15,.26)*rimG+vGlow*.16*pow(rimG,.5);' + (extra?.frag || '') });
+  const gloss = (o = {}, extra) => abyssal(phong({ map: strand, bumpMap: low ? null : strand, bumpScale: 0.7, shininess: 70, specular: 0x443c4e, envMap: low ? null : environment(), combine: T.AddOperation, reflectivity: 0.1, ...o }), { ...extra, key: 'gloss' + (extra?.key || ''), frag: 'float rimG=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.); outgoingLight+=vec3(.045,.06,.10)*rimG+vGlow*.16*pow(rimG,.5);' + (extra?.frag || '') });
   const mats = {
     gloss: gloss(),                                                                       // lesklá lékořice (barva ve vrcholech)
     candy: abyssal(phong({ map: sugar, bumpMap: low ? null : sugar, bumpScale: 0.5, shininess: 26, specular: 0x4a4048 }), { key: 'candy' }),   // fondán, cukr, žvýkačka
     rock: abyssal(phong({ map: rockMap, bumpMap: low ? null : rockMap, bumpScale: 3, shininess: 12, specular: 0x2a2030, side: T.DoubleSide }), { key: 'rock' }),
     // silnice: hladký krémový fondán se saténovým odleskem luceren
-    road: abyssal(phong({ map: icing, bumpMap: low ? null : icing, bumpScale: 0.6, shininess: 34, specular: 0x5a4a38 }), { key: 'road', frag: 'float satin=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=(vGlow*.34+vec3(.05,.06,.09))*satin;' }),
+    road: abyssal(phong({ map: icing, bumpMap: low ? null : icing, bumpScale: 0.3, shininess: 34, specular: 0x5a4a38 }), { key: 'road', frag: 'float satin=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=(vGlow*.34+vec3(.05,.06,.09))*satin;' }),
     planks: abyssal(phong({ map: planks, bumpMap: low ? null : planks, bumpScale: 1.2, shininess: 60, specular: 0x6a4a5c }), { key: 'planks', frag: 'float satin=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=(vGlow*.4+vec3(.06,.05,.09))*satin;' }),
     glow: abyssal(new T.MeshBasicMaterial({ vertexColors: true, map: surfaceMap('sugar') }), { key: 'glow' }),   // svítící plochy (lucerny, okna)
     crystal: abyssal(phong({ map: surfaceMap('gem'), shininess: 95, specular: 0xd8f4ff, envMap: low ? null : environment(), combine: T.AddOperation, reflectivity: 0.22 }), { key: 'crystal', frag: 'float rimK=1.-abs(dot(normal,normalize(vViewPosition))); outgoingLight+=diffuseColor.rgb*(.16+.7*rimK*rimK);' }),
@@ -144,8 +144,8 @@ export function makeKit(track, quality, tex = {}) {
     const pos = [], uv = [], col = [], idx = [];
     F.forEach((f, i) => { for (let k = 0; k <= sides; k++) { const a = k / sides * Math.PI * 2, r = rr(f.s, f.s / len), c = Math.cos(a) * r, d = Math.sin(a) * r;
       pos.push(f.p.x + f.n.x * c + f.b.x * d, f.p.y + f.n.y * c + f.b.y * d, f.p.z + f.n.z * c + f.b.z * d); uv.push(k / sides, f.s / uvLen); C.set(cf(f.s, a, f.s / len)); col.push(C.r, C.g, C.b);
-      if (i && k) { const q = i * (sides + 1) + k; idx.push(q - sides - 2, q - 1, q - sides - 1, q - sides - 1, q - 1, q); } } });
-    if (cap) for (const e of [0, F.length - 1]) { const o = pos.length / 3, f = F[e], base = e * (sides + 1); pos.push(f.p.x, f.p.y, f.p.z); uv.push(0.5, f.s / uvLen); col.push(...col.slice(base * 3, base * 3 + 3)); for (let k = 0; k < sides; k++) e ? idx.push(o, base + k, base + k + 1) : idx.push(o, base + k + 1, base + k); }
+      if (i && k) { const q = i * (sides + 1) + k; idx.push(q - sides - 2, q - sides - 1, q - 1, q - sides - 1, q, q - 1); } } });
+    if (cap) for (const e of [0, F.length - 1]) { const o = pos.length / 3, f = F[e], base = e * (sides + 1); pos.push(f.p.x, f.p.y, f.p.z); uv.push(0.5, f.s / uvLen); col.push(...col.slice(base * 3, base * 3 + 3)); for (let k = 0; k < sides; k++) e ? idx.push(o, base + k + 1, base + k) : idx.push(o, base + k, base + k + 1); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
   // splétané lano: strands pramenů kolem osy pts, pitch = metry na otáčku; colors = barvy pramenů
@@ -178,8 +178,8 @@ export function makeKit(track, quality, tex = {}) {
   function lamp(p, { color = PAL.amber, r = 15, power = 1, halo = 2.6 } = {}) { C.set(color); lamps.push({ p, c: [C.r * power, C.g * power, C.b * power], r }); if (halo) glows.push({ p, c: color, r: halo, k: 0.75 }); }
   const halo = (p, r, color, k = 0.5) => glows.push({ p, c: color, r, k });   // záře bez světla
   // lucerna z medových bonbonů: sloupek není součástí; s = měřítko (výška těla 1,5 m), light = false bez zapečeného světla
-  const body = new T.LatheGeometry([[0, -0.62], [0.4, -0.6], [0.53, -0.42], [0.43, -0.23], [0.56, 0], [0.43, 0.23], [0.53, 0.42], [0.4, 0.6], [0, 0.62]].map((q) => new T.Vector2(...q)), low ? 7 : 12);
-  const caps = mergeGeo([new T.CylinderGeometry(0.34, 0.5, 0.2, low ? 7 : 12).translate(0, 0.7, 0), new T.CylinderGeometry(0.5, 0.42, 0.16, low ? 7 : 12).translate(0, -0.68, 0), new T.TorusGeometry(0.13, 0.045, 5, 9).translate(0, 0.9, 0)]);
+  const body = new T.LatheGeometry([[0, -0.62], [0.38, -0.6], [0.5, -0.52], [0.54, -0.41], [0.5, -0.3], [0.42, -0.21], [0.51, -0.12], [0.56, 0], [0.51, 0.12], [0.42, 0.21], [0.5, 0.3], [0.54, 0.41], [0.5, 0.52], [0.38, 0.6], [0, 0.62]].map((q) => new T.Vector2(...q)), low ? 7 : 12);
+  const caps = mergeGeo([new T.SphereGeometry(0.62, low ? 7 : 12, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1).translate(0, 0.6, 0), new T.SphereGeometry(0.15, 8, 6).translate(0, 0.98, 0), new T.CylinderGeometry(0.5, 0.42, 0.16, low ? 7 : 12).translate(0, -0.68, 0)]);
   const lanternBody = inst('Lucerny', body, 'glow', { far: 420 }), lanternCap = inst('Lucerny – víčka', caps, 'gloss', { far: 170 });
   function lantern(p, s = 1, { color = 0xffb640, light = true, r = 15 * Math.sqrt(s), power = 0.95, yaw = 0 } = {}) { lanternBody({ p, s, yaw, color }); lanternCap({ p, s, yaw, color: PAL.black2 }); if (light) lamp(p, { color, r, power, halo: 2.5 * s }); else halo(p, 2.5 * s, color, 0.6); }
 

@@ -7,7 +7,7 @@ export const ATM = {
   },
   'pendrekova-propast':{
     horizon:0x123066,zenith:0x0a0a1c,cloudTop:0x3a2a5c,cloudBottom:0x16122a,
-    glow:0x6a4a8a,ground:0x2c2a58,fill:0xa9bcff,key:0xe4dcff,hemi:.92,sun:.95,
+    glow:0x6a4a8a,ground:0x2c2a58,fill:0xc6cdf6,key:0xffe6c8,hemi:.95,sun:1.05,
     near:90,far:620,direction:[.3,.84,.25]
   },
   'zmrzlinovy-pohar': {
