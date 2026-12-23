@@ -172,12 +172,12 @@ export function buildTunnels(kit, sh) {
   // ---------- nálady ----------
   const pk = 0xff6f9f, ye = 0xffda34, wh = 0xfff4e4, G0 = pMain.s0 > 500 || sh.long ? 0 : S.gate - pMain.s0;
   function mood(q, s) {   // s = metry po trubce; hlavní trať měřená od rozcestí
-    const B = [0xff5f86, 0xffcc28, 0xffe6bc];                                                                            // želé jako v náhledu k5: malinové, citronové, smetanové
+    const B = [0xff436b, 0xffb519, 0xff9666];                                                                            // želé jako v náhledu k5: malinové, citronové, meruňkové
     if (q === pAdit) return { cols: [wh, pk, ye], bears: [B[1], B[0], B[2]], step: 5.6, r: 0.36 };
     if (q === pLedge) return { cols: [pk, wh], bears: [B[0], B[2]], step: 5.4, r: 0.36 };
     if (q.id === 'sin' || s < G0 - 150) return { cols: [ye, pk, wh], bears: [B[1], B[0], B[2]], step: 8.6, r: 0.62, big: 1 };
     const g = s - G0;
-    if (g < 215) return { cols: [ye, pk, wh], bears: B, step: 5.2, r: 0.5 };                                              // rozcestí a galerie
+    if (g < 215) return { cols: [ye, pk, wh], bears: B, step: 5.2, r: 0.39 };                                              // rozcestí a galerie
     if (g < 380) return { cols: [pk, wh], bears: [B[0], B[2]], step: 5.2, r: 0.46 };                                       // za dómem hustší
     if (g < 475) return { cols: [ye, wh, pk], bears: [B[1], B[2], B[0]], step: 5.6, r: 0.5 };                            // druhá galerie: mohutné prstence
     return { cols: [ye, pk, wh], bears: B, step: 5.4, r: 0.46 };                                                            // slepá vlásenka
@@ -367,11 +367,11 @@ function bears(kit) {
     frag: `float fB=abs(dot(normal,normalize(vViewPosition))); vec3 cB=diffuseColor.rgb; float mB=max(cB.r,max(cB.g,cB.b)), lit=smoothstep(.05,.3,mB); vec3 dB=normalize(vBe-vBc), deep=cB*cB*(cB/max(mB,.01))*.9;
     float tB=dot(-vBc.xz,dB.xz)/max(dot(dB.xz,dB.xz),1e-4); vec3 nB=vBc+dB*tB; float rB=length(vec2(length(nB.xz),max(0.,abs(nB.y+.12)-.30)));
     float core=exp(-rB*rB*9.), wire=exp(-rB*rB*150.); vec3 hot=mix(cB,vec3(1.,.95,.80),.55);
-    outgoingLight=outgoingLight*.10+lit*(mix(deep*.55,cB*.85,smoothstep(.12,.85,fB))+hot*core*.45+vec3(1.,.96,.84)*wire*1.)+reflectedLight.directSpecular*.5;` });
+    outgoingLight=outgoingLight*.10+lit*(mix(deep*.36,cB*.66,smoothstep(.12,.85,fB))+hot*core*.34+vec3(1.,.96,.84)*wire*.8)+reflectedLight.directSpecular*.5;` });
   const near = kit.inst('Tunel medvídci zblízka', geo, 'medved'), away = kit.inst('Tunel medvídci', far || geo, 'medved');
   return (p, s, color, yaw, key, drop = 0.3, light = {}) => { const k = 'medved:' + Math.floor(p[0] / 34) + ':' + Math.floor(p[2] / 34); for (const f of far ? [near, away] : [away]) f({ p, s, yaw, color, key: k }); const top = p[1] + 0.9 * s, w = Math.min(1.6, s);
     kit.put('litina', kit.tube([[p[0], top - (far ? 0.02 : 0.1), p[2]], [p[0], top + drop + 0.6, p[2]]], 0.07 * w, { sides: 6, color: 0x1c1210, cap: false }), { key, name: 'Tunel ' + key });
-    kit.lamp(p, { color, r: 13 * Math.sqrt(s), power: 0.95, halo: 2.3 * s, ...light }); };
+    kit.lamp(p, { color, r: 13 * Math.sqrt(s), power: 0.95, halo: 1.68 * s, ...light }); };
 }
 // zředění modelu: vrcholy v jedné buňce mřížky splynou (medvídků je v záběru mnoho)
 function thin(kit, g, c) {

@@ -16,10 +16,10 @@ export const FONDANT = [PAL.pink, PAL.yellow, PAL.white, PAL.orange, PAL.blue];
 // Mlha roste se vzdáleností pomalu (protější stěna ve 340 m zůstává vidět) a houstne směrem do hloubky, kde přechází
 // ze sytě modré do světlejšího oparu nad dnem. Stejná funkce je ve všech materiálech propasti i v zářích.
 const AIR = `
-vec3 airColor(float y){ return mix(vec3(.022,.034,.105), mix(vec3(.045,.125,.33), vec3(.17,.46,.82), smoothstep(-55.,-200.,y)), smoothstep(125.,-35.,y)); }
+vec3 airColor(float y){ return mix(vec3(.078,.16,.36), mix(vec3(.12,.33,.68), vec3(.34,.68,.96), 1.-smoothstep(-200.,-55.,y)), 1.-smoothstep(-35.,125.,y)); }
 float airAmount(vec3 p, vec3 eye){
   float d=distance(p,eye), y=.5*(p.y+min(eye.y,p.y+60.));
-  float dens=.00118+.0044*smoothstep(35.,-185.,y);
+  float dens=.00165+.0044*(1.-smoothstep(-185.,35.,y));
   return clamp(1.-exp(-pow(d*dens,1.18)),0.,.97);
 }
 `;
@@ -58,8 +58,8 @@ vec3 wetLamps(vec3 p, vec3 v, vec3 n){
   ivec3 g=ivec3(floor((p-uLamp.xyz)/${LC}.)); int nz=int(uLamp.w); ivec2 sz=textureSize(tCell,0), at=ivec2(g.x,g.y*nz+g.z); vec3 r=reflect(-v,n), sum=vec3(0.); if(g.x<0||g.y<0||g.z<0||g.z>=nz||at.x>=sz.x||at.y>=sz.y) return sum;
   int row=int(texelFetch(tCell,at,0).r)-1; if(row<0) return sum;
   float rl=max(length(r.xz),.02); vec2 rh=r.xz/rl;
-  for(int i=0;i<${n};i++){ vec4 q=texelFetch(tLamp,ivec2(i,row),0); if(q.w<=0.) break; vec3 d=q.xyz-p; float l=length(d), a=dot(d.xz,rh), s=abs(d.x*rh.y-d.z*rh.x)/(.24+.040*l), e=(r.y/rl*max(a,0.)-d.y)/(.9+.55*abs(d.y)), f=max(0.,1.-l/${LR}.), R=mod(q.w,64.)*${LR}./63.;
-    sum+=vec3(floor(q.w/262144.),mod(floor(q.w/4096.),64.),mod(floor(q.w/64.),64.))/32.*(exp(-s*s)+.22*exp(-s*s*.10))*exp(-e*e)*smoothstep(-.5,1.,a)*smoothstep(-.5,.8,d.y)*(1.-smoothstep(7.,10.,d.y))*f*sqrt(f)*clamp((R-l)/3.,0.,1.); }
+  for(int i=0;i<${n};i++){ vec4 q=texelFetch(tLamp,ivec2(i,row),0); if(q.w<=0.) break; vec3 d=q.xyz-p; float l=length(d), a=dot(d.xz,rh), s=abs(d.x*rh.y-d.z*rh.x)/(.31+.048*l), e=(r.y/rl*max(a,0.)-d.y)/(.9+.55*abs(d.y)), f=max(0.,1.-l/${LR}.), R=mod(q.w,64.)*${LR}./63.;
+    sum+=vec3(floor(q.w/262144.),mod(floor(q.w/4096.),64.),mod(floor(q.w/64.),64.))/32.*(exp(-s*s)+.33*exp(-s*s*.10))*(.2+.8*exp(-e*e))*smoothstep(-.5,1.,a)*smoothstep(-.5,.8,d.y)*(1.-smoothstep(7.,10.,d.y))*f*clamp((R-l)/3.,0.,1.); }
   return sum; }
 `;
 
@@ -120,8 +120,8 @@ export function makeKit(track, quality, tex = {}) {
     rock: abyssal(phong({ map: rockMap, bumpMap: low ? null : rockMap, bumpScale: 3, shininess: 12, specular: 0x2a2030, side: T.DoubleSide }), { key: 'rock', frag: 'outgoingLight=min(outgoingLight,diffuseColor.rgb*(1.04+vGlow)+vec3(.004,.004,.010));' }),
     // silnice: hladký krémový fondán, mokrý lesk: každá blízká lucerna se v něm zrcadlí jako teplý pruh směrem ke kameře
     road: abyssal(phong({ map: icing, bumpMap: low ? null : icing, bumpScale: 0.3, shininess: 34, specular: 0x5a4a38 }), { key: 'road2' + (low ? 0 : 1), uniforms: { tLamp: lampMap, tCell: lampIdx, uLamp: lampAt }, pars: WET_LAMPS(low ? 5 : 12), frag: `float grz=1.-abs(dot(normal,normalize(vViewPosition))), satin=grz*grz*grz, fibR=dot(diffuseColor.rgb/max(vColor.rgb,vec3(.05)),vec3(.33)); vec3 wetR=wetLamps(vAirP,normalize(cameraPosition-vAirP),inverseTransformDirection(normal,viewMatrix));
-      outgoingLight=outgoingLight*vec3(.62,.565,.49)+(vGlow*.30+vec3(.05,.06,.09))*satin+min(vGlow,vec3(.9))*vec3(.42,.36,.27)*pow(grz,7.)+(wetR+dot(wetR,vec3(.33))*vec3(1.2,1.02,.70))*(.85+1.9*grz*grz)*smoothstep(.1,1.,fibR);` }),
-    planks: abyssal(phong({ map: planks, bumpMap: low ? null : planks, bumpScale: 1.2, shininess: 60, specular: 0x6a4a5c }), { key: 'planks', frag: 'float satin=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=(vGlow*.4+vec3(.06,.05,.09))*satin;' }),
+      outgoingLight=outgoingLight*vec3(.68,.72,.74)+(vGlow*.30+vec3(.05,.06,.09))*satin+min(vGlow,vec3(.9))*vec3(.42,.36,.27)*pow(grz,7.)+(wetR+dot(wetR,vec3(.33))*vec3(1.2,1.02,.70))*(2.5+4.1*grz*grz)*smoothstep(.1,1.,fibR);` }),
+    planks: abyssal(phong({ map: planks, bumpMap: low ? null : planks, bumpScale: 0.65, shininess: 60, specular: 0x6a4a5c }), { key: 'planks' + (low ? 0 : 1), uniforms: { tLamp: lampMap, tCell: lampIdx, uLamp: lampAt }, pars: WET_LAMPS(low ? 5 : 12), frag: 'float satin=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=(vGlow*.4+vec3(.07,.10,.21))*satin+wetLamps(vAirP,normalize(cameraPosition-vAirP),inverseTransformDirection(normal,viewMatrix))*(1.6+3.*satin);' }),
     glow: abyssal(new T.MeshBasicMaterial({ vertexColors: true, map: surfaceMap('sugar') }), { key: 'glow' }),   // svítící plochy (lucerny, okna)
     crystal: abyssal(phong({ map: surfaceMap('gem'), shininess: 95, specular: 0xd8f4ff, envMap: low ? null : environment(), combine: T.AddOperation, reflectivity: 0.22 }), { key: 'crystal', frag: 'float rimK=1.-abs(dot(normal,normalize(vViewPosition))); outgoingLight+=diffuseColor.rgb*(.16+.7*rimK*rimK);' }),
   };
