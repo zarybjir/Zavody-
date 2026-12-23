@@ -162,8 +162,8 @@ function build(long) {
     { id: 'temeno', a: S.tongue, b: S.helix }, { id: 'sroubovice', a: S.helix, b: S.exit }];
   const propast = { RW, RS, RI, TC, YTOP, YMESA, YLOW, YHALL, floor: -230, ceil: 170, zones, marks: { ...S, gap },
     // kam se má dynamická kamera mírně natočit (radiány, kladné = vlevo k propasti): výjezd z tunelu, Horní římsa, šroubovice, vodopád;
-    // klíč = dráha jen na hlavní cestě [od, do, úhel], branches = celé odbočky
-    look: { main: [[S.lip - 45, S.lip + 25, 0.2], [S.mouth - 8, S.mouth + 62, 0.3], [S.rim, S.pier, 0.1], [S.helix - 10, S.exit - 25, 0.27]].filter((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])), branches: { zavit: 0.06, spodni: 0.12 } },
+    // main = úseky hlavní cesty [od, do, úhel, zdvih v metrech s pohledem dolů], branches = celé odbočky
+    look: { main: [[S.lip - 45, S.lip + 25, 0.2], [S.gate + 92, S.gate + 160, 0.24], [S.gate + 392, S.gate + 440, 0.24], [S.mouth - 8, S.mouth + 62, 0.32, 1.5], [S.rim, S.pier, 0.1], [S.helix - 10, S.exit - 25, 0.27, 0.7]].filter((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])), branches: { zavit: 0.06, spodni: 0.12 } },
     bridge: { from: [e0[0], e0[2]], dir, len: bl, y: YHALL, thWall: ang(onBridge(bl, 0)[0], onBridge(bl, 0)[2]) },
     pier: { tip, dir: fl }, tongue: { tip: [along(dTip - TG, 0)[0], along(dTip - TG, 0)[2]], len: TG, w: 30 }, thT, flight: dTip - TG, thMouth: ang(main[mark.mouth].p[0], main[mark.mouth].p[2]) };
   return { id: 'pendrekova-propast', name: 'Pendreková propast', laps: 3, scenery: false, goo: false, air: { fall: 15, aid: 24 },   // air: rychlý návrat z pádu a pomoc při přeletu (viz kart.js)

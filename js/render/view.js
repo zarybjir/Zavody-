@@ -250,8 +250,13 @@ export class ChaseCam {
       }
     }
     this.ledge=damp(this.ledge??0,open,2.4,dt);
+    // trať může v datech předepsat mírné natočení k výhledu a zdvih kamery (def.propast.look); auto zůstává v záběru
+    let turn=0,rise=0; const L=track.def?.propast?.look;
+    if(L&&action&&k.ground){ if(k.rib===0){ const s=((k.ms%track.main.len)+track.main.len)%track.main.len; for(const [a,b,w,h=0] of L.main)if(s>a&&s<b){turn=w;rise=h;} } else turn=L.branches[track.ribs[k.rib]?.name]||0; }
+    this.view=damp(this.view??0,turn,1.5,dt);
+    this.rise=damp(this.rise??0,rise,1.5,dt);
     const dist = 6.3 + this.ledge*1.65 + this.surge*.74 + this.lift*.85 - 1.2*pace;   // ve vyšších třídách je kamera blíž a níž, rychlost je víc znát
-    let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 3.9 + this.ledge*1.65 - .5*pace + this.lift*.95;   // kamera je nad autem, aby přes něj byla vidět trať
+    let cx = pos.x - sx * dist, cz = pos.z - sz * dist, cy = this.y + 3.9 + this.ledge*1.65 - .5*pace + this.lift*.95 + this.rise;   // kamera je nad autem, aby přes něj byla vidět trať
     if(track.isArena){
       cx-=sx*5;cz-=sz*5;cy=pos.y+9.4;
     }
@@ -277,12 +282,8 @@ export class ChaseCam {
     }
     track.ground(cx, track.plan?pos.y+.5:track.def?.propast?pos.y+2.5:cy+3, cz, 0, Q); if (cy < Q.y + 0.8) cy = Q.y + 0.8;   // kamera zůstává nad povrchem (v propasti vedou cesty nad sebou: nehledat vyšší patro)
     this.cam.position.set(cx, cy, cz);
-    // trať může v datech předepsat mírné natočení k výhledu (def.propast.look); auto zůstává v záběru, poloha kamery se nemění
-    let turn=0; const L=track.def?.propast?.look;
-    if(L&&action&&k.ground){ if(k.rib===0){ const s=((k.ms%track.main.len)+track.main.len)%track.main.len; for(const [a,b,w] of L.main)if(s>a&&s<b)turn=w; } else turn=L.branches[track.ribs[k.rib]?.name]||0; }
-    this.view=damp(this.view??0,turn,1.5,dt);
     const look=7+this.lift*3,side=back?0:this.sweep*1.6-look*Math.tan(this.view);
-    this.cam.lookAt(pos.x+sx*look-sz*side,lerp(this.y,pos.y,.5)+1.3-this.lift*.85-this.ledge*1.4,pos.z+sz*look+sx*side);
+    this.cam.lookAt(pos.x+sx*look-sz*side,lerp(this.y,pos.y,.5)+1.3-this.lift*.85-this.ledge*1.4-this.rise*.6,pos.z+sz*look+sx*side);
     this.fov = damp(this.fov, dynamic ? 62+18*clamp((sp-12)/32,0,1)+this.surge*7+this.lift*3 : 70, 4, dt);   // širší záběr ve vyšší rychlosti
     this.cam.fov = fitFov(this.fov, this.cam.aspect); this.cam.updateProjectionMatrix();
   }
