@@ -114,5 +114,5 @@ export function buildCalf(kit) {
   const { bay } = kit, C = buildBody(kit, 'Mládě', { big: false, deep: [0.02, 0.26, 0.38], light: [0.16, 0.72, 0.80] }), A = {}; bay.full[0].main.at(bay.track.geyser - 1, 0, A);
   const y0 = A.y - 2.6 - C.hump[1] * CALF; C.group.scale.set(CALF, CALF, -CALF); C.jaw.value = 0.35;
   bay.calf = { x: A.x - C.hump[0] * CALF, y: y0, z: A.z + C.hump[2] * CALF, top: A.y, gx: A.x, gz: A.z };
-  return { move(t, strong) { C.group.position.set(bay.calf.x, y0 + Math.sin(t * 0.8) * 0.15, bay.calf.z); const b = (t + 1.7) % 3.9; C.blink.value = b < 0.24 ? Math.sin(b / 0.24 * Math.PI) : 0; C.look.value.set(0.8, Math.sin(t * 0.5) * 2); C.jaw.value += ((strong ? 0.8 : 0.25) - C.jaw.value) * 0.08; } };
+  return { group: C.group, move(t, strong) { C.group.position.set(bay.calf.x, y0 + Math.sin(t * 0.8) * 0.15, bay.calf.z); const b = (t + 1.7) % 3.9; C.blink.value = b < 0.24 ? Math.sin(b / 0.24 * Math.PI) : 0; C.look.value.set(0.8, Math.sin(t * 0.5) * 2); C.jaw.value += ((strong ? 0.8 : 0.25) - C.jaw.value) * 0.08; } };
 }

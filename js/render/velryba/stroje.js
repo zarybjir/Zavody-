@@ -18,7 +18,7 @@ export function buildMachines(kit) {
       // skleněná světelná deska: vypouklé šipky s hranou, běžící vlna světla, odraz obručí a hladiny
       float ar=fract((vTex.x-abs(x-.5)*3.4)/5.-uTime*(on>.05?2.6:.0)), aa=max(.03,fwidth(vTex.x)*.25), arrow=smoothstep(.0,aa,ar)*smoothstep(.44,.44-aa,ar)*smoothstep(.10,.16,x)*smoothstep(.90,.84,x), bev=smoothstep(.22,.42,ar)*arrow, lo=smoothstep(.12,.0,ar)*arrow;
       float lit=max(on,soon*.75), run=pow(.5+.5*sin(vTex.x*.32-uTime*11.),3.)*lit; vec3 ev=cameraPosition-vPos; float eh=max(.5,ev.y), el=length(ev.xz), fr=pow(1.-eh/length(ev),3.)*(1.-bulb);
-      float hit=vTex.x+el*12./eh, refl=smoothstep(.34,.5,abs(fract((hit-1.5)/9.)-.5)), glass=smoothstep(.2,1.,sin(vTex.x*.45+x*3.)*.5+.5);
+      float hit=vTex.x+el*12./eh, refl=smoothstep(.42,.49,abs(fract((hit-1.5)/18.)-.5)), glass=smoothstep(.2,1.,sin(vTex.x*.45+x*3.)*.5+.5);
       vec3 deepC=c*c*mix(.10,.55,lit), col=mix(deepC,c*1.05,lit*(.45+.55*pow(abs(x-.5)*2.,2.))+.18*glass*(1.-lit)); col+=c*run*.55;
       col=mix(col,mix(c*1.25,vec3(1.,.99,.94),.25+.75*lit),arrow*(.22+.72*lit)); col+=vec3(1.)*bev*(.05+.35*lit); col*=1.-lo*.38;
       col=mix(col,mix(c*1.5,vec3(1.,.96,.86),.35+.4*lit)*(.75+.55*lit),rim*side); col+=(vec3(1.,.66,.24)*refl+vec3(.10,.38,.50))*fr*(.35+.35*lit); if(bulb>.5) col=c*(.35+1.25*lit);

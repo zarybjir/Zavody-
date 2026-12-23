@@ -4,7 +4,12 @@ import { POSES, depth, toLocal } from './tvar.js';
 import { BUMP } from './povrchy.js';
 const RATE = 1.9;
 // Světlo společné všem materiálům: pod hladinou ubývá červená a po plochách běží odlesky vln.
-export const SEA_PARS = (low) => `uniform float uWay,uBelly;
+export const SEA_PARS = (low) => `uniform float uWay,uBelly,uDusk,uLift; uniform vec3 uSun;
+vec3 sunFx(vec3 col,vec3 d,float k,float n){   // slunce skrz vodu: tyrkysová záře, paprsky a zlaté odlesky s ostrým okrajem (n = vlny −1 až 1)
+  float sg=max(0.,dot(d,uSun)); vec3 sr=normalize(cross(uSun,vec3(0.,1.,0.))), su=cross(sr,uSun); float an=atan(dot(d,su),dot(d,sr));
+  float ray=smoothstep(.25,.95,(.5+.5*sin(an*9.+uTime*.2+2.2*sin(an*4.-uTime*.13)))*(.6+.4*sin(an*23.-uTime*.35)));
+  col=mix(col,vec3(.12,.95,.86),k*clamp(pow(sg,4.)*(.25+.75*ray),0.,.9)); float g=smoothstep(.62,.95,pow(sg,10.)*1.15+n*.42*pow(sg,3.)+ray*.18*pow(sg,6.)); col=mix(col,vec3(1.25,.74,.16),k*g);
+  return col+k*(vec3(1.,.62,.18)*pow(sg,40.)*.8+vec3(1.,.95,.75)*pow(sg,300.)*2.); }
 float caustic(vec2 p){
   vec2 q=mod(p*.33,6.28318)-250.; vec2 i=q; float c=1.;
   for(int n=0;n<${low ? 2 : 4};n++){ float t=uTime*.55*(1.-3.5/float(n+1)); i=q+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x)); c+=1./length(vec2(q.x/(sin(i.x+t)/.005),q.y/(cos(i.y+t)/.005))); }
@@ -12,12 +17,16 @@ float caustic(vec2 p){
 }`;
 export const SEA_GLOW = `
   { vec3 dn=normalize(cross(dFdx(vPos),dFdy(vPos))); if(dot(dn,cameraPosition-vPos)<0.) dn=-dn; outgoingLight+=diffuseColor.rgb*vec3(.24,.115,.10)*smoothstep(.1,-.8,dn.y); }   // teplý odraz zdola na podhledy
-  if(vPos.y<0.){ float dep=clamp(-vPos.y/34.,0.,1.); vec3 wn=normalize(cross(dFdx(vPos),dFdy(vPos))); if(dot(wn,cameraPosition-vPos)<0.) wn=-wn;
+  if(vPos.y<uLift){ float dep=clamp((uLift*.4-vPos.y)/34.,0.,1.); vec3 wn=normalize(cross(dFdx(vPos),dFdy(vPos))); if(dot(wn,cameraPosition-vPos)<0.) wn=-wn;
     outgoingLight*=mix(vec3(.94,.98,1.),vec3(.78,.88,1.),dep);
-    outgoingLight+=(diffuseColor.rgb*.8+.10)*vec3(.86,1.,1.)*caustic(vPos.xz+vPos.y*.35)*(.9-.45*dep)*smoothstep(-.1,.75,wn.y)*smoothstep(0.,-3.,vPos.y); }`;
+    outgoingLight+=(diffuseColor.rgb*.8+.10)*vec3(.86,1.,1.)*caustic(vPos.xz+vPos.y*.35)*(.9-.45*dep)*mix(.10+.22*uDusk,1.,smoothstep(-.1,.75,wn.y))*smoothstep(uLift,uLift-3.,vPos.y);
+    // rozptyl ve vodě: vzdálené věci proti slunci zezlátnou, jinde zmodrají
+    vec3 vd=vPos-cameraPosition; float vl=length(vd), sg=pow(max(0.,dot(vd/vl,uSun)),5.); outgoingLight+=vec3(.62,.34,.07)*uDusk*sg*.55*(1.-exp(-vl*.012));
+    // hlubina: sytější barvy a silnější kontrast než na hladině
+    float ol=dot(outgoingLight,vec3(.25,.6,.15)); outgoingLight=max(vec3(0.),mix(vec3(ol),outgoingLight,1.+.32*uDusk))*mix(1.,.50+.62*smoothstep(.0,.55,ol),uDusk*.85); }`;
 
 export function buildSea(kit) {
-  const { T, low, tex, root, patch, make, mesh, bay } = kit, under = { value: 0 }, dusk = bay.dusk, sunU = { uSun: bay.sun, uDusk: dusk };
+  const { T, low, tex, root, patch, make, mesh, bay } = kit, under = { value: 0 }, dusk = bay.dusk, lift = bay.lift;
   // ---------- obzor: dvě panoramata, prolnou se při potopení ----------
   const A = tex['v-more'], D = tex['v-hlubina'];
   if (A && D) {
@@ -25,9 +34,9 @@ export function buildSea(kit) {
     const pos = [], uv = [], idx = [], N = 64, E = [-70, -40, -20, -8, 0, 8, 18, 30, 42, 54, 70, 90];
     E.forEach((e, j) => { for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, r = e * Math.PI / 180; pos.push(800 * Math.cos(r) * Math.cos(a), 800 * Math.sin(r), 800 * Math.cos(r) * Math.sin(a)); uv.push(i / N, e); if (j && i) { const p = (j - 1) * (N + 1) + i - 1, q = p + N + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); } } });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    const m = patch(new T.MeshBasicMaterial({ side: T.DoubleSide, depthWrite: false, fog: false }), 'obzor', { raw: true, uniforms: { uA: { value: A }, uD: { value: D }, uUnder: under, ...sunU }, pars: 'uniform sampler2D uA,uD; uniform float uUnder,uDusk; uniform vec3 uSun;\n', vert: 'transformed+=cameraPosition;',
+    const m = patch(new T.MeshBasicMaterial({ side: T.DoubleSide, depthWrite: false, fog: false }), 'obzor', { raw: true, uniforms: { uA: { value: A }, uD: { value: D }, uUnder: under }, pars: 'uniform sampler2D uA,uD; uniform float uUnder;\n', vert: 'transformed+=cameraPosition;',
       // svisle: hrana moře leží v obraze na 0,452 výšky, obraz zabírá 54 stupňů
-      color: 'float v=vTex.y/54.; vec3 a=texture2D(uA,vec2(vTex.x*2.,clamp(.452+v,.02,.995))).rgb, d=texture2D(uD,vec2(vTex.x*2.+.13,clamp(.42+v*1.05,.02,.985))).rgb; diffuseColor.rgb=mix(a,mix(d,mix(vec3(.03,.47,.55),vec3(.006,.075,.24),uDusk),mix(.62,.80,uDusk)),uUnder*(1.-smoothstep(1.5,5.,vTex.y))); { vec3 sd=normalize(vPos-cameraPosition); float sg=max(0.,dot(normalize(sd*vec3(1.,.5,1.)),normalize(uSun*vec3(1.,.5,1.)))); diffuseColor.rgb+=vec3(1.,.62,.26)*uUnder*pow(sg,6.)*.5*smoothstep(-25.,12.,vTex.y); }' });
+      color: 'float v=vTex.y/54.; vec3 a=texture2D(uA,vec2(vTex.x*2.,clamp(.452+v,.02,.995))).rgb, d=texture2D(uD,vec2(vTex.x*2.+.13,clamp(.42+v*1.05,.02,.985))).rgb; diffuseColor.rgb=mix(a,mix(d,mix(vec3(.03,.47,.55),vec3(.006,.17,.36),uDusk),mix(.62,.70,uDusk)),uUnder*max(uDusk,1.-smoothstep(1.5,5.,vTex.y))); if(uUnder>0.) diffuseColor.rgb=sunFx(diffuseColor.rgb,normalize(vPos-cameraPosition),uUnder*uDusk,0.); ' });
     const sky = mesh(g, m, 'Obzor'); sky.frustumCulled = false; sky.renderOrder = -50; sky.receiveShadow = false;
   }
 
@@ -38,12 +47,12 @@ export function buildSea(kit) {
   // kde hladinu ohraničuje tělo velryby (poloha 0): uvnitř je malinová šťáva
   const nb = low ? 64 : 128, bd = new Uint8Array(nb * nb); for (let j = 0; j < nb; j++) for (let i = 0; i < nb; i++) bd[j * nb + i] = Math.max(0, Math.min(255, 128 + 30 * depth(toLocal(POSES[0], box.x + (i + 0.5) / nb * box.w, 0, box.z + (j + 0.5) / nb * box.w))));
   const inner = new T.DataTexture(bd, nb, nb, T.RedFormat); inner.minFilter = inner.magFilter = T.LinearFilter; inner.needsUpdate = true;
-  const water = patch(make({ color: 0x17b9bd, roughness: 0.12, envMapIntensity: 0.55, side: T.DoubleSide }), 'hladina', { raw: true, uniforms: { uHole: { value: hole }, uBody: { value: inner }, ...sunU },
-    pars: `uniform sampler2D uHole,uBody; uniform vec3 uSun; uniform float uDusk;
+  const water = patch(make({ color: 0x17b9bd, roughness: 0.12, envMapIntensity: 0.55, side: T.DoubleSide }), 'hladina', { raw: true, uniforms: { uHole: { value: hole }, uBody: { value: inner } },
+    pars: `uniform sampler2D uHole,uBody;
       float wv(vec2 p){ return sin(p.x*.9+uTime*${(RATE * 0.5).toFixed(2)})*sin(p.y*1.1-uTime*.7)+.6*sin(p.x*.37-p.y*.53+uTime*.6); }`,
     color: `
       vec2 hq=(vPos.xz-vec2(${box.x}.,${box.z}.))/${box.w}.; bool only1=hq.x>0.&&hq.y>0.&&hq.x<1.&&hq.y<1.;
-      if(only1 && uWay>.5 && uWay<1.5 && (texture2D(uHole,hq).r*255.-128.)/8.<0.) discard;
+      if(vPos.y<.4 && only1 && uWay>.5 && uWay<1.5 && (texture2D(uHole,hq).r*255.-128.)/8.<0.) discard;
       vec2 q=vPos.xz*.13; float dist=distance(vPos,cameraPosition), fine=1.-smoothstep(.12,.7,length(fwidth(q))), n1=wv(q+vec2(wv(q*.6),wv(q.yx*.7))*.7), n2=wv(q.yx*5.3+n1)*fine;
       vec3 toCam=normalize(cameraPosition-vPos); float fr=pow(1.-abs(toCam.y),3.);
       if(gl_FrontFacing){
@@ -53,10 +62,10 @@ export function buildSea(kit) {
         // malinová šťáva v břiše
         if(only1 && uBelly>.5 && texture2D(uBody,hq).r>.5) diffuseColor.rgb=mix(vec3(.62,.05,.20),vec3(.95,.22,.38),.5+.3*n1)+vec3(.5,.25,.25)*net;
       } else {
-        float win=smoothstep(.45,.95,abs(toCam.y)); diffuseColor.rgb=mix(vec3(.05,.52,.62),vec3(.62,1.,.96),clamp(win+.25*n1,0.,1.))+vec3(.6,.7,.6)*caustic(vPos.xz*.5)*.7;
+        float win=smoothstep(.45,.95,abs(toCam.y)); diffuseColor.rgb=mix(vec3(.03,.50,.62),vec3(.55,1.,.95),clamp(win+.25*n1,0.,1.))+vec3(.6,.7,.6)*caustic(vPos.xz*.5)*.7;
         // z hloubky je hladina temná, jen nad hlavou světlá; kolem slunce zlatá záře roztříštěná vlnami
-        diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.10,.34,.62),vec3(.62,.88,1.),smoothstep(.12,.85,abs(toCam.y))),uDusk);
-        vec3 look=normalize(-toCam+vec3(.10*n1+.09*n2,0.,.10*wv(q*2.3)+.07*n2)); float sg=max(0.,dot(look,uSun)); diffuseColor.rgb+=vec3(1.,.66,.28)*(pow(sg,5.)*.42+pow(sg,22.)*.75)+vec3(1.,.92,.7)*pow(sg,120.)*1.2;
+        diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.03,.34,.52),vec3(.62,1.,.98),smoothstep(.12,.85,abs(toCam.y))),uDusk);
+        vec3 look=normalize(-toCam+vec3(.10*n1+.09*n2,0.,.10*wv(q*2.3)+.07*n2)); diffuseColor.rgb=sunFx(diffuseColor.rgb,look,uDusk,n1*.7+n2*.5+wv(q*3.1)*.5);
       }`,
     norm: 'normal=normalize(normal+(viewMatrix*vec4(.05*n2+.05*n1*fine,0.,.05*wv(q*4.1)*fine,0.)).xyz*(gl_FrontFacing?1.:-1.));',
     glow: `if(gl_FrontFacing) outgoingLight+=vec3(1.,.86,.62)*smoothstep(1.25,1.9,wv(q*6.1+n1*1.7)*wv(q.yx*8.3-n1*2.3))*fine*.55; else outgoingLight=diffuseColor.rgb*1.05;` });
@@ -84,21 +93,21 @@ export function buildSea(kit) {
   kit.mats.dno = patch(make({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.25 }), 'dno', { uniforms: { uSand: { value: dno } }, pars: 'uniform sampler2D uSand;\n' + BUMP, norm: 'normal=bumpN(normal,vViewPosition,sandH*(1.-smoothstep(.1,.6,fwidth(vPos.x)+fwidth(vPos.z))),1.);',
     color: `vec3 gN=abs(normalize(cross(dFdx(vPos),dFdy(vPos)))); float steep=smoothstep(.62,.3,gN.y), above=smoothstep(-1.,3.,vPos.y);
       ${dno ? 'vec3 sand=texture2D(uSand,vPos.xz/19.).rgb*mix(vec3(1.),texture2D(uSand,vPos.zx/83.).rgb*1.35,.5); vec3 wall=texture2D(uSand,vec2(vPos.x+vPos.z,vPos.y*1.7)/31.).rgb;' : 'vec3 sand=vec3(.86,.68,.52), wall=sand;'}
-      float sandH=.55*dot(sand,vec3(.4))+.10*sin(vPos.x*1.9+1.6*sin(vPos.z*.7)+vPos.z*.5); float lay=sin(vPos.y*.42+sin(vPos.x*.05)*1.3+sin(vPos.z*.06)); vec3 cliff=mix(vec3(1.,.93,.84),vec3(.95,.52,.58),smoothstep(-.15,.15,lay))*(.72+.5*dot(wall,vec3(.33)));
-      vec3 crest=mix(vec3(1.,.96,.9),sand,.32); diffuseColor.rgb=mix(sand*1.06,mix(crest,cliff,steep),above);` });
+      float sandH=.10*dot(sand,vec3(.4))+.10*sin(vPos.x*1.9+1.6*sin(vPos.z*.7)+vPos.z*.5); float lay=sin(vPos.y*.42+sin(vPos.x*.05)*1.3+sin(vPos.z*.06)); vec3 cliff=mix(vec3(1.,.93,.84),vec3(.95,.52,.58),smoothstep(-.15,.15,lay))*(.72+.5*dot(wall,vec3(.33)));
+      sand=mix(vec3(.86,.42,.17),sand,.30)*(.86+.22*sin(vPos.x*.05+2.*sin(vPos.z*.04))); vec3 crest=mix(vec3(1.,.96,.9),sand,.32); diffuseColor.rgb=mix(sand*1.12,mix(crest,cliff,steep),above);` });
   mesh(g, kit.mats.dno, 'Dno a útes');
 
   // ---------- paprsky světla pod vodou ----------
   const inTube = (x, z) => bay.full[1].ribs.some((r) => { if (!r.ramp) for (let i = 0; i < r.n; i += 3) if (r.py[i] < 0 && Math.hypot(r.px[i] - x, r.pz[i] - z) < 21) return true; return false; });   // paprsek nesmí procházet troubou
   const rays = kit.quads(), R = bay.full[1].main, a = {}; for (let s = bay.from + 60; s < bay.to - 110; s += low ? 34 : 17) { const i = Math.round(s / 17), sd = i % 2 ? 1 : -1; R.at(s, sd * (24 + (i * 13) % 34), a); const w = 3 + (i * 7) % 8; if (inTube(a.x + 4, a.z - 3)) continue; for (const [ux, uz] of [[1, 0.3], [-0.3, 1]]) rays.q([a.x - ux * w, -0.6, a.z - uz * w], [a.x + ux * w, -0.6, a.z + uz * w], [a.x + ux * w * 2 + 9, -40, a.z + uz * w * 2 - 6], [a.x - ux * w * 2 + 9, -40, a.z - uz * w * 2 - 6], 0xffffff, [[0, 1], [1, 1], [1, 0], [0, 0]]); }
-  const rm = patch(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false }), 'paprsky', { raw: true, uniforms: sunU, pars: 'uniform vec3 uSun; uniform float uDusk;', color: 'float e=vTex.x*(1.-vTex.x)*4.; float gs=pow(max(0.,dot(normalize((vPos-cameraPosition)*vec3(1.,0.,1.)),normalize(uSun*vec3(1.,0.,1.)))),3.); diffuseColor=vec4(mix(vec3(.45,.95,.95),vec3(1.,.78,.42),gs),(1.+gs)*e*e*vTex.y*smoothstep(1.,.8,vTex.y)*(.30+.12*sin(uTime*.7+vPos.x*.12+vPos.z*.09))*(1.-smoothstep(90.,170.,distance(vPos,cameraPosition))));' });
+  const rm = patch(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false }), 'paprsky', { raw: true, color: 'float e=vTex.x*(1.-vTex.x)*4.; float gs=pow(max(0.,dot(normalize((vPos-cameraPosition)*vec3(1.,0.,1.)),normalize(uSun*vec3(1.,0.,1.)))),3.); diffuseColor=vec4(mix(vec3(.45,.95,.95),vec3(1.,.78,.42),gs),(1.+gs)*e*e*vTex.y*smoothstep(1.,.8,vTex.y)*smoothstep(8.,30.,distance(vPos,cameraPosition))*(.16+.07*sin(uTime*.7+vPos.x*.12+vPos.z*.09))*(1.-smoothstep(90.,170.,distance(vPos,cameraPosition))));' });
   bay.deep = [mesh(rays.geo(), rm, 'Paprsky')]; bay.deep[0].renderOrder = 4; bay.high = [];
 
   // ---------- kamera pod hladinou ----------
- const C = (h) => new T.Color(h), air = C(0xf4d9b4), sea = C(0x2cb6c4), abyss = C(0x0a3f86), hemi0 = C(0xd3ecfa), hemi1 = C(0x9fe9f2), gr0 = C(0xd9d3c4), gr1 = C(0x2f9fb0);
+ const C = (h) => new T.Color(h), air = C(0xf4d9b4), sea = C(0x2cb6c4), abyss = C(0x0b5f9c), hemi0 = C(0xd3ecfa), hemi1 = C(0x9fe9f2), gr0 = C(0xd9d3c4), gr1 = C(0x2f9fb0);
   root.userData.eye = (cam, view) => {
-    const u = under.value = sm(1.2, -3.5, cam.position.y), f = view.scene.fog, deep = sm(-3.5, -11.5, cam.position.y); f.color.copy(air).lerp(sea, u).lerp(abyss, u * deep * 0.88); f.near = 240 + (26 - 240) * u; f.far = 1150 + (250 - 1150) * u; view.scene.background?.copy?.(f.color);
-    view.hemi.color.copy(hemi0).lerp(hemi1, u); view.hemi.groundColor.copy(gr0).lerp(gr1, u); view.hemi.intensity = 0.9 + 0.55 * u; view.sun.intensity = 3.4 - 1.1 * u - 1.35 * u * deep; view.hemi.intensity -= 0.86 * u * deep; dusk.value = u * deep;
+    const u = under.value = sm(1.2, -3.5, cam.position.y), f = view.scene.fog, deep = sm(-3.5, -11.5, cam.position.y); f.color.copy(air).lerp(sea, u).lerp(abyss, u * deep * 0.9); f.near = 240 + (30 - 240) * u; f.far = 1150 + (270 + 60 * deep - 1150) * u; lift.value = 32 * u * sm(-4.5, -11, cam.position.y); W.position.y = lift.value; view.scene.background?.copy?.(f.color);
+    view.hemi.color.copy(hemi0).lerp(hemi1, u); view.hemi.groundColor.copy(gr0).lerp(gr1, u); view.hemi.intensity = 0.9 + 0.55 * u; view.sun.intensity = 3.4 - 1.1 * u - 0.6 * u * deep; view.hemi.intensity -= 0.62 * u * deep; dusk.value = u * deep;
     for (const o of bay.deep) o.visible = u > 0; for (const o of bay.high) o.visible = u < 1;
   };
 }

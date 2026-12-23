@@ -99,11 +99,11 @@ if (run('skoky')) {
   for (const way of [0, 1, 2]) { const m = w.ways.V.get(way, 0).main; for (let s = 7; s < m.len - 5; s += 24) { const i = m.index(s); if (!m.gap[i] && !(s > S.gap - 14 && s < S.gap + 1)) go(way, s, (rnd() * 2 - 1) * (m.hw[i] - 1.5), (rnd() * 2 - 1) * 0.7, 20 + rnd() * 18, rnd() < 0.4 ? 1.5 : 0, 3, true); } }
   console.log('skoky a divoká jízda OK,', n, 'jízd');
 }
-// v jízdním prostoru nestojí žádný model; výjimky: co se vyřízne až při vykreslení, co se má projet a lucerny nad autem
+// v jízdním prostoru nestojí žádný model; výjimky: co se vyřízne až při vykreslení, co se má projet, světelná záře a lucerny nad autem
 for (const way of [0, 1, 2]) if (run('scena') || only === 'scena-' + way) {
   const { intrusions } = await import('./propast-scena.js'), { buildWhaleBay } = await import('../js/render/velryba.js'), t = world(1, 0).track, root = buildWhaleBay(t, 'high', {}, {}, true);
   root.userData.flow(100, null, { time: 100, ways: { movedAt: 0, prev: way, way, want: way, gates: [] }, karts: [] }); root.updateMatrixWorld(true); const hidden = []; root.traverse((o) => { let on = true; for (let p = o; p; p = p.parent) on &&= p.visible; if (!on && o.isMesh) hidden.push(o); }); hidden.forEach((o) => o.parent.remove(o));
-  const cut = /^(Kornout víru|Velryba(kuze|nitro|dil)|Jazyk|Hrdlo|Sklo tunelu|Hladina|Vlna|Gejzír|Kapky gejzíru|Pás .*|Proud ve skluzu)$/, pad = W.gates[1].lever.s;
+  const cut = /^(Záře|Kornout víru|Velryba(kuze|nitro|dil)|Jazyk|Hrdlo|Sklo tunelu|Hladina|Vlna|Gejzír|Kapky gejzíru|Pás .*|Proud ve skluzu)$/, pad = W.gates[1].lever.s;
   const bad = intrusions(root, t.variants.full(way)).filter((h) => !(cut.test(h.name) || /^(Okraj|Kuličky okrajů)$/.test(h.name) && h.deep < 1.4 || h.deep < 1.1 && h.h0 > 3.3 || way === 1 && !h.name && Math.abs(h.s - pad) < 4));
   assert.equal(bad.length, 0, `${NAMES[way]}: v jízdním prostoru\n` + bad.slice(0, 20).map((h) => `  ${h.name || 'bez jména'} – ${h.rib} s ${h.s}, výš ${h.h0.toFixed(1)}–${h.h1.toFixed(1)} m, ${h.deep.toFixed(1)} m od okraje`).join('\n')); console.log(NAMES[way], 'jízdní prostor volný OK');
 }
