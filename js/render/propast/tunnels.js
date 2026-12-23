@@ -321,6 +321,12 @@ const WET = (fibre, low) => `vec3 nT=normal; ${fibre && low ? `vec3 axL=normaliz
     vec3 hiT=(warm*(.25+1.9*min(gl,1.2))+vec3(.05,.05,.06))*(.2+.8*wk)*tight*dash*fb; ${fibre ? '' : 'hiT*=vec3(.42,.52,.80);'}
     outgoingLight=(outgoingLight-diffuseColor.rgb*vGlow)*.12+diffuseColor.rgb*vGlow/(1.+gl)*.7+(sheen*.06+vec3(.010,.008,.010))*soft*(.35+.65*fb)+hiT+(sheen*.05+vec3(.004,.005,.009))*fr;
     // Odraz světlých obručí na zakřivené lékořici. Směr určuje normála včetně jemných rýh.
+    // Úzké barevné pásy podle odraženého směru, tónované místním světlem.
+    ${low ? 'hiT+=sheen*tight*.16;' : `float arcT=abs(q3.y+.34*q3.z-.15);
+    vec3 candyT=mix(vec3(1.,.15,.28),vec3(1.,.66,.15),smoothstep(.20,.29,arcT));
+    vec3 rimT=candyT*(1.-smoothstep(.012,.065,abs(abs(arcT-.25)-.15)));
+    hiT+=(rimT*wk+vec3(.08,.58,1.)*(1.-wk)*(1.-smoothstep(.02,.13,abs(q3.x-.4))))
+      *(.035+.29*gl/(1.+gl))*(.4+fb)*(.45+fr)*(1.-smoothstep(10.,46.,dW));`}
     float band=abs(q3.y-.46+.22*q3.z);
     float strip=1.-smoothstep(.012,.085,band);
     vec3 reflected=mix(vec3(.24,.48,.96),vec3(1.,.51,.18),wk);
@@ -341,7 +347,7 @@ function materials(kit) {
     color: `float mT=clamp((vColor.b-vColor.r)*2.,0.,1.), farT=smoothstep(28.,95.,distance(vAirP,cameraPosition)), fib=mix(clamp(diffuseColor.g/max(vColor.g,.001),0.,1.),.62,farT*.85); diffuseColor.rgb=vec3(vColor.rg,min(vColor.b,vColor.r*.92))*mix(${low ? '.13+.55*fib*fib' : '.16+.5*fib*fib'},.20+.0*fib,mT);`, frag: WET(true, low) });
   mats.tunel.name = 'propast/tunel'; mats.tunel.userData.ownedTextures = [ribs.map, ribs.normal];
   // tavená lékořice: hladká, bez vzoru (ostění oken, trychtýře, nosníky mostů, oblouky)
-  mats.litina = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x060505, side: T.DoubleSide }), { key: 'litina', pars: VN, color: 'diffuseColor.rgb*=.45;', frag: WET(false) });
+  mats.litina = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x060505, side: T.DoubleSide }), { key: 'litina', pars: VN, color: 'diffuseColor.rgb*=.45;', frag: WET(false, low) });
   mats.litina.name = 'propast/litina';
   // prstence: sytý hladký fondán s jedním čistým odleskem
   mats.prsten = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x2a2420, side: T.DoubleSide }), { key: 'prsten2', frag: `vec3 vP=normalize(vViewPosition); float fP=abs(dot(normal,vP)); vec3 rp=inverseTransformDirection(reflect(-vP,normal),viewMatrix), aP=normalize(vec3(vAirP.x-cameraPosition.x,1e-4,vAirP.z-cameraPosition.z));

@@ -112,7 +112,7 @@ export function makeKit(track, quality, tex = {}) {
   const rockMap = tex['p-skala'] || surfaceMap('cavern'), strand = tex['p-pendrek'] || surfaceMap('licorice'), sugar = tex['p-cukr'] || surfaceMap('sugar'), icing = tex['p-fondan'] || surfaceMap('glaze'), planks = tex['p-prkna'] || surfaceMap('glaze');
   const gloss = (o = {}, extra) => abyssal(phong({ map: strand, bumpMap: low ? null : strand, bumpScale: 0.5, shininess: 110, specular: 0x35303c, envMap: low ? null : environment(), combine: T.AddOperation, reflectivity: 0.045, ...o }), { ...extra, key: 'gloss' + (extra?.key || ''), // společný styl (look.js) přidává všem materiálům světlý okraj, ze kterého černá zešedne: z větší části se odečte;
     // odlesk shora (lucerny a opar) kreslí čáru po hřbetu pramene
-    frag: 'outgoingLight-=max(vec3(0.),reflectedLight.indirectDiffuse-diffuseColor.rgb*.8)*.96; vec3 upV=(viewMatrix*vec4(0.,1.,0.,0.)).xyz+normalize(vViewPosition); float wetG=pow(max(dot(normal,normalize(upV)),0.),46.)*smoothstep(.7,1.35,length(upV)); outgoingLight+=wetG*(vec3(.20,.21,.25)+vGlow*.55);\n      float darkG=1.-smoothstep(.02,.11,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))); outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.38,.42,.20))*(vec3(1.02,.97,1.)+min(vGlow*vec3(.5,.25,.05),vec3(.6,.3,.06))),darkG*.72);' + (extra?.frag || '') });
+    frag: 'outgoingLight-=max(vec3(0.),reflectedLight.indirectDiffuse-diffuseColor.rgb*.8)*.96; vec3 upV=(viewMatrix*vec4(0.,1.,0.,0.)).xyz+normalize(vViewPosition); float wetG=pow(max(dot(normal,normalize(upV)),0.),46.)*smoothstep(.7,1.35,length(upV)); outgoingLight+=wetG*(vec3(.20,.21,.25)+vGlow*.55);\n      float darkG=1.-smoothstep(.02,.11,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))); outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.38,.42,.20))*(vec3(1.02,.97,1.)+min(vGlow*vec3(.5,.25,.05),vec3(.6,.3,.06))),darkG*.72);' + (low ? 'outgoingLight+=vec3(.04,.18,.3)*darkG*wetG*max(0.,vGlow.b-vGlow.r);' : '\n      vec3 mirrorG=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix); float waterG=max(0.,vGlow.b-vGlow.r); outgoingLight+=vec3(.12,.65,1.)*min(1.,waterG)*darkG*(.06+.6*pow(max(0.,1.-abs(mirrorG.y)),6.));') + (extra?.frag || '') });
   const lampMap = { value: null }, lampIdx = { value: null }, lampAt = { value: new T.Vector4(0, 0, 0, 1) };   // lucerny pro odlesky na vozovce, naplní je finish()
   const mats = {
     gloss: gloss(),                                                                       // lesklá lékořice (barva ve vrcholech)
@@ -120,7 +120,7 @@ export function makeKit(track, quality, tex = {}) {
     rock: abyssal(phong({ map: rockMap, bumpMap: low ? null : rockMap, bumpScale: 3, shininess: 12, specular: 0x2a2030, side: T.DoubleSide }), { key: 'rock', frag: 'outgoingLight=min(outgoingLight,diffuseColor.rgb*(1.04+vGlow)+vec3(.004,.004,.010));' }),
     // silnice: hladký krémový fondán, mokrý lesk: každá blízká lucerna se v něm zrcadlí jako teplý pruh směrem ke kameře
     road: abyssal(phong({ map: icing, bumpMap: low ? null : icing, bumpScale: 0.3, shininess: 34, specular: 0x5a4a38 }), { key: 'road2' + (low ? 0 : 1), uniforms: { tLamp: lampMap, tCell: lampIdx, uLamp: lampAt }, pars: WET_LAMPS(low ? 5 : 12), frag: `float grz=1.-abs(dot(normal,normalize(vViewPosition))), satin=grz*grz*grz, fibR=dot(diffuseColor.rgb/max(vColor.rgb,vec3(.05)),vec3(.33)); vec3 wetR=wetLamps(vAirP,normalize(cameraPosition-vAirP),inverseTransformDirection(normal,viewMatrix));
-      outgoingLight=outgoingLight*vec3(.68,.72,.74)+(vGlow*.30+vec3(.05,.06,.09))*satin+min(vGlow,vec3(.9))*vec3(.42,.36,.27)*pow(grz,7.)+(wetR+dot(wetR,vec3(.33))*vec3(1.2,1.02,.70))*(2.5+4.1*grz*grz)*smoothstep(.1,1.,fibR);` }),
+      outgoingLight=outgoingLight*vec3(.63,.67,.72)+min(vGlow,vec3(1.4))*vec3(.11,.10,.08)+(vGlow*.30+vec3(.05,.06,.09))*satin+min(vGlow,vec3(.9))*vec3(.42,.36,.27)*pow(grz,7.)+(wetR+dot(wetR,vec3(.33))*vec3(1.2,1.02,.70))*(2.5+4.1*grz*grz)*smoothstep(.1,1.,fibR);` }),
     planks: abyssal(phong({ map: planks, bumpMap: low ? null : planks, bumpScale: 0.65, shininess: 60, specular: 0x6a4a5c }), { key: 'planks' + (low ? 0 : 1), uniforms: { tLamp: lampMap, tCell: lampIdx, uLamp: lampAt }, pars: WET_LAMPS(low ? 5 : 12), frag: 'float satin=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.); outgoingLight+=(vGlow*.4+vec3(.07,.10,.21))*satin+wetLamps(vAirP,normalize(cameraPosition-vAirP),inverseTransformDirection(normal,viewMatrix))*(1.6+3.*satin);' }),
     glow: abyssal(new T.MeshBasicMaterial({ vertexColors: true, map: surfaceMap('sugar') }), { key: 'glow' }),   // svítící plochy (lucerny, okna)
     crystal: abyssal(phong({ map: surfaceMap('gem'), shininess: 95, specular: 0xd8f4ff, envMap: low ? null : environment(), combine: T.AddOperation, reflectivity: 0.22 }), { key: 'crystal', frag: 'float rimK=1.-abs(dot(normal,normalize(vViewPosition))); outgoingLight+=diffuseColor.rgb*(.16+.7*rimK*rimK);' }),
@@ -228,7 +228,7 @@ export function makeKit(track, quality, tex = {}) {
   function light(x, y, z, nx, ny, nz) {
     if (!grid) { grid = new Map(); for (const l of lamps) { const lo = l.p.map((v) => Math.floor((v - l.r) / CELL)), hi = l.p.map((v) => Math.floor((v + l.r) / CELL)); for (let i = lo[0]; i <= hi[0]; i++) for (let j = lo[2]; j <= hi[2]; j++) for (let m = lo[1]; m <= hi[1]; m++) { const k = ((i + 512) * 1024 + j + 512) * 64 + m + 32; let g = grid.get(k); if (!g) grid.set(k, g = []); g.push(l); } } }
     OUT[0] = OUT[1] = OUT[2] = 0; const g = cellAt(x, y, z); if (!g) return OUT;
-    for (const l of g) { const dx = l.p[0] - x, dy = l.p[1] - y, dz = l.p[2] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > l.r * l.r) continue; const d = Math.sqrt(d2) + 1e-4, a = 1 - d / l.r, f = nx === undefined ? 0.7 : Math.max(0, (dx * nx + dy * ny + dz * nz) / d) * 0.8 + 0.2, k = a * a * f * 2.1; OUT[0] += l.c[0] * k; OUT[1] += l.c[1] * k; OUT[2] += l.c[2] * k; }
+    for (const l of g) { const dx = l.p[0] - x, dy = l.p[1] - y, dz = l.p[2] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > l.r * l.r) continue; const d = Math.sqrt(d2) + 1e-4, a = 1 - d / l.r, f = nx === undefined ? 0.7 : Math.max(0, (dx * nx + dy * ny + dz * nz) / d) * 0.8 + 0.2, k = a * a * f * (2.1 + 1.15 * a); OUT[0] += l.c[0] * k; OUT[1] += l.c[1] * k; OUT[2] += l.c[2] * k; }
     return OUT;
   }
 
@@ -288,6 +288,8 @@ export function makeKit(track, quality, tex = {}) {
     }
     for (const p of packs) pack(p, stage);
     for (const set of sets) { const m = mats[set.rec.mat], own = byMat.has(set.rec.mat); set.mat = own ? twin(m) : m; }
+    // light vrací sdílený pracovní vektor, odečíst vždy před dalším vzorkem.
+    root.userData.sampleLamp = light;
     lampGrid(); if (glows.length) root.add(haloMesh(glows));
     // pohledy: jeden na kameru, nejvýš čtyři (výřezy rozdělené obrazovky)
     const views = [], fr = new T.Frustum(), vp = new T.Matrix4(), F = new Float64Array(24); let turn = 0;
@@ -361,7 +363,7 @@ export function makeKit(track, quality, tex = {}) {
       vertexShader: `attribute vec4 at; attribute vec3 tint; varying vec2 vUv; varying vec3 vC; varying vec3 vP; uniform float uTime;
         void main(){ vUv=uv*2.-1.; vP=at.xyz; float f=.93+.07*sin(uTime*(2.1+fract(at.x*.37)*2.)+at.z); vC=tint*f; vec4 mv=viewMatrix*vec4(at.xyz,1.); mv.xy+=position.xy*at.w; mv.z+=min(.8,at.w*.3); gl_Position=projectionMatrix*mv; }`,
       fragmentShader: `varying vec2 vUv; varying vec3 vC; varying vec3 vP; ${AIR}
-        void main(){ float d=length(vUv); if(d>1.) discard; float k=pow(1.-d,2.4)*.62+.28*exp(-d*d*22.); gl_FragColor=vec4(vC*k*(1.-.8*airAmount(vP,cameraPosition)),1.); }` });
+        void main(){ float d=length(vUv); if(d>1.) discard; float k=pow(1.-d,2.15)*.64+.26*exp(-d*d*22.)+.15*(1.-d*d)*(1.-d*d); gl_FragColor=vec4(vC*k*(1.-.8*airAmount(vP,cameraPosition)),1.); }` });
     m.name = 'propast/záře'; const mesh = new T.Mesh(g, m); mesh.name = 'Záře luceren'; mesh.frustumCulled = false; mesh.renderOrder = 5; return mesh;
   }
   return { T, root, track, quality, low, hi, tex, rand, mats, PAL, FONDANT, AIR, clock, put, sheet, frames, tube, rope, resample, inst, lamp, halo, lantern, mergeGeo, boxProject, model, abyssal, gloss, flows, culls, environment, add: (o) => { root.add(o); return o; }, finish };

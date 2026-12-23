@@ -209,8 +209,8 @@ export function buildWater(kit, sh) {
     `varying vec3 vP; void main(){
       float d=distance(vP,cameraPosition), th=atan(vP.z,vP.x)*.9549;            // 6 opakování kolem, šev se neukáže
       float n=texture2D(uN,vec2(th,vP.y*.0062-uTime*.0016)).r*.6+texture2D(uN,vec2(th*2.+uTime*.003,vP.y*.0105)).g*.4;
-      float up=smoothstep(-45.,45.,vP.y), k=smoothstep(95.,275.,d)*(1.-smoothstep(135.,172.,vP.y))*smoothstep(-150.,-80.,vP.y);   // blízká a střední skála zůstává tmavě fialová, modrý opar leží v hloubce a řídne nahoru
-      float a=k*mix(.48+.32*n,.16+.34*n*n,up); vec3 c=mix(vec3(.22,.51,.94),vec3(.10,.29,.62),up); gl_FragColor=vec4(c*a,a);
+      float up=smoothstep(-45.,45.,vP.y), k=smoothstep(78.,245.,d)*(1.-smoothstep(135.,172.,vP.y))*smoothstep(-150.,-80.,vP.y);   // blízká a střední skála zůstává tmavě fialová, modrý opar leží v hloubce a řídne nahoru
+      float a=k*mix(.55+.35*n,.24+.37*n*n,up); vec3 c=mix(vec3(.22,.51,.94),vec3(.13,.36,.78),up); gl_FragColor=vec4(c*a,a);
     }`), 1);
 
   // ---------- otvor ve stropě: mírně vypouklý světelný disk ----------

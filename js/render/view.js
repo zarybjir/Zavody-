@@ -123,6 +123,7 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   // Košíček: dort v papírovém košíčku, příchuť podle jezdce; jezdec: plyšové zvířátko v celku (bez modelů původní tvary)
   const muffin=car===0 && !prize ? toyModel('muffin-'+look.id) : null, toy=toyModel('jezdec-'+look.id);
   const shell=muffin || car>=6 && paintedModel(car===6?'karamel-gt':CARS[car]);
+  let chassis = shell;
   if(shell){
     if(car===6)shell.scale.set(2.04,2.38,2.1);
     if(car===7)shell.scale.set(3.14,2.24,2.05);
@@ -134,7 +135,7 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
     shell.castShadow=true;
     body.add(shell);
   }else if (bg === undefined) { const parts = modelParts('auto-' + CARS[car]); bg = prize ? prizeKart(prize===9,simple) : car===3 ? cakeKart(color,simple) : parts ? mergeParts(parts, color) : fallbackKartGeo(car,color); bodyGeo.set(key, bg); }
-  if (!shell && bg) { boxUV(bg, .6); const m = new THREE.Mesh(bg, vcMat()); m.castShadow = true; m.userData.shared = true; const ol = new THREE.Mesh(bg, outlineMat(0.009)); ol.userData.shared = true; m.add(ol); body.add(m); }
+  if (!shell && bg) { boxUV(bg, .6); const m = new THREE.Mesh(bg, vcMat()); chassis = m; m.castShadow = true; m.userData.shared = true; const ol = new THREE.Mesh(bg, outlineMat(0.009)); ol.userData.shared = true; m.add(ol); body.add(m); }
   const seatY = SEAT[car];
   // Jezdec se naklání kolem bodu u sedadla.
   const drv = new THREE.Group(); drv.userData.seatY = seatY + 0.03; body.add(drv);   // jezdec s čepičkou zvlášť: výstavní scéna ho umí postavit vedle auta
@@ -215,7 +216,7 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   wave.rotation.x=-Math.PI/2;wave.position.y=.35;wave.visible=false;g.add(wave);
   const shadow=softKartShadow();
   g.scale.setScalar(KART_SCALE);
-  return { simple, scarf, lamps, tyreKey: simple+':'+color+':'+car, g, body, drv, head, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, wave, magnet, grip, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
+  return { chassis, simple, scarf, lamps, tyreKey: simple+':'+color+':'+car, g, body, drv, head, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, wave, magnet, grip, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
 }
 
 // ---------- kamera za autem ----------
@@ -347,6 +348,16 @@ export class View {
     this.items = new ItemsView(this.scene, world);
     for(const t of this.tyres||[]){t.removeFromParent();t.dispose();}
     this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[k.look], k.car, i < Math.max(1, world.humans), false, i<world.humans ? world.charm : 0); if(['balloons','blitz'].includes(world.arena?.mode))balloons(m); m.shadow.material.opacity = this.shadows ? 0.30 : 0.53; this.scene.add(m.g, m.shadow); return m; });
+    if (this.trackMesh.userData.sampleLamp) for (const m of this.karts) {
+      // Textury zůstávají společné, barvu má každá motokára vlastní.
+      m.litParts = [];
+      for (const part of [m.chassis, m.head]) {
+        if (!part?.material?.color || !part.material.emissive) continue;
+        if (toyMats.get(part.name) === part.material) part.material = part.material.clone();
+        const mat = part.material;
+        m.litParts.push({ mat, base: mat.color.clone() });
+      }
+    }
     // V arénách se podlahy pohybují nebo propadají.
     if(!world.arena && GLOSS)for(const m of this.karts)if(m.hero){
       m.marks=skidMarks();this.scene.add(m.marks);
@@ -373,6 +384,12 @@ export class View {
     this.world.karts.forEach((k, i) => {
       const m = this.karts[i];
       const x = lerp(k.px, k.x, alpha), y = lerp(k.py, k.y, alpha), z = lerp(k.pz, k.z, alpha), yaw = k.pyaw + angDiff(k.pyaw, k.yaw) * alpha;
+      if (m.litParts) {
+        const [r,g,b] = this.trackMesh.userData.sampleLamp(x, y + 1, z);
+        for (const { mat, base } of m.litParts) {
+          mat.color.setRGB(base.r*(.89+.65*r/(1+r)), base.g*(.95+.56*g/(1+g)), base.b*(1.04+.62*b/(1+b)));
+        }
+      }
       // orientace: nahoru podle povrchu (vyhlazeně), vpřed podle natočení; v driftu je korba vytočená dovnitř zatáčky
       m.up.lerp(V.set(k.ground ? k.nx : 0, k.ground ? k.ny : 1, k.ground ? k.nz : 0), 1 - Math.exp(-(k.ground ? 14 : 3) * dt)).normalize();
       const vy = yaw - k.drift * 0.2;
