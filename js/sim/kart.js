@@ -139,6 +139,7 @@ export function stepKart(k, c, track, T, dt, mechanism=null) {
   const p0 = k.prog;
   // záchrana: na žádost hráče, po pádu ze světa a po pádu do jezera (hladina track.lakeY)
   if (c.rescue || k.y < track.killY || (track.lakeY !== null && k.y < track.lakeY - 0.7 && (!k.ground || k.rib < 0))) { rescue(k, track, T); return; }
+  if (!k.ground && track.def.air && lost(k, track, track.def.air)) { rescue(k, track, T); return; }
   if (k.assist) k.slowT = c.gas > 0.5 && k.ground && Math.hypot(k.vx, k.vz) < 3 ? (k.slowT || 0) + dt : Math.max(0, (k.slowT || 0) - 2 * dt);   // auto s plynem stojí
   const guide = k.assist && !track.def.arena ? steerGuide(k, track, T) : null;
   const want = guide ? guide.steer(clamp(c.steer, -1, 1)) : clamp(c.steer, -1, 1);
@@ -194,6 +195,24 @@ function onCourse(k, track, ms, T) {
   let d = ms - k.prog; if (track.main.closed) { if (d > track.len / 2) d -= track.len; else if (d < -track.len / 2) d += track.len; }
   if (Math.abs(d) > SKIP) { rescue(k, track, T); return false; }
   k.prog = ms; return true;
+}
+
+// Trať nad propastí (def.air = { fall, aid }): pád do prázdna se nečeká až na dno. Auto se vrací, jakmile kleslo o víc než
+// fall metrů pod silnici, ze které spadlo (při plachtění 3 m pod místo přistání), a přímo pod ním už žádná silnice není.
+const AP = {};
+function lost(k, track, air) {
+  const m = track.main, limit = k.glide && m.gap1 > 0 ? m.at(m.gap1 + air.aid, 0, AP).y - 3 : m.at(k.safe, 0, AP).y - air.fall;
+  return k.y < limit && track.ground(k.x, k.y, k.z, 0, Q).rib < 0;
+}
+// Pomoc při přeletu: když by auto minulo přistávací plochu (víc než 8 m od osy v místě aid metrů za hranou), mírně ho
+// stáčí zpět – řízení naplno ji přetlačí. Vrací nejstrmější klesání, se kterým ještě doletí nad hranu (pro brzdu).
+function glideAid(k, track, air, dt) {
+  const m = track.main; if (!(m.gap1 > 0)) return Infinity; m.at(m.gap1 + air.aid, 0, AP);
+  const tl = Math.hypot(AP.tx, AP.tz) || 1, tx = AP.tx / tl, tz = AP.tz / tl, dx = AP.x - k.x, dz = AP.z - k.z, hx = Math.sin(k.yaw), hz = Math.cos(k.yaw), ht = hx * tx + hz * tz, ahead = dx * tx + dz * tz;
+  if (ht < 0.3 || ahead < 4) return Infinity;
+  const u = ahead / ht, lat = -(hx * u - dx) * tz + (hz * u - dz) * tx, miss = lat - clamp(lat, -8, 8);   // kladné = doprava od osy
+  if (miss) k.yaw += clamp(Math.atan(miss / u) * 3, -0.6, 0.6) * dt;
+  return Math.max(0, k.y - AP.y - 1.2) / Math.max(4, u - air.aid);
 }
 
 // ---------- na zemi ----------
@@ -302,7 +321,8 @@ function airStep(k, c, track, T, dt) {
     // plachtění: auto letí tam, kam míří, a sklon dráhy se plynule srovná do klouzavého (brzda = strmé klesání).
     // Sklon se mění s uletěnou vzdáleností, ne s časem, takže dráha letu je ve všech rychlostních třídách stejná.
     k.yaw -= k.steer * T.glideTurn * dt;
-    let sp = Math.hypot(k.vx, k.vz); const top = T.vMax * k.spd * T.glideSpeed, want = -(c.brake > 0 ? T.glideDive : 1) / T.glideRatio;
+    const steep = track.def.air ? glideAid(k, track, track.def.air, dt) : Infinity;
+    let sp = Math.hypot(k.vx, k.vz); const top = T.vMax * k.spd * T.glideSpeed, want = -Math.max(1 / T.glideRatio, Math.min(steep, (c.brake > 0 ? T.glideDive : 1) / T.glideRatio));
     if (sp < top) sp = Math.min(top, sp + T.glideAccel * k.acc * c.gas * dt);   // s plynem auto za letu mírně zrychluje
     let dir = Math.atan2(k.vx, k.vz); dir += angDiff(dir, k.yaw) * Math.min(1, 8 * dt);
     const slope = k.vy / sp + (want - k.vy / sp) * Math.min(1, sp * dt / T.glideEase);

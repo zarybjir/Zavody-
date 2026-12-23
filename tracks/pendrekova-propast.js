@@ -120,27 +120,30 @@ function build(long) {
   const innerY = (a) => a < 130 ? yI0 - 9.6 * a / 130 : yI0 - 9.6 - (yI0 - 9.6 - yJ) * (a - 130) / (sIn - 130);
   const inner = [pt(along(dTip - TG + 2, YMESA), { w: 12, ...OPEN }), pt(along(dTip - 47, YMESA), { w: 12, ...W2 }), pt(polar(thT - 12, 32, YMESA - 0.7, TC), { w: 11, ...W2 })];
   for (let a = 0; a < sIn - 24; a += 30) inner.push(pt(polar(thI - a, RI, innerY(a), TC), { w: 10, ...W2, bank: -0.1 }));
-  inner.push(pt(polar(thJ + 14, 31.5, yJ + 0.4, TC), { w: 10, ...OPEN }), pt(polar(thJ, RS, yJ, TC), { w: 12, ...OPEN }));
+  inner.push(pt(polar(thJ + 14, 31.5, yJ + 0.4, TC), { w: 10, ...W2 }), pt(polar(thJ, RS, yJ, TC), { w: 12, ...W2 }));
 
   // --- štola: z rozcestí vpravo prudce nahoru, v dómu přemostí hlavní tunel a po rovině ho nechá dostoupat ---
   const adit = [[GATE[0], GATE[1], GATE[2], 12], [31, 221, 14.4, 11], [22, 229, 18.4, 11], [11, 233, 24, 10], [0, 233, 29.8, 10], [-11, 233, 35.6, 10], [-22, 230, 41.2, 10], [-32, 220, 45.6, 11],
     [-42, 203, 47.2, 11], [-52, 190, 47.6, 10], [-62, 184, 47.8, 10], [-72, 186, 48.2, 11], [-82, 186, 50.4, 12]].map(([th, r, y, w], i, A) =>
-    pt(polar(th, r, y), { w, ...(i === 0 || i > A.length - 3 ? OPEN : W2), deco: i === 0 || i > A.length - 3 ? '' : 'tunnel' }));
-  // --- Spodní římsa: vlastní ústí o patro níž, chytá pády z první půlky Horní římsy a pak na ni vystoupá ---
+    pt(polar(th, r, y), { w, ...W2, deco: i === 0 || i > A.length - 3 ? '' : 'tunnel' }));
+  // --- Spodní římsa: vlastní ústí o patro níž, chytá pády z první půlky Horní římsy a pak na ni vystoupá
+  // po drobkové rampě (povrch zpomaluje: cesta je o vlásenku kratší, ale bezpečná, takže nesmí být rychlejší) ---
   const ledge = [[-88, 189, 52.2, 11], [-96, 186, 51.2, 11], [-106, 187, 50, 11], [-116, 188, 49.8, 11], [-124, 178, 49.8, 11], [-131, 161, 49.9, 12], [-138, 148.5, 50.2, 12], [-147, 146.5, 50.2, 12], [-156, 146.5, 51.4, 12],
     [-165, 147, 53.8, 12], [-174, 147, 56.8, 12], [-183, 147.5, 59.8, 12], [-192, 151.5, YTOP, 11], [-200, 158, YTOP, 9], [-206, 160.5, YTOP, 8]].map(([th, r, y, w], i, A) =>
-    pt(polar(th, r, y), { w, ...(i === 0 || i > A.length - 3 ? OPEN : W2), deco: i > 0 && i < 5 ? 'tunnel' : '' }));
+    pt(polar(th, r, y), { w, ...W2, surf: th <= -155 && th >= -175 ? 'crumbs' : 'cookie', deco: i > 0 && i < 5 ? 'tunnel' : '' }));
 
   const branches = [
     { id: 'stola', ai: [0.2, 0.55], points: adit },
     { id: 'spodni', ai: [0.4, 0.2], points: ledge },
-    { id: 'zavit', ai: [0.1, 0.5], points: inner }];
+    { id: 'zavit', ai: [0.1, 0.5], drift: [55, 290], points: inner }];
   const road = new Ribbon(mainDef, 0), gap = road.gap0;
   const sOf = (p) => { let b = 0, bd = Infinity; for (let i = 0; i < road.n; i++) { const d = (road.px[i] - p[0]) ** 2 + (road.py[i] - p[1]) ** 2 + (road.pz[i] - p[2]) ** 2; if (d < bd) { bd = d; b = i; } } return road.s[b]; };
   const S = Object.fromEntries(Object.entries(mark).map(([k, i]) => [k, sOf(main[i].p)]));
   const objects = [
     { t: 'boost', s: gap - 60, w: 10 }, { t: 'ramp', s: gap - 9, len: 9, w: 15, h: 1.6, glide: true },
-    { t: 'boost', rib: 'stola', s: 215, w: 7 }, { t: 'boost', rib: 'zavit', s: 60, w: 6 },
+    // zrychlovací pásy: štola do kopce a závit jsou díky nim rychlejší, na hlavní cestě vyrovnávají Spodní římsu (kratší o vlásenku)
+    ...[70, 118, 166, 214, 262, 310, 358].map((s) => ({ t: 'boost', rib: 'stola', s, w: 6.5 })), ...[62, 298].map((s) => ({ t: 'boost', rib: 'zavit', s, w: 6 })),
+    ...[122, 146, 170].map((d) => ({ t: 'boost', s: S.gate + d, w: 7 })), { t: 'boost', s: S.mouth + 90, w: 8 }, { t: 'boost', s: S.rim + 40, w: 7 }, { t: 'boost', s: S.rim + 112, w: 7 },
     { t: 'items', s: S.wall + 22 }, { t: 'items', s: S.gate + 175 }, { t: 'items', s: S.rim + 14, n: 3 }, { t: 'items', s: S.mesa - 6 },
     { t: 'fish', s: S.gate + 90, n: 5, d: -3 }, { t: 'fish', s: S.rim + 70, n: 6, d: -3.5 },
     { t: 'fish', s: gap + 14, n: 8, gap: 10, h: 2.9, dh: 0.55 },                          // stopa přeletu: rybky ve vzduchu
@@ -159,7 +162,8 @@ function build(long) {
   const propast = { RW, RS, RI, TC, YTOP, YMESA, YLOW, YHALL, floor: -230, ceil: 170, zones, marks: { ...S, gap },
     bridge: { from: [e0[0], e0[2]], dir, len: bl, y: YHALL, thWall: ang(onBridge(bl, 0)[0], onBridge(bl, 0)[2]) },
     pier: { tip, dir: fl }, tongue: { tip: [along(dTip - TG, 0)[0], along(dTip - TG, 0)[2]], len: TG, w: 30 }, thT, flight: dTip - TG, thMouth: ang(main[mark.mouth].p[0], main[mark.mouth].p[2]) };
-  return { id: 'pendrekova-propast', name: 'Pendreková propast', laps: 3, scenery: false, goo: false,
+  return { id: 'pendrekova-propast', name: 'Pendreková propast', laps: 3, scenery: false, goo: false, air: { fall: 15, aid: 24 },   // air: rychlý návrat z pádu a pomoc při přeletu (viz kart.js)
+   
     terrain: { size: 1000, res: 100, base: -45, lake: -25, amp: 0 }, main: mainDef, branches, objects, spires: [], propast };
 }
 const base = build(false);

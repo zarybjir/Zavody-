@@ -196,7 +196,9 @@ export function aiDrive(world, i) {
   // smykem jezdí jen na pevném povrchu hlavní trati, kde je na něj místo (aspoň 16 m šířky, i kus před autem);
   // na souběžných cestách, při nájezdu na ně a před zúžením (ulička, tunel) jen brzdí
   // a ne se zrychlením z mini-turba (to raději ubrzdí)
-  const canDrift = D.driftK > 0 && !br && hw >= 8 && (SURF[k.surf].grip >= 0.8 || k.gripT > 0) && k.rib === 0 && !(k.boostT > 0 && !k.drift);
+  // (výjimka: úsek odbočky se svodidly, který to v datech trati povoluje – br.drift = [od, do] v metrech)
+  const slide = br && br.drift && k.rib === br.id && sb > br.drift[0] && sb < br.drift[1];
+  const canDrift = D.driftK > 0 && (slide || !br && hw >= 8 && k.rib === 0) && (SURF[k.surf].grip >= 0.8 || k.gripT > 0) && !(k.boostT > 0 && !k.drift);
   let allow = cornerSpeed(track, br, br ? sb : k.prog, T, sp, grip, canDrift ? D.driftK : 0, true) * (narrow ? 0.95 : 1);
   if (br && sb < 15 && sp > 6) {   // nájezd na odbočku: auto se musí stihnout stočit do jejího směru, na kluzké pomaleji
     const need = Math.abs(angDiff(Math.atan2(k.vx, k.vz), pathAt(track, br, 12, 0, B).yaw));

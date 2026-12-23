@@ -214,7 +214,7 @@ export class Track {
       if (this.main.closed && r.ms1 < r.ms0) r.ms1 += this.len;
       // name = jméno z dat trati; ai = [a, b]: s jakou pravděpodobností cestu zvolí nejslabší a nejlepší počítačový jezdec
       // (riskantní zkratka [0, 0.7], bezpečná [0.45, 0.8])
-      r.name = b.id; r.ai = b.ai || [0.1, 0.75];
+      r.name = b.id; r.ai = b.ai || [0.1, 0.75]; r.drift = b.drift || null;   // drift = úsek [od, do], kde soupeř na odbočce smí smykem (viz ai.js)
       // povrch odbočky v ústí: kde střed úseku leží na hlavní silnici (stejná úroveň), platí povrch hlavní trati,
       // takže se jízdní vlastnosti i vzhled v překryvu shodují a přechod povrchu běží napříč oběma silnicemi
       { const m = this.main; for (let i = 0; i < r.segs; i++) { const j = (i + 1) % r.n, x = (r.px[i] + r.px[j]) / 2, y = (r.py[i] + r.py[j]) / 2, z = (r.pz[i] + r.pz[j]) / 2;
