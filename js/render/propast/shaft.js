@@ -135,6 +135,7 @@ export function buildShaft(kit, sh) {
   kit.mats.tavenina = kit.abyssal(new T.MeshPhongMaterial({ vertexColors: true, specular: 0 }), { key: 'tavenina' + low, pars: VLNY, frag: vlnite(low) }); kit.mats.tavenina.name = 'propast/tavenina';
   // ---------- lemy otvorů: tlustý prstenec z roztavené lékořice, nahoře stéká ----------
   openings.forEach((o, m) => {
+    if (o.id === 'reka') return;   // otvor řeky lemuje skála soutěsky (river.js)
     const nu = low ? 40 : Math.round((o.w + o.h) * (o.w > 30 ? 1.3 : 1.9)), nv = low ? 5 : 7, rnd = mulberry32(900 + m), kx = Math.min(o.w, 30) / 14, thick = 1.05 + 0.3 * Math.min(1.6, kx);
     const outline = (u) => { const a = u * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), k = (Math.abs(c) ** 2.6 + Math.abs(s) ** 2.6) ** (-1 / 2.6); return [c * k * o.w / 2, s * k * o.h / 2, c, s]; };
     const PR = [[2.3, 171.8], [2.15, 169.6], [1.55, 168.2], [0.75, 167.7], [0.05, 168.3], [-0.22, 169.4], [-0.15, 171], [0, 172.4]];

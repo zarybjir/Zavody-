@@ -35,7 +35,8 @@ if (run('zavody')) for (const [nm, def] of defs) for (const cls of nm === 'dlouh
 if (run('cesty')) for (const cls of [0, 3]) {
   const lap = (id) => { const w = new World(base, 1, TUNE, cls, { race: true, ai: 1, laps: 4, skill: 1, catchup: 0 }), k = w.karts[0], L = w.track.len; w.ai[0].only = id ? [id] : []; let on = 0, t0 = 0; const T = {}, B = w.track.branches, at = {};
     for (let i = 0; i < 120 * 420 && w.race.phase !== 'done'; i++) { const d = k.dist; w.step(); if (k.rib > 0 && w.track.ribs[k.rib].name === id) on++; assert.ok(k.resT <= 0, id + ': návrat na ' + k.prog.toFixed(0));
-      for (const b of B) for (let n = 0; n < 4; n++) { const s0 = b.ms0 - 15 + n * L, s1 = b.ms1 + 25 + n * L; if (d < s0 && k.dist >= s0) at[b.name] = w.time; if (d < s1 && k.dist >= s1) T[b.name] = (T[b.name] || 0) + (w.time - at[b.name]) / 4; } }
+      for (const b of B) for (let n = 0; n < 4; n++) { const s0 = b.ms0 - 15 + n * L, s1 = b.ms1 + 25 + n * L; if (d < s0 && k.dist >= s0 && !(at[b.name + n])) { at[b.name] = w.time; at[b.name + n] = 1; }   // ujetá dráha může na hranici o kousek couvnout: počítá se první průjezd
+        if (d < s1 && k.dist >= s1 && at[b.name] >= 0) { T[b.name] = (T[b.name] || 0) + (w.time - at[b.name]) / 4; at[b.name] = -1; } } }
     assert.equal(w.race.phase, 'done'); if (id) assert.ok(on > 200, id + ' ' + on); return T; };
   const main = lap(''), gain = {}; for (const [id, lo, hi] of [['stola', 0.4, 3.2], ['spodni', -1.8, 1.9], ['zavit', 0.4, 3.4]]) { const g = gain[id] = main[id] - lap(id)[id]; assert.ok(g > lo && g < hi, `třída ${cls} ${id}: úspora ${g.toFixed(1)} s`); }
   console.log('třída', cls, 'úspora cest (s):', Object.entries(gain).map(([k, v]) => k + ' ' + v.toFixed(1)).join(', '));

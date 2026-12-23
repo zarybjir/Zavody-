@@ -117,10 +117,11 @@ function build(long) {
 
   // --- vnitřní šroubovice „zavit“: z doskokového jazyka ostře vpravo, kratší a těsnější ---
   const aJ = sweep - 70, thJ = sw0 - aJ, yJ = outerY(aJ), thI = thT - 32, sIn = ((thI - thJ) % 360 + 360) % 360 + 360, yI0 = YMESA - 2;
-  const innerY = (a) => a < 130 ? yI0 - 9.6 * a / 130 : yI0 - 9.6 - (yI0 - 9.6 - yJ) * (a - 130) / (sIn - 130);
+  const MJ = 75, innerY = (a) => a < 130 ? yI0 - 9.6 * a / 130 : yI0 - 9.6 - (yI0 - 9.6 - yJ) * (a - 130) / (sIn - 130);
   const inner = [pt(along(dTip - TG + 2, YMESA), { w: 12, ...OPEN }), pt(along(dTip - 47, YMESA), { w: 12, ...W2 }), pt(polar(thT - 12, 32, YMESA - 0.7, TC), { w: 11, ...W2 })];
-  for (let a = 0; a < sIn - 24; a += 30) inner.push(pt(polar(thI - a, RI, innerY(a), TC), { w: 10, ...W2, bank: -0.1 }));
-  inner.push(pt(polar(thJ + 14, 31.5, yJ + 0.4, TC), { w: 10, ...W2 }), pt(polar(thJ, RS, yJ, TC), { w: 12, ...W2 }));
+  for (let a = 0; a < sIn - MJ - 14; a += 30) inner.push(pt(polar(thI - a, RI, innerY(a), TC), { w: 10, ...W2, bank: -0.1 }));
+  // napojení: spirála se z poloměru RI plynule rozvine na šroubovici a jede už v její výšce, takže se do ní vjíždí bez brzdění
+  for (let k = 4; k >= 0; k--) { const d = MJ * k / 4, u = 1 - k / 4, e = u * u * (3 - 2 * u); inner.push(pt(polar(thJ + d, RI + (RS - RI) * e, innerY(sIn - d) + (outerY(aJ - d) - innerY(sIn - d)) * Math.min(1, u * 2.4), TC), { w: 10 + 2 * u, ...W2, bank: -0.1 })); }
 
   // --- štola: z rozcestí vpravo prudce nahoru, v dómu přemostí hlavní tunel a po rovině ho nechá dostoupat ---
   const adit = [[GATE[0], GATE[1], GATE[2], 12], [31, 221, 14.4, 11], [22, 229, 18.4, 11], [11, 233, 24, 10], [0, 233, 29.8, 10], [-11, 233, 35.6, 10], [-22, 230, 41.2, 10], [-32, 220, 45.6, 11],
@@ -142,7 +143,7 @@ function build(long) {
   const objects = [
     { t: 'boost', s: gap - 60, w: 10 }, { t: 'ramp', s: gap - 9, len: 9, w: 15, h: 1.6, glide: true },
     // zrychlovací pásy: štola do kopce a závit jsou díky nim rychlejší, na hlavní cestě vyrovnávají Spodní římsu (kratší o vlásenku)
-    ...[70, 118, 166, 214, 262, 310, 358].map((s) => ({ t: 'boost', rib: 'stola', s, w: 6.5 })), ...[62, 298].map((s) => ({ t: 'boost', rib: 'zavit', s, w: 6 })),
+    ...[70, 118, 166, 214, 262, 310, 358].map((s) => ({ t: 'boost', rib: 'stola', s, w: 6.5 })), ...[62,200].map((s) => ({ t: 'boost', rib: 'zavit', s, w: 6 })),
     ...[122, 146, 170].map((d) => ({ t: 'boost', s: S.gate + d, w: 7 })), { t: 'boost', s: S.mouth + 90, w: 8 }, { t: 'boost', s: S.rim + 40, w: 7 }, { t: 'boost', s: S.rim + 112, w: 7 },
     { t: 'items', s: S.wall + 22 }, { t: 'items', s: S.gate + 175 }, { t: 'items', s: S.rim + 14, n: 3 }, { t: 'items', s: S.mesa - 6 },
     { t: 'fish', s: S.gate + 90, n: 5, d: -3 }, { t: 'fish', s: S.rim + 70, n: 6, d: -3.5 },

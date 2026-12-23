@@ -193,10 +193,10 @@ export function makeKit(track, quality, tex = {}) {
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), c = light(x, y, z, n.getX(i), n.getY(i), n.getZ(i)); out[i * 3] = c[0]; out[i * 3 + 1] = c[1]; out[i * 3 + 2] = c[2]; }
     geo.setAttribute('glow', new T.BufferAttribute(out, 3));
   }
-  let grid = null; const CELL = 22, OUT = [0, 0, 0];
+  let grid = null; const CELL = 14, OUT = [0, 0, 0]; let lastK = NaN, lastG; const cellAt = (x, y, z) => { const k = ((Math.floor(x / CELL) + 512) * 1024 + Math.floor(z / CELL) + 512) * 64 + Math.floor(y / CELL) + 32; if (k !== lastK) { lastK = k; lastG = grid.get(k); } return lastG; };
   function light(x, y, z, nx, ny, nz) {
-    if (!grid) { grid = new Map(); for (const l of lamps) { const a = Math.ceil(l.r / CELL), cx = Math.floor(l.p[0] / CELL), cz = Math.floor(l.p[2] / CELL); for (let i = -a; i <= a; i++) for (let j = -a; j <= a; j++) { const k = (cx + i) * 4096 + cz + j; let g = grid.get(k); if (!g) grid.set(k, g = []); g.push(l); } } }
-    OUT[0] = OUT[1] = OUT[2] = 0; const g = grid.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)); if (!g) return OUT;
+    if (!grid) { grid = new Map(); for (const l of lamps) { const lo = l.p.map((v) => Math.floor((v - l.r) / CELL)), hi = l.p.map((v) => Math.floor((v + l.r) / CELL)); for (let i = lo[0]; i <= hi[0]; i++) for (let j = lo[2]; j <= hi[2]; j++) for (let m = lo[1]; m <= hi[1]; m++) { const k = ((i + 512) * 1024 + j + 512) * 64 + m + 32; let g = grid.get(k); if (!g) grid.set(k, g = []); g.push(l); } } }
+    OUT[0] = OUT[1] = OUT[2] = 0; const g = cellAt(x, y, z); if (!g) return OUT;
     for (const l of g) { const dx = l.p[0] - x, dy = l.p[1] - y, dz = l.p[2] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > l.r * l.r) continue; const d = Math.sqrt(d2) + 1e-4, a = 1 - d / l.r, f = nx === undefined ? 0.7 : Math.max(0, (dx * nx + dy * ny + dz * nz) / d) * 0.8 + 0.2, k = a * a * f * 2.1; OUT[0] += l.c[0] * k; OUT[1] += l.c[1] * k; OUT[2] += l.c[2] * k; }
     return OUT;
   }

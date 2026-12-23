@@ -73,7 +73,7 @@ export function twisted(kit, at, R, { top, bot, pitch, nu, nv, key, name, clona 
 export function curve(kit, pts, n = 24) { const T = kit.T; return new T.CatmullRomCurve3(pts.map((q) => new T.Vector3(...q)), false, 'centripetal').getPoints(n).map((v) => [v.x, v.y, v.z]); }
 
 // nohy koruny: [úhel od osy jazyka, vzdálenost od osy věže, poloměr, stočení]; vlevo tři mohutné, vpravo dvě užší mezi doskokem a vnitřní cestou
-export const LEGS = [[50, 21.5, 4.4, 10], [90, 21, 5.2, 14], [130, 21.5, 4.4, 18], [-110, 16.2, 3.1, 8], [-80, 16.2, 3.1, 8]];
+export const LEGS = [[50, 21.5, 4.4, 10], [90, 21, 5.2, 14], [124, 19.6, 3.9, 16], [-110, 16.2, 3.1, 8], [-80, 16.2, 3.1, 8]];
 
 export function buildTower(kit, sh) {
   const { T, put, PAL, low, rand } = kit, { W, main, inner, S, edge } = sh, [CX, CZ] = W.TC, YM = W.YMESA, free = clearance(sh);

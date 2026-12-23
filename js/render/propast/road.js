@@ -15,6 +15,7 @@ export function buildRoad(kit, sh) {
 
   kit.mats.mark = kit.abyssal(new T.MeshBasicMaterial({ vertexColors: true }), { key: 'mark', frag: 'outgoingLight=diffuseColor.rgb*1.2;' }); kit.mats.mark.name = 'propast/mark';   // značky na vozovce: sytá barva bez vzoru
 
+  sh.openLip = true;   // mokrý přeliv řeky nemá okrajové trubky: hranu kreslí river.js
   // ---------- povrch ----------
   const NX = low ? 4 : 8, batches = new Map();
   const quads = (mat, key) => { const id = mat + '|' + key; let b = batches.get(id); if (!b) batches.set(id, b = { mat, key, pos: [], uv: [], col: [] }); return b; };
@@ -70,7 +71,7 @@ export function buildRoad(kit, sh) {
   // run = { pts, kind, r, side, closed0, closed1 }; kind: 'lano' (šroubovice a můstek), 'rimsa' (dvě lana na volném okraji), 'tunel' (tlustá trubka), 'most' (kreslí bridge.js)
   const runs = [];
   for (const r of track.ribs) { if (r.ramp) continue; for (const side of [-1, 1]) {
-    const E = side < 0 ? r.eL : r.eR, kindOf = (i) => { const pl = place(r, i); return r.gap[i] ? '' : pl === 'most' ? 'most' : pl === 'tunel' ? 'tunel' : E[i] === EDGE.wall ? (pl !== 'rimsa' || (r === sh.ledge && side < 0) ? 'lano' : 'pata') : 'rimsa'; };
+    const E = side < 0 ? r.eL : r.eR, kindOf = (i) => { const pl = place(r, i); return r.gap[i] || (pl === 'tunel' && r.surf[i] === 1) ? '' : pl === 'most' ? 'most' : pl === 'tunel' ? 'tunel' : E[i] === EDGE.wall ? (pl !== 'rimsa' || (r === sh.ledge && side < 0) ? 'lano' : 'pata') : 'rimsa'; };
     let cur = null; const N = r.closed ? r.segs * 2 : r.segs; let start = 0;
     if (r.closed) while (start < r.segs && kindOf(start) === kindOf((start + r.segs - 1) % r.segs) && !over.get(r)[side < 0 ? 0 : 1][start]) start++;
     for (let c = 0; c < r.segs; c++) {
