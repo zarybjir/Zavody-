@@ -99,18 +99,18 @@ function build(long) {
   mark.tongue = add(along(dTip - TG, YMESA), { w: 30, ...OPEN });
   add(along(dTip - 50, YMESA), { w: 27, ...OPEN });
   add(along(dTip - 28, YMESA), { w: 22, ...OPEN });
-  mark.mesa = add(along(dTip, YMESA), { w: 22, ...OPEN });                       // osa věže
+  mark.mesa = add(along(dTip - 9, YMESA), { w: 22, ...OPEN });                       // osa věže
   // --- vnější šroubovice: nájezd vlevo a klesání k mostu; vnější okraj drží provazové zábradlí ---
   // Vlásenka na temeni věže: oblouk vlevo o poloměru RM se zevnitř dotkne kružnice šroubovice.
-  const thT = ang(tip[0] - TC[0], tip[1] - TC[1]), thFar = thT + 180, RM = 17.5, x0 = Math.sqrt(RS * RS - 2 * RS * RM), da = Math.atan2(RM, x0) / RAD, sw0 = thFar - da;
+  const thT = ang(tip[0] - TC[0], tip[1] - TC[1]), thFar = thT + 180, RM = 21.5, RT = 2 * RM + 1, x0 = Math.sqrt(RT * RT - 2 * RT * RM), da = Math.atan2(RM, x0) / RAD, sw0 = thFar - da;
   const start = along(dTip + x0, 0), loop = arc([start[0], start[2]], fl, RM, 90 + da, 5);
   add(along(dTip + x0, YMESA), { w: 19, L: 'none', R: 'wall', bank: -0.03 });
-  loop.pts.slice(0, 4).forEach((q, k) => add([q[0], YMESA - 0.15 * (k + 1), q[1]], { w: 17 - k * 0.6, L: k > 1 ? 'wall' : 'none', R: 'wall', bank: -0.06 }));
+  loop.pts.slice(0, 4).forEach((q, k) => add([q[0], YMESA - 0.15 * (k + 1), q[1]], { w: 17 - k * 0.4, L: k > 1 ? 'wall' : 'none', R: 'wall', bank: -0.06 }));
   const sweep = ((sw0 - thE) % 360 + 360) % 360 + 360, y0 = YMESA - 1.1;
   // první část klesá strměji, aby pod doskokovým jazykem zbylo aspoň 10 m světlé výšky
-  const outerY = (a) => a < 120 ? y0 - 10.4 * a / 120 : y0 - 10.4 - (y0 - 10.4 - YLOW) * (a - 120) / (sweep - 120);
+  const outerY = (a) => a < 120 ? y0 - 12.6 * a / 120 : y0 - 12.6 - (y0 - 12.6 - YLOW) * (a - 120) / (sweep - 120);
   mark.helix = main.length;
-  for (const a of [0, 13, 32, ...Array.from({ length: Math.floor((sweep - 46) / 30) }, (_, k) => 60 + 30 * k)]) add(polar(sw0 - a, RS, outerY(a), TC), { w: 14, ...W2, bank: a > 20 ? -0.09 : -0.06 });
+  for (const a of [0, 13, 32, ...Array.from({ length: Math.floor((sweep - 46) / 30) }, (_, k) => 60 + 30 * k)]) add(polar(sw0 - a, RS + (RT - RS) * Math.max(0, 1 - a / 60), outerY(a), TC), { w: 14, ...W2, bank: a > 20 ? -0.09 : -0.06 });
   mark.exit = add(e0, { w: 15, ...W2, bank: -0.03 });
   add(onBridge(50, YLOW - 0.2), { w: 18, ...W2 });
   const mainDef = { closed: true, points: main };

@@ -1404,7 +1404,8 @@ test('dlouhé tratě: délka, výška terénu, odbočky a zachování původní 
   for(const id of SCHEMA.find(o=>o.key==='trat').opts){
     const orig=(await import('../tracks/'+id+'.js')).default;
     const before=JSON.stringify(orig),def=longCourse(orig),t=new Track(def),m=t.main;
-    ok(m.len>def.extension.oldLength*1.4 && m.len>2300,id+' nedostatečná délka');
+    // Pendreková propast má schválené délky 2,1 a 2,6 km (dlouhá varianta přidává jen Sirupovou řeku), ostatní aspoň 1,4násobek
+    ok(m.len>def.extension.oldLength*(id==='pendrekova-propast'?1.2:1.4) && m.len>2300,id+' nedostatečná délka');
     ok(before===JSON.stringify(orig)&&longCourse(def)===def,id+' změna originálu');
     for(const r of t.branches)ok(r.ms1>r.ms0 && r.ms1-r.ms0<r.len+350,id+' odbočka '+r.name);
     for(let i=0;i<m.segs;i++){
