@@ -6,16 +6,16 @@ const RAD = Math.PI / 180;
 // Vodopády: th = úhel, top = výška pramene, w = šířka nahoře (m), step = výšky lavic, přes které voda přepadá, end = výška rozplynutí.
 // Úhly se vyhýbají oknům galerií (−84, −77, −71, −9 až 10), ústím, mostu (109) i řece (152); pod římsami jen hluboký pramen.
 export const FALLS = [
-  { th: -94.5, top: 97, w: 7.6, end: -196 },
-  { th: -58, top: 104, w: 8, step: [38, -34], end: -196 },
-  { th: -41, top: 112, w: 10, end: -204 },
-  { th: -22, top: 92, w: 6, step: [20], end: -184 },
-  { th: 24, top: 108, w: 9, end: -204 },
-  { th: 45, top: 84, w: 6.2, step: [30, -46], end: -190 },
-  { th: 66, top: 114, w: 9.8, end: -206 },
-  { th: 88, top: 90, w: 6.4, step: [-22], end: -196 },
-  { th: 122, top: 100, w: 6.4, end: -200 },
-  { th: 169, top: -26, w: 6.5, end: -198 },
+  { th: -94.5, top: 97, w: 11.5, step: [-52], end: -196 },
+  { th: -58, top: 104, w: 12.5, step: [34, -38], end: -196 },
+  { th: -41, top: 112, w: 16, step: [56], end: -204 },
+  { th: -22, top: 92, w: 10, step: [34, -40], end: -184 },
+  { th: 24, top: 110, w: 14.5, step: [48], end: -204 },
+  { th: 45, top: 86, w: 10.5, step: [30, -46], end: -190 },
+  { th: 66, top: 114, w: 15.5, step: [62], end: -206 },
+  { th: 88, top: 94, w: 10.5, step: [66, -30], end: -196 },
+  { th: 123.6, top: 100, w: 10.5, step: [28], end: -200 },
+  { th: 169, top: -26, w: 10, end: -198 },
 ];
 
 const NOISE = `uniform sampler2D uN; uniform float uTime;\n`;
@@ -41,9 +41,9 @@ function noiseTexture(T, rnd) {
 // dráha pádu: od pramene dolů, vždy aspoň 1,6 m před nejbližším výstupkem stěny v celé šířce proudu; pramen i lavice (steps)
 // vodu vysunou dál od stěny: teče po desce, přes oblou hranu a padá volně dolů
 function pathOf(f, sh) {
-  const wall = sh.rockR || sh.wallR, P = [], ds = 4.5, smooth = sh.smooth, len = f.top - f.end, splash = [], width = (s) => f.w * (1 + 0.55 * (s / len) ** 1.3 + 0.12 * smooth(0, 14, s));
-  const lim = (y, w) => { let r = 1e9; for (let k = -2; k <= 2; k++) for (const e of [-2, 0, 2]) r = Math.min(r, wall(f.th + k * (w / 2 + 1) / 2 / 168 / RAD, y + e)); return r - 1.6; };
-  const steps = [{ y: f.top, out: 3.2, top: true }, ...(f.step || []).map((y) => ({ y, out: 5.5 + f.w * 0.3 }))]; let r = lim(f.top, f.w), y = f.top;
+  const wall = sh.rockR || sh.wallR, P = [], ds = 4.5, smooth = sh.smooth, len = f.top - f.end, splash = [], width = (s) => f.w * (1.12 + 0.4 * (s / len) ** 1.3 + 0.1 * smooth(0, 14, s));   // kraje jsou průsvitné, proud samotný je o osminu užší
+  const lim = (y, w) => { let r = 1e9; for (let k = -2; k <= 2; k++) for (const e of [-2, 0, 2]) r = Math.min(r, wall(f.th + k * (w / 2 + 1) / 2 / 168 / RAD, y + e)); for (const p of sh.shaftPlan?.paths || []) for (const q of p.st) if (Math.abs(sh.dth(q.th, f.th)) < 1.2 && y < q.y + 9 && y > q.y - 5) r = Math.min(r, q.a + 0.4); return r - 1.6; };
+  const steps = [{ y: f.top, out: 2.6, top: true }, ...(f.step || []).map((y) => ({ y, out: 7 + f.w * 0.32 }))]; let r = lim(f.top, f.w), y = f.top;
   const over = (q) => { let m = r; for (let d = 0; d < 6; d += 3) m = Math.min(m, lim(q.y - d, f.w)); q.wall = r; q.r = r = m - q.out; const a = f.top - q.y;
     for (const [h, x] of [[q.top ? 0.75 : 1.3, q.wall + (q.top ? 2 : 0)], [0.7, q.wall - 0.6], [0.5, q.r + 1.9], [0.15, q.r + 0.6], [-1, q.r - 0.25]]) P.push({ y: q.y + h, r: x, s: a + (q.wall - x) * 0.6 + 1.5 - h, w: width(a) * (h > 0.6 ? 1 : 1.12) }); r -= 0.25; y = q.y - 1; };
   steps.forEach((q, i) => {
@@ -69,7 +69,7 @@ export function buildWater(kit, sh) {
   const beam = (a, b, r, r1, k, tint, kind = 1) => veil.push({ a, b, r, r1, kind, k, tint });
 
   // ---------- vodopády ----------
-  const pos = [], str = [], inf = [], idx = [], drops = [];
+  const pos = [], str = [], inf = [], idx = [], drops = [], pp = [], pc = [], pi = [];
   FALLS.forEach((f, n) => {
     const { P, steps, splash } = pathOf(f, sh), a = f.th * RAD, tx = -Math.sin(a), tz = Math.cos(a), nx = low ? 5 : 8, seed = n * 0.373 + 0.11, len = f.top - f.end, base = pos.length / 3;
     P.forEach((q, i) => {
@@ -81,16 +81,23 @@ export function buildWater(kit, sh) {
     });
     const at = (y) => P.find((q) => q.y <= y) || P[P.length - 1];
     // světlo vody na skále: řada zdrojů těsně před proudem, do hloubky slábne
-    for (let y = f.top - 3; y > -170; y -= 15) { const q = at(y); lamp(on(f.th, q.r - 3.5, y), { color: 0x35d8f2, r: 21 + q.w, power: 0.55 * (1 - 0.45 * smooth(-40, -170, y)), halo: 0 }); }
+    for (let y = f.top - 3; y > -170; y -= 15) { const q = at(y); lamp(on(f.th, q.r - 3.5, y), { color: 0x2fcdf2, r: 26 + q.w * 1.1, power: 0.85 * (1 - 0.45 * smooth(-40, -170, y)), halo: 0 }); }
     const T0 = P[4], cut = at(-120);
-    beam(on(f.th, T0.r - 1, f.top + 2), on(f.th, cut.r - 1, -150), f.w * 1.5 + 4, f.w * 2.4 + 6, 0.34, [0.1, 0.62, 0.85]);
+    beam(on(f.th, T0.r - 1, f.top + 2), on(f.th, cut.r - 1, -150), f.w * 1.15 + 4, f.w * 1.9 + 6, 0.42, [0.09, 0.56, 0.82]);
     foam(on(f.th, T0.r - 0.5, f.top - 1), f.w * 0.55, 0.5);
-    for (const [y, r, k] of splash) { foam(on(f.th, r - 0.8, y + 1), f.w * 0.8, 0.7 * k); foam(on(f.th + 1.1, r + 0.4, y + 0.8), f.w * 0.62, 0.55 * k); foam(on(f.th - 1.1, r + 0.4, y + 0.4), f.w * 0.62, 0.55 * k); puff(on(f.th, r - 2, y + 1.5), f.w * 1.6 + 3, 0.3 * k, [0.42, 0.85, 0.97]); }
+    for (const [y, r, k] of splash) { foam(on(f.th, r - 1.6, y + 1.4), f.w * 0.6, 0.8 * k); foam(on(f.th + 1.4, r - 1, y + 0.9), f.w * 0.42, 0.6 * k); foam(on(f.th - 1.4, r - 1, y + 0.7), f.w * 0.42, 0.6 * k); puff(on(f.th, r - 3, y + 2.5), f.w * 1.15 + 4, 0.34 * k, [0.45, 0.86, 1]); }
     // pata: proud se rozplyne v chuchvalcích
     for (let k = 0; k < (low ? 4 : 7); k++) { const y = -62 - k * 20 - rand() * 8, q = at(y); puff(on(f.th + (rand() - 0.5) * 9, q.r - 5 - rand() * 9, y), 17 + k * 2.6 + rand() * 6, 0.52 + 0.05 * k, [0.5, 0.86, 1]); }
     for (let k = 0; k < (low ? 26 : 60); k++) drops.push({ f, at, x: (rand() - 0.5) * 1.9, d: rand(), len, tx, tz });
     lipRocks(kit, sh, f, steps);
+    // tůňka na lavici: svítící hladina od skály k hraně, širší než proud; kruhy se šíří od místa dopadu
+    for (const q of steps) if (!q.top) { const W = f.w * 0.7, b = pp.length / 3, y = q.y + 0.42, R0 = q.wall + 3, R1 = q.r + 1.1; for (let j = 0; j <= 4; j++) for (let k = 0; k <= 12; k++) { const u = k / 6 - 1, v = j / 4, r = R0 + (R1 - R0) * v * (1 - 0.45 * Math.abs(u) ** 2.4), p = on(f.th + u * W / 168 / RAD, r, y); pp.push(...p); pc.push(u * W, (r - q.wall) / (R1 - q.wall), Math.max(Math.abs(u), 0), seed); if (j && k) { const m = b + j * 13 + k; pi.push(m - 14, m - 1, m - 13, m - 13, m - 1, m); } } lamp(on(f.th, q.r - 2, q.y + 5), { color: 0x49dcff, r: 24, power: 1.1, halo: 0 }); }
   });
+  mesh('Tůňky', geom({ position: [pp, 3], q: [pc, 4] }, pi), mat('tunky', {},
+    `attribute vec4 q; varying vec4 vQ; varying vec3 vP; void main(){ vQ=q; vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
+    `varying vec4 vQ; varying vec3 vP; void main(){ float t=uTime, d=length(vec2(vQ.x*.5,(vQ.y-.18)*6.)), n=texture2D(uN,vP.xz*.09+vQ.w+t*.05).r, m=texture2D(uN,vP.zx*.17-t*.08).g;
+      float ring=.5+.5*sin(d*2.2-t*5.+n*4.), foam=smoothstep(.55,.95,m*.6+n*.3+.55*exp(-d*.42)); vec3 c=mix(vec3(.05,.48,.72),vec3(.35,.88,1.),clamp(n*.7+ring*.3*exp(-d*.12),0.,1.)); c=mix(c,vec3(.86,1.,1.),foam);
+      float a=.9*smoothstep(1.,.72,vQ.z+(n-.5)*.25), air=airAmount(vP,cameraPosition); gl_FragColor=vec4(mix(c,airColor(vP.y)*1.15,air*.4)*a,a); }`), 1);
   mesh('Vodopády', geom({ position: [pos, 3], str: [str, 4], inf: [inf, 2] }, idx), mat('vodopady', {},
     `attribute vec4 str; attribute vec2 inf; varying vec4 vS; varying vec2 vI; varying vec3 vP; void main(){ vS=str; vI=inf; vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
     `varying vec4 vS; varying vec2 vI; varying vec3 vP;
@@ -99,20 +106,22 @@ export function buildWater(kit, sh) {
       float a=texture2D(uN,vec2(x*.055+sd,s*.0062-t*.17)).r, b=texture2D(uN,vec2(x*.15+sd*3.,s*.013-t*.42)).g, c=texture2D(uN,vec2(x*.37+sd*5.,s*.026-t*.95)).b;
       float h=texture2D(uN,vec2(x*.95-sd*2.,s*.034-t*1.25)).r, g=texture2D(uN,vec2(x*.8+sd,s*.21-t*6.)).a;
       float e=1.-abs(vS.x), low=smoothstep(.42,1.,vI.x);
-      float body=smoothstep(0.,.42,e+(a-.55)*.7+(b-.5)*.38-.06-low*.12);
-      float strand=smoothstep(.40,.86,b*.42+c*.42+h*.3), white=smoothstep(.62,.98,c*.40+h*.36+a*.2+.22*exp(-s*.16)+.05);
-      float al=body*(.5+.5*smoothstep(.2,.75,a*.5+b*.6))*smoothstep(0.,2.,s);
-      al*=1.-smoothstep(-.12,.75,low*1.25-(1.-b)*.45-.05);
-      vec3 col=mix(vec3(.03,.42,.60),vec3(.17,.77,.89),strand); col=mix(col,vec3(.74,.99,1.),white*.9);
-      col+=vec3(.5,.9,1.)*smoothstep(.76,.93,g*(.55+.6*h))*.8; col+=vec3(.0,.10,.14)*(1.-e*e);
-      float air=airAmount(vP,cameraPosition); col=mix(col,airColor(vP.y)*1.15,air*.5); al*=1.-.3*air;
-      gl_FragColor=vec4(col*al,al*.93);
+      float body=smoothstep(0.,.62,e+(a-.55)*.42+(b-.5)*.3-low*.1), core=smoothstep(.28,.95,e+(a-.5)*.5+(c-.5)*.25);   // měkký kraj, plné jádro
+      float strand=smoothstep(.36,.80,b*.42+c*.42+h*.3), white=smoothstep(.60,.96,c*.40+h*.36+a*.2+.22*exp(-s*.16)+.10*core);
+      float al=body*(.42+.35*core+.35*smoothstep(.2,.75,a*.5+b*.6))*smoothstep(0.,2.,s);
+      al*=1.-smoothstep(-.12,.75,low*1.25-(1.-b)*.45-.05); al=min(al,1.);
+      vec3 col=mix(vec3(.03,.40,.62),vec3(.14,.74,.90),strand); col=mix(col,vec3(.42,.93,1.),core*(.35+.4*strand)); col=mix(col,vec3(.82,1.,1.),white*(.35+.6*core));
+      col+=vec3(.5,.9,1.)*smoothstep(.76,.93,g*(.55+.6*h))*.8;
+      float air=airAmount(vP,cameraPosition); col=mix(col,airColor(vP.y)*1.15,air*.38); al*=1.-.26*air;
+      gl_FragColor=vec4(col*al,al*.86);
     }`), 2);
 
   // ---------- chuchvalce kolem věže a v hloubce ----------
   const more = low ? 0.55 : 1;
   for (let k = 0; k < 26 * more; k++) { const a = rand() * 6.283, d = 27 + rand() * 24, y = -58 - 140 * rand() ** 0.8; puff([TX + Math.cos(a) * d, y, TZ + Math.sin(a) * d], 18 + rand() * 13, 0.4 + 0.25 * smooth(-60, -160, y)); }
   for (let k = 0; k < 34 * more; k++) { const th = rand() * 360, y = -72 - 130 * rand(), r = 60 + (sh.wallR(th, y) - 84) * Math.sqrt(rand()); puff(on(th, r, y), 22 + rand() * 16, 0.32 + 0.25 * smooth(-60, -180, y)); }
+  // mlžné chuchvalce na úrovni teras: oddělují skupiny na stěně od věže
+  for (let k = 0; k < 20 * more; k++) { const th = -118 + 172 * (k + rand()) / (20 * more), y = -34 + 62 * rand(); puff(on(th, 112 + 26 * rand(), y), 26 + rand() * 14, 0.2 + 0.12 * rand(), [0.34, 0.66, 0.98]); }
   // ---------- světlo shora: šikmé svazky od stropu ----------
   for (const [x, z, dx, dz, r, k] of [[-22, 8, -34, 26, 15, 1], [18, -30, 14, -40, 20, 0.8], [40, 22, 40, 44, 13, 0.9], [-8, -46, -46, -50, 17, 0.7], [6, 46, -14, 56, 12, 0.85], [48, -10, 70, 2, 16, 0.6]].slice(0, low ? 3 : 6)) beam([x, 172, z], [x + dx, -30, z + dz], r, r * 2.6, 0.17 * k, [0.4, 0.68, 1], 3);
 
@@ -155,7 +164,7 @@ export function buildWater(kit, sh) {
 
   // ---------- opar: vodorovné vrstvy a svítící hladina na dně (jedna síť, kreslí se zdola nahoru) ----------
   const lp = [], li = [], lx = [], nth = low ? 48 : 72, nr = 7;
-  [[-228, 1], [-160, 0.72], [-110, 0.62], [-70, 0.5], [-35, 0.34]].forEach(([y, k], j) => {
+  [[-228, 1], [-160, 0.8], [-110, 0.72], [-70, 0.6], [-35, 0.42]].forEach(([y, k], j) => {
     if (low && j === 3) return; const b = lp.length / 3;
     for (let i = 0; i <= nr; i++) for (let m = 0; m <= nth; m++) { const th = m / nth * 360, R = sh.wallR(th, y) + (j ? 0 : 3), r = R * (i / nr) ** 0.8, p = on(th, r, y); lp.push(...p); li.push(j ? k : 2, R - r, j * 0.31);
       if (i && m) { const v = b + i * (nth + 1) + m; lx.push(v - nth - 2, v - 1, v - nth - 1, v - nth - 1, v - 1, v); } }
@@ -169,12 +178,12 @@ export function buildWater(kit, sh) {
       float n=texture2D(uN,p*.0043+sd+vec2(t*.0011,-t*.0007)).r*.6+texture2D(uN,p*.0121-sd+vec2(-t*.0019,t*.0012)).g*.4;
       float m=texture2D(uN,(p+par)*.0043+sd+vec2(t*.0011,-t*.0007)).r*.6+texture2D(uN,(p+par)*.0121-sd+vec2(-t*.0019,t*.0012)).g*.4;
       vec3 air=airColor(vP.y); float am=airAmount(vP,cameraPosition);
-      if(vL.x>1.5){ vec3 c=mix(vec3(.10,.42,.72),vec3(.55,.92,1.),smoothstep(.45,.8,n)); gl_FragColor=vec4(mix(mix(air,c,smoothstep(2.,55.,vL.y)),air,am*.8),1.); return; }
+      if(vL.x>1.5){ vec3 c=mix(vec3(.16,.52,.84),vec3(.66,.95,1.),smoothstep(.42,.8,n)); gl_FragColor=vec4(mix(mix(air,c,smoothstep(2.,55.,vL.y)),air*1.35,am*.7),1.); return; }
       float a=smoothstep(.36,.78,n*.7+m*.3)*vL.x*smoothstep(1.,24.,vL.y)*smoothstep(17.,40.,tw)*smoothstep(.05,.34,dn);
       a*=smoothstep(8.,40.,distance(vP,cameraPosition));
       float lit=clamp(.5+(n-m)*3.2+(n-.55)*.9,0.,1.);
-      vec3 c=mix(air*1.02,vec3(.40,.70,.95),lit*.72);
-      gl_FragColor=vec4(mix(c,air*1.14,am*.5)*a,a);
+      vec3 c=mix(air*1.25,vec3(.52,.82,1.),lit*.78);
+      gl_FragColor=vec4(mix(c,air*1.5,am*.42)*a,a);
     }`), 3);
 
   // ---------- modrý vzduch před protější stěnou: jeden svislý plášť, který odděluje věž od skály ----------
@@ -184,8 +193,8 @@ export function buildWater(kit, sh) {
     `varying vec3 vP; void main(){
       float d=distance(vP,cameraPosition), th=atan(vP.z,vP.x)*.9549;            // 6 opakování kolem, šev se neukáže
       float n=texture2D(uN,vec2(th,vP.y*.0062-uTime*.0016)).r*.6+texture2D(uN,vec2(th*2.+uTime*.003,vP.y*.0105)).g*.4;
-      float k=smoothstep(60.,170.,d)*(.42+.58*smoothstep(125.,62.,vP.y))*smoothstep(158.,146.,vP.y)*smoothstep(-140.,-60.,vP.y), a=k*(.13+.24*n);
-      vec3 c=mix(vec3(.10,.26,.56),vec3(.17,.42,.72),smoothstep(60.,-60.,vP.y)); gl_FragColor=vec4(c*a,a*.72);
+      float up=smoothstep(-20.,95.,vP.y), k=smoothstep(60.,170.,d)*smoothstep(158.,120.,vP.y)*smoothstep(-140.,-70.,vP.y);   // dole světlý opar, nahoře jen cáry, ať skála drží barvu
+      float a=k*mix(.30+.30*n,.34*smoothstep(.48,.80,n),up); vec3 c=mix(vec3(.24,.54,.88),vec3(.12,.27,.58),up); gl_FragColor=vec4(c*a,a*.8);
     }`), 1);
 
   // ---------- otvor ve stropě: mírně vypouklý světelný disk ----------
