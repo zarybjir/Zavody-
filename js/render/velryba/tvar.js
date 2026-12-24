@@ -1,9 +1,10 @@
 // Tvar velryby bez kreslení: páteř, průřezy a tři polohy. Místní osy: x = od čumáku k ocasu, y = nahoru, z = do strany.
 const POW = 2.5, HINGE = { x: 84, y: -6 }, SPLIT = -0.16;   // SPLIT = výška tlamy v podílu poloviční výšky těla
 const PTS = [[-4, -4, -6], [60, 0, -6], [150, 0, -5], [220, 0, -4], [272, 0, 8], [312, 6, 42], [334, 20, 80], [342, 52, 104]];
-const W = [[0, 0], [70, 60], [120, 70], [215, 68], [265, 44], [310, 24], [350, 13], [400, 8]], H = [[0, 0], [70, 33], [120, 36], [215, 35], [265, 26], [310, 17], [350, 9], [400, 5]];
+const W = [[0, 0], [70, 60], [120, 70], [205, 68], [250, 53], [290, 36], [325, 24], [360, 16], [400, 13]], H = [[0, 0], [70, 33], [120, 36], [205, 36], [250, 30], [290, 24], [325, 18], [360, 14], [400, 12]];
 const cat = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-const cubic = (K, x) => { let i = 0; while (i < K.length - 2 && x > K[i + 1][0]) i++; const t = Math.min(1, Math.max(0, (x - K[i][0]) / (K[i + 1][0] - K[i][0]))); return K[i][1] + (K[i + 1][1] - K[i][1]) * t * t * (3 - 2 * t); };
+// hladká křivka přes body bez překmitů (monotónní Hermite)
+const cubic = (K, x) => { let i = 0; while (i < K.length - 2 && x > K[i + 1][0]) i++; const d = (n) => (K[n + 1][1] - K[n][1]) / (K[n + 1][0] - K[n][0]), m = (n) => { if (n === 0) return d(0); if (n === K.length - 1) return d(n - 1); const a = d(n - 1), b = d(n); return a * b <= 0 ? 0 : 2 * a * b / (a + b); }, h = K[i + 1][0] - K[i][0], u = Math.min(1, Math.max(0, (x - K[i][0]) / h)), v = 1 - u; return K[i][1] * (1 + 2 * u) * v * v + m(i) * h * u * v * v + K[i + 1][1] * u * u * (3 - 2 * u) - m(i + 1) * h * u * u * v; };
 const NOSE = 70, size = (K, l) => (l < NOSE ? K[1][1] * (1 - (1 - l / NOSE) ** 2.3) ** (1 / 2.3) : cubic(K.slice(1), l));
 
 // vysoké čelo: horní polovina hlavy je vyšší než dolní a vpředu strmá, k zádům přechází do běžné výšky
