@@ -435,3 +435,5 @@ nejspíš pro M6.
 - Verze 1.19.2: oprava koblihy v cukrovaru, nový vzhled podmořských tunelů a cukrovaru.
 - Břicho velryby: `js/render/velryba/bricho.js` (ostrov, maják, vrak, záře lamp, bubliny); společný uniform `uIn` (0 venku, 1 uvnitř) řídí šero a odlesky, nastavuje ho `more.js` podle polohy kamery.
 - Verze 1.19.3: světlo a předměty v břiše velryby, moře nad vodou, světelné pásy v cukrovaru.
+- Tělo velryby (`js/render/velryba/telo.js`): trup z průřezů v `tvar.js` s vybouleninami `bumps`, oči kreslené v materiálu `oko`, poleva jako výšková síť `cover`/`lift`, která pod silnicí třetí cesty zůstává níž než vozovka.
+- Verze 1.19.4: nové tělo velryby a mláděte, nový obrázek trati v nabídce.

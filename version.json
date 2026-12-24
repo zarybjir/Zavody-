@@ -1,10 +1,9 @@
 {
-  "build": 172,
-  "version": "1.19.3",
-  "date": "2026-12-23",
+  "build": 173,
+  "version": "1.19.4",
+  "date": "2026-12-24",
   "notes": [
-    "Limonádová velryba: břicho má nové světlo a lesk, ostrov s majákem a chaloupkami a vrak lodi.",
-    "Limonádová velryba: moře má sytější barvu a odlesky slunce, silnice mokrý lesk.",
-    "Duhový cukrovar: zrychlovací pásy svítí jako světelné desky, hala má sytější barvy."
+    "Limonádová velryba: velryba i mládě mají nové tělo, oči, polevu, ploutve a ocas.",
+    "Limonádová velryba: rackové už nelétají skrz velrybu, trať má nový obrázek v nabídce."
   ]
 }
