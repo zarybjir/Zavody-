@@ -24,7 +24,7 @@ export function buildRoad(kit, track = kit.track, sel = null) {
     for (let k = 0; k < cols.length - 1; k++) { const P = [lerp(a, b, cols[k]), lerp(a, b, cols[k + 1]), lerp(d, c, cols[k + 1]), lerp(d, c, cols[k])].map(sink), w = [k,k+1,k+1,k].map(u => {
         const open=(u===0 && r.eL[i]===EDGE.none)||(u===cols.length-1 && r.eR[i]===EDGE.none);
         return tint || warm[open?3:tone[u]];
-      }); top.q(...P, w, kit.along ? [[r.s[i], k, i], [r.s[i], k + 1, i], [r.s[i + 1], k + 1, j], [r.s[i + 1], k, j]].map(([s, c, n]) => [s, 2 * r.hw[n] * Math.min(cols[c], 1 - cols[c])]) : P.map((p) => [(p[0] + p[1] * 0.3) / 13, (p[2] + p[1] * 0.3) / 13])); }
+      }); top.q(...P, w, kit.along ? [[r.s[i], k, i], [r.s[i], k + 1, i], [r.s[i + 1], k + 1, j], [r.s[i + 1], k, j]].map(([s, c, n]) => [s, kit.along === 'd' ? cols[c] * 2 - 1 : 2 * r.hw[n] * Math.min(cols[c], 1 - cols[c])]) : P.map((p) => [(p[0] + p[1] * 0.3) / 13, (p[2] + p[1] * 0.3) / 13])); }
     for (const [p0, q0, sd] of [[a, d, -1], [b, c, 1]]) { let p = p0, q = q0; const m = sd < 0 ? 0 : 1; if (O[m][i] && O[m][j]) continue; if (O[m][i] !== O[m][j]) { const x = cross(r, p, q, !!O[m][i]); if (O[m][i]) p = x; else q = x; }
       const y = up(p, -0.42), z = up(q, -0.42), y1 = up(p, -H), z1 = up(q, -H); if (sd < 0) { body.q(p, q, z, y, PAL.baked); body.q(y, z, z1, y1, PAL.cream); } else { body.q(q, p, y, z, PAL.baked); body.q(z, y, y1, z1, PAL.cream); } }
     body.q(up(a, -H), up(d, -H), up(c, -H), up(b, -H), PAL.cream2);
@@ -38,7 +38,7 @@ export function buildRoad(kit, track = kit.track, sel = null) {
         const a=shade(p.getX(i),p.getY(i),p.getZ(i));
         c.setXYZ(i,c.getX(i)*(1-.43*a),c.getY(i)*(1-.39*a),c.getZ(i)*(1-.29*a));
       }
-      put('road',surface,{key:k,name:'Vozovka',shadow:true});
+      put(kit.roadMat?.(track.ribs[parseInt(k)]) || 'road',surface,{key:k,name:'Vozovka',shadow:true});
     }
     if (!b.empty) put(kit.mats.spodek ? 'spodek' : 'matte', b.geo(), { key: k, name: 'Boky silnice' }); }
 

@@ -8,7 +8,7 @@ const SUN = new THREE.Vector3(64, 83, 34).normalize();
 const OFF = [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]];
 
 export function buildCover(track, quality) {
-  if (quality === 'low'||track.id==='pendrekova-jeskyne'||track.id==='pendrekova-propast'||track.id==='duhovy-cukrovar'||track.id==='limonadova-velryba') return null;
+  if (quality === 'low'||track.id==='pendrekova-jeskyne'||track.id==='pendrekova-propast'||track.id==='duhovy-cukrovar'||track.id==='limonadova-velryba'||track.id==='pulnocni-symfonie') return null;
   const TH = themeOf(track), Q = {}, C = 8, grid = new Map(), items = track.scenery.items;
   items.forEach((o) => {   // velké dekorace: mřížka po 8 m
     const m = o.r + 1.5;

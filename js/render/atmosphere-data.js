@@ -15,6 +15,10 @@ export const ATM = {
     horizon:0xf3ecdc,zenith:0x3f9bee,cloudTop:0xffffff,cloudBottom:0xcfe3f2,
     glow:0xffe9c4,ground:0xf6d9b8,key:0xffedcf,fill:0xf1f2f4,hemi:1.0,sun:3.5,near:150,far:880,direction:[DX,1,DZ]
   },
+  'pulnocni-symfonie':{
+    horizon:0x3a1a3c,zenith:0x0a0c2a,cloudTop:0x6a4a9a,cloudBottom:0x2a1a4a,
+    glow:0xff9ac0,ground:0x5a2a5c,key:0xffdcb8,fill:0x7480e0,hemi:.62,sun:1.75,near:200,far:1300,direction:[.62,.62,.36]
+  },
   'limonadova-velryba':{
     horizon:0xf4d9b4,zenith:0x52a0e1,cloudTop:0xfff1dc,cloudBottom:0xd9b9b4,
     glow:0xffd9a0,ground:0xd9d3c4,key:0xfff0d2,fill:0xd3ecfa,hemi:1.0,sun:3.2,near:240,far:1150,direction:[-.62,1,.42]
