@@ -88,6 +88,7 @@ export function trackArt(id) {
   if(id==='pendrekova-jeskyne')return '<div class="track-art cave" aria-hidden="true"></div>';
   if(id==='pendrekova-propast')return '<div class="track-art abyss" aria-hidden="true"></div>';
   if(id==='duhovy-cukrovar')return '<div class="track-art sugar" aria-hidden="true"></div>';
+  if(id==='pulnocni-symfonie')return '<div class="track-art symphony" aria-hidden="true"></div>';
   if(id==='limonadova-velryba')return '<div class="track-art whale" aria-hidden="true"></div>';
   const i = scenery.indexOf(id);
   if (i < 0) return '';

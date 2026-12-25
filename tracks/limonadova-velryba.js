@@ -110,4 +110,4 @@ export default { id: 'limonadova-velryba', name: 'Limonádová velryba', laps: 3
     // střídavé pásy: vždy svítí a zrychluje právě jeden pruh z n, po T sekundách další (viz js/sim/velryba.js)
     belts: [{ id: 'srdce', way: 0, a: S.tlama + 8, b: S.zaludek - 20, n: 2, T: 3.2 }, { id: 'proudy', way: 1, a: B.tunel + 6, b: B.paka - 34, n: 3, T: 4 }, { id: 'proudy', way: 1, a: B.paka + 120, b: S.soutok - 70, n: 3, T: 4 }, { id: 'vir', a: S.vir + 24, b: S.odtok - 26, n: 2, T: 6 }],
     wave: { a: S.start - 14, b: S.tocna - 6, v: 31, T: 11 }, geyser: S.gap - 3, flume: 'zdymadlo' } };
-export { mains, marksOf, fillet as polyline };
+export { mains, marksOf, fillet as polyline, carry, strip };

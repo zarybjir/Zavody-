@@ -14,6 +14,7 @@ import { aiDrive, makeDriver, dodge } from './ai.js';
 import {compileOrloj,orlojEffect,orlojBlock} from './orloj.js';
 import { compileWays, assignWay, waysStep, waysUpdate } from './cesty.js';
 import { compileSugar, sugarEffect, sugarStep, ringHit, RING_T } from './cukrovar.js';
+import { compileSong, songEffect, songStep } from './symfonie.js';
 import { compileBay, bayEffect, bayStep } from './velryba.js';
 
 // Jezdci: prvních osm zvířátek z docs/NAVRH.md (oddíl 13). Zatím se liší jen jménem a barvou.
@@ -40,7 +41,7 @@ export class World {
     }
     this.ctl = this.karts.map(controls);   // vstupy pro další krok; plní je ovládání hráčů, počítačoví jezdci a přehrávání záznamu
     this.devices=opts.arena?[]:raceDevices(this.track);
-    this.orloj=compileOrloj(this.track); this.sugar = compileSugar(this.track); this.bay = compileBay(this.track);
+    this.orloj=compileOrloj(this.track); this.sugar = compileSugar(this.track); this.bay = compileBay(this.track); this.song = compileSong(this.track);
     this.props = new Props(this.track, trackDef.objects);
     this.items = new Items(this.track, trackDef.objects, opts.items || 0, opts.seed || 1, !!opts.fish);   // opts.items = četnost předmětů 0–3 (0 = bez předmětů), opts.fish = rybičky
     const nAi = Math.min(count, opts.ai || 0), skill = opts.skill === undefined ? 0.55 : opts.skill;
@@ -91,8 +92,9 @@ export class World {
         }
       }
       const from = k.dist;
-      stepKart(k, c, k.trk || this.track, this.T, STEP,this.bay ? bayEffect(this.bay, k.trk || this.track, k, this.time) : this.sugar ? sugarEffect(this.sugar, this.track, k, this.time) : orlojEffect(this.orloj,this.track,k,this.time));
+      stepKart(k, c, k.trk || this.track, this.T, STEP,this.bay ? bayEffect(this.bay, k.trk || this.track, k, this.time) : this.song ? songEffect(this.song, k.trk || this.track, k, this.time) : this.sugar ? sugarEffect(this.sugar, this.track, k, this.time) : orlojEffect(this.orloj,this.track,k,this.time));
       if (this.bay) bayStep(this.bay, k, from, this.time);
+      if (this.song) songStep(this.song, k, from, this.time);
       if (this.ways) { waysStep(this.ways, k, from, this.time); assignWay(this.ways, k); }
       if (this.sugar) { ringHit(this.sugar, k); if (k.ringT > RING_T) { k.ringT = 0; rescue(k, k.trk || this.track, this.T); } sugarStep(this.sugar, k, from, this.time); }
       if(this.orloj)orlojBlock(this.orloj,this.track,k,this.time,this.T);   // spuštěný lis je pevný

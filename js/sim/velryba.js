@@ -6,7 +6,7 @@ export const WARN = 1.1, GEYSER_T = 5, GEYSER_STRONG = 2, LIFT_V = 23, LIFT_T = 
 export function compileBay(track) { const D = track.def.velryba; return D ? { ...D, len: track.main.len } : null; }
 // který pruh z n právě zrychluje (0 = vlevo), který bude další a síla 0–1; pořadí tří pruhů jde tam a zpět
 export function laneState(b, t) {
-  const seq = b.n === 3 ? [0, 1, 2, 1] : [0, 1], i = Math.floor(t / b.T), q = mod(t, b.T), left = b.T - q;
+  const seq = b.n === 4 ? [0, 1, 2, 3, 2, 1] : b.n === 3 ? [0, 1, 2, 1] : [0, 1], i = Math.floor(t / b.T), q = mod(t, b.T), left = b.T - q;
   return { lane: seq[mod(i, seq.length)], next: seq[mod(i + 1, seq.length)], left, warning: left < WARN, on: Math.min(1, q / 0.35, left / 0.35) };
 }
 export const laneWidth = (b, hw) => (2 * hw - 2.4) / b.n;   // krajní 1,2 m u okrajů zůstává bez pásu
