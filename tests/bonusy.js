@@ -1,0 +1,19 @@
+// Modely a efekty bonusů: platná geometrie všech modelů a částice při sebrání krabice, zásahu, štítu a návratu času.
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { bonusGeo, bonusMat } from '../js/render/bonus-modely.js';
+import { BonusFx, HELD, bonusSamples } from '../js/render/bonusy.js';
+import { ITEM } from '../js/sim/items.js';
+assert.equal(HELD.length, ITEM.length, 'každý předmět má model');
+for (const m of bonusSamples()) { const g = m.geometry; for (const n of ['position', 'normal', 'color']) assert(g.attributes[n].array.every(Number.isFinite), n); assert(g.boundingSphere.radius > 0.3 && g.boundingSphere.radius < 2); assert(g.attributes.position.count / 3 < 13000); }
+assert.equal(bonusGeo('magnet'), bonusGeo('magnet')); assert.equal(bonusMat(), bonusMat());
+const scene = new THREE.Scene(), kart = (id) => ({ id, x: id * 5, y: 0, z: 0, vx: 0, vz: 12, vf: 12, ground: true, item: 0, itemT: 0, spinT: 0, shield: 0, boostT: 0, waveT: 0, magnetT: 0, gripT: 0, blockT: 0 });
+const w = { tick: 0, humans: 1, karts: [kart(0), kart(1)], items: { boxes: [{ x: 1, y: 0, z: 1, t: 0 }], fish: [{ x: 1, y: 0, z: 2, t: 0 }], ents: [] } }, cars = w.karts.map((k) => ({ yaw: 0, g: { position: new THREE.Vector3(k.x, 0, 0) } }));
+const fx = new BonusFx(scene, w), step = (t) => { const i = fx.p.i; fx.frame(cars, t, false); return (fx.p.i - i + fx.p.max) % fx.p.max; };
+step(1); assert.equal(step(1.02), 0, 'v klidu žádné částice'); assert(!fx.p.mesh.visible);
+w.items.boxes[0].t = 2; assert(step(1.04) > 20, 'sebrání krabice'); assert.equal(step(1.06), 0, 'jen jednou'); assert(fx.p.mesh.visible);
+w.items.fish[0].t = 8; assert(step(1.08) > 3); w.karts[0].spinT = 1; assert(step(1.1) > 20, 'zásah'); w.karts[0].shield = 8; assert(step(1.12) > 5); w.karts[0].shield = 0; assert(step(1.14) > 20, 'rozbití štítu');
+const ball = { type: 'ball', x: 0, y: 0, z: 3, vx: 0, vz: 30 }; w.items.ents.push(ball); step(1.16); for (let i = 1; i < 60; i++) { ball.z += 1; step(1.16 + i * 0.02); } assert(fx.thread.visible && fx.tp.array.every(Number.isFinite), 'vlákno');
+w.items.ents.length = 0; for (let i = 0; i < 40; i++) step(2.4 + i * 0.02); assert(!fx.thread.visible && !fx.threads.size, 'vlákno se smotá');
+w.karts[1].spinT = 1; assert.equal(step(0.5), 0, 'návrat času efekty jen vyčistí'); assert(!fx.p.mesh.visible); fx.dispose(); assert.equal(scene.children.length, 0);
+console.log('modely a efekty bonusů OK');

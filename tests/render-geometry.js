@@ -51,7 +51,7 @@ function valid(g) {
   assert.ok(g.attributes.position.count>0);
   return g.boundingBox;
 }
-import {driftSpray,skidMarks,twinJet} from '../js/render/kart-detail.js';
+import {driftSpray,skidMarks,jetSpot} from '../js/render/kart-detail.js';
 {
   const marks=skidMarks(), side=new THREE.Vector3(1,0,0), point=new THREE.Vector3();
   const stamp=(t,z,active=true)=>marks.userData.update(t,active,point.set(0,0,z),side);
@@ -80,10 +80,8 @@ import {driftSpray,skidMarks,twinJet} from '../js/render/kart-detail.js';
     assert.equal(count,spray.geometry.attributes.position.count);
     disposeVisual(spray);
     for(let car=0;car<CARS.length;car++){
-      const jet=twinJet(car,simple);
-      valid(jet.geometry);
-      assert.ok(jet.geometry.index.array.every(i=>i<jet.geometry.attributes.position.count));
-      disposeVisual(jet);
+      const jet=jetSpot(car);
+      assert.ok(jet.length===3 && jet.every(Number.isFinite));
     }
   }
   console.log('Stopy, čtyři intenzity jisker a výfuky všech aut OK');

@@ -43,7 +43,7 @@ export class Particles {
     K.array[j] = C.r; K.array[j + 1] = C.g; K.array[j + 2] = C.b; K.array[j + 3] = size; A.array[j] = kind; A.array[j + 1] = gravity; A.array[j + 2] = add; A.array[j + 3] = spin;
     for (const a of this.at) { a.addUpdateRange(j, 4); a.needsUpdate = true; } this.until = Math.max(this.until, this.time + life);
   }
-  clear() { this.at[0].array.fill(-99); for (const a of this.at) { a.clearUpdateRanges(); a.needsUpdate = true; } this.until = -1; }
+  clear() { this.at[0].array.fill(-99); for (const a of this.at) { a.clearUpdateRanges(); a.needsUpdate = true; } this.until = -1; this.mesh.visible = false; }
   frame(time) { this.time = time; this.mat.uniforms.uT.value = time; this.mesh.visible = this.until > time; }
   dispose() { this.mesh.removeFromParent(); this.g.dispose(); this.mat.dispose(); }
 }

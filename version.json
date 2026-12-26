@@ -1,10 +1,10 @@
 {
-  "build": 182,
-  "version": "1.28.0",
+  "build": 183,
+  "version": "1.29.0",
   "date": "2026-12-26",
   "notes": [
-    "Soupeři jsou slyšet: motory nejbližších aut, předjetí, zásahy i hlasy zní podle vzdálenosti a strany.",
-    "Varování před klubíčkem: štítek ukáže směr a vzdálenost, zrychlující se pípání čas do zásahu.",
-    "Se štítem je varování zelené, protože zásah zachytí."
+    "Nové modely všech devíti bonusů a dárkových krabic",
+    "Nové efekty: štít, plameny zrychlení, cukrová vlna, magnet, želé gumy, zásah a sebrání krabice",
+    "Větší ukazatel bonusu s názvem a popisem, u trvajících účinků kruh se zbývajícím časem"
   ]
 }
