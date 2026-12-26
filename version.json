@@ -1,9 +1,11 @@
 {
-  "build": 173,
-  "version": "1.19.4",
-  "date": "2026-12-24",
+  "build": 174,
+  "version": "1.20.0",
+  "date": "2026-12-26",
   "notes": [
-    "Limonádová velryba: velryba i mládě mají nové tělo, oči, polevu, ploutve a ocas.",
-    "Limonádová velryba: rackové už nelétají skrz velrybu, trať má nový obrázek v nabídce."
+    "Nová trať Půlnoční symfonie: noční koncert na jezeře, na kterém celá trať hraje v taktu vlastní skladby.",
+    "Klávesy a struny se střídavě rozsvěcejí a zrychlují, tuba vystřelí auto nad housle, bubny odrážejí auta v rytmu.",
+    "Kyvadlo metronomu je skutečná překážka, zkratka vede po xylofonu.",
+    "Pruhy na okrajích tratí navazují bez viditelných švů."
   ]
 }

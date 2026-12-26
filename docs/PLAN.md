@@ -437,3 +437,7 @@ nejspíš pro M6.
 - Verze 1.19.3: světlo a předměty v břiše velryby, moře nad vodou, světelné pásy v cukrovaru.
 - Tělo velryby (`js/render/velryba/telo.js`): trup z průřezů v `tvar.js` s vybouleninami `bumps`, oči kreslené v materiálu `oko`, poleva jako výšková síť `cover`/`lift`, která pod silnicí třetí cesty zůstává níž než vozovka.
 - Verze 1.19.4: nové tělo velryby a mláděte, nový obrázek trati v nabídce.
+- Půlnoční symfonie (`tracks/pulnocni-symfonie.js`): noční koncert na jezeře, 1511 m. Pravidla rytmu jsou v `js/sim/symfonie.js` (120 úderů za minutu, takt 2 s, vše se řídí časem simulace): pruhy kláves a strun, otáčení desky, tlakové vlny v tubě, fanfára, bubny; kyvadlo metronomu je předmět `donut` s `own: true`, kreslí ho scéna. Zkratka `xylofon`.
+- Grafika symfonie: `js/render/symfonie.js` a složka `symfonie/` (`svetlo.js` obloha a záře, `silnice.js` povrch cesty, `latky.js` materiály, `nastroje.js` nástroje); odraz v jezeře je zrcadlená kopie scény, jen při vysoké kvalitě.
+- Zvuk symfonie: `js/audio/symfonie.js`; hudba se drží času simulace, klávesy, struny a xylofon hrají tóny právě znějícího akordu (`CHORDS` musí odpovídat skladbě). Zkoušky: `node tests/symfonie.js [část]`.
+- Verze 1.20.0: nová trať Půlnoční symfonie, okraje tratí bez švů.

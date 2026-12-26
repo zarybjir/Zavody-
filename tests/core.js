@@ -159,6 +159,7 @@ test('náhledy: každá trať a každý závod poháru má ilustraci a obě mapy
   for (const id of ids) {
     ok(trackArt(id).includes('track-art'),id);
     if(id==='limonadova-velryba')ok(fs.existsSync(path.join(ROOT,'assets/ui/velryba.webp')));
+    if(id==='pulnocni-symfonie')ok(fs.existsSync(path.join(ROOT,'assets/ui/symfonie.webp')));
     if(id==='pendrekova-jeskyne')ok(fs.existsSync(path.join(ROOT,'assets/ui/jeskyne.webp')));
     const def=(await import('../tracks/'+id+'.js')).default;
     const long=longCourse(def);

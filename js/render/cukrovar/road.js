@@ -50,7 +50,8 @@ export function buildRoad(kit, track = kit.track, sel = null) {
   const knob = kit.inst('Kuličky okrajů', new T.SphereGeometry(1, low ? 10 : 14, low ? 7 : 9), 'gloss'), joints = [];
   for (const R of runs) { let l = 0; for (let k = 1; k < R.pts.length; k++) l += Math.hypot(R.pts[k][0] - R.pts[k - 1][0], R.pts[k][2] - R.pts[k - 1][2]); if (l < 1.2) continue; const n = R.pts.length, wall = R.kind === 'zed', d = wall ? 0.22 : -0.25, h = wall ? 0.34 : 0.08, rad = wall ? 0.56 : 0.2;
     const P = R.pts.map((p, k) => { const a = R.pts[Math.max(0, k - 1)], b = R.pts[Math.min(n - 1, k + 1)], m = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, w = d * R.side; return [p[0] - (b[2] - a[2]) / m * w, p[1] + h, p[2] + (b[0] - a[0]) / m * w]; });
-    for (let k = 0, step = 45; k < n - 1; k += step) put('cane', kit.tube(P.slice(k, Math.min(n, k + step + 1)), rad, { sides: low ? 6 : 8 }), { color: wall ? PAL.red : PAL.yellow, key: 'o' + R.r.id + ':' + Math.floor((R.i0 + k) / 55), name: 'Okraj' });
+    const U = [0]; for (let k = 1; k < n; k++) U.push(U[k - 1] + Math.hypot(...[0, 1, 2].map((q) => P[k][q] - P[k - 1][q])));
+    for (let k = 0, step = 45; k < n - 1; k += step) put('cane', kit.tube(P.slice(k, Math.min(n, k + step + 1)), rad, { sides: low ? 6 : 8, u0: U[k], prev: P[k - 1], next: P[k + step + 1] }), { color: wall ? PAL.red : PAL.yellow, key: 'o' + R.r.id + ':' + Math.floor((R.i0 + k) / 55), name: 'Okraj' });
     for (const e of [0, n - 1]) { const p = P[e], J = joints.find((q) => Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]) < 1.8); if (J) { J.r = Math.max(J.r, rad); J.p = lerp(J.p, p, 0.5); } else joints.push({ p, r: rad }); } }
   for (const J of joints) knob({ p: J.p, s: J.r * 1.18, color: J.r > 0.4 ? 0xffffff : PAL.red });
 
