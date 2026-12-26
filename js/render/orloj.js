@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import {compileOrloj,mechanismState,rotorAngle} from '../sim/orloj.js';
 import {mergeParts} from './merge.js';
 const COPPER=0xb36a37,BRASS=0xf2bc62,DARK=0x663d2e,CREAM=0xffe6ad,GREEN=0x75dfaa,RED=0xef5640,AMBER=0xffc64d;
+// Plochá šipka na pásu; ukazuje ve směru +z.
+const chevron=()=>new THREE.ShapeGeometry(new THREE.Shape([[0,.62],[.72,-.10],[.72,-.52],[0,.20],[-.72,-.52],[-.72,-.10]].map(([x,y])=>new THREE.Vector2(x,-y)))).rotateX(-Math.PI/2);
 function builder(low){
  const parts=[],color=new THREE.Color(),seg=low?12:24;
  const add=(g,c,x=0,y=0,z=0)=>{g.translate(x,y,z);color.set(c);
@@ -97,13 +99,13 @@ export function buildOrloj(root,track,quality){
    updates.push(t=>{const state=mechanismState(z,t,machine.period);signal(state);water.visible=state.amount>.015;water.material.opacity=.35+.55*state.amount;for(const m of gates)m.position.y=3+2*state.amount;machinery.update(t);});
   }else if(z.kind==='belt'){
    const deck=new THREE.Mesh(strip(r,z.from,z.to,h=>-h+.2,h=>h-.2,.065),new THREE.MeshLambertMaterial({map:surfaceMap('deck'),color:0x805241,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));root.add(deck);
-   const n=Math.ceil((z.to-z.from)/6),arrows=new THREE.InstancedMesh(new THREE.ConeGeometry(.65,1.65,3).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:GREEN}),n*3);
+   const n=Math.ceil((z.to-z.from)/6),arrows=new THREE.InstancedMesh(chevron(),new THREE.MeshBasicMaterial({color:GREEN,side:THREE.DoubleSide}),n*3);
    arrows.frustumCulled=false;root.add(arrows);const dummy=new THREE.Object3D();
    // Posun symbolů vyjadřuje skutečný směr pásu; při změně směru se na výstrahu zastaví.
    updates.push(t=>{const state=mechanismState(z,t,machine.period);signal(state);arrows.material.color.set(state.dir>0?GREEN:state.dir<0?RED:AMBER);
     const length=z.to-z.from,offset=state.dir===0?0:((t*3*state.dir)%6+6)%6;let i=0;
     for(let j=0;j<n;j++){const s=z.from+((j*length/n+offset)%length);
-     for(const d of [-2.7,0,2.7]){const p=r.at(s,d,{});dummy.position.set(p.x,p.y+.13,p.z);dummy.rotation.set(0,p.yaw+(state.dir<0?Math.PI:0),0);dummy.scale.set(1,.12,1);dummy.updateMatrix();arrows.setMatrixAt(i++,dummy.matrix);}}
+     for(const d of [-2.7,0,2.7]){const p=r.at(s,d,{});dummy.position.set(p.x,p.y+.09,p.z);dummy.rotation.set(0,p.yaw+(state.dir<0?Math.PI:0),0);dummy.updateMatrix();arrows.setMatrixAt(i++,dummy.matrix);}}
     arrows.instanceMatrix.needsUpdate=true;
    });
   }else if(z.kind==='rotor'){

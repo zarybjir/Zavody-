@@ -34,6 +34,7 @@ import { modelGeo } from './merge.js';
 import { Stage } from './stage.js';
 import { poseTarget } from './kart-motion.js';
 import { FIT } from './kart-fit.js';
+import { seeThrough, patch as seeThroughMat, aim } from './pruhled.js';
 import { fallbackKartGeo,softKartShadow,twinJet,driftSpray,skidMarks } from './kart-detail.js';
 
 const SKY = 0xffe6e2, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
@@ -52,6 +53,15 @@ export const LOOK = [
   { kart: 0x5764fa, head: 0x40cec4, ear: 0xff9023 },   // dráček
 ];
 LOOK.forEach((l, i) => { l.id = i; });
+// želé gumy: na zemi u každého kola kruh, jehož záře od středu slábne do ztracena
+function gripGlow(wheels){
+  const pos=[],col=[],n=20,R=[.0,.26,.44,.62],L=[.55,.80,.22,0];
+  for(const {piv} of wheels)for(let i=0;i<n;i++)for(let j=0;j<3;j++){
+    const p=(k,q)=>{const a=k/n*Math.PI*2;pos.push(piv.position.x+Math.sin(a)*R[q]*.86,0,piv.position.z+Math.cos(a)*R[q]*1.25);col.push(L[q],L[q],L[q]);};
+    p(i,j);p(i,j+1);p(i+1,j+1);p(i,j);p(i+1,j+1);p(i+1,j);
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g;
+}
 const KART_SCALE = 1.3;   // auta se kreslí větší, než jsou v simulaci, aby byla na široké trati vidět
 const Q = {}, V = new THREE.Vector3(), UP = new THREE.Vector3(), F = new THREE.Vector3(), LEFT = new THREE.Vector3(), M = new THREE.Matrix4();
 
@@ -241,9 +251,9 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   held.position.y=held.userData.kids.some(Boolean)?2.8:2.05;
   // trojité turbo: model podle zbývajících nábojů
   held.userData.troj=[null,'trojka1','trojka2'].map(n=>{if(!n)return null;const c=new THREE.Mesh(itemGeo(n),itemMat());c.userData.shared=true;c.visible=false;c.scale.setScalar(.44);held.add(c);return c;});
-  // magnet: zlatý prstenec kolem auta, želé gumy: zelená záře pod koly
+  // magnet: zlatý prstenec kolem auta, želé gumy: měkká zelená záře kolem každého kola
   const magnet=new THREE.Mesh(new THREE.TorusGeometry(1.9,.07,6,40),new THREE.MeshBasicMaterial({color:0xffc24a,transparent:true,opacity:.8,depthWrite:false}));magnet.rotation.x=-Math.PI/2;magnet.position.y=.6;magnet.visible=false;g.add(magnet);
-  const grip=new THREE.Mesh(new THREE.CircleGeometry(1.7,28),new THREE.MeshBasicMaterial({color:0x48de83,transparent:true,opacity:.45,depthWrite:false}));grip.rotation.x=-Math.PI/2;grip.position.y=.06;grip.scale.set(1,1.5,1);grip.visible=false;g.add(grip);
+  const grip=new THREE.Mesh(gripGlow(wheels),new THREE.MeshBasicMaterial({color:0x48de83,vertexColors:true,transparent:true,opacity:.44,depthWrite:false,blending:THREE.AdditiveBlending}));grip.position.y=.07;grip.visible=false;g.add(grip);
   const wave=new THREE.Mesh(new THREE.RingGeometry(.925,1,44),new THREE.MeshBasicMaterial({side:THREE.DoubleSide,color:0x42fafe,depthWrite:false,transparent:true}));
   wave.rotation.x=-Math.PI/2;wave.position.y=.35;wave.visible=false;g.add(wave);
   const shadow=softKartShadow();
@@ -429,6 +439,8 @@ export class View {
       mesh.userData.list=list;mesh.frustumCulled=false;mesh.castShadow=this.shadows;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.scene.add(mesh);this.tyres.push(mesh);
     }
+    for(const m of this.karts)seeThrough(m.g);
+    if(this.tyreMat)seeThroughMat(this.tyreMat);
     // shadery celé tratě se připraví při nahrávání, ne až při prvním pohledu během jízdy
     if(this.fresh){this.fresh=false;this.renderer.compile(this.scene,this.cams[0].cam);}
   }
@@ -492,7 +504,7 @@ export class View {
       m.body.rotation.y = k.spinT > 0 ? (1 - k.spinT) * Math.PI * 4 : 0;   // po zásahu se auto dvakrát otočí
       m.bubble.visible = k.blockT > 0 || (k.shield > 0 && (k.shield > 1.5 || this.world.tick % 16 < 10));   // před koncem štít bliká
       m.magnet.visible=k.magnetT>0&&(k.magnetT>1.5||this.world.tick%16<10);if(m.magnet.visible){m.magnet.rotation.z=this.world.tick/12;m.magnet.scale.setScalar(1+.08*Math.sin(this.world.tick/6));}
-      m.grip.visible=k.gripT>0&&(k.gripT>1.5||this.world.tick%16<10);
+      m.grip.visible=k.gripT>0&&k.ground&&(k.gripT>1.5||this.world.tick%16<10);if(m.grip.visible)m.grip.material.opacity=.44+(ambientFx?.10*Math.sin(this.world.time*7):0);
       m.wave.visible=k.waveT>0;
       if(m.wave.visible){m.wave.scale.setScalar(12*(1-k.waveT/.48)/KART_SCALE);m.wave.material.opacity=k.waveT*2;}
       m.held.visible = k.item > 0 || k.itemT > 0; if (m.held.visible) { const extra=this.world.arena&&gear[k.item],it = extra?99:k.item || 1 + (this.world.tick >> 3) % (HELD.length-1), kids = m.held.userData.kids; const ch=it===6&&k.item===6?k.charges||3:3,tr=m.held.userData.troj;kids?.forEach((c,j)=>{if(c)c.visible=j===it&&!(j===6&&ch<3&&tr?.[ch]);});tr?.forEach((c,j)=>{if(c)c.visible=it===6&&j===ch;});m.held.material.visible=!kids?.[it];m.held.material.color.set(extra?extra[2]:ITEM_COL[it]??0xffffff);m.held.rotation.y=this.world.tick/40; }
@@ -618,7 +630,9 @@ export class View {
       this.cover?.update(ambientFx ? this.world.time : 0, cc.cam);
       this.skyDome.userData.update?.(ambientFx ? this.world.time : 0,weather);
       this.trackMesh.userData.eye?.(cc.cam,this);   // pod hladinou jiná mlha a pozadí
+      cc.cam.updateMatrixWorld(); aim(cc.cam,this.intro||k.out?null:m.g.position,x,w,R.getPixelRatio());   // soupeř mezi kamerou a hráčem se zprůhlední
       centerSky(this.skyDome, cc.cam); R.render(this.scene, cc.cam);
     });
+    aim();
   }
 }

@@ -61,9 +61,12 @@ export function buildSpiral(root, track, quality) {
   origin.set(0,0,0);
   for (const s of [188,235,291,343,419,488,550,606,652,1015]) {
     const p=track.main.at(s,0,{});
-    drum(p.x,p.z,-5,p.y-2,3.5,dark,2.4);
-    drum(p.x,p.z,p.y-4,p.y-.5,3,gold,7);
-    band(p.x,p.y-4,p.z,3,.55,cream);
+    // Hlavice zůstává pod nejnižším místem klopené a stoupající mostovky, aby neprostupovala vozovkou.
+    let low=p.y; const q={};
+    for (const ds of [-7,-3.5,0,3.5,7]) for (const dd of [-1,-.5,0,.5,1]) low=Math.min(low,track.main.at(s+ds,dd*Math.min(7,track.main.hw[track.main.index(s+ds)]),q).y);
+    drum(p.x,p.z,-5,low-2,3.5,dark,2.4);
+    drum(p.x,p.z,low-4,low-.8,3,gold,7);
+    band(p.x,low-4,p.z,3,.55,cream);
   }
   // Arkády nesou horní závit a nechávají celou šířku spodní vozovky volnou.
   for (const s of [737,792,850]) {

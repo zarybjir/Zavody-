@@ -37,7 +37,8 @@ function plain(img, aniso, maxSize) {
   const t = new THREE.Texture(src); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
 // Reliéf pečených sušenek. Šikmé řady navazují na všech čtyřech okrajích dlaždice.
-function sponge(aniso, size = 1024) {
+// tiles = false: jen póry, drobky a skvrny (vzor dlaždic pak dodá vzory.js)
+function sponge(aniso, size = 1024, tiles = true) {
   const N = 1024, c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d'); g.scale(size / N, size / N); g.fillStyle = '#ffffff'; g.fillRect(0, 0, N, N);
   let seed = 7; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
@@ -45,14 +46,14 @@ function sponge(aniso, size = 1024) {
   for (let i = 0; i < 260; i++) blob(rnd() * N, rnd() * N, 30 + rnd() * 60, 30 + rnd() * 60, 0, `rgba(${rnd() < 0.5 ? '255,240,210' : '242,212,165'},0.08)`);   // jemné skvrny
   // Otisk formy, propečené hrany a světlá hranka podél každého zářezu.
   g.save();
-  for (const sign of [-1,1]) for (let i=-4;i<=8;i++) {
+  if (tiles) for (const sign of [-1,1]) for (let i=-4;i<=8;i++) {
     for (const [dy,w,col] of [[0,27,'#edc78d33'],[6,10,'#fffdf4'],[0,9,'#d3985e65'],[-2,4,'#a85b384d']]) {
       g.beginPath(); g.moveTo(0,i*256+dy); g.lineTo(N,i*256+dy+sign*N);
       g.lineWidth=w; g.strokeStyle=col; g.stroke();
     }
   }
   g.restore();
-  for (let j=0;j<8;j++) for(let i=0;i<4;i++) {
+  if (tiles) for (let j=0;j<8;j++) for(let i=0;i<4;i++) {
     const x=i*256+(j%2?0:128), y=j*128;
     for(const [dx,dy] of [[0,0],[44,0],[-44,0],[0,44],[0,-44]]){
       const r=dx||dy?5:9;
@@ -62,13 +63,13 @@ function sponge(aniso, size = 1024) {
     }
   }
   const chips=['#bd7a59','#ec9565','#ff8a9e','#90dbcf','#ecb757','#fffdf7'];
-  for(let i=0;i<95;i++){
+  for(let i=0;i<(tiles?95:42);i++){
     const x=rnd()*N,y=rnd()*N,a=rnd()*Math.PI,w=4+9*rnd();
     blob(x,y+3,w+1,5,a,'#ae653c77');
     blob(x,y,w,4,a,chips[i%chips.length]);
     blob(x,y-1,w*.68,1.3,a,'#fff9ec99');
   }
-  for(let i=0;i<1600;i++)blob(rnd()*N,rnd()*N,1+rnd()*2,1+rnd()*2,0,'#c4854a44');
+  for(let i=0;i<(tiles?1600:900);i++)blob(rnd()*N,rnd()*N,1+rnd()*2,1+rnd()*2,0,'#c4854a44');
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   return t;
 }
@@ -122,7 +123,7 @@ export const Assets = {
     // Po opakovaném načtení nesmí zůstat starý model nebo textura, která tentokrát chybí.
     // Assets.load se běžně volá pouze při startu; nevyměňuj ji za běhu závodu.
     this.tex={};this.models={};this.ui={};
-    this.tex.road = sponge(aniso, Math.min(cap, 1024));
+    this.tex.road = sponge(aniso, Math.min(cap, 1024)); this.tex.dough = sponge(aniso, Math.min(cap, 1024), false);
     this.tex.ice = softDetail('ice',Math.min(cap,512),aniso);
     this.tex.cream = softDetail('cream',Math.min(cap,512),aniso);
     for (const [key, file, target=242] of [

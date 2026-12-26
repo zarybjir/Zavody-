@@ -11,6 +11,7 @@ const world=new World(track,4,undefined,1,{race:true,ai:0,laps:3,drivers:[0,1,2,
 world.charm=2;
 const frames=[];
 const renderer={
+  compile(){},getPixelRatio:()=>1,
   shadowMap:{},info:{reset(){frames.length=0;}},
   setViewport(...args){this.viewport=args;},setScissorTest(){},setScissor(){},
   render(scene,camera){
