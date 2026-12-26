@@ -13,6 +13,8 @@ import { glazeRoad } from './glaze.js';
 import { dressRoad, roadStyle } from './vzory.js';
 import { buildTunnels, tunnelTheme } from './tunely.js';
 import { buildLanes } from './pruhy.js';
+import { dressGlaze } from './polevy.js';
+import { buildBridges } from './mosty.js';
 // ---------- Geometrie trati pro vykreslení ----------
 // Všechno vzniká ze stejných dat, se kterými počítá simulace (Track): silnice, okraje (plot, obrubník, řada
 // perníkových domů, tunel), rampy, zrychlovací pásy, terén a jezero. Barvy jsou ve vrcholech; silnice, terén a jezero
@@ -772,12 +774,12 @@ export function buildTrack(track, quality, tex = {}) {
   const maps=[tex.road,tex.ice,tex.ground,tex.lake,tex.cream];
   plain.forEach((q,i)=>{
     if(!q.pos.length)return;
-    const pm=q.mesh(surfaceMaterial(SURFACE_PROFILE[i],quality,{...opts,map:maps[i]||null}));
+    const pm=q.mesh(dressGlaze(surfaceMaterial(SURFACE_PROFILE[i],quality,{...opts,map:maps[i]||null}),SURFACE_PROFILE[i],track.id,quality,clock));
     pm.receiveShadow=true;group.add(pm);
   });
   plainB.forEach((q,i)=>{   // silnice zkratek: stejný povrch, v překryvu s hlavní tratí prohrává
     if(!q.pos.length)return;
-    const pm=q.mesh(surfaceMaterial(SURFACE_PROFILE[i],quality,{...opts,map:maps[i]||null,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2}));
+    const pm=q.mesh(dressGlaze(surfaceMaterial(SURFACE_PROFILE[i],quality,{...opts,map:maps[i]||null,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2}),SURFACE_PROFILE[i],track.id,quality,clock));
     pm.receiveShadow=true;pm.name='silnice zkratek';group.add(pm);
   });
 
@@ -870,6 +872,7 @@ export function buildTrack(track, quality, tex = {}) {
   routeLights(group,track,quality,lamps,rm.geometry);
   airEffects(group,track,quality,lamps);
   buildCourseLandmarks(group,track,quality);
+  { const posts=buildBridges(track,quality,clock); if(posts)group.add(posts); }
   if(look){ const flow=group.userData.flow; group.userData.flow=(t,...rest)=>{flow?.(t,...rest);clock.value=t;}; }
   if(rain){
     const flow=group.userData.flow;

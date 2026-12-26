@@ -16,6 +16,8 @@ const landmarks={
   'malinovy-motyl':[.3,'mill',0xa12a5c,0xff84cb],
   'zkusebni':[.67,'clock',0x215589,0xff4a66]
 };
+// kilometráž dominanty na prodloužené části, NaN na krátkém okruhu
+export const landmarkS=track=>{const e=track.def.extension,l=landmarks[track.id];return e&&l?e.a+l[0]*(e.b-e.a):NaN;};
 export function buildCourseLandmarks(root,track,quality){
   const e=track.def.extension;
   if(!e)return;

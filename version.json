@@ -1,11 +1,10 @@
 {
-  "build": 177,
-  "version": "1.23.0",
+  "build": 178,
+  "version": "1.24.0",
   "date": "2026-12-26",
   "notes": [
-    "Světelné pruhy na devíti starších tratích: silnice se rozdělí na tři barevné pruhy a zrychluje vždy ten rozsvícený.",
-    "Brána před pruhy ukazuje lampami, který pruh právě svítí. Bliknutí oznamuje, který bude další.",
-    "Soupeři pruhy využívají také. Šipky na pásech Limonádové velryby míří po směru jízdy.",
-    "Asistent řízení vede auto i ve vzduchu, takže po skoku nedopadne vedle silnice."
+    "Led je průhledný do hloubky: pod hladinou jsou praskliny, zamrzlé bonbony a barevná záře.",
+    "Šlehačka na silnici je stříkaná do růžic s malinovým sirupem a barevným posypem.",
+    "Dlouhé mosty šesti tratí zdobí pohyblivé ozdoby a světelné řetězy: motýli, cukrová vata, pralinky, neonová lízátka, ohnivé mísy a karamelové včely."
   ]
 }
