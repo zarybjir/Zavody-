@@ -313,6 +313,22 @@ function groundStep(k, c, track, T, dt,mechanism) {
 }
 
 // ---------- ve vzduchu ----------
+// Asistence za letu: dráha se plynule stáčí k silnici, ze které se auto odrazilo (za jejím koncem k hlavní trati), aby dopad
+// nevyšel vedle. Před mezerou ve zkratce navíc dorovná příliš pomalý rozjezd.
+const GAP_V = 25;
+function airGuide(k, track, dt) {
+  const sp = Math.hypot(k.vx, k.vz); if (sp < 4) return;
+  const look = Math.max(14, sp * 0.8), r = track.ribs[k.roadRib] || track.main; let placed = false;
+  if (r !== track.main && !r.ramp) {
+    let b = 0, bd = 1e9; for (let i = 0; i < r.n; i++) { const d = (r.px[i] - k.x) ** 2 + (r.pz[i] - k.z) ** 2; if (d < bd) { bd = d; b = i; } }
+    if (r.s[b] + look < r.len) { r.at(r.s[b] + look, 0, GA); placed = true; }
+    if (k.airT <= dt * 1.5 && sp < GAP_V && r.gap) for (let i = b; i < r.segs && r.s[i] < r.s[b] + 14; i++) if (r.gap[i]) { k.vx *= GAP_V / sp; k.vz *= GAP_V / sp; break; }
+  }
+  if (!placed) track.main.at(k.prog + look, 0, GA);
+  const e = angDiff(Math.atan2(k.vx, k.vz), Math.atan2(GA.x - k.x, GA.z - k.z)); if (Math.abs(e) > 1.7) return;
+  const a = clamp(e, -1.3 * dt, 1.3 * dt), v = Math.hypot(k.vx, k.vz), dir = Math.atan2(k.vx, k.vz) + a;
+  k.vx = Math.sin(dir) * v; k.vz = Math.cos(dir) * v; k.yaw += clamp(angDiff(k.yaw, dir), -1.6 * dt, 1.6 * dt);
+}
 function airStep(k, c, track, T, dt) {
   if (k.airT === 0) k.landingPress = -1;
   k.airT += dt;
@@ -340,6 +356,7 @@ function airStep(k, c, track, T, dt) {
       k.vz = z * Math.cos(a) + x * Math.sin(a);
     }
   }
+  if (k.assist && !track.def.arena && !track.def.air && k.spinT <= 0) airGuide(k, track, dt);
   const x1 = k.x + k.vx * dt, y1 = k.y + k.vy * dt, z1 = k.z + k.vz * dt;
   // stepUp i ve vzduchu: na stoupání může povrch za krok vyrůst nad auto a bez rezervy by ho dotaz přeskočil
   track.ground(x1, Math.max(k.y, y1), z1, T.stepUp, Q);

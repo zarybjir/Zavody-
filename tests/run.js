@@ -5,6 +5,7 @@
 import { tests } from './lib.js';
 import './core.js';
 import './sim.js';
+import './pruhy.js';
 import './input.js';
 
 const filter = process.argv[2];

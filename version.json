@@ -1,10 +1,11 @@
 {
-  "build": 176,
-  "version": "1.22.0",
+  "build": 177,
+  "version": "1.23.0",
   "date": "2026-12-26",
   "notes": [
-    "Tunely sedmi starších tratí mají vlastní klenbu: žhnoucí cihly, výklenky s lucernami, ledové krystaly, plástev, motýlí křídla, zdobený perník a neonové pruhy.",
-    "Tunely osvětlují světelné oblouky a vlna světla, která běží ve směru jízdy po stěnách i po silnici.",
-    "Opravy: sloup lanovky v tunelu Karamelových teras a horkovzdušné balony na silnici Čokoládové spirály."
+    "Světelné pruhy na devíti starších tratích: silnice se rozdělí na tři barevné pruhy a zrychluje vždy ten rozsvícený.",
+    "Brána před pruhy ukazuje lampami, který pruh právě svítí. Bliknutí oznamuje, který bude další.",
+    "Soupeři pruhy využívají také. Šipky na pásech Limonádové velryby míří po směru jízdy.",
+    "Asistent řízení vede auto i ve vzduchu, takže po skoku nedopadne vedle silnice."
   ]
 }

@@ -12,6 +12,7 @@ import { patisserie } from './patisserie.js';
 import { glazeRoad } from './glaze.js';
 import { dressRoad, roadStyle } from './vzory.js';
 import { buildTunnels, tunnelTheme } from './tunely.js';
+import { buildLanes } from './pruhy.js';
 // ---------- Geometrie trati pro vykreslení ----------
 // Všechno vzniká ze stejných dat, se kterými počítá simulace (Track): silnice, okraje (plot, obrubník, řada
 // perníkových domů, tunel), rampy, zrychlovací pásy, terén a jezero. Barvy jsou ve vrcholech; silnice, terén a jezero
@@ -874,5 +875,7 @@ export function buildTrack(track, quality, tex = {}) {
     const flow=group.userData.flow;
     group.userData.flow=(t,strength=0)=>{flow?.(t);rain.time.value=t;rain.strength.value=strength;};
   }
+  // světelné pruhy čtou čas závodu, aby svítily shodně se simulací i při vypnutých efektech prostředí
+  { const lanes=buildLanes(track,quality); if(lanes){ group.add(lanes); const flow=group.userData.flow; group.userData.flow=(t,weather,world)=>{flow?.(t,weather,world);lanes.userData.tick(world?.time??t);}; } }
   return group;
 }

@@ -5,6 +5,7 @@
 // Prohlížeč pustí zvuk až po prvním vstupu hráče (klávesa, dotyk); v kiosku na Lenovu hned.
 // count = počty přehraných efektů podle jména (pro testy).
 import { makeBaySound } from './velryba.js';
+import { laneOn } from '../sim/pruhy.js';
 import { makeSongSound, SONG, SONG_LEN } from './symfonie.js';
 const ENG = 0.4, FX = 0.8, MUS = 0.5;
 const LOOP_END = { 'hudba-zavod': 56.938889, 'hudba-menu': 38.45, [SONG]: SONG_LEN + 0.05 };   // konec smyčky hudby (s)   // základní hlasitost motoru a efektů před nastavením
@@ -177,7 +178,8 @@ export const Sound = {
     }
     for (let i = 0; i < w.karts.length; i++) {
       const k = w.karts[i], me = i < this.n, p = this.prev[i], info = R ? R.info[i] : null;
-      const now = { itemT: k.itemT > 0, item: k.item, spin: k.spinT > 0, shield: k.shield > 0, fish: k.fish, boost: k.boostT > 0, ground: k.ground, res: k.resT > 0, laps: info ? info.laps : 0, fin: info ? info.fin : false, hitV: k.hitV, pins:k.pins, dye: k.dye, sorted: k.sorted, bow: k.bow, landing:k.landingT>0, contact:k.contactId, ready:k.draft>=1 };
+      const strip = me && w.lanes ? laneOn(w.lanes, w.track, k, w.time) : null;
+      const now = { strip: !!strip?.lit && strip.st.on > 0.3, itemT: k.itemT > 0, item: k.item, spin: k.spinT > 0, shield: k.shield > 0, fish: k.fish, boost: k.boostT > 0, ground: k.ground, res: k.resT > 0, laps: info ? info.laps : 0, fin: info ? info.fin : false, hitV: k.hitV, pins:k.pins, dye: k.dye, sorted: k.sorted, bow: k.bow, landing:k.landingT>0, contact:k.contactId, ready:k.draft>=1 };
       if (p && me && running) {
         if (now.itemT && !p.itemT) this.play('box');
         if (now.item && !p.item) this.play('got');
@@ -193,6 +195,7 @@ export const Sound = {
         }
         if (now.dye && now.dye !== p.dye) this.play('dye'); if (now.sorted > p.sorted) this.play('sorted'); if (now.bow && !p.bow) this.play('bow');
         if (now.landing && !p.landing) this.tone(740,1480,0.2,'sine',0.17);
+        if (now.strip && !p.strip) this.play('pas');
         if (now.boost && !p.boost) this.play('boost');
         if (now.ground && !p.ground && k.landV > 4) this.play('land');
         if (now.ready && !p.ready) this.play('draft');
