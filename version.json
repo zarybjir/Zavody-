@@ -1,10 +1,10 @@
 {
-  "build": 179,
-  "version": "1.25.0",
+  "build": 180,
+  "version": "1.26.0",
   "date": "2026-12-26",
   "notes": [
-    "Plynulejší první kolo: všechny objekty, textury a efekty trati se připraví už při načítání, ne až za jízdy.",
-    "Zídky, střely a zbraně z dárků se v závodě i v arénách poprvé objeví bez trhnutí obrazu.",
-    "Načítání první trati může trvat o něco déle, vzhled hry se nemění."
+    "Nový režim Časovka: dvě kola bez soupeřů proti duchům bronzové, stříbrné a zlaté medaile na každé trati.",
+    "Nejlepší jízda se uloží a příště jede vedle jako vlastní duch; ukazatel nahoře průběžně hlásí náskok nebo ztrátu.",
+    "Čas lepší než duch získá jeho medaili. Duchy lze v nabídce Časovky vybrat nebo vypnout."
   ]
 }

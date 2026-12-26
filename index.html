@@ -130,19 +130,19 @@
   #menu .rules {padding:.72em;background:#ffe5c8;border-radius:.8em;font-size:.83em;line-height:1.4}
   #menu .rules b {color:var(--berry)}
   /* Náhled zůstává na místě i při rolování delšího seznamu nastavení. */
-  #menu:is([data-id=quick],[data-id=cup]) .box {
+  #menu:is([data-id=quick],[data-id=cup],[data-id=trial]) .box {
     width:min(95vw,1160px,188vh);padding:0;
     font-size:min(2.1vw,4.2vh,22px);
   }
-  #menu:is([data-id=quick],[data-id=cup]) .in {
+  #menu:is([data-id=quick],[data-id=cup],[data-id=trial]) .in {
     display:grid;grid-template-columns:44% minmax(0,1fr);
     grid-template-rows:auto minmax(0,1fr) auto;column-gap:2%;
     padding:2vh 2%;overflow:hidden;min-height:0;
   }
-  #menu:is([data-id=quick],[data-id=cup]) h2 {grid-column:2;grid-row:1}
-  #menu:is([data-id=quick],[data-id=cup]) .extra {grid-column:1;grid-row:1/4;align-self:center}
-  #menu:is([data-id=quick],[data-id=cup]) .rows {grid-column:2;grid-row:2;overflow-y:auto;touch-action:pan-y;padding-bottom:4px}
-  #menu:is([data-id=quick],[data-id=cup]) .note {grid-column:2;grid-row:3}
+  #menu:is([data-id=quick],[data-id=cup],[data-id=trial]) h2 {grid-column:2;grid-row:1}
+  #menu:is([data-id=quick],[data-id=cup],[data-id=trial]) .extra {grid-column:1;grid-row:1/4;align-self:center}
+  #menu:is([data-id=quick],[data-id=cup],[data-id=trial]) .rows {grid-column:2;grid-row:2;overflow-y:auto;touch-action:pan-y;padding-bottom:4px}
+  #menu:is([data-id=quick],[data-id=cup],[data-id=trial]) .note {grid-column:2;grid-row:3}
   #menu .track-art {position:relative;overflow:hidden;aspect-ratio:5/3;border-radius:.72em;background:#f9d5a5}
   #menu .track-art::before {
     content:"";position:absolute;inset:-1.3%;
@@ -162,14 +162,14 @@
   #menu .cup-stop .track-art {width:45%;flex:none}
   #menu .cup-stop small {display:block;color:var(--berry);margin-bottom:.24em}
   @media(max-aspect-ratio:1/1){
-    #menu:is([data-id=quick],[data-id=cup]) .box {font-size:min(4.3vw,2.7vh,21px);height:93vh}
-    #menu:is([data-id=quick],[data-id=cup]) .in {
+    #menu:is([data-id=quick],[data-id=cup],[data-id=trial]) .box {font-size:min(4.3vw,2.7vh,21px);height:93vh}
+    #menu:is([data-id=quick],[data-id=cup],[data-id=trial]) .in {
       display:flex;flex-direction:column;gap:.4em;padding:1vh 3%;height:100%;
     }
-    #menu:is([data-id=quick],[data-id=cup]) .extra {width:100%;flex:none}
-    #menu:is([data-id=quick],[data-id=cup]) .rows {flex:1}
-    #menu:is([data-id=quick],[data-id=cup]) h2 {font-size:1.2em;margin:0}
-    #menu[data-id=quick] .track-art {width:min(100%,36vh);margin:auto}
+    #menu:is([data-id=quick],[data-id=cup],[data-id=trial]) .extra {width:100%;flex:none}
+    #menu:is([data-id=quick],[data-id=cup],[data-id=trial]) .rows {flex:1}
+    #menu:is([data-id=quick],[data-id=cup],[data-id=trial]) h2 {font-size:1.2em;margin:0}
+    #menu:is([data-id=quick],[data-id=trial]) .track-art {width:min(100%,36vh);margin:auto}
     #menu .track-info {margin-top:.35em}
     #menu .track-info strong {font-size:1.1em}
     #menu .route {height:8vh}
@@ -229,10 +229,18 @@
   #menu .seat img {max-height:7vh}
   #menu[data-id=results] tr.me td:first-child {border-left:.32em solid var(--team,var(--berry))}
   #menu[data-id=results] tr.me td {background:#ffe5bd}
+  #menu td i.duch {display:inline-block;min-width:0;line-height:1;box-sizing:border-box;width:1em;height:1em;border-radius:50%;margin-right:.5em;border:.12em solid #371a30;vertical-align:-.05em}
+  #menu .kola {margin:.4em 0 0;opacity:.85}
   .pv .race {background:#371a30df;border-radius:1em;padding:.1em .55em .19em;box-shadow:0 2px #fff3d950}
   .pv.multi .rTag {padding:.08em .38em;border-radius:.55em;background:var(--team);color:white}
   .pv .item,.pv .line {background:#371a30e8}
-  .pv .rPos {color:#ffd26e}
+  .pv .rPos {color:#ffd26e} .pv .rPos:empty {display:none}
+  .pv .duchove {position:absolute;left:50%;top:calc(10px + min(calc(var(--u) * 8),52px));transform:translateX(-50%);display:flex;gap:.6em;font:bold min(calc(var(--u) * 3.6),21px) 'Baloo 2',sans-serif;color:#fff;white-space:nowrap}
+  .pv .duchove p {margin:0;display:flex;gap:.45em;align-items:center;padding:.05em .7em;border-radius:1em;background:#371a30df}
+  .pv .duchove i {width:.72em;height:.72em;border-radius:50%;background:var(--duch)}
+  .pv .duchove b {min-width:3.9em;text-align:right;font-variant-numeric:tabular-nums} .pv .duchove b:empty {display:none}
+  .pv .duchove .vpredu {color:#8ff0a4} .pv .duchove .vzadu {color:#ffb3a1}
+  body.menu .duchove {visibility:hidden}
   @media(prefers-reduced-motion:no-preference){
     @keyframes arrive {from {opacity:0;transform:translateY(.45em)} to {opacity:1;transform:none}}
     #menu .in.enter {animation:arrive .16s ease-out}

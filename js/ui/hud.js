@@ -18,6 +18,9 @@ import { Input } from '../input/input.js';
 export const fmtTime = (t) => { const m = Math.floor(t / 60); return m + ':' + (t - m * 60).toFixed(1).padStart(4, '0'); };
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
+export const fmtGap = (v) => (Math.abs(v) < 0.05 ? '' : v < 0 ? '−' : '+') + Math.abs(v).toFixed(1) + ' s';
+const GHOST = {};
+
 export class Hud {
   constructor() {
     const old = document.getElementById('hud'); if (old) old.remove();
@@ -33,12 +36,13 @@ export class Hud {
     this.world = world; this.tag = tag; this.rects = rects; this.devs = devs; this.txt.clear();
     const n = rects.length, pc = (v) => (v * 100).toFixed(2) + '%';
     this.root.innerHTML = rects.map((r, i) => `<div class="pv${n > 1 ? ' multi' : ''}" style="left:${pc(r.x)};top:${pc(r.y)};width:${pc(r.w)};height:${pc(r.h)};--u:${r.h}vh">`
-      + `<div class="race"${i ? '' : ' id="race"'}><b class="rPos"></b><span class="rOf"></span><span class="rLap"></span><span class="rTime"></span><span class="rTag"></span></div>`
+      + `<div class="race"${i ? '' : ' id="race"'}><b class="rPos"></b><span class="rOf"></span><span class="rLap"></span><span class="rTime"></span><span class="rTag"></span></div>${world.trial && !i ? '<div class="duchove">' + world.trial.ghosts.map((g) => `<p style="--duch:${hex(g.color)}"><i></i><span>${g.name}</span><b></b></p>`).join('') + '</div>' : ''}`
       + `<div class="item" hidden><i></i><span></span><small></small></div><div class="big"${i ? '' : ' id="big"'}></div><div class="line"${i ? '' : ' id="hud"'}></div></div>`).join('');
     this.panels = [...this.root.children].map((p, i) => {
       const race = p.children[0]; race.hidden = !world.race;
       if (n > 1) p.style.setProperty('--team',playerColors[i]);
-      return { race, item: p.children[1], big: p.children[2], line: p.children[3], it: -2 };
+      const kid = (c) => p.querySelector('.' + c);
+      return { race, item: kid('item'), big: kid('big'), line: kid('line'), it: -2 };
     });
     // minimapa: jeden hráč vlevo nahoře; dva hráči na dělicí čáře (vedle sebe dole, nad sebou vlevo), kde nepřekrývá údaje;
     // čtyři hráči uprostřed obrazovky, tři ve volné čtvrtině
@@ -113,7 +117,7 @@ export class Hud {
       let big = '';
       if (R) {
         const r = R.info[i], c = P.race.children;
-        this.set(c[0], r.pos + '.'); this.set(c[1], n > 1 ? '/ ' + n : '');
+        this.set(c[0], w.trial ? '' : r.pos + '.'); this.set(c[1], n > 1 ? '/ ' + n : '');
         this.set(c[2], 'kolo ' + r.lap + '/' + R.laps); this.set(c[3], fmtTime(r.fin ? r.time : Math.max(0, R.t))); this.set(c[4], (np > 1 ? 'hráč ' + (i + 1) + ' ' : '') + this.tag);
         if (R.phase === 'count') big = String(Math.ceil(-R.t));
         else if (r.fin) big = n > 1 ? `Cíl · ${r.place}. místo` : 'Cíl';
@@ -169,6 +173,12 @@ export class Hud {
         if (it) { st.background = icon ? `center / contain no-repeat url("${icon}")` : hex(extra?extra[2]:ITEM_COL[it > 0 ? it : roll]); st.borderColor = icon ? 'transparent' : '#fff'; st.borderRadius = icon ? '0' : '50%'; }
       }
     });
+    // časovka: náskok a ztráta na duchy (dvakrát za sekundu, ať se číslo dá přečíst)
+    if (w.trial && (w.tick % 60 < 3 || w.race.info[0].fin || !this.gapT || Math.abs(w.tick - this.gapT) > 60)) {
+      this.gapT = w.tick;
+      const rows = this.root.querySelectorAll('.duchove p');
+      w.trial.ghosts.forEach((g, j) => { const v = w.trial.gap(g), b = rows[j]?.children[2]; if (b) { this.set(b, v === null ? '' : fmtGap(v)); b.className = v === null || Math.abs(v) < 0.05 ? '' : v < 0 ? 'vpredu' : 'vzadu'; } });
+    }
     // minimapa: soupeři malé tečky, hráči větší s bílým okrajem a nahoře
     this.resize();
     const g = this.map.getContext('2d'), px = this.size; g.clearRect(0, 0, px, px); if (this.world.ways && this.world.ways.way !== this.way) { this.size = 0; this.resize(); }
@@ -190,6 +200,7 @@ export class Hud {
         g.beginPath();g.arc(this.ox+p.x*this.sc,this.oz+p.z*this.sc,px*.014,0,Math.PI*2);g.fill();
       }
     }
+    if (w.trial) for (const q of w.trial.ghosts) { const o = q.run.pose(Math.max(0, R.t), GHOST); if (!o || q.time && R.t > q.time) continue; g.beginPath(); g.arc(o.x * this.sc + this.ox, o.z * this.sc + this.oz, this.dot * 1.05, 0, 6.2832); g.fillStyle = hex(q.color); g.fill(); g.lineWidth = px * 0.01; g.strokeStyle = 'rgba(27,16,32,.9)'; g.stroke(); }
     for (let i = w.karts.length - 1; i >= 0; i--) {
       if(w.karts[i].out)continue;
       const o = w.karts[i], me = i < np, x = o.x * this.sc + this.ox, y = o.z * this.sc + this.oz, rad = this.dot * (me ? 1.5 : 1);

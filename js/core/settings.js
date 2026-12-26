@@ -17,6 +17,7 @@ export const SCHEMA = [
   { key: 'items', cat: 'hra', name: 'Předměty', type: 'pick', opts: ['off', 'malo', 'bezne', 'hodne'], def: 'bezne' },   // četnost; viz FREQ v js/sim/items.js
   { key: 'fish', cat: 'hra', name: 'Rybičky', type: 'bool', def: true },
   { key:'course', cat:'hra', name:'Varianta trati', type:'pick', opts:['long','classic'], names:{long:'Dlouhá',classic:'Původní'}, def:'long' },
+  { key: 'ghosts', cat: 'hra', name: 'Duchové v časovce', type: 'pick', opts: ['oba', 'medaile', 'rekord', 'zadny'], names: { oba: 'Medaile i rekord', medaile: 'Další medaile', rekord: 'Můj rekord', zadny: 'Vypnuto' }, def: 'oba' },   // viz js/sim/casovka.js
   { key: 'trat', cat: 'hra', name: 'Trať', type: 'pick', opts: ['zkusebni', 'cokoladova-spirala', 'piskotova-louka', 'cokoladovy-kanon', 'pernikove-mestecko', 'bonbonove-mesto', 'cukrova-vata', 'cokoladova-sopka', 'cukrova-hora', 'karamelove-terasy', 'malinovy-motyl', 'pendrekova-jeskyne', 'pendrekova-propast', 'duhovy-cukrovar', 'limonadova-velryba', 'pulnocni-symfonie'], def: 'zkusebni' },   // id tratí; viz TRACKS v js/main.js
   { key: 'split', cat: 'hra', name: 'Obrazovka pro 2 hráče', type: 'pick', opts: ['side', 'stack'], def: 'side' },   // viz js/render/layout.js
   { key: 'drv', cat: 'hraci', name: 'Jezdec', type: 'range', min: 0, max: JEZDCI.length - 1, step: 1, def: 0, names: JEZDCI, wrap: true },   // jezdec při hře jednoho hráče

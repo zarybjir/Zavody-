@@ -22,13 +22,15 @@ import { World, DRIVERS } from './sim/world.js';
 import { TUNE, CLASSES, classIndex } from './sim/tune.js';
 import { place } from './sim/kart.js';
 import { autoDrive, SKILL } from './sim/ai.js';
+import { Trial, LAPS, MEDALS, OWN } from './sim/casovka.js';
+import { Trials } from './core/duchove.js';
 import { View } from './render/view.js';
 import { Assets } from './render/assets.js';
 import { splitRects } from './render/layout.js';
 import { Input } from './input/input.js';
 import { Touch } from './input/touch.js';
 import { mapFrom, buttonName } from './input/pad.js';
-import { Hud, fmtTime } from './ui/hud.js';
+import { Hud, fmtTime, fmtGap } from './ui/hud.js';
 import { Menu, previewRoute, trackArt } from './ui/menu.js';
 import { Sound } from './audio/sound.js';
 import jeskyne from '../tracks/pendrekova-jeskyne.js';
@@ -73,13 +75,14 @@ let players = [{ dev: 'any', drv: 0 }], nextPlayers = null, lobby = null;   // n
 if (+ARGS.get('hraci') > 1) nextPlayers = ['kb', 'pad:0', 'pad:1', 'pad:2'].slice(0, Math.min(4, +ARGS.get('hraci'))).map((dev, drv) => ({ dev, drv }));   // ladění: klávesnice a první ovladače
 const lost = new Set();
 let fieldIndex=0,modeIndex=Object.keys(MODES).indexOf('smash');
+let trial=ARGS.has('casovka');   // časovka: jízda bez soupeřů proti duchům (parametr v adrese pro ladění)
 let cup=null, arena=null, cupIndex=0, angle=0;
 let world = null, view = null, seed = ARGS.has('seed') ? +ARGS.get('seed') || 1 : Date.now() % 1e6, last = null, finT = -1, endHold = 0;
 
 // nový závod podle nastavení, nebo přehrání záznamu posledního závodu
 // dynamické rozlišení se nepoužívá při automatickém testu (snímky mají být ostré a opakovatelné)
 const dyn=new DynRes(),detail=new AdaptiveDetail(),DYN=!navigator.webdriver;
-const records=new Records();
+const records=new Records(),trials=new Trials();
 let award='';
 const availableCars=()=>carCount(records.completed);
 const availableCharms=()=>charmCount(records.completed);
@@ -103,7 +106,7 @@ function updateIntro(dt) {
 }
 function start(replay = false) {
   const S = Settings.data, cls = ARGS.has('trida') ? (+ARGS.get('trida') || 1) - 1 : classIndex(S.cls);
-  if (!replay) players = FREE || AUTO || !nextPlayers ? [{ dev: 'any', drv: S.drv, assist: S.assist, autoGas: S.autoGas, easyTurn: S.easyTurn }] : nextPlayers.map((p) => ({ ...p, autoGas: !!p.assist, easyTurn: !!p.assist }));   // více hráčů: asistent hráče zapíná všechny tři části
+  if (!replay) players = FREE || AUTO || !nextPlayers || trial&&!arena&&!cup ? [{ dev: 'any', drv: S.drv, assist: S.assist, autoGas: S.autoGas, easyTurn: S.easyTurn }] : nextPlayers.map((p) => ({ ...p, autoGas: !!p.assist, easyTurn: !!p.assist }));   // více hráčů: asistent hráče zapíná všechny tři části
   const hum = players.length, picked = players.map((p) => p.drv);
   // Na startu je osm míst. Střídej i jezdce z konce nabídky, pohár si ponechá sestavu.
   const rivals=DRIVERS.map((_,i)=>i).filter(i=>!picked.includes(i));
@@ -122,6 +125,8 @@ function start(replay = false) {
     Object.assign(cfg,cup.roster);
   }
   if(arena){cfg.n=Math.max(2,cfg.n);cfg.items=0;cfg.fish=false;}
+  const solo=replay?!!cfg.trial:trial&&!arena&&!cup;
+  if(solo&&!replay)Object.assign(cfg,{trial:true,n:1,humans:1,laps:LAPS,items:0,fish:false});
   if(!replay)cfg.course=cup?.course??S.course;
   const baseTrack = arena ? ARENAS[fieldIndex] : cup ? TRACKS[cup.track] : TRACKS[replay ? last.cfg.track : ARGS.get('trat') || S.trat] || zkusebni;
   if(!replay && baseTrack.single)cfg.course='long';   // trať s jedinou délkou má jedny rekordy
@@ -129,6 +134,11 @@ function start(replay = false) {
   const track = world && world.track.def === trackDef ? world.track : undefined;   // stejná trať se staví jen jednou
   world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, cars: cfg.cars, drivers: cfg.drivers } : { track, cars: cfg.cars, drivers: cfg.drivers, assist: cfg.assist, autoGas: cfg.autoGas, easyTurn: cfg.easyTurn, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
     arena, record: !arena && !cup && !replay, replay: replay ? last.rec : null });
+  if(solo){
+    const row={track:trackDef.id,course:cfg.course,cls:cfg.cls};
+    if(!replay)cfg.rival={own:trials.own(row,world.track.len),medal:trials.get(row).medal};   // záznam se přehraje proti stejným duchům
+    world.trial=new Trial(world,{...cfg.rival,show:S.ghosts});
+  }
   if(!replay)cfg.charm=S.charm;
   world.charm=cfg.charm||0;
   if (!replay) { cfg.track = trackDef.id; last = { cfg, rec: world.rec }; }
@@ -144,7 +154,7 @@ function start(replay = false) {
     if(view)view.detailLevel=0;
   }
   if (view) view.bind(world,rects); else view=new View(renderer,world,quality,rects);
-  hud.bind(world, cup ? 'GP '+(cup.round+1)+'/3' : replay ? 'záznam' : '', rects, players.map((p) => p.dev));
+  hud.bind(world, cup ? 'GP '+(cup.round+1)+'/3' : replay ? 'záznam' : solo ? 'časovka' : '', rects, players.map((p) => p.dev));
   Sound.bind(world, replay || !AUTO ? rects.length : 1);
   Touch.off = rects.length > 1; if (Touch.off) Touch.show(false);
   app.intro = app.world && S.intro && !FREE && !AUTO && !arena && !replay && !ARGS.has('hned') &&
@@ -196,9 +206,10 @@ function applySettings() {
 // se zvířátkem zepředu (výstavní scéna, viz stageInfo).
 const backHome=()=>({label:'Zpět',act:openStart});
 function openStart(){
-  app.state='pause';cup=null;arena=null;
+  app.state='pause';cup=null;arena=null;trial=false;
   menu.open('start','Sladké závody',[
     {label:'Rychlý závod',act:quick},
+    {label:'Časovka',act:timeTrial},
     {label:'Grand Prix',act:championship},
     {label:'Aréna',act:battle},
     {label:'Garáž',act:garage},
@@ -221,6 +232,30 @@ function quick(){
       <small>${def.single?def.single.name:full?e.name:'Původní okruh'} · ${km} km</small>${best}</div>${previewRoute(full?long:def)}</div>`;
   };
   menu.render();
+}
+// časovka: dvě kola bez soupeřů proti duchům medailí a vlastního rekordu
+function timeTrial(){
+  menu.open('trial','Časovka',[
+    {label:'Spustit časovku',act:()=>{trial=true;start();}},option('trat'),option('course'),option('cls'),option('ghosts'),assistRow(timeTrial),backHome()
+  ],'','Dvě kola bez soupeřů a předmětů. Medaili získá čas lepší než její duch.');
+  menu.preview=()=>{
+    const id=Settings.data.trat,def=TRACKS[id],long=longCourse(def),full=def.single||Settings.data.course==='long';
+    const row=trials.get({track:id,course:full?'long':'classic',cls:classIndex(Settings.data.cls)});
+    return trackArt(id)+`<div class="track-info"><div><strong>${NAMES[id]}</strong>
+      <small>${row.time?'Nejlepší čas · '+fmtTime(row.time):'Zatím bez času'}</small>
+      <small>${row.medal?'Medaile · '+MEDALS[row.medal-1].name:'Zatím bez medaile'}</small></div>${previewRoute(full?long:def)}</div>`;
+  };
+  menu.render();
+}
+// výsledek časovky: vlastní čas mezi časy duchů
+function openTrial(){
+  const T=world.trial,time=T.run.time;
+  const rows=[...T.rivals.map(m=>({name:m.name,time:m.time,color:m.color})),...(T.own?.time?[{name:'Dosavadní rekord',time:T.own.time,color:OWN.color}]:[]),{name:world.karts[0].name+' (hráč)',time,me:true}].sort((a,b)=>a.time-b.time);
+  const table='<table><tr><th>#</th><th>Jízda</th><th class="n">Čas</th><th class="n">Rozdíl</th></tr>'+rows.map((r,i)=>
+    `<tr${r.me?` class="me" style="--team:${playerColors[0]}"`:''}><td>${i+1}.</td><td>${r.me?face(world.karts[0].look):`<i class="duch" style="background:#${r.color.toString(16).padStart(6,'0')}"></i>`}${r.name}</td><td class="n">${fmtTime(r.time)}</td><td class="n">${r.me?'':fmtGap(r.time-time)}</td></tr>`).join('')+'</table>'
+    +'<p class="kola">'+world.race.info[0].lapTimes.map((t,i)=>`${i+1}. kolo ${fmtTime(t)}`).join(' · ')+'</p>';
+  menu.open('results',app.replay?'Časovka (záznam)':'Časovka',[{label:'Jet znovu',act:()=>{trial=true;start();}},{label:'Změnit trať',act:()=>{app.state='pause';timeTrial();}},
+    {label:'Přehrát záznam',act:()=>start(true)},{label:'Hlavní nabídka',act:openStart}],table,award);
 }
 function garage(){
   angle=0;
@@ -272,7 +307,8 @@ function stageInfo() {
   const list = mode === 'pick' ? [{ look: selected.drv, car: selected.car, charm:S.charm }] : (world.race.phase === 'done' ? (cup?.scored ? cup.order : world.race.order).slice(0, 3) : []).map((i) => ({ look: world.karts[i].look, car: world.karts[i].car, charm:i<world.humans?world.charm:0 }));
   if(mode==='podium' && list.length){
     const winner=(cup?.scored?cup.order:world.race.order)[0];
-    const title=(cup?.final?'Vítěz poháru':'Vítěz')+' · '+world.karts[winner].name;
+    const medal=world.trial?.result?.medal;
+    const title=world.trial?(medal?'Čas na medaili · '+MEDALS[medal-1].name:'Bez medaile'):(cup?.final?'Vítěz poháru':'Vítěz')+' · '+world.karts[winner].name;
     if(menu.h.dataset.winner!==title){
       menu.h.dataset.winner=title;
       const label=document.createElement('span');
@@ -299,6 +335,7 @@ function openPause(note = '') {
   const items = [{ label: 'Pokračovat', act: resume }];
   if(arena||cup)items.push({label:arena?'Restartovat bitvu':'Restartovat tento závod',act:()=>start()},
     {label:'Nastavení',act:()=>openSettings(openPause)},{label:cup?'Opustit pohár':'Hlavní nabídka',act:openStart});
+  else if(world.trial)items.push({label:'Jet znovu',act:()=>{trial=true;start();}},{label:'Změnit trať',act:()=>{app.state='pause';timeTrial();}},{label:'Nastavení',act:()=>openSettings(openPause)},{label:'Hlavní nabídka',act:openStart});
   else if (!FREE) items.push({ label: 'Nový závod', act: () => start() }, { label: 'Hlavní nabídka', act: () => openStart() }, lobbyRow(openPause), { label: 'Nastavení', act: () => openSettings(openPause) }, ...quitRow());
   menu.open('pause', app.replay ? 'Pauza (záznam)' : 'Pauza', items, '', typeof note === 'string' ? note : '');
 }
@@ -315,6 +352,7 @@ function resultsTable() {
 }
 function openResults() {
   app.state = 'results';
+  if(world.trial)return openTrial();
   if(arena||cup){
     const R=world.race;
     cup?.finish(R);   // body poháru se připíšou až po dojetí všech aut; do té doby průběžné pořadí závodu (zbytek se dopočítá skrytě, viz frame)
@@ -509,7 +547,7 @@ function frame(now) {
       if (live) Input.read(players[i] ? players[i].dev : 'any', ci);
       view.backs[i] = live && !!ci.back;
     });
-    for (let i = loop.advance(world.arena?.slow>0?dt*.46:dt); i > 0; i--) { if (FREE && AUTO) autoDrive(k, world.track, c, world.T, world.props); world.step(); }   // jezdec řídí v každém kroku, jízda pak nezávisí na sn./s
+    for (let i = loop.advance(world.arena?.slow>0?dt*.46:dt); i > 0; i--) { if (FREE && AUTO) autoDrive(k, world.track, c, world.T, world.props); world.step(); world.trial?.step(); }   // jezdec řídí v každém kroku, jízda pak nezávisí na sn./s
     // po dojetí hráče se za chvíli ukážou výsledky; tabulka se doplňuje, jak dojíždějí ostatní
     const R = world.race;
     if (R && R.info.slice(0, Math.max(1, world.humans)).every((r) => r.fin)) {
@@ -518,9 +556,14 @@ function frame(now) {
         if(!arena && !AUTO && !app.replay && !ARGS.has('dev')){
           const before=records.completed;
           award=records.finish(last.cfg,R.info);
+          if(world.trial){
+            const k=world.karts[0],res=world.trial.finish(),medal=res.medal>world.trial.before?'Nová medaile: '+MEDALS[res.medal-1].name:'';
+            award=[medal,trials.save(last.cfg,world.track.len,res,world.trial.run,k.look,k.car,Date.now()),award].filter(Boolean).join(' · ');
+          }
           const gift=rewards.find(r=>r.tracks>before && r.tracks<=records.completed);
           if(gift)award=[award,'Odemčeno: '+gift.name].filter(Boolean).join(' · ');
         }
+        world.trial?.finish();
       }
       // všichni hráči jsou v cíli: po chvíli se ukážou výsledky (i v Grand Prix) a zbytek závodu se dopočítá zrychlenou simulací
       // (nejdéle 25 ms na snímek). Dopočítávání není vidět: výsledky zakrývají trať a stupně vítězů se ukážou až s konečným pořadím.

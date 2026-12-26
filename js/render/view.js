@@ -18,10 +18,12 @@ import { boxUV, skinMat } from './workshop-surfaces.js';
 // Čte stav simulace (World) a mezi dvěma kroky interpoluje podle alpha. Do simulace nezapisuje.
 import * as THREE from 'three';
 import { angDiff, clamp, damp, lerp } from '../core/util.js';
+import { STEP } from '../core/loop.js';
 import { mtLevel } from '../sim/kart.js';
 import { buildTrack } from './trackmesh.js';
 import { warmUp } from './predehrev.js';
 import { shadowFrustum } from './stiny.js';
+import { GhostView } from './duch.js';
 import { PropsView } from './propsmesh.js';
 import { splitRects, fitFov } from './layout.js';
 import { ItemsView, ITEM_COL, HELD, itemGeo, itemMat } from './itemsmesh.js';
@@ -443,6 +445,8 @@ export class View {
     }
     for(const m of this.karts)seeThrough(m.g);
     if(this.tyreMat)seeThroughMat(this.tyreMat);
+    for(const g of this.ghosts||[])g.dispose();
+    this.ghosts=(world.trial?.ghosts||[]).map(g=>new GhostView(this.scene,g,buildKart,LOOK[g.look],KART_SCALE));   // časovka
     // shadery celé tratě se připraví při nahrávání, ne až při prvním pohledu během jízdy
     const fresh=this.fresh;this.fresh=false;
     if(fresh)this.renderer.compile(this.scene,this.cams[0].cam);
@@ -583,6 +587,7 @@ export class View {
       }
       m.yaw = yaw;
     });
+    if(this.ghosts?.length){ const t=this.world.race.t+(alpha-1)*STEP; for(const g of this.ghosts)g.frame(t,dt,this.cams[0].cam.position,this.world.time); }
     // pneumatiky: matice z kol (po pózách aut), skrytá auta bez kol
     if(this.tyres.length){
       for(const m of this.karts)m.g.updateMatrixWorld(true);
