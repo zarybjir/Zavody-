@@ -3,7 +3,7 @@
 import { beltAt, laneState, laneMid, laneWidth } from '../sim/velryba.js';
 import { BAR, fanfare, drumPhase } from '../sim/symfonie.js';
 export const SONG = 'hudba-symfonie', SONG_LEN = 48;   // délka smyčky (s): 24 taktů
-const FILES = [SONG, 'klavesa', 'struna', 'xylofon', 'buben', 'fanfara', 'tik'], V = new URL(import.meta.url).search;
+const FILES = ['klavesa', 'struna', 'xylofon', 'buben', 'fanfara', 'tik'], V = new URL(import.meta.url).search;
 // akordy skladby po taktech, půltóny od c1 (stejné pořadí jako v hudbě)
 const Am = [9, 12, 16], F = [9, 12, 17], C = [7, 12, 16], G = [7, 11, 14], Dm = [9, 14, 17], E = [8, 11, 16], Em = [7, 11, 16], G2 = [11, 14, 19], C2 = [12, 16, 19];
 export const CHORDS = [Am, F, C, G, Am, F, Dm, E, F, G2, Em, Am, F, G2, C2, C2, Am, F, C2, G2, F, Dm, E, E];

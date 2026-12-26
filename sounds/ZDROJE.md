@@ -109,3 +109,24 @@ Zvažované náhrady (vše CC0, nestaženo do repa): závod – „Fun Cute Simp
 
 Půlnoční symfonie: `hudba-symfonie` (24 taktů, 120 úderů za minutu, smyčka 48 s začíná 0,05 s uvnitř souboru), `klavesa`, `struna`,
 `xylofon`, `buben`, `fanfara` a `tik` jsou vlastní skladba a nástroje složené výpočtem pro tuto hru, bez převzatých nahrávek.
+
+## Hudba podle prostředí
+
+Také Freesound, licence **CC0 1.0** ověřena v odpovědi API u každé nahrávky, staženy náhledy `preview-hq-mp3`. Úpravy: výřez na hranici taktu, zrychlení
+převzorkováním (tím i o něco vyšší tón), prolnutí švu 30 ms, hlasitost −18 LUFS (jeskyně −20), MP3 stereo 112 kb/s. Soubor má 0,05 s navíc na obou koncích smyčky,
+délky smyček jsou v `js/audio/hudba.js`. **Nikdo z lidí je zatím neposlechl**; výběr je podle značek, hodnocení, měření tempa a poslechu jazykovým modelem,
+který hodnotil i slyšitelnost švu. Skladby se stahují až při první jízdě v daném prostředí.
+
+| Soubor | Prostředí | Nahrávka | Autor | Odkaz | Úsek | Zrychlení | Tempo | Smyčka |
+|---|---|---|---|---|---|---|---|---|
+| hudba-louka.mp3 | Piškotová louka | Fun Happy Song | Seth_Makes_Sounds | https://freesound.org/people/Seth_Makes_Sounds/sounds/684614/ | takty 17–40 | ×1,08 | 129,6 BPM | 44,444 s |
+| hudba-mesto.mp3 | Bonbónové město | Funky Beats 2 | Ncone | https://freesound.org/people/Ncone/sounds/723173/ | celé | ×1,08 | 129,6 BPM | 66,667 s |
+| hudba-hora.mp3 | Cukrová hora | Video Game Music Seamless.wav | x1shi | https://freesound.org/people/x1shi/sounds/685206/ | takty 21–52 | ×1,1 | 132 BPM | 58,182 s |
+| hudba-vata.mp3 | Obláčky z cukrové vaty, Malinový motýl | Bubbglegum Pop Song | Seth_Makes_Sounds | https://freesound.org/people/Seth_Makes_Sounds/sounds/686610/ | takty 21–52 | ×1,12 | 128,8 BPM | 59,627 s |
+| hudba-kanon.mp3 | Čokoládový kaňon, Čokoládová spirála | Desert Snake | code_box | https://freesound.org/people/code_box/sounds/651670/ | celé | ×1,18 | 113,3 BPM | 33,898 s |
+| hudba-sopka.mp3 | Čokoládová sopka | Dope Video Game Boss Music | Seth_Makes_Sounds | https://freesound.org/people/Seth_Makes_Sounds/sounds/683457/ | takty 13–52 | ×1,08 | 129,6 BPM | 74,074 s |
+| hudba-tovarna.mp3 | Duhový cukrovar, Karamelový orloj | Electro Swing Vinyl Sound Music (Step to It) | SG80_MED1A | https://freesound.org/people/SG80_MED1A/sounds/789403/ | takty 9–48 | ×1,2 | 120 BPM | 80,0 s |
+| hudba-velryba.mp3 | Limonádová velryba | crazy accordions loop | LagMusics | https://freesound.org/people/LagMusics/sounds/654167/ | takty 19–54 | bez změny | 140 BPM | 61,714 s |
+| hudba-jeskyne.mp3 | Pendreková jeskyně a propast | Moody Mysterious 80s Inspired Electronic Music (Climbing Through the Matrix) | SG80_MED1A | https://freesound.org/people/SG80_MED1A/sounds/789406/ | takty 29–60 | ×1,1 | 132 BPM | 58,182 s |
+| hudba-pernik.mp3 | Perníkové městečko | Rabbit Bop | code_box | https://freesound.org/people/code_box/sounds/575759/ | celé | ×1,18 | 118 BPM | 32,542 s |
+| hudba-arena.mp3 | aréna | Happy Summer EDM Song | Seth_Makes_Sounds | https://freesound.org/people/Seth_Makes_Sounds/sounds/687014/ | takty 33–80 | ×1,06 | 135,7 BPM | 84,906 s |

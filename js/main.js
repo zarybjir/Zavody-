@@ -185,7 +185,7 @@ function option(key) {
 }
 // obrazovka nastavení jedné kategorie; řádky se berou ze schématu
 const CATS = [['hra', 'Závod', 'options', 'Změny platí od nového závodu.'], ['grafika', 'Grafika', 'gfx', 'Kvalita grafiky se projeví po novém načtení hry. Dynamické rozlišení snižuje ostrost obrazu, když hra neběží plynule.'],
-  ['zvuk', 'Zvuk', 'sound', 'Motor a efekty se tvoří přímo ve hře; hudba zatím není.'],
+  ['zvuk', 'Zvuk', 'sound', 'Každé prostředí má vlastní hudbu. V posledním kole zrychlí, v pauze se ztiší.'],
   ['pad', 'Ovladač', 'pad', 'Vibrace vyžadují podporu ovladače i prohlížeče. Mapování platí pro všechny hráče. A potvrzuje, B vrací zpět. Nintendo má A vpravo a B dole. Pauza: START / +.'], ['dotyk', 'Dotyk', 'touch', '']];
 function openCat(cat, back) {
   const [, title, id, note] = CATS.find((c) => c[0] === cat);
@@ -576,7 +576,9 @@ function frame(now) {
       if (cup && !cup.scored && R.phase === 'done' && menu.id === 'results') openResults();   // pohár: po dojetí všech aut body a celkové pořadí
     }
   }
-  Sound.frame(running && !menu.isOpen && !fast);
+  // pozastavený závod (i s otevřeným nastavením) si nechá svou hudbu
+  if (!menu.isOpen || menu.id === 'pause') app.held = menu.isOpen; else if (menu.id !== 'settings' && !CATS.some((q) => q[2] === menu.id)) app.held = false;
+  Sound.frame(running && !menu.isOpen && !fast, !menu.isOpen ? 'zavod' : app.held ? (menu.id === 'sound' ? 'zavod' : 'pauza') : 'menu');
   if(Settings.data.rumble && running && !menu.isOpen && !fast && !AUTO && !app.replay && document.hasFocus())
     rumble.frame(Input.pads(),players,Input.last,world,now);
   else rumble.stop();

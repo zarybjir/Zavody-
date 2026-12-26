@@ -1,10 +1,11 @@
 {
-  "build": 180,
-  "version": "1.26.0",
+  "build": 181,
+  "version": "1.27.0",
   "date": "2026-12-26",
   "notes": [
-    "Nový režim Časovka: dvě kola bez soupeřů proti duchům bronzové, stříbrné a zlaté medaile na každé trati.",
-    "Nejlepší jízda se uloží a příště jede vedle jako vlastní duch; ukazatel nahoře průběžně hlásí náskok nebo ztrátu.",
-    "Čas lepší než duch získá jeho medaili. Duchy lze v nabídce Časovky vybrat nebo vypnout."
+    "Každé prostředí má vlastní hudbu: louka, město, hora, vata, kaňon, sopka, továrna, velryba, jeskyně, perníkové městečko i aréna.",
+    "V posledním kole a na konci arény hudba zrychlí.",
+    "V pauze se skladba jen ztiší a po návratu pokračuje, dosud začínala od začátku.",
+    "Hudba se stahuje až se svou tratí."
   ]
 }
