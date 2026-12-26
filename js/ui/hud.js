@@ -3,7 +3,7 @@ import {gear} from '../sim/weapons.js';
 import { target, bounds, SHOOT } from '../sim/arena.js';
 import { toLocal } from '../sim/plan.js';
 // nápověda k předmětům v aréně (střelecké režimy)
-const ARENA_HINT={2:'past za auto',3:'střela letí rovně · míř na soupeře',4:'v ruce chrání · stiskem štít, dotykem srazíš soupeře'};
+const ARENA_HINT={2:'past za auto',3:'střela letí rovně, bez navádění',4:'chrání i v ruce · po použití srazí soupeře dotykem'};
 // ---------- HUD: pořadí, kolo, čas, minimapa, hlášení uprostřed obrazovky, stavový řádek ----------
 // Při hře více hráčů má každý výřez obrazovky vlastní panel; minimapa je společná.
 // Čte stav světa a závodu, nic do nich nezapisuje. Texty se do stránky zapisují jen při změně.
@@ -13,6 +13,7 @@ import { LOOK } from '../render/view.js';
 import { ITEM, SHIELD, SYRUP } from '../sim/items.js';
 import { threat } from '../sim/hrozba.js';
 import { ITEM_COL } from '../render/itemsmesh.js';
+import { ARENA_ROLL, GEAR } from '../render/bonusy.js';
 import { Assets } from '../render/assets.js';
 import { Input } from '../input/input.js';
 
@@ -114,9 +115,9 @@ export class Hud {
         this.set(P.line,status.join(' · '));
       }
       // trvající účinky: ikona s ubývajícím kruhem (štít, magnet, želé gumy, sirup)
-      if (P.ucinky) [[k.shield, SHIELD, 4], [k.magnetT, 10, 5], [k.gripT, 8, 8], [k.syrupT, SYRUP, 9]].forEach(([v, full, id], j) => {
+      if (P.ucinky) [[k.shield, SHIELD, 4], [k.magnetT, 10, 5], [k.gripT, 8, 8], w.arena ? [k.slowIce, 2.2, 'led'] : [k.syrupT, SYRUP, 9]].forEach(([v, full, id], j) => {
         const e = P.ucinky.children[j], on = v > 0 && !k.out, st = P.uc ||= [-1, -1, -1, -1], q = on ? Math.max(1, Math.round(Math.min(1, v / full) * 60)) : 0; if (st[j] === q) return;
-        if (!(st[j] > 0) !== !on || st[j] < 0) { e.hidden = !on; if (on && Assets.ui[ITEM[id].id]) e.firstChild.style.backgroundImage = `url("${Assets.ui[ITEM[id].id]}")`; }
+        if (!(st[j] > 0) !== !on || st[j] < 0) { e.hidden = !on; const src = Assets.ui[ITEM[id]?.id || id]; if (on && src) e.firstChild.style.backgroundImage = `url("${src}")`; }
         st[j] = q; e.style.setProperty('--zbyva', q * 6 + 'deg'); e.classList.toggle('konec', on && v < 1.5 && full > 3);
       });
       let big = '';
@@ -135,10 +136,10 @@ export class Hud {
         const gems=A.mode==='gems',o0=target(w,k);
         const status={
           heist:[k.score+' ♦','Náklad '+k.cargo+'/8'+(o0===A.bank?' · Trezor':'')],
-          potato:[k.lives+' ♥',(A.bomb===i?'Předej! +5 % · ':'Ujeď! ')+A.fuse.toFixed(1)+' s'],
+          potato:[k.lives+' ♥',(A.bomb===i?'Bomba · +5 % · ':'Únik · ')+A.fuse.toFixed(1)+' s'],
           smash:[k.lives+' ♥',k.damage+' % · '+k.hits+' KO'],
           last:[k.lives+' ♥','Přežij'],
-          hill:[k.heldTime.toFixed(1)+' s',(A.controller===i?'Držíš zónu':A.challenged?'Boj o zónu':'Zóna')+' · '+Math.ceil(15-Math.max(0,R.t)%15)+' s']
+          hill:[k.heldTime.toFixed(1)+' s',(A.controller===i?'Zóna obsazena':A.challenged?'Boj o zónu':'Zóna')+' · '+Math.ceil(15-Math.max(0,R.t)%15)+' s']
         }[A.mode];
         // v Čokoládovně ukazuje šipka cestu (rampy, mosty), ne vzdušnou čarou
         const o=o0&&Math.abs(o0.y-k.y)>3?A.plan.waypoint(k,o0):o0;
@@ -149,11 +150,11 @@ export class Hud {
         this.set(c[3],Math.ceil(A.seconds-Math.max(0,R.t))+' s');
         this.set(c[4],(np>1?'H'+(i+1)+' ':'')+(status?status[1]:king?(A.owner===i?'Koruna!':A.owner<0?'Střed':w.karts[A.owner].name):gems?'Lov krystalů':'Zásahy '+k.hits));
         const key=Input.itemKey(this.devs[i]||'any');
-        const act=SHOOT(A.mode)?(k.shield>0?'Štít '+Math.ceil(k.shield)+' s · najeď do soupeře':k.item?'Použij: '+key:k.itemT>0?'Losuji…':'Jeď pro dárek'):(k.reload?'Výpad za '+k.reload.toFixed(1)+' s':'Výpad · '+key);
-        this.set(P.line,k.out?(k.respawn>0&&(A.mode==='blitz'||k.lives)?'Nový start':'Sleduješ vedoucí auto'):floor+arrow+'  '+act);
+        const act=SHOOT(A.mode)?(k.shield>0?'Štít '+Math.ceil(k.shield)+' s · srazí dotykem':k.item?'Použití: '+key:k.itemT>0?'Losování…':'Dárek'):(k.reload?'Výpad za '+k.reload.toFixed(1)+' s':'Výpad · '+key);
+        this.set(P.line,k.out?(k.respawn>0&&(A.mode==='blitz'||k.lives)?'Nový start':'Pohled na vedoucí auto'):floor+arrow+'  '+act);
         if(k.out)big=(A.mode==='blitz'||k.lives)?'Návrat za '+Math.ceil(k.respawn):'Vyřazen';
         else if(k.falling>0)big='Propad!';
-        else if(k.exposure>0)big=A.mode==='last'?'Vrať se! '+(2-k.exposure).toFixed(1):'Za hranou!';
+        else if(k.exposure>0)big=A.mode==='last'?'Návrat do zóny '+(2-k.exposure).toFixed(1):'Za hranou!';
         else if(k.msgT>0)big=k.msg;
         else if(A.mode==='potato'&&A.bomb===i&&A.fuse<3)big='Bomba '+A.fuse.toFixed(1);
         else if(k.spinT>0)big='Zásah!';
@@ -175,14 +176,14 @@ export class Hud {
       } else if(!pulse) P.big.classList.remove('launch');
       this.set(P.big, menu ? '' : big);
       // držený předmět (při losování se střídají barvy)
-      const it = k.itemT > 0 ? -1 : k.item, roll = it < 0 ? 1 + (w.tick >> 3) % (ITEM.length-1) : 0;
+      const it = k.itemT > 0 ? -1 : k.item, roll = it < 0 ? w.arena ? ARENA_ROLL[(w.tick >> 3) % ARENA_ROLL.length] : 1 + (w.tick >> 3) % (ITEM.length-1) : 0;
       if (it !== P.it || roll || it===6 || (w.arena && P.ch!==k.charges)) {
         const extra=w.arena&&gear[it];
         P.ch=k.charges;
         if (P.item.classList) { P.item.classList.toggle('losuje', it < 0); if (it > 0 && P.it !== it) { P.item.classList.remove('novy'); void P.item.offsetWidth; P.item.classList.add('novy'); } }
         P.it = it; P.item.hidden = !it; this.set(P.item.children[1], extra?extra[0]:it > 0 ? ITEM[it].name+(it===6?' ×'+(k.charges||3):w.arena&&k.charges>1?' ×'+k.charges:'') : ''); this.set(P.item.children[2], extra?extra[1]:it > 0 ? (w.arena?ARENA_HINT[it]:ITEM[it].hint) : '');
         // ikona předmětu, když je načtená; jinak (a při losování) barevné kolečko
-        const icon = extra?null:it > 0 ? Assets.ui[ITEM[it].id] : it < 0 ? Assets.ui[ITEM[roll].id] : null, st = P.item.children[0].style;
+        const now = it > 0 ? it : roll, icon = now ? Assets.ui[w.arena && GEAR[now] || ITEM[now].id] : null, st = P.item.children[0].style;
         if (it) { st.background = icon ? `center / 84% no-repeat url("${icon}")` : hex(extra?extra[2]:ITEM_COL[it > 0 ? it : roll]); }
       }
     });

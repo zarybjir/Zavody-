@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { workshop } from './workshop.js';
+import { bonusGeo, bonusMat } from './bonus-modely.js';
 import { piece } from './workshop-surfaces.js';
 
 const gold=0xffbb29,red=0xe82f45,teal=0x16bfbf,white=0xfff5df,ink=0x342040,ice=0x75eaff;
@@ -25,12 +26,11 @@ function model(p,q){
       box(gold,0,2.88,0,8,.28,5);
       for(let j=0;j<7;j++)egg([white,gold,red][j%3],(j%3-1)*2,3+(j===6?.9:0),j===6?0:j<3?-1:1,1.12,1.1,1.1);
     }
-  }else if(k==='ball'||k==='bomb'){
-    const r=k==='ball'?4.5:1;
-    egg(k==='ball'?0x9befff:ink,0,r,0,r,r,r);
-    ring(k==='ball'?0xffffff:red,0,r,0,r,.09*r,'y');
+  }else if(k==='ball'){
+    const r=4.5;
+    egg(0x9befff,0,r,0,r,r,r);
+    ring(0xffffff,0,r,0,r,.09*r,'y');
     egg(white,-.33*r,1.55*r,.76*r,.14*r,.26*r,.09*r);
-    if(k==='bomb'){pipe(gold,0,2,0,.4,.4);box(ink,0,2.4,0,.15,.65,.15,-.4);egg(red,.18,2.75,0,.35,.35,.35);}
   }else if(k==='disc'||k==='jet'||k==='cannon'){
     const r=a/2;
     pipe(ink,0,-.25,0,r,.55);
@@ -102,17 +102,13 @@ export function battleView(w,q){
   const border=['last','smash'].includes(A.mode)?instances(root,new T.BoxGeometry(),160,new T.MeshBasicMaterial()):null;
   const marker=['heist','hill'].includes(A.mode)?halo(root,A.mode==='hill'?12:8,gold):null;
   const flag=marker?halo(root,1.7,gold):null;
-  const bomb=A.mode==='potato'?model({kind:'bomb'},q):null;
-  if(bomb)root.add(bomb);
-  const debris=instances(root,new T.BoxGeometry(),16*14);
-  const cream=instances(root,new T.SphereGeometry(1,8,5),16*8);
+  const bomb=A.mode==='potato'?new T.Mesh(bonusGeo('bomba'),bonusMat()):null;
+  if(bomb){bomb.userData.shared=true;root.add(bomb);}
   function put(m,x,y,z,a,b,c,hue,angle=0,spin=0){
     pose.position.set(x,y,z);pose.scale.set(a,b,c);pose.rotation.set(spin,angle,spin*.5);pose.updateMatrix();
     m.setColorAt(m.count,color.setHex(hue));m.setMatrixAt(m.count++,pose.matrix);
   }
-  let after=0;
-  root.userData.update=(dt=0)=>{
-    if(w.race.phase==='done')after+=dt*.52;
+  root.userData.update=()=>{
     const t=w.time;
     machines.forEach((m,i)=>{
       const p=A.moving[i],k=p.kind;
@@ -142,8 +138,7 @@ export function battleView(w,q){
       flag.position.set(o.x,o.y+5+Math.sin(3*t)*.4,o.z);flag.rotation.set(Math.PI/2,t,0);
     }
     if(bomb){
-      const k=w.karts[A.bomb];bomb.position.set(k.x,k.y+5.25,k.z);bomb.scale.setScalar(.76+.08*Math.sin(t*(A.fuse<3?17:6)));
-      bomb.material.emissive.setHex(A.fuse<3?0x820912:0x260516);
+      const k=w.karts[A.bomb];bomb.position.set(k.x,k.y+5.1,k.z);bomb.rotation.y=t*1.5;bomb.scale.setScalar(1.25+(A.fuse<3?.2:.07)*Math.sin(t*(A.fuse<3?17:6)));
     }
     if(border){
       border.count=0;
@@ -154,17 +149,7 @@ export function battleView(w,q){
         put(border,x,y+1,z,l*.94,i%4?1:2.6,.38,i%4?0xff314f:0xffba57,rot);
       }
     }
-    debris.count=cream.count=0;
-    for(const e of A.fx){
-      const u=(e.t+after)/.65;if(u>=1)continue;
-      for(let i=0;i<14;i++){
-        const a=i*2.4,d=e.r*u*(.55+.45*(i%3)/2),s=(1-u)*.6;
-        const x=e.x+Math.sin(a)*d,z=e.z+Math.cos(a)*d,h=e.y+.9+u*(1-u)*(9+i%5);
-        put(debris,x,h,z,s,s*.54,s*1.5,i%2?e.color:gold,a,8*u);
-        if(i%2)put(cream,x,h-.66,z,s,s*1.7,s,white,a,8*u);
-      }
-    }
-    for(const m of [debris,cream,border])if(m){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
+    for(const m of [border])if(m){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
   };
   return root;
 }

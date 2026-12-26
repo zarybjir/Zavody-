@@ -1,4 +1,4 @@
-import { project, finishMaterial, surfaceMap } from './workshop-surfaces.js';
+import { project, finishMaterial } from './workshop-surfaces.js';
 import {gear} from '../sim/weapons.js';
 // ---------- Vykreslení předmětů: krabice na trati, pasti a střely ----------
 // Čte world.items (js/sim/items.js). Krabice a rybičky mají pevný počet; pasti a střely vznikají a zanikají, jejich sítě se
@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { modelParts, mergeParts } from './merge.js';
 import { Assets } from './assets.js';
 import { bonusGeo, bonusMat, GIFT_COL } from './bonus-modely.js';
-import { bonusSamples } from './bonusy.js';
+import { bonusSamples, GEAR } from './bonusy.js';
 
 // síť modelu předmětu (tools/blender/predmety.py), případně zabarvená; sdílí se mezi závody a neruší se. Bez modelu null.
 const cache = new Map();
@@ -25,7 +25,7 @@ export function itemMat(kind='glaze'){
   }
   return finishes.get(kind);
 }
-const O = new THREE.Object3D(), AX = new THREE.Vector3(), QR = new THREE.Quaternion();
+const O = new THREE.Object3D(), AX = new THREE.Vector3(), QR = new THREE.Quaternion(), UPV = new THREE.Vector3(0, 1, 0);
 // záře s paprsky za dárkovou krabicí: je vidět zdálky a odliší krabici od ozdob u trati; všechny krabice jedním voláním
 function halo(n) {
   if (!n) return null;
@@ -75,19 +75,11 @@ export class ItemsView {
       g.position.set(f.x, f.y + 0.9, f.z); scene.add(g); return g;
     });
   }
-  // střela z arénových zbraní
-  shot(weapon) {
-    this.special??=new Map();
-    if(!this.special.has(weapon)){
-      const geo=weapon===9?new THREE.TorusGeometry(1.75,.65,9,24):weapon===8?new THREE.OctahedronGeometry(1.15):weapon===6?new THREE.CylinderGeometry(.3,1,.95,16):new THREE.IcosahedronGeometry(1,2);
-      this.special.set(weapon,[geo,new THREE.MeshPhongMaterial({map:surfaceMap(weapon===9?'sugar':'glaze'),color:gear[weapon][2],shininess:80})]);
-    }
-    return new THREE.Mesh(...this.special.get(weapon));
-  }
+  // střela nebo bomba z arénových zbraní
+  shot(weapon) { const m = new THREE.Mesh(bonusGeo(GEAR[weapon]), bonusMat()); m.castShadow = true; return m; }
   // vzory předmětů, které během závodu teprve vzniknou (pasti, střely) – pro přípravu při nahrávání
   samples() {
-    const m = bonusSamples();
-    if (this.world.arena) for (const k in gear) m.push(this.shot(+k));
+    const m = bonusSamples(this.world.arena);
     return m;
   }
   frame(dt) {
@@ -113,8 +105,11 @@ export class ItemsView {
         m.userData.born = t; if (e.type === 'pud' || e.type === 'ball') m.traverse((o) => { o.castShadow = true; }); this.scene.add(m); this.map.set(e, m);
       }
       m.position.set(e.x, e.y + (e.type === 'pud' ? (this.mPud ? 0 : 0.12) : 0.6), e.z);
-      if(e.weapon===9){m.rotation.y=Math.atan2(e.vx,e.vz)+Math.PI/2;m.rotation.z+=dt*8;m.position.y+=1.55;}
-      else if(e.type==='mine'){m.scale.setScalar(1+.22*Math.sin(20*e.life));m.position.y+=.36;}
+      if (e.weapon === 9) {   // kobliha se valí na hraně
+        m.userData.roll = (m.userData.roll || 0) + dt * 14; m.rotation.set(0, Math.atan2(e.vx, e.vz), 0); m.rotateX(m.userData.roll); m.rotateZ(Math.PI / 2); m.scale.setScalar(2.35); m.position.y += 1.5;
+      } else if (e.weapon === 6) { QR.setFromUnitVectors(UPV, AX.set(-e.vx, 0, -e.vz).normalize()); m.quaternion.copy(QR); m.scale.setScalar(1.15); m.position.y += 0.4; }
+      else if (e.weapon === 8) { m.rotation.x += dt * 9; m.rotation.y += dt * 6; m.scale.setScalar(1.15); m.position.y += 0.4; }
+      else if(e.type==='mine'){const q = 1 - e.life / 2; m.scale.setScalar(1.35 + 0.35 * q + (0.06 + 0.12 * q) * Math.sin((2 - e.life) * (10 + 16 * q))); m.position.y += 0.5;}
       else if (e.type === 'ball') {   // kutálí se ve směru letu
         const v = Math.hypot(e.vx, e.vz) || 1; AX.set(e.vz / v, 0, -e.vx / v); QR.setFromAxisAngle(AX, dt * Math.min(16, v / 0.62)); m.quaternion.premultiply(QR); m.scale.setScalar(1.12);
       } else if (e.type === 'pud') {   // po dopadu na trať se šlehačka zhoupne, pak se jen jemně chvěje
@@ -125,7 +120,6 @@ export class ItemsView {
   }
   dispose() {
     this.halo?.userData.dispose();
-    this.special?.forEach(([g,m])=>{g.dispose();m.dispose();});
     for (const g of this.fish) g.removeFromParent(); for (const m of this.inst) { m.removeFromParent(); m.dispose(); } this.gFish.dispose(); this.gTail.dispose(); this.mats.fish.dispose(); this.mats.gold?.dispose(); for (const m of this.map.values()) m.removeFromParent(); this.map.clear();
     for (const g of [this.gEye, this.gPud, this.gTop, this.gBall]) g.dispose();
     for (const m of [this.mats.pud, this.mats.ball, this.mats.eye, this.mats.fin]) m.dispose();

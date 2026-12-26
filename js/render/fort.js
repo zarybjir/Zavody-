@@ -1,5 +1,6 @@
 // Koruna (Král arény) a balónky na autech (Balónková liga, Na vyřazení).
 import * as T from 'three';
+import { bonusGeo, bonusMat } from './bonus-modely.js';
 import { workshop } from './workshop.js';
 
 const milk=0xfff0c3, cherry=0xd8295a, gold=0xffb52b, mint=0x27bbae, cocoa=0x682640;
@@ -17,12 +18,5 @@ export function crown(){
 }
 export function balloons(m){
   m.balloons=[];
-  for(const side of [-1,0,1]){
-    const {egg,add,finish}=workshop(true);
-    const x=side*.53,y=side?2.16:2.56;
-    egg([0xff335b,0xffc42c,0x24dbd8][side+1],x,y,-.55,.26,.34,.26);
-    add(new T.CylinderGeometry(.012,.012,y-1,4).rotateZ(-side*.24),0xffeed4,x*.5,(y+.7)/2,-.55);
-    const b=new T.Mesh(finish(),new T.MeshPhongMaterial({vertexColors:true,shininess:26}));
-    m.g.add(b);m.balloons.push(b);
-  }
+  for(let i=0;i<3;i++){const b=new T.Mesh(bonusGeo('balonek'+i),bonusMat());b.userData.shared=true;m.g.add(b);m.balloons.push(b);}
 }

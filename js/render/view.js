@@ -4,7 +4,6 @@ import { EDGE } from '../sim/track.js';
 import { introShot } from './intro.js';
 import { shower } from './breeze.js';
 import {battleView,crumble} from './battle.js';
-import {gear} from '../sim/weapons.js';
 import {buildFactory} from './factory.js';
 import {inside,level} from '../sim/plan.js';
 import { machines } from './playground.js';
@@ -248,10 +247,10 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
     for (const sx of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.75, 0.06), lam(0xe0608c)); st.position.set(sx * 0.45, -0.38, 0.1); wing.add(st); }
   }
   // štít, plameny, magnet, vlna, želé gumy a předmět v ruce (bonusy.js)
-  const {bubble,flame,wave,magnet,held,grip,orbit,cloud}=kartBonus(g,body,wheels,jet,gripGlow(wheels));
+  const {bubble,flame,wave,magnet,held,grip,orbit,cloud,frost}=kartBonus(g,body,wheels,jet,gripGlow(wheels));
   const shadow=softKartShadow();
   g.scale.setScalar(KART_SCALE);
-  return { jet, track:Math.abs(W4[2]), chassis, simple, scarf, lamps, tyreKey: simple+':'+color+':'+car, g, body, drv, head, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, wave, magnet, grip, orbit, cloud, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
+  return { jet, track:Math.abs(W4[2]), chassis, simple, scarf, lamps, tyreKey: simple+':'+color+':'+car, g, body, drv, head, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, wave, magnet, grip, orbit, cloud, frost, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
 }
 
 // ---------- kamera za autem ----------
@@ -501,7 +500,7 @@ export class View {
       m.drv.rotation.y=damp(m.drv.rotation.y,-k.steer*.10,8,dt);
       m.drv.position.y=m.seatPivot+(ambientFx?pose.driverBob:0);
       m.body.rotation.y = k.spinT > 0 ? (1 - k.spinT) * Math.PI * 4 : 0;   // po zásahu se auto dvakrát otočí
-      poseBonus(m,k,this.world,KART_SCALE,(id)=>gear[id],ambientFx,this.karts);
+      poseBonus(m,k,this.world,KART_SCALE,ambientFx,this.karts);
       m.spin = (m.spin + k.vf * dt / 0.395) % (2*Math.PI);
       // Stejných šest jisker pro náraz, závětří i výfuk. Náraz vychází z místa kontaktu.
       for (const s of m.stars) {

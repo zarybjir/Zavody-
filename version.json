@@ -1,11 +1,10 @@
 {
-  "build": 184,
-  "version": "1.30.0",
+  "build": 185,
+  "version": "1.31.0",
   "date": "2026-12-26",
   "notes": [
-    "Magnet táhne k nejbližšímu autu vpředu a po dotažení přidá zrychlení",
-    "Želé gumy drží plnou rychlost i mimo silnici",
-    "Nový bonus sirupový déšť zpomalí všechna auta vpředu, nahrazuje zeď",
-    "Lízátkový štít při použití krátce zrychlí"
+    "Nové modely a ikony arénových zbraní: přísavka, ledová střela, obří kobliha a časovaná bomba",
+    "Nové efekty v arénách: vlny, výbuchy, námraza na autě a varovné kruhy kolem bomby",
+    "Texty v arénách mají neutrální tón"
   ]
 }

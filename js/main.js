@@ -281,10 +281,10 @@ function battle(){
   const modes=Object.keys(MODES);
   const rules={
     ...Object.fromEntries(Object.entries(battles).map(([m,[,rule]])=>[m,rule])),
-    blitz:'Za 90 s získej nejvíc zásahů. Seber dárek a vystřel klubíčko nebo polož past – náraz balónky nebere. Po ztrátě tří balónků se za 2 s vrátíš.',
-    king:'Seber korunu uprostřed nebo dotykem držitele. Za 90 s ji drž nejdéle.',
-    gems:'Sbírej krystaly po dobu 90 s. Velký uprostřed má cenu tří bodů.',
-    balloons:'Máš tři balónky. Sbírej dárky a střílej, náraz balónky nebere. Vyhrává poslední auto nebo nejvíc balónků po 120 s.'
+    blitz:'Vyhrává nejvíc zásahů za 90 s. Zbraně jsou v dárcích, náraz balónky nebere. Po ztrátě tří balónků se auto za 2 s vrátí.',
+    king:'Koruna leží uprostřed, držiteli se bere dotykem. Vyhrává nejdelší držení za 90 s.',
+    gems:'Sbírání krystalů po dobu 90 s. Velký uprostřed má cenu tří bodů.',
+    balloons:'Každé auto má tři balónky. Zbraně jsou v dárcích, náraz balónky nebere. Vyhrává poslední auto nebo nejvíc balónků po 120 s.'
   };
   const keys=[...new Set((nextPlayers||[{dev:'any'}]).map((p)=>Input.itemKey(p.dev)))].join(' / ');   // tlačítko výpadu podle zařízení hráčů
   menu.open('battle','Arény',[

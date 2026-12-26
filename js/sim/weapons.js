@@ -1,11 +1,11 @@
 import {burst,distance,notice} from './battle.js';
 export const gear={
-  5:['Magnet','Stáhne okolní auta k sobě',0xd890ff],
-  6:['Přísavka','Přitáhne tě k zasaženému autu',0xff6852],
-  7:['Odrazová vlna','Odhodí auta do 14 metrů',0x71ffd5],
-  8:['Ledová střela','Zpomalí zasažené auto',0x6edcff],
-  9:['Obří kobliha','Proletí skrz víc soupeřů',0xff8eba],
-  10:['Časovaná bomba','Za 2 s vybuchne za autem',0xffad33]
+  5:['magnet','stáhne okolní auta k sobě',0xd890ff],
+  6:['přísavka','přitáhne k zasaženému autu',0xff6852],
+  7:['odrazová vlna','odhodí auta do 14 metrů',0x71ffd5],
+  8:['ledová střela','zpomalí zasažené auto',0x6edcff],
+  9:['obří kobliha','proletí skrz víc soupeřů',0xff8eba],
+  10:['časovaná bomba','za 2 s vybuchne za autem',0xffad33]
 };
 export const missile=id=>[3,6,8,9].includes(id);
 export function trick(w,k,label){

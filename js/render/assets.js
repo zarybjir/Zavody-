@@ -140,7 +140,7 @@ export const Assets = {
     for (const key of ['more', 'hlubina', 'dno', 'kuze', 'odraz']) { const file = `tex/velryba-${key}.webp`;
       jobs.push(withTimeout(image(file), 25000).then((img) => { if (img) this.tex['v-' + key] = plain(img, aniso, key === 'more' || key === 'hlubina' ? cap * 1.5 : cap); else this.missing.push(file); })); }
     // Obloha je procedurální, bez externí textury.
-    for (const name of ['bonbon', 'slehacka', 'klubicko', 'stit', 'magnet', 'trojka', 'vlna', 'gumy', 'sirup', 'krabice', 'rybicka', ...Array.from({ length: 11 }, (x, i) => 'j' + i)])
+    for (const name of ['bonbon', 'slehacka', 'klubicko', 'stit', 'magnet', 'trojka', 'vlna', 'gumy', 'sirup', 'prisavka', 'led', 'kobliha', 'bomba', 'krabice', 'rybicka', ...Array.from({ length: 11 }, (x, i) => 'j' + i)])
       jobs.push(withTimeout(image('ui/' + name + '.png'), 8000).then((img) => { if (img) this.ui[name] = img.src; }));
     // Nejdřív povrchy a obloha, aby je desítky modelů na pomalém připojení nevytlačily.
     await Promise.all(jobs); jobs.length = 0;

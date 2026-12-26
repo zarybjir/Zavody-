@@ -2,18 +2,18 @@
 import { STEP } from '../core/loop.js';
 import { clamp } from '../core/util.js';
 export const battles={
-  smash:['Demolice','Nárazy zvyšují poškození a sílu odhození. Vytlač soupeře za červený okraj. Máš tři životy.'],
-  potato:['Horká brambora','S bombou jedeš o 5 % rychleji. Předej ji nárazem do výbuchu (15 až 12 s). Máš dva životy.'],
-  hill:['Král kopce','Drž se nejblíž středu zlaté zóny. Každých 15 s se přesune. Vytlač ostatní ven.'],
-  heist:['Loupež','Sbírej sladkosti a odvez je do zlatého trezoru. Tvrdým nárazem vyrazíš soupeři část nákladu.'],
-  last:['Poslední přeživší','Červený okraj se uzavírá. Vrať se do dvou sekund, než spadneš do propasti. Máš jediný život.']
+  smash:['Demolice','Nárazy zvyšují poškození a sílu odhození. Cílem je vytlačit soupeře za červený okraj. Tři životy.'],
+  potato:['Horká brambora','Auto s bombou jede o 5 % rychleji. Bomba se předává nárazem, vybuchne za 15 až 12 s. Dva životy.'],
+  hill:['Král kopce','Boduje auto nejblíž středu zlaté zóny. Zóna se každých 15 s přesune. Soupeře lze vytlačit ven.'],
+  heist:['Loupež','Sladkosti se sbírají a vozí do zlatého trezoru. Tvrdý náraz vyrazí soupeři část nákladu.'],
+  last:['Poslední přeživší','Červený okraj se uzavírá. Za okrajem zbývají dvě sekundy na návrat, pak auto spadne do propasti. Jediný život.']
 };
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const near=(a,b,r)=>distance(a,b)<r&&Math.abs(a.y-b.y)<3;
 export const knockout=m=>['potato','last','smash','balloons'].includes(m);
 export function burst(A,p,color=0xff9944,r=4){
   if(A.fx.length>=16)A.fx.shift();
-  A.fx.push({x:p.x,y:p.y,z:p.z,r,color,t:0});
+  A.fx.push({x:p.x,y:p.y,z:p.z,r,color,t:0,weapon:p.weapon});   // weapon jen u vln a výbuchů (podle toho se kreslí)
 }
 export function notice(k,msg){k.msg=msg;k.msgT=.85;}
 export function initBattle(w){
@@ -75,7 +75,7 @@ export function battleHit(w,a,b,nx,nz,va,vb){
     A.bomb=A.bomb===a.id?b.id:a.id;A.lock=1.25;
     // Jedno prodloužení na bombu. Dvojice si ji nemůže přehazovat donekonečna.
     if(A.grace&&A.fuse<3){A.fuse=3;A.grace=false;}
-    notice(w.karts[A.bomb],'Máš bombu!');burst(A,v,0xff4545);
+    notice(w.karts[A.bomb],'Bomba!');burst(A,v,0xff4545);
   }
   if(v.smashT>0||v.immune>0)return;
   if(A.mode==='heist'&&va+vb>10){spill(w,v);v.smashT=.5;}

@@ -3,6 +3,7 @@
 // Částice počítá grafická karta: každá se zapíše jednou při vzniku a všechny se kreslí jedním voláním.
 import * as THREE from 'three';
 import { bonusGeo, bonusMat, GIFT_COL } from './bonus-modely.js';
+import { gear } from '../sim/weapons.js';
 import { ITEM, SYRUP as SYRUP_T } from '../sim/items.js';
 
 const TAU = Math.PI * 2, C = new THREE.Color(), rnd = Math.random, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -89,11 +90,11 @@ function surge() {
   const m = part(once('vlna', () => {
     const pos = [], idx = [], U = 9, N = 200; for (let i = 0; i <= U; i++) for (let j = 0; j <= N; j++) { pos.push(i / U, j / N, 0); if (i < U && j < N) { const b = i * (N + 1) + j; idx.push(b, b + N + 1, b + 1, b + 1, b + N + 1, b + N + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
-  }), own('vlna', { uR: { value: 1 } }, `uniform float uR; uniform float uT; uniform float uA; varying vec3 vP;
+  }), own('vlna', { uR: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) } }, `uniform float uR; uniform float uT; uniform float uA; varying vec3 vP;
       void main(){ float u=position.x, a=position.y*6.2831853, k=.5+.5*sin(a*17.+2.*sin(a*4.)), big=.75+.25*sin(a*7.+uT*9.); float H=(1.35*big+.38*k)*(.35+.65*uA)*smoothstep(0.,1.6,uR), W=min(uR,2.3);
         float r=uR-W*(1.-u)+.42*k*smoothstep(.55,1.,u); float h=H*pow(u,1.7)*(1.-.34*smoothstep(.86,1.,u)); vP=vec3(u,a,k); gl_Position=projectionMatrix*modelViewMatrix*vec4(sin(a)*r,h,cos(a)*r,1.); }`,
-    `uniform float uA; uniform float uT; varying vec3 vP;
-      void main(){ float u=vP.x, line=.5+.5*sin(vP.y*42.+u*10.), foam=smoothstep(.74,.8,u+.1*vP.z-.05*line); vec3 c=mix(vec3(.0,.2,.78),vec3(.03,.72,1.),smoothstep(.1,.75,u)+.18*line); c=mix(c,mix(vec3(.55,.88,1.),vec3(1.),smoothstep(.8,.97,u)),foam);
+    `uniform float uA; uniform float uT; uniform vec3 uTint; varying vec3 vP;
+      void main(){ float u=vP.x, line=.5+.5*sin(vP.y*42.+u*10.), foam=smoothstep(.74,.8,u+.1*vP.z-.05*line); vec3 c=mix(vec3(.0,.2,.78),vec3(.03,.72,1.),smoothstep(.1,.75,u)+.18*line); c=mix(uTint*(.55+.6*smoothstep(.1,.75,u)),c,step(.999,uTint.r)); c=mix(c,mix(vec3(.55,.88,1.),vec3(1.),smoothstep(.8,.97,u)),foam);
         gl_FragColor=vec4(c,(smoothstep(0.,.45,u)*.86+foam*.12)*smoothstep(0.,.45,uA)); ${END} }`, { side: THREE.DoubleSide }));
   m.material.forceSinglePass = true; m.position.y = 0.06; m.renderOrder = 5; return m;
 }
@@ -115,26 +116,29 @@ function pull() {
         gl_FragColor=vec4(c,smoothstep(0.,.5,k)*(.55+.45*f)*smoothstep(0.,.06,vP.x)*(1.-smoothstep(.92,1.,vP.x))); ${END} }`, { side: THREE.DoubleSide })); beam.renderOrder = 5;
   g.add(field, horse, beam); g.userData = { field, horse, beam }; return g;
 }
+export const GEAR = { 5: 'magnet', 6: 'prisavka', 7: 'vlna', 8: 'led', 9: 'kobliha', 10: 'bomba' };   // arénové zbraně (index jako gear): model i ikona
+export const ARENA_ROLL = [3, 2, 4, 5, 6, 7, 8, 9, 10];   // co se v aréně losuje z dárku
 export const HELD = [null, 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit', 'magnet', 'trojka', 'vlna', 'gumy', 'sirup'];   // model drženého předmětu (index jako ITEM)
 
 // g = auto, body = korba, jet = výfuky; vrátí díly, které pak řídí poseBonus
 export function kartBonus(g, body, wheels, jet, puddle) {
   const bubble = shield(), flame = jets(jet), wave = surge(), magnet = pull(); g.add(bubble, wave, magnet); body.add(flame);
   const held = new THREE.Group(); held.visible = false; g.add(held);
-  const model = new THREE.Mesh(bonusGeo('p-bonbon'), bonusMat()); model.userData.shared = true; const extra = new THREE.Mesh(once('kulicka', () => new THREE.SphereGeometry(0.3, 14, 10)), new THREE.MeshPhongMaterial({ shininess: 80 })); extra.userData.shared = true; extra.visible = false; held.add(model, extra);
+  const model = new THREE.Mesh(bonusGeo('p-bonbon'), bonusMat()); model.userData.shared = true; held.add(model);
   const orbit = new THREE.Group(); orbit.visible = false; g.add(orbit); for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(bonusGeo('naboj' + i), bonusMat()); c.userData.shared = true; orbit.add(c); }
-  held.userData = { model, extra, orbit };
+  held.userData = { model, orbit };
   // želé gumy: průsvitný běhoun na každém kole a zelená záře pod ním
   const grip = part(puddle, new THREE.MeshBasicMaterial({ color: 0x22d860, vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false })); grip.userData.shared = false; grip.position.y = 0.07; g.add(grip);
   grip.userData.tyres = wheels.map(({ w }) => { const t = new THREE.Mesh(bonusGeo('behoun'), bonusMat(true)); t.userData.shared = true; t.visible = false; w.add(t); return t; });
   // sirupový déšť: mráček nad autem a jantarové kapky; siločára magnetu k taženému autu
   const cloud = new THREE.Mesh(bonusGeo('sirup'), bonusMat()); cloud.userData.shared = true; cloud.visible = false; g.add(cloud);
-  return { bubble, flame, wave, magnet, held, grip, orbit, cloud };
+  const frost = new THREE.Mesh(bonusGeo('namraza'), bonusMat(true)); frost.userData.shared = true; frost.visible = false; g.add(frost);   // námraza po ledové střele
+  return { bubble, flame, wave, magnet, held, grip, orbit, cloud, frost };
 }
 
 const easeBack = (u) => { const q = clamp(u, 0, 1) - 1; return 1 + 2.7 * q * q * q + 1.7 * q * q; };
-// stav bonusů na autě: k = auto v simulaci, m = jeho model, x = arénová zbraň [název, popis, barva], live = okolní efekty zapnuté
-export function poseBonus(m, k, world, scale, gearOf, live, cars) {
+// stav bonusů na autě: k = auto v simulaci, m = jeho model, live = okolní efekty zapnuté
+export function poseBonus(m, k, world, scale, live, cars) {
   const t = world.time, tick = world.tick, S = m.fx ||= { show: 0, item: 0, sh: 0, mg: 0 }, blink = (v) => v > 1.5 || tick % 16 < 10;
   const on = k.blockT > 0 || k.shield > 0 || k.immune > 0, B = m.bubble;
   if (on && !B.visible && !S.sh) S.sh = t; if (!on) S.sh = 0; B.visible = on;
@@ -146,11 +150,12 @@ export function poseBonus(m, k, world, scale, gearOf, live, cars) {
   const R = k.syrupT || 0; m.cloud.visible = R > 0; if (R > 0) { m.cloud.scale.setScalar(0.7 * easeBack((SYRUP_T - R) / 0.3) * clamp(R * 5, 0, 1)); m.cloud.position.set(0, 2.75 + 0.06 * Math.sin(t * 6), -0.1); m.cloud.rotation.y = Math.sin(t * 2) * 0.3; }
   const W = m.wave; W.visible = k.waveT > 0; if (W.visible) { const U = W.material.uniforms; U.uR.value = 12 * (1 - k.waveT / 0.48) / scale; U.uA.value = clamp(k.waveT / 0.3, 0, 1); U.uT.value = t; }
   // předmět v ruce letí vedle jezdce, aby nezakrýval cestu ani jeho samotného; trojité turbo krouží kolem auta
-  const H = m.held, { model, extra, orbit } = H.userData, roll = k.itemT > 0 && !(k.item > 0), it = roll ? 1 + (tick >> 3) % (ITEM.length - 1) : k.item, odd = !roll && world.arena && gearOf(it);
+  const F = k.slowIce || 0; m.frost.visible = F > 0; if (F > 0) m.frost.scale.setScalar(clamp(F * 4, 0.05, 1) * (live ? 1 + 0.02 * Math.sin(t * 30) * clamp(1 - F, 0, 1) : 1));
+  const H = m.held, { model, orbit } = H.userData, roll = k.itemT > 0 && !(k.item > 0), it = roll ? (world.arena ? ARENA_ROLL[(tick >> 3) % ARENA_ROLL.length] : 1 + (tick >> 3) % (ITEM.length - 1)) : k.item, odd = !!world.arena && !!GEAR[it];
   if (it !== S.item) { if (!roll) S.show = t; S.item = it; } const has = it > 0, three = has && !roll && it === 6 && !odd; H.visible = has && !three; orbit.visible = three;
   const pop = roll ? 0.8 : live ? easeBack((t - S.show) / 0.3) : 1;
   if (H.visible) {
-    model.visible = !odd; extra.visible = !!odd; if (odd) extra.material.color.set(odd[2]); else { const name = HELD[it], g = bonusGeo(name); if (model.geometry !== g) model.geometry = g; }
+    const mesh = bonusGeo(odd ? GEAR[it] : HELD[it]); if (model.geometry !== mesh) model.geometry = mesh;
     H.position.set(-1.16, 1.7 + 0.06 * Math.sin(t * 3.1), -0.3); H.rotation.set(0.12, roll ? t * 9 : Math.sin(t * 1.7) * 0.5, 0.08 * Math.sin(t * 2.3)); H.scale.setScalar(0.62 * pop);
   }
   if (three) { const n = k.charges || 3; orbit.children.forEach((c, i) => { c.visible = i < n; const a = t * 2.4 + i / n * TAU; c.position.set(Math.sin(a) * 1.42, 0.95 + 0.12 * Math.sin(t * 4 + i * 2), Math.cos(a) * 1.42); c.rotation.set(0.3, a, 0.35); c.scale.setScalar(0.5 * pop); }); }
@@ -160,7 +165,7 @@ export function poseFlame(m, k, time, speed, live, i) {
 }
 
 // vzory všech věcí, které vzniknou až za jízdy (příprava při nahrávání)
-export const bonusSamples = () => [...HELD.filter(Boolean), 'past', 'naboj0', 'naboj1', 'naboj2', 'behoun'].map((n) => new THREE.Mesh(bonusGeo(n), bonusMat(n === 'behoun')));
+export const bonusSamples = (arena) => [...HELD.filter(Boolean), ...(arena ? ['prisavka', 'led', 'kobliha', 'bomba'] : []), 'past', 'naboj0', 'naboj1', 'naboj2', 'behoun'].map((n) => new THREE.Mesh(bonusGeo(n), bonusMat(n === 'behoun')));
 
 // ---------- události ----------
 const THREADS = 6, KNOTS = 44, CREAM = [0xffffff, 0xfff0f5, 0xffb3cf], YARN = [0x8f5cf6, 0xbd9aff, 0x7440dc], SYRUP = [0xffa51a, 0xf07f06, 0xffc861], PARTY = [0xff4f9a, 0x38c6f4, 0xffc414, 0x5fd068, 0x9a6bff, 0xffffff];
@@ -170,7 +175,9 @@ export class BonusFx {
     this.world = world; this.low = low; this.p = new Particles(scene, low ? 260 : 720); this.last = -1; this.beat = 0; this.karts = world.karts.map(() => ({})); this.boxes = new Float32Array(world.items.boxes.length); this.fish = new Float32Array(world.items.fish.length); this.ents = new Map(); this.threads = new Map();
     const g = this.gThread = new THREE.BufferGeometry(); this.tp = new THREE.BufferAttribute(new Float32Array(THREADS * KNOTS * 6), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.tp); const idx = [];
     for (let t = 0; t < THREADS; t++) for (let i = 0; i < KNOTS - 1; i++) { const a = (t * KNOTS + i) * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } g.setIndex(idx);
-    this.thread = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x9d70fb, side: THREE.DoubleSide })); this.thread.frustumCulled = false; this.thread.visible = false; scene.add(this.thread);
+    this.tc = new THREE.BufferAttribute(new Float32Array(this.tp.array.length), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('color', this.tc);
+    this.thread = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); this.thread.frustumCulled = false; this.thread.visible = false; scene.add(this.thread);
+    this.waves = world.arena ? [0, 1, 2].map(() => { const m = surge(); m.material.uniforms.uTint.value.set(0x20ffc0); scene.add(m); return m; }) : []; this.seen = new WeakSet();
   }
   // rozprsknutí: n kusů druhu kind do všech stran s rychlostí v
   burst(kind, x, y, z, n, v, life, size, colors, { up = 0.7, g = 9, add = 0, spin = 6, vx = 0, vz = 0 } = {}) {
@@ -193,11 +200,11 @@ export class BonusFx {
     const gone = []; for (const [e] of this.ents) if (!I.ents.includes(e)) { gone.push(e); this.ents.delete(e); }
     for (const e of I.ents) {
       const old = this.ents.get(e), y = e.y, seen = near(e.x, e.z);
-      if (old === undefined && seen && e.weapon === undefined) { if (e.type === 'pud') { this.p.put(RING, e.x, y + 0.4, e.z, 0, 0, 0, 0.4, 2, 0xffc3da, 0, 0.1); this.burst(CRUMB, e.x, y + 0.3, e.z, 9, 3.5, 0.6, 0.15, CREAM); } else if (e.type === 'ball') this.flash(e.x, y + 0.7, e.z, 1.7, 0xb48cff, 0.25); }
+      if (old === undefined && seen && !gear[e.weapon]) { if (e.type === 'pud') { this.p.put(RING, e.x, y + 0.4, e.z, 0, 0, 0, 0.4, 2, 0xffc3da, 0, 0.1); this.burst(CRUMB, e.x, y + 0.3, e.z, 9, 3.5, 0.6, 0.15, CREAM); } else if (e.type === 'ball') this.flash(e.x, y + 0.7, e.z, 1.7, 0xb48cff, 0.25); }
       this.ents.set(e, 1);
     }
-    for (const e of gone) if (near(e.x, e.z) && e.weapon === undefined) { if (e.type === 'pud') this.burst(CRUMB, e.x, e.y + 0.5, e.z, 18, 6, 0.75, 0.2, CREAM); else if (e.type === 'ball') { this.flash(e.x, e.y + 0.7, e.z, 1.9, 0xa678ff); this.burst(CONFETTI, e.x, e.y + 0.7, e.z, 16, 6, 0.8, 0.13, YARN); } }
-    this.threadFrame(time, near);
+    for (const e of gone) if (near(e.x, e.z) && !gear[e.weapon]) { if (e.type === 'pud') this.burst(CRUMB, e.x, e.y + 0.5, e.z, 18, 6, 0.75, 0.2, CREAM); else if (e.type === 'ball') { this.flash(e.x, e.y + 0.7, e.z, 1.9, 0xa678ff); this.burst(CONFETTI, e.x, e.y + 0.7, e.z, 16, 6, 0.8, 0.13, YARN); } }
+    this.threadFrame(time, near); if (w.arena) this.arenaFrame(time, near, pulse, live);
     w.karts.forEach((k, i) => {
       const o = this.karts[i], n = this.note(k); this.karts[i] = n; const g = cars[i]?.g; if (!g || !near(k.x, k.z) || k.out) return;
       const { x, y, z } = g.position, fx = Math.sin(cars[i].yaw), fz = Math.cos(cars[i].yaw), vx = k.vx * 0.85, vz = k.vz * 0.85, at = { vx, vz };
@@ -218,21 +225,44 @@ export class BonusFx {
       if (n.magnet > 0) { const a = rnd() * TAU, r = 4.5; p.put(SPARK, x + Math.sin(a) * r, y + 0.5 + rnd() * 1.4, z + Math.cos(a) * r, vx * 1.25 - Math.sin(a) * 9, 0.6, vz * 1.25 - Math.cos(a) * 9, 0.42, 0.34, pick([0xff5a72, 0x6fd6ff, 0xffffff]), 0, 0.35); }
     });
   }
+  // aréna: vlny, výbuchy a zásahy (arena.fx) a stopy za střelami
+  arenaFrame(time, near, pulse, live) {
+    const w = this.world, p = this.p; for (const m of this.waves) m.visible = false; let n = 0;
+    for (const e of w.arena.fx || []) {
+      const fresh = !this.seen.has(e), y = e.y; if (fresh) this.seen.add(e);
+      if (e.weapon === 7 || e.weapon === 5) { const u = e.t / 0.65, m = this.waves[n]; if (u < 1 && m) { n++; const U = m.material.uniforms, inside = e.weapon === 5; m.visible = true; m.position.set(e.x, y + 0.06, e.z); U.uTint.value.set(inside ? 0xb04dff : 0x18e8b0); U.uR.value = inside ? Math.max(0.6, e.r * (1 - u) ** 1.3) : e.r * (1 - (1 - u) ** 2); U.uA.value = Math.min(1, (1 - u) * 2.2) * (inside ? Math.min(1, u * 6) : 1); U.uT.value = time; } }
+      if (!fresh || !near(e.x, e.z, 110)) continue;
+      if (e.weapon === 7) { this.flash(e.x, y + 0.7, e.z, 4, 0x71ffd5); this.burst(CRUMB, e.x, y + 0.6, e.z, 26, 24, 0.7, 0.24, [0xffffff, 0x71ffd5, 0x18c8a0], { up: 0.3, g: 14 }); }
+      else if (e.weapon === 5) { this.flash(e.x, y + 0.9, e.z, 3.5, 0xc77dff); for (let i = 0; i < 30; i++) { const a = i / 30 * TAU, r = e.r * (0.55 + 0.45 * rnd()); p.put(STREAK, e.x + Math.sin(a) * r, y + 0.6 + rnd() * 2, e.z + Math.cos(a) * r, -Math.sin(a) * r * 2.6, 0, -Math.cos(a) * r * 2.6, 0.6, 0.3, pick([0xc77dff, 0xff5fd0, 0xffffff]), 0, 0.3); } }
+      else if (e.weapon === 10) { this.flash(e.x, y + 1.4, e.z, 9, 0xffb13c, 0.45); p.put(RING, e.x, y + 0.5, e.z, 0, 0, 0, 0.6, e.r, 0xff7a2c, 0, 0.1); this.burst(CRUMB, e.x, y + 1, e.z, 34, 15, 1.1, 0.42, [0x4a2416, 0x7a3d1f, 0xff4f86, 0xffc414], { up: 0.9, g: 16 }); this.burst(STREAK, e.x, y + 1, e.z, 20, 26, 0.5, 0.36, [0xffd23c, 0xff8c1c], { up: 0.6, g: 6, add: 0.4 }); }
+      else { this.flash(e.x, y + 1, e.z, e.r * 0.7, e.color, 0.35); this.burst(CONFETTI, e.x, y + 1.6, e.z, 24, 8, 0.9, 0.2, [e.color, 0xffffff, 0xffe27a]); this.burst(STAR, e.x, y + 1.3, e.z, 8, 6, 0.7, 0.36, [0xffd23c, e.color]); }
+    }
+    if (!pulse) return;
+    for (const e of w.items.ents) {
+      if (!near(e.x, e.z)) continue; const y = e.y + 1;
+      if (e.weapon === 8) { p.put(SPARK, e.x + (rnd() - 0.5), y + (rnd() - 0.5), e.z + (rnd() - 0.5), 0, 0.4, 0, 0.5, 0.5, 0xd8fbff, 0, 0.4); p.put(GLOW, e.x, y, e.z, 0, 0, 0, 0.32, 0.9, 0x6edcff, 0, 0.3); }
+      else if (e.weapon === 9) p.put(CONFETTI, e.x + (rnd() - 0.5) * 2.4, y + 1 + rnd(), e.z + (rnd() - 0.5) * 2.4, e.vx * 0.2, 1.5, e.vz * 0.2, 0.7, 0.17, pick(PARTY), 9);
+      else if (e.type === 'mine') { const q = 1 - e.life / 2; p.put(SPARK, e.x + 0.34, e.y + 2, e.z, (rnd() - 0.5) * 3, 1 + rnd() * 2, (rnd() - 0.5) * 3, 0.35, 0.34 + 0.3 * q, pick([0xffe27a, 0xffa51a]), 5, 0.5); if (time - (e.fxRing || 0) > 0.42 - 0.26 * q) { e.fxRing = time; p.put(RING, e.x, e.y + 0.25, e.z, 0, 0, 0, 0.5, 14, q > 0.6 ? 0xff3d3d : 0xffa51a, 0, 0); } }
+    }
+    if (live) for (const k of w.karts) if (k.slowIce > 0 && !k.out && near(k.x, k.z)) p.put(rnd() < 0.5 ? SPARK : GLOW, k.x + (rnd() - 0.5) * 2, k.y + 0.4 + rnd() * 1.4, k.z + (rnd() - 0.5) * 2, 0, 0.7, 0, 0.6, 0.42, 0xbff4ff, 0, 0.25);
+  }
   taker(o) { let b = null, d = 200; for (const k of this.world.karts) { const q = (k.x - o.x) ** 2 + (k.z - o.z) ** 2; if (q < d) { d = q; b = k; } } return { x: b ? b.vx : 0, z: b ? b.vz : 0 }; }
   // vlákno, které se za klubíčkem odvíjí po trati; po zásahu se od začátku smotá
   threadFrame(time, near) {
-    for (const e of this.world.items.ents) if (e.type === 'ball' && e.weapon === undefined && this.threads.size < THREADS && !this.threads.has(e) && near(e.x, e.z)) this.threads.set(e, { pts: [], dead: 0 });
+    for (const e of this.world.items.ents) if (e.type === 'ball' && (!gear[e.weapon] || e.weapon === 6) && this.threads.size < THREADS && !this.threads.has(e) && near(e.x, e.z)) this.threads.set(e, { pts: [], dead: 0 });
     if (!this.threads.size) { this.thread.visible = false; return; }
-    const A = this.tp.array; A.fill(0); let n = 0;
+    const A = this.tp.array, B = this.tc.array; A.fill(0); let n = 0;
     for (const [e, t] of this.threads) {
+      const own = e.weapon === 6 && this.world.karts[e.owner]; if (own) { if (!this.world.items.ents.includes(e)) { this.threads.delete(e); continue; } t.pts = [{ x: own.x, y: own.y + 1, z: own.z }, { x: e.x, y: e.y + 1, z: e.z }]; }
       if (!this.world.items.ents.includes(e)) t.dead ||= time; const P = t.pts, L = P[P.length - 1];
-      if (!t.dead && (!L || (L.x - e.x) ** 2 + (L.z - e.z) ** 2 > 0.8)) { P.push({ x: e.x, y: e.y + 0.09, z: e.z }); if (P.length > KNOTS - 1) P.shift(); } else if (t.dead) P.splice(0, 3);
+      if (own) { /* lano je stále napnuté */ } else if (!t.dead && (!L || (L.x - e.x) ** 2 + (L.z - e.z) ** 2 > 0.8)) { P.push({ x: e.x, y: e.y + 0.09, z: e.z }); if (P.length > KNOTS - 1) P.shift(); } else if (t.dead) P.splice(0, 3);
       if (P.length < 2) { if (t.dead) this.threads.delete(e); continue; }
-      const pts = t.dead ? P : [...P, { x: e.x, y: e.y + 0.09, z: e.z }]; let j = n * KNOTS * 6;
+      C.set(own ? 0xff5a4a : 0x9d70fb); for (let i = n * KNOTS * 2; i < (n + 1) * KNOTS * 2; i++) C.toArray(B, i * 3);
+      const pts = t.dead || own ? P : [...P, { x: e.x, y: e.y + 0.09, z: e.z }]; let j = n * KNOTS * 6;
       for (let i = 0; i < KNOTS; i++) { const c = pts[Math.min(i, pts.length - 1)], a = pts[Math.max(0, Math.min(i, pts.length - 1) - 1)], b = pts[Math.min(i + 1, pts.length - 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, h = 0.075, q = 0.16 * Math.sin(c.x * 1.7 + c.z * 1.3), cx = c.x + dz / l * q, cz = c.z - dx / l * q; A[j++] = cx + dz / l * h; A[j++] = c.y; A[j++] = cz - dx / l * h; A[j++] = cx - dz / l * h; A[j++] = c.y + 0.03; A[j++] = cz + dx / l * h; }
       n++;
     }
-    this.tp.needsUpdate = true; this.thread.visible = n > 0; this.gThread.setDrawRange(0, n * (KNOTS - 1) * 6);
+    this.tp.needsUpdate = this.tc.needsUpdate = true; this.thread.visible = n > 0; this.gThread.setDrawRange(0, n * (KNOTS - 1) * 6);
   }
-  dispose() { this.p.dispose(); this.thread.removeFromParent(); this.gThread.dispose(); this.thread.material.dispose(); }
+  dispose() { for (const m of this.waves) { m.removeFromParent(); m.material.dispose(); } this.p.dispose(); this.thread.removeFromParent(); this.gThread.dispose(); this.thread.material.dispose(); }
 }

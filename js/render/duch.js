@@ -33,7 +33,7 @@ export class GhostView {
   constructor(scene, ghost, build, look, scale) {
     this.ghost = ghost; this.scene = scene; this.spin = 0; this.mat = glass(ghost.color);
     const m = this.model = build(look, ghost.car, false, true), keep = m.g; this.g = keep;
-    for (const o of [m.bubble, m.magnet, m.grip, m.wave, m.held, m.orbit, m.cloud, m.flame, m.brakeLight, m.scarf, ...m.sparks, ...m.stars]) o?.removeFromParent();
+    for (const o of [m.bubble, m.magnet, m.grip, m.wave, m.held, m.orbit, m.cloud, m.frost, m.flame, m.brakeLight, m.scarf, ...m.sparks, ...m.stars]) o?.removeFromParent();
     const parts = []; keep.traverse((o) => { if (!o.isMesh) return; parts.push(o); o.material = this.mat; o.castShadow = o.receiveShadow = false; o.userData.shared = true; o.renderOrder = 4; });
     // nejdřív jen hloubka celého auta, aby sklem neprosvítaly vnitřní díly
     this.depth = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true }); for (const o of parts) { const d = new THREE.Mesh(o.geometry, this.depth); d.userData.shared = true; d.renderOrder = 3; o.add(d); }
