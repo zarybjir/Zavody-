@@ -3,7 +3,7 @@
 // Částice počítá grafická karta: každá se zapíše jednou při vzniku a všechny se kreslí jedním voláním.
 import * as THREE from 'three';
 import { bonusGeo, bonusMat, GIFT_COL } from './bonus-modely.js';
-import { ITEM } from '../sim/items.js';
+import { ITEM, SYRUP as SYRUP_T } from '../sim/items.js';
 
 const TAU = Math.PI * 2, C = new THREE.Color(), rnd = Math.random, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const END = '\n#include <colorspace_fragment>\n';
@@ -105,9 +105,17 @@ function pull() {
       void main(){ float r=length(vO.xz), a=atan(vO.x,vO.z), u=(r-.75)/2.35; float ring=fract(r*1.15+uT*1.9), b=smoothstep(0.,.1,ring)*(1.-smoothstep(.2,.5,ring)); float s=fract((a+r*.55)/6.2831853*10.+uT*.25), arc=smoothstep(.0,.08,s)*(1.-smoothstep(.2,.34,s));
         float side=step(0.,sin((a+r*.55)*5.)); vec3 c=mix(vec3(1.,.01,.07),vec3(.01,.36,1.),smoothstep(-.4,.4,vO.x)); c=mix(c,vec3(1.),smoothstep(.02,.1,ring)*(1.-smoothstep(.1,.18,ring))*.6);
         gl_FragColor=vec4(c,clamp(b*.95+arc*.5,0.,.95)*smoothstep(0.,.12,u)*(1.-smoothstep(.55,1.,u))*uA); ${END} }`, { side: THREE.DoubleSide }));
-  field.visible = true; field.position.y = 0.16; field.renderOrder = 4; const horse = new THREE.Mesh(bonusGeo('magnet'), bonusMat()); horse.userData.shared = true; horse.scale.setScalar(0.5); g.add(field, horse); g.userData = { field, horse }; return g;
+  field.visible = true; field.position.y = 0.16; field.renderOrder = 4; const horse = new THREE.Mesh(bonusGeo('magnet'), bonusMat()); horse.userData.shared = true; horse.scale.setScalar(0.5);   // siločáry k taženému autu: dva pásy, červený a modrý; uTo = cíl v souřadnicích auta
+  const beam = part(once('tah', () => { const pos = [], idx = [], N = 28; for (const s of [-1, 1]) { const b = pos.length / 3; for (let i = 0; i <= N; i++) { pos.push(i / N, -1, s, i / N, 1, s); if (i < N) { const a = b + i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); return q; }),
+    own('tah', { uTo: { value: new THREE.Vector3(0, 1, 5) } }, `uniform vec3 uTo; uniform float uT; varying vec3 vP;
+      vec3 way(float u, float s){ vec3 a=vec3(1.16+.28*s,1.95,-.35), d=uTo-a; vec3 n=normalize(vec3(d.z,0.,-d.x)+vec3(1e-4)); return a+d*u+n*s*(.75*sin(u*3.1416)+.1*sin(u*16.+uT*14.))+vec3(0.,.9*sin(u*3.1416),0.); }
+      void main(){ float u=position.x, s=position.z; vec4 p=modelViewMatrix*vec4(way(u,s),1.), q=modelViewMatrix*vec4(way(u+.02,s),1.); vec3 n=normalize(cross(q.xyz-p.xyz,p.xyz)); p.xyz+=n*position.y*(.11+.0035*length(p.xyz)); vP=vec3(u,position.y,s); gl_Position=projectionMatrix*p; }`,
+      `uniform vec3 uTo; uniform float uT; varying vec3 vP;
+      void main(){ float l=length(uTo), f=fract(vP.x*l*.45+uT*3.2), k=1.-abs(vP.y); vec3 c=vP.z<0.?vec3(1.,.02,.09):vec3(.02,.38,1.); float hot=smoothstep(.35,.9,k)*smoothstep(.45,.8,f)*(1.-smoothstep(.9,1.,f)); c=mix(c,vec3(1.),hot);
+        gl_FragColor=vec4(c,smoothstep(0.,.5,k)*(.55+.45*f)*smoothstep(0.,.06,vP.x)*(1.-smoothstep(.92,1.,vP.x))); ${END} }`, { side: THREE.DoubleSide })); beam.renderOrder = 5;
+  g.add(field, horse, beam); g.userData = { field, horse, beam }; return g;
 }
-export const HELD = [null, 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit', 'magnet', 'trojka', 'vlna', 'gumy', 'zed'];   // model drženého předmětu (index jako ITEM)
+export const HELD = [null, 'p-bonbon', 'p-slehacka', 'p-klubicko', 'p-stit', 'magnet', 'trojka', 'vlna', 'gumy', 'sirup'];   // model drženého předmětu (index jako ITEM)
 
 // g = auto, body = korba, jet = výfuky; vrátí díly, které pak řídí poseBonus
 export function kartBonus(g, body, wheels, jet, puddle) {
@@ -119,19 +127,23 @@ export function kartBonus(g, body, wheels, jet, puddle) {
   // želé gumy: průsvitný běhoun na každém kole a zelená záře pod ním
   const grip = part(puddle, new THREE.MeshBasicMaterial({ color: 0x22d860, vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false })); grip.userData.shared = false; grip.position.y = 0.07; g.add(grip);
   grip.userData.tyres = wheels.map(({ w }) => { const t = new THREE.Mesh(bonusGeo('behoun'), bonusMat(true)); t.userData.shared = true; t.visible = false; w.add(t); return t; });
-  return { bubble, flame, wave, magnet, held, grip, orbit };
+  // sirupový déšť: mráček nad autem a jantarové kapky; siločára magnetu k taženému autu
+  const cloud = new THREE.Mesh(bonusGeo('sirup'), bonusMat()); cloud.userData.shared = true; cloud.visible = false; g.add(cloud);
+  return { bubble, flame, wave, magnet, held, grip, orbit, cloud };
 }
 
 const easeBack = (u) => { const q = clamp(u, 0, 1) - 1; return 1 + 2.7 * q * q * q + 1.7 * q * q; };
 // stav bonusů na autě: k = auto v simulaci, m = jeho model, x = arénová zbraň [název, popis, barva], live = okolní efekty zapnuté
-export function poseBonus(m, k, world, scale, gearOf, live) {
+export function poseBonus(m, k, world, scale, gearOf, live, cars) {
   const t = world.time, tick = world.tick, S = m.fx ||= { show: 0, item: 0, sh: 0, mg: 0 }, blink = (v) => v > 1.5 || tick % 16 < 10;
   const on = k.blockT > 0 || k.shield > 0 || k.immune > 0, B = m.bubble;
   if (on && !B.visible && !S.sh) S.sh = t; if (!on) S.sh = 0; B.visible = on;
   if (on) { const u = clamp((t - S.sh) / 0.28, 0, 1), last = !(k.blockT > 0) && !(k.immune > 0) && k.shield < 1.5; B.scale.setScalar(live ? easeBack(u) : 1); B.rotation.y = t * 0.5; B.material.uniforms.uT.value = t; B.material.uniforms.uH.value = Math.max(1 - u, last ? 0.35 + 0.35 * Math.sin(t * 22) : 0); B.material.uniforms.uA.value = last && !blink(k.shield) ? 0.45 : 1; }
   const G = m.magnet; G.visible = k.magnetT > 0; if (!G.visible) S.mg = 0;
   if (G.visible) { S.mg ||= t; const u = easeBack((t - S.mg) / 0.3), { field, horse } = G.userData; field.material.uniforms.uT.value = t; field.material.uniforms.uA.value = blink(k.magnetT) ? 1 : 0.3; horse.scale.setScalar(0.62 * u); horse.position.set(1.16, 1.66 + 0.07 * Math.sin(t * 5), -0.35); horse.rotation.set(0.15, 0.55 * Math.sin(t * 2.6), 0.12 * Math.sin(t * 9)); }
+  const O = G.visible && k.pullId >= 0 && cars?.[k.pullId]?.g, beam = G.userData.beam; beam.visible = !!O; if (O) { m.g.updateMatrixWorld(); m.g.worldToLocal(beam.material.uniforms.uTo.value.copy(O.position)); beam.material.uniforms.uTo.value.y += 0.75; beam.material.uniforms.uT.value = t; }
   const grip = k.gripT > 0; m.grip.visible = grip && k.ground && blink(k.gripT); if (m.grip.visible) m.grip.material.opacity = 0.62 + (live ? 0.18 * Math.sin(t * 7) : 0); for (const w of m.grip.userData.tyres) w.visible = grip && blink(k.gripT);
+  const R = k.syrupT || 0; m.cloud.visible = R > 0; if (R > 0) { m.cloud.scale.setScalar(0.7 * easeBack((SYRUP_T - R) / 0.3) * clamp(R * 5, 0, 1)); m.cloud.position.set(0, 2.75 + 0.06 * Math.sin(t * 6), -0.1); m.cloud.rotation.y = Math.sin(t * 2) * 0.3; }
   const W = m.wave; W.visible = k.waveT > 0; if (W.visible) { const U = W.material.uniforms; U.uR.value = 12 * (1 - k.waveT / 0.48) / scale; U.uA.value = clamp(k.waveT / 0.3, 0, 1); U.uT.value = t; }
   // předmět v ruce letí vedle jezdce, aby nezakrýval cestu ani jeho samotného; trojité turbo krouží kolem auta
   const H = m.held, { model, extra, orbit } = H.userData, roll = k.itemT > 0 && !(k.item > 0), it = roll ? 1 + (tick >> 3) % (ITEM.length - 1) : k.item, odd = !roll && world.arena && gearOf(it);
@@ -151,7 +163,7 @@ export function poseFlame(m, k, time, speed, live, i) {
 export const bonusSamples = () => [...HELD.filter(Boolean), 'past', 'naboj0', 'naboj1', 'naboj2', 'behoun'].map((n) => new THREE.Mesh(bonusGeo(n), bonusMat(n === 'behoun')));
 
 // ---------- události ----------
-const THREADS = 6, KNOTS = 44, CREAM = [0xffffff, 0xfff0f5, 0xffb3cf], YARN = [0x8f5cf6, 0xbd9aff, 0x7440dc], CAKE = [0xb9692c, 0x8f4b1b, 0xfffaf0], PARTY = [0xff4f9a, 0x38c6f4, 0xffc414, 0x5fd068, 0x9a6bff, 0xffffff];
+const THREADS = 6, KNOTS = 44, CREAM = [0xffffff, 0xfff0f5, 0xffb3cf], YARN = [0x8f5cf6, 0xbd9aff, 0x7440dc], SYRUP = [0xffa51a, 0xf07f06, 0xffc861], PARTY = [0xff4f9a, 0x38c6f4, 0xffc414, 0x5fd068, 0x9a6bff, 0xffffff];
 const pick = (a) => a[(rnd() * a.length) | 0];
 export class BonusFx {
   constructor(scene, world, low = false) {
@@ -166,8 +178,8 @@ export class BonusFx {
     for (let i = 0; i < n; i++) { const a = (i + rnd()) / n * TAU, e = (rnd() * 1.2 - 0.25) * up + 0.15, s = v * (0.5 + 0.7 * rnd()); this.p.put(kind, x, y, z, Math.sin(a) * s + vx, e * v + s * 0.25, Math.cos(a) * s + vz, life * (0.65 + 0.5 * rnd()), size * (0.7 + 0.6 * rnd()), Array.isArray(colors) ? pick(colors) : colors, g, add, (rnd() - 0.5) * spin * 2); }
   }
   flash(x, y, z, size, color, life = 0.3) { this.p.put(GLOW, x, y, z, 0, 0, 0, life, size, color, 0, 0.55); this.p.put(RING, x, y - 0.5, z, 0, 0, 0, life * 1.6, size * 1.35, color, 0, 0.15); }
-  sync() { const w = this.world; w.items.boxes.forEach((b, i) => { this.boxes[i] = b.t; }); w.items.fish.forEach((f, i) => { this.fish[i] = f.t; }); this.ents.clear(); for (const e of w.items.ents) this.ents.set(e, e.rise ?? 1); w.karts.forEach((k, i) => Object.assign(this.karts[i], this.note(k))); }
-  note(k) { return { spin: k.spinT || 0, shield: k.shield || 0, block: k.blockT || 0, item: k.item, itemT: k.itemT || 0, boost: k.boostT || 0, wave: k.waveT || 0, magnet: k.magnetT || 0, grip: k.gripT || 0 }; }
+  sync() { const w = this.world; w.items.boxes.forEach((b, i) => { this.boxes[i] = b.t; }); w.items.fish.forEach((f, i) => { this.fish[i] = f.t; }); this.ents.clear(); for (const e of w.items.ents) this.ents.set(e, 1); w.karts.forEach((k, i) => Object.assign(this.karts[i], this.note(k))); }
+  note(k) { return { spin: k.spinT || 0, shield: k.shield || 0, block: k.blockT || 0, item: k.item, itemT: k.itemT || 0, boost: k.boostT || 0, wave: k.waveT || 0, syrup: k.syrupT || 0, magnet: k.magnetT || 0, grip: k.gripT || 0 }; }
   // cars = modely aut (poloha po vyhlazení), time = plynulý čas snímku
   frame(cars, time, live) {
     const w = this.world, I = w.items, p = this.p; p.frame(time);
@@ -177,12 +189,11 @@ export class BonusFx {
     // krabice a rybičky
     I.boxes.forEach((b, i) => { const old = this.boxes[i]; this.boxes[i] = b.t; if (!(b.t > 0 && old <= 0) || !near(b.x, b.z)) return; const c = GIFT_COL[i % 4], y = b.y + 1.2, by = this.taker(b); this.flash(b.x, y, b.z, 2.3, c); const v = { up: 0.9, g: 8, vx: by.x * 0.55, vz: by.z * 0.55 }; this.burst(CONFETTI, b.x, y, b.z, 22, 6, 1, 0.17, PARTY, v); this.burst(STAR, b.x, y, b.z, 7, 5, 0.8, 0.3, [c, 0xffe27a], v); });
     I.fish.forEach((f, i) => { const old = this.fish[i]; this.fish[i] = f.t; if (!(f.t > 0 && old <= 0) || !near(f.x, f.z, 45)) return; const v = this.taker(f); this.burst(SPARK, f.x, f.y + 0.9, f.z, 5, 2.5, 0.45, 0.34, [0xffc23c, 0xfff1b0], { g: 0, add: 0.4, vx: v.x * 0.8, vz: v.z * 0.8 }); });
-    // pasti, střely a zdi: vznik a zánik
+    // pasti a střely: vznik a zánik
     const gone = []; for (const [e] of this.ents) if (!I.ents.includes(e)) { gone.push(e); this.ents.delete(e); }
     for (const e of I.ents) {
       const old = this.ents.get(e), y = e.y, seen = near(e.x, e.z);
-      if (old === undefined && seen && e.weapon === undefined) { if (e.type === 'pud') { this.p.put(RING, e.x, y + 0.4, e.z, 0, 0, 0, 0.4, 2, 0xffc3da, 0, 0.1); this.burst(CRUMB, e.x, y + 0.3, e.z, 9, 3.5, 0.6, 0.15, CREAM); } else if (e.type === 'ball') this.flash(e.x, y + 0.7, e.z, 1.7, 0xb48cff, 0.25); else if (e.type === 'wall') this.wallDust(e, CREAM.concat(CAKE), 16); }
-      if (e.type === 'wall' && e.broken && !e.fxDone) { e.fxDone = true; if (seen) { this.wallDust(e, e.variant ? CREAM : CAKE, 34); this.flash(e.x, y + 1.2, e.z, 3.4, 0xffe2b0); } }
+      if (old === undefined && seen && e.weapon === undefined) { if (e.type === 'pud') { this.p.put(RING, e.x, y + 0.4, e.z, 0, 0, 0, 0.4, 2, 0xffc3da, 0, 0.1); this.burst(CRUMB, e.x, y + 0.3, e.z, 9, 3.5, 0.6, 0.15, CREAM); } else if (e.type === 'ball') this.flash(e.x, y + 0.7, e.z, 1.7, 0xb48cff, 0.25); }
       this.ents.set(e, 1);
     }
     for (const e of gone) if (near(e.x, e.z) && e.weapon === undefined) { if (e.type === 'pud') this.burst(CRUMB, e.x, e.y + 0.5, e.z, 18, 6, 0.75, 0.2, CREAM); else if (e.type === 'ball') { this.flash(e.x, e.y + 0.7, e.z, 1.9, 0xa678ff); this.burst(CONFETTI, e.x, e.y + 0.7, e.z, 16, 6, 0.8, 0.13, YARN); } }
@@ -195,6 +206,7 @@ export class BonusFx {
       if (n.shield > 0 && !o.shield) this.burst(SPARK, x, y + 1, z, 9, 4, 0.5, 0.5, [0xffffff, 0x8fe3ff, 0xffa3cb], { ...at, add: 0.4, g: 0 });
       if (n.boost > o.boost + 0.25) { this.p.put(RING, x - fx * 1.2, y + 0.7, z - fz * 1.2, vx * 0.5, 0, vz * 0.5, 0.36, 2.6, 0xffb13c, 0, 0.35); this.burst(STAR, x - fx, y + 0.6, z - fz, 7, 5, 0.6, 0.24, [0xffd23c, 0xff7a1c], { vx: vx * 0.4, vz: vz * 0.4 }); }
       if (n.wave > 0 && !(o.wave > 0)) { this.flash(x, y + 0.6, z, 3.4, 0x6fe9ff); this.burst(CRUMB, x, y + 0.5, z, 30, 19, 0.75, 0.2, [0xffffff, 0x9ff2ff, 0x38c6f4], { up: 0.32, g: 14 }); }
+      if (n.syrup > o.syrup) { this.flash(x, y + 1, z, 2.8, 0xffb13c); this.burst(CRUMB, x, y + 2.6, z, 18, 4, 0.7, 0.18, SYRUP, at); }
       if (n.magnet > o.magnet) this.flash(x, y + 1.5, z, 2.2, 0xff5a72); if (n.grip > o.grip) this.burst(CRUMB, x, y + 0.3, z, 14, 5, 0.6, 0.17, [0x5dea7c, 0xb6ff9a], at);
       if (n.item > 0 && o.itemT > 0 && !(n.itemT > 0)) this.burst(SPARK, x - 1.35 * fz * -1, y + 2.1, z - 1.35 * fx, 6, 2.2, 0.45, 0.42, [0xffffff, 0xffe27a], { ...at, g: 0, add: 0.4 });
       if (!pulse || !live || this.low && w.tick & 1) return;
@@ -202,11 +214,11 @@ export class BonusFx {
       if (n.boost > 0 && near(x, z, 50)) { const s = rnd() < 0.5 ? -1 : 1, b = 1.6 + rnd(); p.put(CRUMB, x - fx * b + s * fz * 0.4, y + 0.65, z - fz * b - s * fx * 0.4, vx * 0.45 + (rnd() - 0.5) * 2, 1.5 + rnd() * 2, vz * 0.45 + (rnd() - 0.5) * 2, 0.45, 0.1 + 0.08 * rnd(), pick([0xffd23c, 0xff8c1c, 0xff4f7a]), 5, 0.25);
         if (i < eyes.length) { const q = rnd() < 0.5 ? -1 : 1, r = 2.4 + rnd() * 2.6; p.put(STREAK, x + fx * 9 + q * fz * r, y + 0.5 + rnd() * 2.6, z + fz * 9 - q * fx * r, -k.vx * 0.35, 0, -k.vz * 0.35, 0.34, 0.11, 0xffffff, 0, 0.35); } }
       if (n.grip > 0 && k.ground && Math.abs(k.vf) > 4) { const s = rnd() < 0.5 ? -1 : 1; p.put(CRUMB, x - fx * 0.9 + s * fz * 0.95, y + 0.2, z - fz * 0.9 - s * fx * 0.95, vx * 0.35 + s * fz * 1.5, 1.8 + rnd() * 1.6, vz * 0.35 - s * fx * 1.5, 0.45, 0.13, pick([0x4be06e, 0xb6ff9a]), 11, 0.1); }
+      if (n.syrup > 0) for (const q of [0, 1]) p.put(q ? STREAK : CRUMB, x + (rnd() - 0.5) * 1.9 + k.vx * 0.05, y + 3.1, z + (rnd() - 0.5) * 1.9 + k.vz * 0.05, vx * 1.1, -4 - rnd() * 3, vz * 1.1, 0.42, q ? 0.16 : 0.13, pick(SYRUP), 9, 0.1);
       if (n.magnet > 0) { const a = rnd() * TAU, r = 4.5; p.put(SPARK, x + Math.sin(a) * r, y + 0.5 + rnd() * 1.4, z + Math.cos(a) * r, vx * 1.25 - Math.sin(a) * 9, 0.6, vz * 1.25 - Math.cos(a) * 9, 0.42, 0.34, pick([0xff5a72, 0x6fd6ff, 0xffffff]), 0, 0.35); }
     });
   }
   taker(o) { let b = null, d = 200; for (const k of this.world.karts) { const q = (k.x - o.x) ** 2 + (k.z - o.z) ** 2; if (q < d) { d = q; b = k; } } return { x: b ? b.vx : 0, z: b ? b.vz : 0 }; }
-  wallDust(e, colors, n) { const c = Math.cos(e.yaw), s = -Math.sin(e.yaw); if (this.low) n >>= 1; for (let i = 0; i < n; i++) { const q = (rnd() - 0.5) * e.w; this.p.put(CRUMB, e.x + c * q, e.y + 0.3 + rnd() * 1.6, e.z + s * q, (rnd() - 0.5) * 8, 2 + rnd() * 5, (rnd() - 0.5) * 8, 0.6 + rnd() * 0.5, 0.14 + rnd() * 0.24, pick(colors), 13, 0, 5); } }
   // vlákno, které se za klubíčkem odvíjí po trati; po zásahu se od začátku smotá
   threadFrame(time, near) {
     for (const e of this.world.items.ents) if (e.type === 'ball' && e.weapon === undefined && this.threads.size < THREADS && !this.threads.has(e) && near(e.x, e.z)) this.threads.set(e, { pts: [], dead: 0 });

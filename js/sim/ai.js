@@ -30,7 +30,7 @@ export function dodge(k, track, T, props, karts, look, aim, ents, see = 1, machi
   };
   if (props) for (const p of props.list) if (p.s === p.s && (p.way === undefined || p.way === track.way) && !(p.own && !p.path && karts)) test(p.s, p.d, p.r);   // odstrčený objekt (NaN) se neřeší; mezi sloupky bran si soupeř vybírá pruh (sugarLane), hýbe se jim jen asistence
   // past: každý jezdec si jí buď všimne, nebo ne (stálé rozhodnutí podle čísla pasti a auta); vlastní čerstvě položenou neřeší
-  if (ents) for (const e of ents) if (e.s === e.s && !(e.trk && e.trk.way !== track.way) && !(e.arm > 0 && e.owner === k.id) && (e.type === 'wall' || ((Math.imul(e.id, 2654435761) + Math.imul(k.id + 1, 40503)) >>> 0) % 1000 < see * 1000)) test(e.s, e.d, e.r || 0.9);   // zeď vidí každý
+  if (ents) for (const e of ents) if (e.s === e.s && !(e.trk && e.trk.way !== track.way) && !(e.arm > 0 && e.owner === k.id) && ((Math.imul(e.id, 2654435761) + Math.imul(k.id + 1, 40503)) >>> 0) % 1000 < see * 1000) test(e.s, e.d, e.r || 0.9);
   // lis orloje: deska, která bude při příjezdu dole nebo právě sjíždí, je překážka na své polovině vozovky
   if (machine) for (const z of machine.zones) if (z.kind === 'press' && z.ribbon === m) {
     const v = Math.max(8, Math.hypot(k.vx, k.vz));

@@ -15,5 +15,5 @@ w.items.boxes[0].t = 2; assert(step(1.04) > 20, 'sebrání krabice'); assert.equ
 w.items.fish[0].t = 8; assert(step(1.08) > 3); w.karts[0].spinT = 1; assert(step(1.1) > 20, 'zásah'); w.karts[0].shield = 8; assert(step(1.12) > 5); w.karts[0].shield = 0; assert(step(1.14) > 20, 'rozbití štítu');
 const ball = { type: 'ball', x: 0, y: 0, z: 3, vx: 0, vz: 30 }; w.items.ents.push(ball); step(1.16); for (let i = 1; i < 60; i++) { ball.z += 1; step(1.16 + i * 0.02); } assert(fx.thread.visible && fx.tp.array.every(Number.isFinite), 'vlákno');
 w.items.ents.length = 0; for (let i = 0; i < 40; i++) step(2.4 + i * 0.02); assert(!fx.thread.visible && !fx.threads.size, 'vlákno se smotá');
-w.karts[1].spinT = 1; assert.equal(step(0.5), 0, 'návrat času efekty jen vyčistí'); assert(!fx.p.mesh.visible); fx.dispose(); assert.equal(scene.children.length, 0);
+w.karts[1].syrupT = 3; assert(step(3.21) > 10, 'sirup'); w.karts[1].spinT = 1; assert.equal(step(0.5), 0, 'návrat času efekty jen vyčistí'); assert(!fx.p.mesh.visible); fx.dispose(); assert.equal(scene.children.length, 0);
 console.log('modely a efekty bonusů OK');

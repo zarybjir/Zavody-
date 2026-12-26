@@ -1,10 +1,11 @@
 {
-  "build": 183,
-  "version": "1.29.0",
+  "build": 184,
+  "version": "1.30.0",
   "date": "2026-12-26",
   "notes": [
-    "Nové modely všech devíti bonusů a dárkových krabic",
-    "Nové efekty: štít, plameny zrychlení, cukrová vlna, magnet, želé gumy, zásah a sebrání krabice",
-    "Větší ukazatel bonusu s názvem a popisem, u trvajících účinků kruh se zbývajícím časem"
+    "Magnet táhne k nejbližšímu autu vpředu a po dotažení přidá zrychlení",
+    "Želé gumy drží plnou rychlost i mimo silnici",
+    "Nový bonus sirupový déšť zpomalí všechna auta vpředu, nahrazuje zeď",
+    "Lízátkový štít při použití krátce zrychlí"
   ]
 }

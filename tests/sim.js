@@ -945,9 +945,9 @@ const stepN = (w, secs, each) => { for (let i = 0, n = Math.round(secs / STEP); 
 test('předměty: losování dává v čele hlavně obranu, vzadu hlavně zrychlení a střelu', () => {
   const count = (g) => { const c = Array(ITEM.length).fill(0); for (let i = 0; i < 2000; i++) c[pickItem((i + 0.5) / 2000, g)]++; return c; };
   const front = count(0), back = count(1);
-  ok(ITEM.length === 10 && front[0] === 0 && back[0] === 0 && front.slice(1).every((n,i)=>n>0 && back[i+1]>0), 'všech devět předmětů lze získat');
+  ok(ITEM.length === 10 && front[0] === 0 && back[0] === 0 && front.slice(1,9).every((n,i)=>n>0 && back[i+1]>0) && back[9]>0 && front[9]===0 && count(.4)[9]===0, 'všech devět předmětů lze získat, sirup jen vzadu');
   ok(front[2] + front[4] + front[7] > 1050 && front[1] < 500, 'v čele převažují obranné předměty: ' + front.join(','));
-  ok(back[1] + back[3] + back[6] + back[9] > 1150 && back[1] > back[2] * 3, 'vzadu převažují turba, klubíčko a zeď: ' + back.join(','));
+  ok(back[1] + back[3] + back[6] + back[9] > 1150 && back[1] > back[2] * 3, 'vzadu převažují turba, klubíčko a sirup: ' + back.join(','));
   ok(new World(zkusebni, 2).items.boxes.length === 0 && FREQ[0] === 0, 'bez nastavení četnosti na trati krabice nejsou');
 });
 
@@ -1523,15 +1523,27 @@ test('aréna: semínko mění start, hráč po vyřazení nemusí čekat',()=>{
   const f=new World(FACTORY,8,T,1,{race:true,arena:'gems',ai:4,seed:3});
   ok(f.karts.every(k=>k.y<1),'Čokoládovna: všichni startují v přízemí');
 });
-test('předměty: želé gumy nezrychlí terén, trojité turbo se sčítá',()=>{
+test('předměty: magnet táhne k autu vpředu, štít tahu brání a při použití zrychlí',()=>{
+  const run1=(mag,sh)=>{const w=itemWorld(2),[a,b]=w.karts;place(a,w.track,20);place(b,w.track,56);b.item=sh?4:0;for(const c of w.ctl)c.gas=1;for(const k of w.karts){k.vx=Math.sin(k.yaw)*22;k.vz=Math.cos(k.yaw)*22;}stepN(w,.1);if(mag)a.magnetT=10;stepN(w,.1);const id=a.pullId;stepN(w,2.4);return {d:b.prog-a.prog,id};};
+  const p=run1(true,false),n=run1(false,false),q=run1(true,true);ok(p.d<n.d-1&&p.id===1,'odstup '+p.d+' bez magnetu '+n.d);ok(Math.abs(q.d-n.d)<.01&&q.id===-1,'štít brání');
+  {const w=itemWorld(2),[a,b]=w.karts;place(a,w.track,40);place(b,w.track,46.5);a.magnetT=10;w.step();ok(a.boostT>.9&&a.slung===1,'vystřelení kolem dotaženého auta');}
+  const w=itemWorld(1),k=w.karts[0];k.item=4;w.items.use(k,false,w);ok(k.shield===SHIELD&&k.boostT>.8);
+});
+test('předměty: sirupový déšť zpomalí jen auta vpředu, štít ho zachytí a v čele zůstane v ruce',()=>{
+  const w=itemWorld(4),[a,b,c,d]=w.karts;[a,b,c,d].forEach((k,i)=>{place(k,w.track,[40,70,20,100][i]);k.dist=k.prog;});stepN(w,.1);d.item=4;
+  a.item=9;w.items.use(a,false,w);ok(!a.item&&!(a.syrupT>0)&&b.syrupT===3&&!(c.syrupT>0),'jen vpředu');ok(!(d.syrupT>0)&&!d.item&&d.blockT>0,'lízátko zachytí');
+  stepN(w,.1);ok(Math.abs(b.pull-.8)<1e-9);stepN(w,3.1);ok(!(b.syrupT>0)&&b.pull===1);
+  const lead=w.karts.reduce((x,k)=>k.dist>x.dist?k:x);lead.item=9;w.items.use(lead,false,w);ok(lead.item===9,'v čele se nespotřebuje');
+});
+test('předměty: želé gumy drží rychlost silnice i na drobcích, trojité turbo se sčítá',()=>{
   const it=new Items({ground(){},main:{}},[],0);
   const k={item:6,boostT:0,yaw:0,x:0,z:0,vx:0,vz:0};
   it.use(k,false,null);it.use(k,false,null);
   ok(k.boostT>2.6&&k.item===6&&k.charges===1,'dva náboje '+k.boostT);
-  // gumy na terénu (drobky): rychlost se nesmí zvednout na rychlost silnice
+  // gumy na terénu (drobky): plná rychlost silnice
   const speedOn=(grip)=>{const w=flatWorld({point:{surf:'crumbs'}});const k=w.karts[0];k.gripT=grip?99:0;run(w,6,(k,c)=>{c.gas=1;k.gripT=grip?99:0;});return Math.hypot(k.vx,k.vz);};
   const a=speedOn(false),b=speedOn(true);
-  ok(a<25&&Math.abs(a-b)<0.5,'drobky bez gum '+a.toFixed(1)+', s gumami '+b.toFixed(1));
+  ok(a<25&&b>a*1.5,'drobky bez gum '+a.toFixed(1)+', s gumami '+b.toFixed(1));
 });
 
 test('arény: všech pět map a čtyři režimy skončí, nikdo nepropadne ani se dlouho nezasekne',()=>{

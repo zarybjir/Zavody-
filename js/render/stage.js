@@ -123,7 +123,7 @@ export class Stage {
     this.conf.visible = !pick && list.length>0 && !this.reduced;
     this.karts = list.slice(0, pick ? 1 : 3).map((k, i) => {
       const m = this.build(this.LOOK[k.look], k.car, true, k.charm), [x, y] = pick ? [0, this.stand ? 0.58 : 0] : this.podium ? STEPS[i] : [STEPS[i][0], 0];
-      for (const o of [m.flame, m.wing, m.bubble, m.held, m.orbit, m.magnet, m.wave, m.grip, ...m.sparks, ...m.stars]) o.visible = false;
+      for (const o of [m.flame, m.wing, m.bubble, m.held, m.orbit, m.cloud, m.magnet, m.wave, m.grip, ...m.sparks, ...m.stars]) o.visible = false;
       m.g.position.set(x, y, 0); m.y0 = y;
       m.shadow.rotation.x = -Math.PI / 2; m.shadow.position.set(x, y + 0.055, 0); m.shadow.material.opacity = 0.45;
       this.scene.add(m.g, m.shadow); return m;

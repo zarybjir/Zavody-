@@ -118,6 +118,7 @@ export const Sound = {
     else if (name === 'use' || name === 'drop') T(300, 900, 0.18, 'triangle', 0.25);
     else if (name === 'boost') T(200, 700, 0.45, 'sawtooth', 0.14);
     else if (name === 'hit') { T(700, 120, 0.5, 'sawtooth', 0.25); T(500, 90, 0.5, 'square', 0.12, 0.05); }
+    else if (name === 'sirup') { T(520, 150, 0.5, 'sine', 0.28); T(300, 90, 0.6, 'triangle', 0.2, 0.08); }
     else if (name === 'block') { T(1200, 1200, 0.08, 'sine', 0.3); T(1600, 800, 0.25, 'sine', 0.25, 0.06); }
     else if (name === 'velryba') { T(110, 240, 1.1, 'sine', 0.35); T(230, 90, 1.6, 'sine', 0.3, 1); }
     else if (name === 'gejzir') T(180, 1100, 0.9, 'sawtooth', 0.1);
@@ -183,12 +184,13 @@ export const Sound = {
     for (let i = 0; i < w.karts.length; i++) {
       const k = w.karts[i], me = i < this.n, p = this.prev[i], info = R ? R.info[i] : null;
       const strip = me && w.lanes ? laneOn(w.lanes, w.track, k, w.time) : null;
-      const now = { strip: !!strip?.lit && strip.st.on > 0.3, itemT: k.itemT > 0, item: k.item, spin: k.spinT > 0, shield: k.shield > 0, fish: k.fish, boost: k.boostT > 0, ground: k.ground, res: k.resT > 0, laps: info ? info.laps : 0, fin: info ? info.fin : false, hitV: k.hitV, pins:k.pins, dye: k.dye, sorted: k.sorted, bow: k.bow, landing:k.landingT>0, contact:k.contactId, ready:k.draft>=1 };
+      const now = { strip: !!strip?.lit && strip.st.on > 0.3, itemT: k.itemT > 0, item: k.item, spin: k.spinT > 0, shield: k.shield > 0, syrup: k.syrupT > 0, fish: k.fish, boost: k.boostT > 0, ground: k.ground, res: k.resT > 0, laps: info ? info.laps : 0, fin: info ? info.fin : false, hitV: k.hitV, pins:k.pins, dye: k.dye, sorted: k.sorted, bow: k.bow, landing:k.landingT>0, contact:k.contactId, ready:k.draft>=1 };
       if (p && me && running) {
         if (now.itemT && !p.itemT) this.play('box');
         if (now.item && !p.item) this.play('got');
         if (!now.item && p.item) this.play(p.item === 2 ? 'drop' : 'use');
         if (now.spin && !p.spin) { this.play('hit'); this.voice(k.look); }
+        if (now.syrup && !p.syrup) this.play('sirup');
         if (p.shield && !now.shield && k.safeT > 0) this.play('block');
         if (now.fish > p.fish) this.play('fish');
         if (now.pins > p.pins) {

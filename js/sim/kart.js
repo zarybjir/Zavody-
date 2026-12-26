@@ -35,7 +35,7 @@ export function makeKart(id) {
     draft:0,draftWait:0,draftId:-1,
     wtx: 0, wtz: 1,                      // směr stěny, o kterou se auto naposledy opřelo (po směru pásu)
     spd: 1, acc: 1,                      // násobek max. rychlosti a zrychlení (rychlostní třída, později i vlastnosti auta)
-    magnetT:0,gripT:0,waveT:0,charges:0,
+    magnetT:0,gripT:0,waveT:0,syrupT:0,pull:1,pullId:-1,slung:-1,charges:0,
     item: 0, itemT: 0, itemAge: 0, useHeld: false,   // držený předmět (index do ITEM v items.js), losování (s), jak dlouho ho drží
     fish: 0,                                         // sebrané rybičky (každá přidá 1 % nejvyšší rychlosti; viz items.js)
     shield: 0, spinT: 0, safeT: 0, hits: 0, blockT: 0,          // štít (s), roztočení po zásahu (s), nezranitelnost (s), počet zásahů
@@ -226,7 +226,7 @@ export function brakeSpeed(v,pressure,grip,T,dt){
 
 function groundStep(k, c, track, T, dt,mechanism) {
   if (c.brake > 0.5) k.boostT = 0;   // brzda zrychlení ukončí (před zatáčkou je potřeba umět zpomalit)
-  const S0 = SURF[k.surf], S = k.gripT > 0 ? { ...S0, grip: Math.max(1, S0.grip), charge: Math.min(1, S0.charge) } : S0, boost = k.boostT > 0;   // želé gumy: jen přilnavost (rychlost povrchu i terénu zůstává)
+  const S0 = SURF[k.surf], S = k.gripT > 0 ? { ...S0, speed: Math.max(1, S0.speed), grip: Math.max(1, S0.grip), charge: Math.min(1, S0.charge) } : S0, boost = k.boostT > 0;   // želé gumy: přilnavost i rychlost silnice na každém povrchu
   // strmý svah (cukrová hora): od sklonu T.steep auto ztrácí tah i přilnavost a klouže dolů; st = 1 běžný povrch, 0 strmý
   const st = clamp((k.ny - T.steep + 0.1) / 0.1, 0, 1);
   // osy auta v rovině povrchu: f vpřed, r vpravo (f × n)
@@ -237,7 +237,7 @@ function groundStep(k, c, track, T, dt,mechanism) {
   let vf = k.vx * fx + k.vy * fy + k.vz * fz, vr = k.vx * rx + k.vy * ry + k.vz * rz;
 
   // motor, brzda, zpátečka
-  const vmax = T.vMax * k.spd * (1 + 0.01 * k.fish) * (boost ? Math.max(1, S.speed) * (1 + T.boostSpeed) : S.speed) * (mechanism?.speed??1);
+  const vmax = T.vMax * k.spd * (1 + 0.01 * k.fish) * (boost ? Math.max(1, S.speed) * (1 + T.boostSpeed) : S.speed) * (mechanism?.speed??1) * (k.pull || 1);   // pull: tah magnetu a sirup (items.js)
   const gas = boost ? 1 : c.gas;
   if (c.brake > 0 && !boost) {
     vf = brakeSpeed(vf,c.brake,S.grip,T,dt);

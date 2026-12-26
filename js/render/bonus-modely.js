@@ -108,12 +108,14 @@ function gummy(tyre) {
   if (tyre) { const g = k.done(1); g.rotateY(Math.PI / 2); g.computeBoundingSphere(); return g; }
   k.add(new THREE.TorusGeometry(0.3, 0.075, 10, 36).scale(1, 1, 2.1), 0xfff1c9); for (let i = 0; i < 18; i++) { const t = i * 2.4, a = 0.5 + ((i * 0.37) % 1) * 2.1 * (i % 2 ? 1 : -1); k.add(new THREE.OctahedronGeometry(0.03), 0xffffff, Math.cos(t) * (R + Math.cos(a) * r * 1.05), Math.sin(t) * (R + Math.cos(a) * r * 1.05), Math.sin(a) * r * 1.12); } return k.done(0.95);
 }
-// zeď: perníkový díl s polevou a lentilkami
-function brick() {
-  const k = kit(); k.add(roundBox(1.42, 0.9, 0.32, 0.09, 3), 0xb9692c); const top = []; for (let i = 0; i <= 14; i++) top.push([-0.66 + i * 0.0943, 0.42 - (i % 2 ? 0.11 : 0), 0.02]);
-  k.add(roundBox(1.46, 0.14, 0.37, 0.06, 3), 0xfffaf0, 0, 0.44, 0); for (let i = 0; i < 6; i++) for (const z of [-1, 1]) k.add(new THREE.SphereGeometry(0.075, 10, 8).scale(1, 1.25 + 0.5 * (i % 3), 0.55), 0xfffaf0, -0.6 + i * 0.24, 0.36, z * 0.17);
-  const zig = []; for (let i = 0; i <= 8; i++) zig.push([-0.56 + i * 0.14, i % 2 ? 0.08 : -0.1, 0]); for (const z of [-1, 1]) { k.add(rope(zig.map(([x, y]) => [x, y, z * 0.175]), 0.03, () => 0xfffaf0, 48, 6), null); [-0.42, 0, 0.42].forEach((x, i) => k.add(new THREE.SphereGeometry(0.085, 12, 8).scale(1, 1, 0.55), [0xff3d6e, 0xffc414, 0x38c6f4][i], x, -0.27, z * 0.17)); }
-  return k.done(0.92);
+// sirupový déšť: mráček z cukrové vaty, po kterém stéká jantarový sirup a padají kapky
+function syrup() {
+  const k = kit(), A = [0xffa51a, 0xf07f06, 0xffc04a];
+  for (const [x, y, z, r, c] of [[0, 0.3, 0, 0.44, 0xffffff], [-0.42, 0.18, 0.05, 0.32, 0xfff0f7], [0.44, 0.2, -0.02, 0.34, 0xfff0f7], [-0.2, 0.44, -0.12, 0.3, 0xffffff], [0.24, 0.48, 0.08, 0.3, 0xffffff], [-0.12, 0.14, 0.26, 0.28, 0xffe2ef], [0.18, 0.14, -0.27, 0.28, 0xffe2ef]]) k.ball(c, x, y, z, r);
+  // poleva na vrchu mráčku se stékajícími prameny
+  k.add(skin(16, 72, (u, v) => { const t = v * TAU, run = 0.5 + 0.5 * Math.cos(6 * t + Math.sin(t * 2)), a = u * (1.05 + 0.55 * run), R = 0.5 + 0.03 * Math.sin(u * Math.PI); return [Math.sin(t) * Math.sin(a) * R * 1.32, 0.4 + Math.cos(a) * R * 0.86, Math.cos(t) * Math.sin(a) * R]; }, (u) => mix(A[2], A[1], sm(0.2, 1, u))), null);
+  for (let i = 0; i < 6; i++) { const x = -0.5 + i * 0.2, z = 0.16 * Math.sin(i * 2.4), y = -0.34 - 0.34 * ((i * 0.618) % 1), r = 0.085 + 0.02 * (i % 2); k.ball(A[i % 2], x, y, z, r, 1.15); k.add(new THREE.ConeGeometry(r * 0.88, r * 2, 12), A[i % 2], x, y + r * 1.45, z); }
+  return k.done(0.95);
 }
 // dárková krabice: víko, dvě stuhy a velká mašle
 function gift([base, lid, ribbon, band]) {
@@ -128,7 +130,7 @@ function gift([base, lid, ribbon, band]) {
 export const GIFT = [[0xff78ad, 0xffa3cb, 0xfff2c4, 0x9b6bff], [0x3fbdf5, 0x84dcff, 0xffffff, 0xff5f9e], [0xffb51f, 0xffd766, 0xff4f86, 0xfffaf0], [0x55cf72, 0x98ec9d, 0xfff6d0, 0xff6aa8]];
 export const GIFT_COL = [0xff78ad, 0x3fbdf5, 0xffb51f, 0x55cf72];
 
-const MAKE = { 'p-bonbon': bonbon, 'p-slehacka': () => cream(false), past: () => cream(true), 'p-klubicko': yarn, 'p-stit': lolly, magnet, trojka: () => trojka(3), trojka2: () => trojka(2), trojka1: () => trojka(1), naboj0: () => trojka(1, 0), naboj1: () => trojka(1, 1), naboj2: () => trojka(1, 2), vlna: wave, gumy: () => gummy(false), behoun: () => gummy(true), zed: brick, ...Object.fromEntries(GIFT.map((c, i) => ['krabice' + i, () => gift(c)])) };
+const MAKE = { 'p-bonbon': bonbon, 'p-slehacka': () => cream(false), past: () => cream(true), 'p-klubicko': yarn, 'p-stit': lolly, magnet, trojka: () => trojka(3), trojka2: () => trojka(2), trojka1: () => trojka(1), naboj0: () => trojka(1, 0), naboj1: () => trojka(1, 1), naboj2: () => trojka(1, 2), vlna: wave, gumy: () => gummy(false), behoun: () => gummy(true), sirup: syrup, ...Object.fromEntries(GIFT.map((c, i) => ['krabice' + i, () => gift(c)])) };
 const cache = new Map();
 // síť bonusu podle jména; sdílí se mezi závody a neruší se
 export function bonusGeo(name) { if (!cache.has(name)) cache.set(name, MAKE[name] ? MAKE[name]() : null); return cache.get(name); }
