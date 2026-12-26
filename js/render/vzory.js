@@ -73,25 +73,31 @@ const STYLES = {
 };
 export const roadStyle = (id) => STYLES[id] || null;
 
-const PARS = `
-varying float vAcross; uniform float vzTime; uniform vec3 vzHorizon,vzZenith,vzGlow,vzSun;
+export const NOISE = `
 float vzR(vec2 p){ p=fract(p*vec2(.1031,.1130)+.071); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float vzV(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(vzR(i),vzR(i+vec2(1.,0.)),f.x),mix(vzR(i+vec2(0.,1.)),vzR(i+1.),f.x),f.y)*2.-1.; }
-#define sfN vzV
 // šestiúhelníky: x = vzdálenost od hrany, zw = číslo buňky
 vec4 vzHex(vec2 p){ vec2 r=vec2(1.,1.7320508), h=r*.5, A=mod(p,r)-h, B=mod(p-h,r)-h, g=dot(A,A)<dot(B,B)?A:B, b=abs(g); return vec4(.5-max(b.x,dot(b,vec2(.5,.8660254))),0.,floor((p-g)*2.+.5)); }
 `;
+const PARS = `varying float vAcross,vRoof; uniform float vzTime; uniform vec3 vzHorizon,vzZenith,vzGlow,vzSun,vzLamp;
+${NOISE}#define sfN vzV
+`;
 
+// světlo klenby a běžící vlna na silnici v tunelu
+const ROOF = `
+      if(vRoof>.01){ float rW=exp(-mod(vzTime*34.-vLane.y,72.)*.11);
+        outgoingLight+=vRoof*diffuseColor.rgb*vzLamp*(.10+.75*rW)*(1.-.45*abs(vLane.x)); }`;
 // uTime = společný čas trati (objekt { value })
-export function dressRoad(mat, id, quality, time) {
+// lamp = barva světel v tunelu (atribut roof = 1 pod klenbou)
+export function dressRoad(mat, id, quality, time, lamp = 0) {
   const st = STYLES[id]; if (!st) return;
   const low = quality === 'low', A = ATM[id], col = (h) => new THREE.Color(h), compile = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   const sun = new THREE.Vector3(...(A.direction || [.5, .55, .3])).normalize();
-  mat.customProgramCacheKey = () => key + '|vzor-1-' + id;
+  mat.customProgramCacheKey = () => key + '|vzor-2-' + id;
   mat.onBeforeCompile = function (s, r) {
     compile.call(this, s, r);
-    Object.assign(s.uniforms, { vzTime: time, vzHorizon: { value: col(A.horizon) }, vzZenith: { value: col(A.zenith) }, vzGlow: { value: col(A.glow) }, vzSun: { value: sun } });
-    s.vertexShader = 'attribute float across; varying float vAcross;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAcross=across;');
+    Object.assign(s.uniforms, { vzTime: time, vzHorizon: { value: col(A.horizon) }, vzZenith: { value: col(A.zenith) }, vzGlow: { value: col(A.glow) }, vzSun: { value: sun }, vzLamp: { value: col(lamp) } });
+    s.vertexShader = 'attribute float across,roof; varying float vAcross,vRoof;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAcross=across; vRoof=roof;');
     const body = `
       float vzGloss=0.; vec3 vzLight=vec3(0.);
       if(vLane.z>.5){
@@ -118,7 +124,7 @@ export function dressRoad(mat, id, quality, time) {
         float lit=dot(reflectedLight.directDiffuse,vec3(.3333))/max(.02,dot(diffuseColor.rgb,vec3(.3333)));
         outgoingLight=mix(outgoingLight,sky,clamp(fr*vzGloss*${st.gloss.toFixed(2)}*mix(.42,1.,smoothstep(.02,.26,lit)),0.,.8));
       }
-      outgoingLight+=vzLight;`;
-    s.fragmentShader = PARS + s.fragmentShader.replace('#include <normal_fragment_begin>', body + '\n#include <normal_fragment_begin>').replace('#include <opaque_fragment>', shine + '\n#include <opaque_fragment>');
+      outgoingLight+=vzLight;` ;
+    s.fragmentShader = PARS + s.fragmentShader.replace('#include <normal_fragment_begin>', body + '\n#include <normal_fragment_begin>').replace('#include <opaque_fragment>', shine + ROOF + '\n#include <opaque_fragment>');
   };
 }

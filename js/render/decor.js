@@ -214,7 +214,9 @@ export function buildDecor(track, quality) {
   G.balloon=boxUV(mergeParts(parts),.8);for(const p of parts)p.geo.dispose();MATS.balloon=tintMat(!low,'fabric',surfaceMap('glaze'));
   grid(low ? 108 : 76, 60, (x, z, d, ix, iz, h) => {
     if (d > 160 || h(3) > (meadow ? .26 : .67)) return;
-    const y = track.terrainH(x,z) + 24 + 20*h(4), s = 3 + 2*h(5);
+    let y = track.terrainH(x,z) + 24 + 20*h(4); const s = 3 + 2*h(5);
+    // nad vyvýšenou silnicí se balon zvedne tak, aby koš ani při houpání nezasahoval do jízdy
+    for (const r of track.ribs) for (let i = 0; i < r.n; i += 2) if (Math.hypot(r.px[i]-x, r.pz[i]-z) < r.hw[i] + s + 6) y = Math.max(y, r.py[i] + 15 + 2*s);
     put('balloon', x, y, z, h(7)*6.28, s, s, tint(ix,iz,6), true);
   });
   // téma s mořem mraků: chomáče vaty na hladině mezi ostrovy

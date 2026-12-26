@@ -11,6 +11,7 @@ import {buildCourseLandmarks} from './course-landmarks.js';
 import { patisserie } from './patisserie.js';
 import { glazeRoad } from './glaze.js';
 import { dressRoad, roadStyle } from './vzory.js';
+import { buildTunnels, tunnelTheme } from './tunely.js';
 // ---------- Geometrie trati pro vykreslení ----------
 // Všechno vzniká ze stejných dat, se kterými počítá simulace (Track): silnice, okraje (plot, obrubník, řada
 // perníkových domů, tunel), rampy, zrychlovací pásy, terén a jezero. Barvy jsou ve vrcholech; silnice, terén a jezero
@@ -349,7 +350,7 @@ export function buildTrack(track, quality, tex = {}) {
   const wav = (n) => 0.14 * Math.sin(n * 0.83) + 0.07 * Math.sin(n * 2.1);   // ručně stříkaný krém: linka se mírně vlní
   const group = new THREE.Group();
   const mat = finishMaterial('glaze',quality,.16);
-  const lanes = [], spans = [], spansB = [], look = roadStyle(track.id), clock = { value: 0 };   // spans = vzdálenost od osy silnice (m)
+  const lanes = [], spans = [], spansB = [], roofs = [], roofsB = [], vault = tunnelTheme(track.id), look = roadStyle(track.id), clock = { value: 0 };   // spans = vzdálenost od osy silnice (m)
   const pastry={
     'bonbonove-mesto':0xf4afba,'cokoladova-sopka':0xbc7158,'cokoladova-spirala':0xc4765b,
     'cokoladovy-kanon':0xd38c60,'cukrova-hora':0xabc9ed,'cukrova-vata':0xe1b4ef,
@@ -478,7 +479,7 @@ export function buildTrack(track, quality, tex = {}) {
       if (hidden) continue;
       // Propečený okraj piškotu, světlejší střed. Stejná výška a průběžné UV. Zkratka vypadá stejně jako hlavní
       // trať. Kde okraj leží na jiné silnici (ústí odbočky), tmavá kůrka se nekreslí: povrchy na sebe navazují.
-      const br = r.kind === 'branch', Q = br ? roadB : road, LN = br ? lanesB : lanes, SP = br ? spansB : spans;
+      const br = r.kind === 'branch', Q = br ? roadB : road, LN = br ? lanesB : lanes, SP = br ? spansB : spans, RF = br ? roofsB : roofs;
       const oL = [open(r, i, -1), open(r, j, -1)], oR = [open(r, i, 1), open(r, j, 1)];
       const ms = br ? (r.ms0 + r.s[i] / r.len * (r.ms1 - r.ms0)) % track.len : r.s[i];
       const s0 = br ? ms : r.s[i], s1 = br ? ms + (r.s[i + 1] - r.s[i]) * (r.ms1 - r.ms0) / r.len : j ? r.s[j] : r.len;
@@ -494,6 +495,8 @@ export function buildTrack(track, quality, tex = {}) {
         LN.push(lane(l,0),s0,section, lane(h,0),s0,section, lane(h,1),s1,section, lane(l,0),s0,section, lane(h,1),s1,section, lane(l,1),s1,section);
         while (SP.length < LN.length/3-6) SP.push(0);
         { const wi = r.hw[i], wj = r.hw[j], L = l*2-1, H = h*2-1; SP.push(L*wi, H*wi, H*wj, L*wi, H*wj, L*wj); }
+        while (RF.length < SP.length-6) RF.push(0);
+        { const T = (n) => vault && r.deco[(n + r.n) % r.n] === DECO.tunnel ? 1 : 0, f0 = T(i) && T(i - 1), f1 = T(i) && T(i + 1); RF.push(f0, f0, f1, f0, f1, f1); }
         let offset = Q.col.length-18;
         for (const [shade, e] of [[sh(left,l,0),0],[sh(right,h,0),0],[sh(right,h,1),1],[sh(left,l,0),0],[sh(right,h,1),1],[sh(left,l,1),1]]) {
           const inCave = grotto && r.deco[i] === DECO.tunnel;
@@ -595,9 +598,9 @@ export function buildTrack(track, quality, tex = {}) {
         // tunel: stěna a polovina klenby z každé strany (střed klenby je nad osou silnice)
         const c0 = up([r.px[i], r.py[i], r.pz[i]], 6.2), c1 = up([r.px[j], r.py[j], r.pz[j]], 6.2), col = MG.zebro ? (stripe ? 0xf6cf86 : 0xf2c36e) : stripe ? 0xf7a8c4 : SPONGE;   // s žebry z modelu jsou stěny jednotně piškotové
         const k0 = up(mix(p0, c0, 0.3), 5.3 - (c0[1] - p0[1]) * 0.3), k1 = up(mix(p1, c1, 0.3), 5.3 - (c1[1] - p1[1]) * 0.3);
-        deco.quad(p0, p1, up(p1, 4), up(p0, 4), col); deco.quad(up(p0, 4), up(p1, 4), k1, k0, col, 0.95); deco.quad(k0, k1, c1, c0, col, 0.9);
+        if (!vault) { deco.quad(p0, p1, up(p1, 4), up(p0, 4), col); deco.quad(up(p0, 4), up(p1, 4), k1, k0, col, 0.95); deco.quad(k0, k1, c1, c0, col, 0.9); }   // tratě s vlastní klenbou staví tunely.js
         const ends = i === 0 || r.deco[i - 1] !== DECO.tunnel || r.deco[j] !== DECO.tunnel;
-        if (MG.zebro && side < 0 && i % 3 === 1) { const tl = Math.hypot(r.tx[i], r.tz[i]) || 1, zx = r.tx[i] / tl, zz = r.tz[i] / tl, sx = (r.hw[i] + 0.6) / 8;   // žebra klenby po 6 m; nohy žeber jsou zpola ve stěně, do jízdního prostoru nezasahují
+        if (MG.zebro && !vault && side < 0 && i % 3 === 1) { const tl = Math.hypot(r.tx[i], r.tz[i]) || 1, zx = r.tx[i] / tl, zz = r.tz[i] / tl, sx = (r.hw[i] + 0.6) / 8;   // žebra klenby po 6 m; nohy žeber jsou zpola ve stěně, do jízdního prostoru nezasahují
           addInst('zebro', basis([r.px[i], r.py[i], r.pz[i]], [zz * sx, 0, -zx * sx], [0, 1, 0], [zx, 0, zz])); }
         if (ends && MG.portal) {
           if (side < 0) { const out = r.deco[j] !== DECO.tunnel, n = out ? j : i, tl = Math.hypot(r.tx[n], r.tz[n]) || 1, zx = (out ? 1 : -1) * r.tx[n] / tl, zz = (out ? 1 : -1) * r.tz[n] / tl, sx = r.hw[n] / 8;
@@ -740,7 +743,7 @@ export function buildTrack(track, quality, tex = {}) {
   for (const p of track.pads) { const r = track.ribs[p.rib]; strip(p.s0, p.s1, p.d, p.hw, 0xffc233, r); chevrons(r, p.s0, p.s1, p.d, p.hw * 0.8, 0xff5a1f, 0.07); }
   for (const r of track.ribs) if (r.ramp) chevrons(r, 0.2, r.len - 0.2, 0, r.hw[0] * 0.6, r.glide ? 0x2f7fc0 : 0xffffff, 0.05);
   const opts = {vertexColors:true,side:THREE.DoubleSide,relief:true};
-  const roadMap = (look && tex.dough) || tex.road || null, across = (mesh, list) => { const a = new Float32Array(mesh.geometry.attributes.position.count); a.set(list); mesh.geometry.setAttribute('across', new THREE.BufferAttribute(a, 1)); };
+  const roadMap = (look && tex.dough) || tex.road || null, across = (mesh, list, name = 'across') => { const a = new Float32Array(mesh.geometry.attributes.position.count); a.set(list); mesh.geometry.setAttribute(name, new THREE.BufferAttribute(a, 1)); };
   const roadMat = surfaceMaterial('cookie',quality,{...opts,map:roadMap});
   if (shell.pos.length) {
     tunnelGuardian(track, group, mat, track.id === 'cokoladova-spirala');
@@ -754,13 +757,14 @@ export function buildTrack(track, quality, tex = {}) {
   lane.set(lanes);
   rm.geometry.setAttribute('lane',new THREE.BufferAttribute(lane,3));
   const rain=track.id==='bonbonove-mesto'&&quality!=='low'?{time:{value:0},strength:{value:0}}:null;
-  across(rm, spans); glazeRoad(roadMat,track.id,rain); dressRoad(roadMat,track.id,quality,clock);
+  across(rm, spans); across(rm, roofs, 'roof'); glazeRoad(roadMat,track.id,rain); dressRoad(roadMat,track.id,quality,clock,vault?.lamp);
+  { const tubes = buildTunnels(track, quality, clock); if (tubes) group.add(tubes); }
   if (roadB.pos.length) {   // silnice zkratek: stejný povrch, v překryvu s hlavní tratí prohrává (posun hloubky)
     const matB = surfaceMaterial('cookie',quality,{...opts,map:roadMap,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2});
     const bm = roadB.mesh(matB), laneB = new Float32Array(roadB.pos.length); laneB.set(lanesB);
     bm.geometry.setAttribute('lane',new THREE.BufferAttribute(laneB,3));
     if (track.id==='bonbonove-mesto') bm.geometry.setAttribute('pool',new THREE.BufferAttribute(new Float32Array(laneB.length/3*2),2));
-    across(bm, spansB); glazeRoad(matB,track.id,rain); dressRoad(matB,track.id,quality,clock); bm.receiveShadow = true; bm.name = 'silnice zkratek'; group.add(bm);
+    across(bm, spansB); across(bm, roofsB, 'roof'); glazeRoad(matB,track.id,rain); dressRoad(matB,track.id,quality,clock,vault?.lamp); bm.receiveShadow = true; bm.name = 'silnice zkratek'; group.add(bm);
   }
   const side2 = (q, texture, profile) => { if(q.pos.length) group.add(q.mesh(surfaceMaterial(profile,quality,{...opts,map:texture||null}))); };
   side2(ginger,tex.cookie,'cookie');side2(waffle,tex.waffle,'waffle');

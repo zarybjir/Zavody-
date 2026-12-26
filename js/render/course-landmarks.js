@@ -81,8 +81,15 @@ export function buildCourseLandmarks(root,track,quality){
   if(shuttle){
     const train=kind==='train';
     // Koncové stanice se střechou, nástupištěm a nosnými sloupy.
+    // Pilíř stanice stojí mimo všechny silnice: hledá se nejbližší volné místo dál po laně.
+    frame.updateWorldMatrix(true,false);
+    const clear=x=>{const q=frame.localToWorld(new T.Vector3(x,0,0));
+      return track.ribs.every(r=>{for(let j=0;j<r.n;j++)if(r.py[j]<p.y+hub+13 && Math.hypot(q.x-r.px[j],q.z-r.pz[j])<r.hw[j]+8.5)return false;return true;});};
+    const reach={};
+    for(const sign of [-1,1]){let d=47;while(d<95&&!clear(sign*d))d+=3;reach[sign]=d<95?d:47;}
+    const span0=(reach[1]-reach[-1])/2,cable=reach[1]+reach[-1]+6;
     for(const sign of [-1,1]){
-      const x=sign*47;
+      const x=sign*reach[sign];
       const q=frame.localToWorld(new T.Vector3(x,0,0));
       const h=Math.max(5,p.y+hub-track.terrainH(q.x,q.z)+2);
       add(new T.CylinderGeometry(3,5,h,10),paint,x,hub-h/2,0);
@@ -106,12 +113,12 @@ export function buildCourseLandmarks(root,track,quality){
       add(new T.ConeGeometry(8,5,8),paint,x,hub+10,0);
       egg(gold,x,hub+13,0,1.4,1.4,1.4);
     }
-    for(const z of [-1.6,1.6])box(ink,0,hub,z,100,.46,.39);
+    for(const z of [-1.6,1.6])box(ink,span0,hub,z,cable,.46,.39);
     if(train){
-      box(paint,0,hub-.7,0,100,1.45,4.2);
+      box(paint,span0,hub-.7,0,cable,1.45,4.2);
       for(const z of [-2.16,2.16]){
-        for(let j=-12;j<=12;j++)box(milk,j*4,hub-.78,z,.3,2.12,.25,j%2?.97:-.97);
-        for(const y of [0,-1.62])box(gold,0,hub+y,z,100,.22,.38);
+        for(let j=Math.ceil((span0-cable/2+1)/4);j<=(span0+cable/2-1)/4;j++)box(milk,j*4,hub-.78,z,.3,2.12,.25,j%2?.97:-.97);
+        for(const y of [0,-1.62])box(gold,span0,hub+y,z,cable,.22,.38);
       }
     }
     for(const i of [-1,0,1]){

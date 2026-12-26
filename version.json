@@ -1,11 +1,10 @@
 {
-  "build": 175,
-  "version": "1.21.0",
+  "build": 176,
+  "version": "1.22.0",
   "date": "2026-12-26",
   "notes": [
-    "Deset starších tratí má vlastní povrch silnice: čokoládu se žhnoucími spárami, plástev, perníkové kostky, linecké koláčky a další, s reliéfem a odlesky podle oblohy.",
-    "Auto soupeře mezi kamerou a hráčem se zprůhlední a nezakrývá výhled, i ve hře více hráčů.",
-    "Želé gumy mají jemnou záři u kol místo zelené plochy pod autem.",
-    "Opravy: pilíře prostupující vozovkou na Čokoládové spirále, šipky na pásu v Karamelových terasách, zelené pruhy uvnitř tuby v Půlnoční symfonii."
+    "Tunely sedmi starších tratí mají vlastní klenbu: žhnoucí cihly, výklenky s lucernami, ledové krystaly, plástev, motýlí křídla, zdobený perník a neonové pruhy.",
+    "Tunely osvětlují světelné oblouky a vlna světla, která běží ve směru jízdy po stěnách i po silnici.",
+    "Opravy: sloup lanovky v tunelu Karamelových teras a horkovzdušné balony na silnici Čokoládové spirály."
   ]
 }
