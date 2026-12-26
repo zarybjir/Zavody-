@@ -104,7 +104,7 @@ test('grafika: změna měřítka nesmaže hotový snímek', async () => {
     dyn, DYN:true, Settings:{data:{scale:1,dyn:true}}, quality:'high',
     innerWidth:1920, innerHeight:1200, devicePixelRatio:1,
     renderer:{setDrawingBufferSize(w,h,r){calls.push(w+'x'+h+'@'+r);}},
-    view:{resize(){},frame(){calls.push('snímek');}}, loop:{alpha:0}, hud:{frame(){}}, menu:{isOpen:false},
+    view:{resize(){},frame(){calls.push('snímek');}}, loop:{alpha:0}, hud:{frame(){}}, prenos:{speed:1,frame(){}}, menu:{isOpen:false},
     running:true, fast:false, app:{state:'race'}, document:{hidden:false},
     detail:{update(){return 0;}}, dt:.02, elapsed:.02, frameTimes:[], fpsT:.5,
     frameSummary:()=>({fps:40}), diag:{}, diagText:()=>'', devTick:null,

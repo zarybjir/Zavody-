@@ -27,6 +27,7 @@ import { Trials } from './core/duchove.js';
 import { View } from './render/view.js';
 import { Assets } from './render/assets.js';
 import { splitRects } from './render/layout.js';
+import { Broadcast } from './ui/prenos.js';
 import { Input } from './input/input.js';
 import { Touch } from './input/touch.js';
 import { mapFrom, buttonName } from './input/pad.js';
@@ -88,6 +89,7 @@ const availableCars=()=>carCount(records.completed);
 const availableCharms=()=>charmCount(records.completed);
 if(Settings.data.car>=availableCars()) Settings.set('car',0);
 if(Settings.data.charm>=availableCharms()) Settings.set('charm',0);
+const prenos = app.prenos = new Broadcast({ hud: (w) => hud.bind(w, 'záznam', splitRects(1), ['any']), sound: (w) => Sound.bind(w, 1), pause: () => openPause() });   // přehrávání záznamu: kamery, sledované auto, rychlost
 const introBanner=document.createElement('button');
 introBanner.id='intro'; introBanner.hidden=true;
 document.body.appendChild(introBanner);
@@ -144,7 +146,7 @@ function start(replay = false) {
   if (!replay) { cfg.track = trackDef.id; last = { cfg, rec: world.rec }; }
   if (FREE && ARGS.has('s')) place(world.karts[0], world.track, +ARGS.get('s') || 0, +ARGS.get('d') || 0);   // start jinde na trati (ladění)
   if (AUTO && !FREE && ARGS.has('cesta')) world.ai[0].only = ARGS.get('cesta').split(',');   // ladění: sledovaný jezdec bere jen tyto souběžné cesty
-  const rects = splitRects(cfg.humans, cfg.split);
+  const rects = splitRects(replay ? 1 : cfg.humans, cfg.split);   // záznam má jednu obrazovku s přenosem
   diag.classList.toggle('split', rects.length > 1);
   if (DYN && S.dyn && view?.rects.length!==rects.length) {
     const ratio=Math.min(devicePixelRatio||1,quality==='low'?1:2)*S.scale;
@@ -156,7 +158,7 @@ function start(replay = false) {
   if (view) view.bind(world,rects); else view=new View(renderer,world,quality,rects);
   hud.bind(world, cup ? 'GP '+(cup.round+1)+'/3' : replay ? 'záznam' : solo ? 'časovka' : '', rects, players.map((p) => p.dev));
   Sound.bind(world, replay || !AUTO ? rects.length : 1);
-  Touch.off = rects.length > 1; if (Touch.off) Touch.show(false);
+  Touch.off = rects.length > 1 || replay; if (Touch.off) Touch.show(false);
   app.intro = app.world && S.intro && !FREE && !AUTO && !arena && !replay && !ARGS.has('hned') &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches ? {time:0,spot:introSpot(world.track.main,world.track.id)} : null;
   if(app.intro) introBanner.innerHTML=`<strong>${NAMES[trackDef.id] || trackDef.name}</strong><span>A / Enter · Přeskočit</span>`;
@@ -164,6 +166,7 @@ function start(replay = false) {
   lost.clear();
   loop.acc = 0; finT = -1; endHold=0; menu.close();
   Object.assign(app, { world, view, state: 'race', replay });
+  if (replay) prenos.start(world, view, cfg.course); else prenos.stop();
 }
 
 // ---------- menu ----------
@@ -528,7 +531,7 @@ function frame(now) {
   const elapsed=Math.max(0,(now-prev)/1000),dt=Math.min(.25,elapsed);prev=now;
   // menu a pauza
   for (const { ev, dev } of Input.menu()) {
-    if (app.state === 'race') { if (ev === 'pause') openPause(); else if(ev==='ok') app.intro=null; }
+    if (app.state === 'race') { if (ev === 'pause') openPause(); else if (app.replay) prenos.event(ev); else if(ev==='ok') app.intro=null; }
     else if (menu.id === 'lobby' && lobbyEvent(ev, dev)) { Sound.play('ok'); continue; }
     else if (ev === 'pause' || ev === 'back') { const it = menu.items[menu.items.length - 1]; if (menu.id === 'pause') resume(); else if(menu.id==='results'){ if(!(cup&&!cup.final))openStart(); } else if (it && it.label === 'Zpět') it.act(); }   // v Grand Prix B výsledky nezavře (pohár by se ztratil)
     else { menu.event(ev); Sound.play(ev === 'ok' ? 'ok' : 'move'); }
@@ -547,7 +550,7 @@ function frame(now) {
       if (live) Input.read(players[i] ? players[i].dev : 'any', ci);
       view.backs[i] = live && !!ci.back;
     });
-    for (let i = loop.advance(world.arena?.slow>0?dt*.46:dt); i > 0; i--) { if (FREE && AUTO) autoDrive(k, world.track, c, world.T, world.props); world.step(); world.trial?.step(); }   // jezdec řídí v každém kroku, jízda pak nezávisí na sn./s
+    for (let i = loop.advance(world.arena?.slow>0?dt*.46:dt*prenos.speed); i > 0; i--) { if (FREE && AUTO) autoDrive(k, world.track, c, world.T, world.props); world.step(); world.trial?.step(); }   // jezdec řídí v každém kroku, jízda pak nezávisí na sn./s
     // po dojetí hráče se za chvíli ukážou výsledky; tabulka se doplňuje, jak dojíždějí ostatní
     const R = world.race;
     if (R && R.info.slice(0, Math.max(1, world.humans)).every((r) => r.fin)) {
@@ -585,8 +588,8 @@ function frame(now) {
   view.actionCam=Settings.data.actionCam;
   view.show = stageInfo();
   prepareFrame();
-  view.frame(loop.alpha, running ? dt : 0, Settings.data.ambientFx);
-  hud.frame(menu.isOpen || !!app.intro);
+  view.frame(loop.alpha, running ? dt * prenos.speed : 0, Settings.data.ambientFx);
+  hud.frame(menu.isOpen || !!app.intro); prenos.frame(menu.isOpen);
   const adaptive=DYN&&Settings.data.dyn;
   if(!adaptive&&(view.detailLevel!==0||dyn.k!==1)){view.detailLevel=detail.update(0,.5,false);dyn.k=1;dyn.good=0;dyn.hold=0;}
   if(document.hidden||elapsed>2){frameTimes=[];fpsT=0;}

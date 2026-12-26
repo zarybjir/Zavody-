@@ -1,10 +1,9 @@
 {
-  "build": 185,
-  "version": "1.31.0",
+  "build": 186,
+  "version": "1.32.0",
   "date": "2026-12-26",
   "notes": [
-    "Nové modely a ikony arénových zbraní: přísavka, ledová střela, obří kobliha a časovaná bomba",
-    "Nové efekty v arénách: vlny, výbuchy, námraza na autě a varovné kruhy kolem bomby",
-    "Texty v arénách mají neutrální tón"
+    "Záznam závodu běží jako přenos: kamery u trati, vrtulník a záběry jedoucí s autem",
+    "Při přehrávání lze vybrat sledované auto, kameru a rychlost včetně zpomalení"
   ]
 }

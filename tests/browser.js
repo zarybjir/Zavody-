@@ -107,6 +107,10 @@ try {
       await btn(7, false); await press(13); await press(13); await press(0);
       await p.waitForFunction(() => __app.replay && __app.world.race.t > 1, null, { timeout: 180000, polling: 50 }); u = await ui(); k = await kart();
       step(name + ': záznam se přehrává (auto jede bez vstupu)', u.state === 'race' && u.race.includes('záznam') && k.v > 5, `rychlost ${k.v.toFixed(1)} m/s`);
+      // přenos: sledované auto (doprava), kamera (A), rychlost (kříž dolů) a sbalení při pauze
+      const tv = () => p.evaluate(() => ({ focus: __app.view.focus, mode: __app.view.director.mode, speed: __app.prenos.speed, bar: document.querySelector('#prenos').innerText.replace(/\s+/g, ' '), hidden: document.querySelector('#prenos').hidden, first: __app.view.director.data !== null }));
+      const tv0 = await tv(); await press(15); await press(0); await press(13); const tv1 = await tv();
+      step(name + ': přenos záznamu – jiné auto, kamera a zpomalení', !tv0.hidden && tv0.first && tv0.focus === 0 && tv0.speed === 1 && tv1.focus !== 0 && tv1.mode === 1 && tv1.speed === 0.5 && tv1.bar.includes('Za autem') && tv1.bar.includes('poloviční'), tv1.bar);
       await press(9); await p.locator('#menu .row', { hasText: 'Nový závod' }).click(); await p.waitForTimeout(300); u = await ui();
       step(name + ': Nový závod začíná znovu odpočtem', u.state === 'race' && u.phase === 'count' && !await p.evaluate(() => __app.replay) && u.n === 8);
 

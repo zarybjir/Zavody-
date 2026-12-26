@@ -268,6 +268,17 @@
     #menu .portraits [aria-pressed=true] {transform:scale(1.05)}
   }
   body.intro :is(.pv,#map,#touch) {visibility:hidden}
+  /* přehrávání záznamu: jezdec vlevo dole, ovládání přenosu uprostřed dole */
+  #prenos {position:fixed;inset:auto 0 max(10px,env(safe-area-inset-bottom));z-index:4;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none;color:#fff;font:bold clamp(13px,2.5vh,22px) 'Baloo 2',sans-serif}
+  #prenos[hidden] {display:none}
+  #prenos .kdo {display:flex;align-items:center;gap:.5em;padding:.15em .9em .15em .3em;border-radius:1.6em;background:rgba(27,16,32,.72);font-size:1.25em;white-space:nowrap}
+  #prenos .kdo img {width:2em;height:2em;border-radius:50%}
+  #prenos .volby {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5em}
+  #prenos .volby span {display:flex;align-items:center;border-radius:1.2em;background:rgba(27,16,32,.72);overflow:hidden}
+  #prenos i {font-style:normal;text-align:center} #prenos .tempo {min-width:6em}
+  #prenos button {pointer-events:auto;min-height:2.3em;padding:0 .85em;border:0;background:none;color:#ffd447;font:inherit;cursor:pointer}
+  #prenos button:hover {background:rgba(255,255,255,.14)} #prenos button small {margin-right:.5em;color:#fff;font:inherit} #prenos [data-ev=ok] b {display:inline-block;min-width:4.6em}
+  body.prenos .pv .line, body.prenos .pv .item small {display:none}
   #intro:not([hidden]) {display:flex;position:fixed;inset:auto 0 0;width:100%;align-items:center;justify-content:space-between;
     padding:6vh 5vw 3vh;color:#fff6e5;background:linear-gradient(transparent,#26142deb);
     font:700 min(4vw,6vh) 'Baloo 2',sans-serif;text-shadow:0 2px 6px #331326;border:0;cursor:pointer;z-index:4}

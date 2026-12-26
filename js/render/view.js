@@ -361,6 +361,7 @@ export class View {
     if (this.shadows) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = c.bottom = -38; c.right = c.top = 38; c.near = 10; c.far = 220; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; }
     this.track = null; this.trackMesh = null; this.decor = null;
     this.cams = [new ChaseCam()]; this.backs = [false]; this.rects = splitRects(1); this.karts = []; this.props = null; this.items = null; this.w = this.h = 1;
+    this.focus = 0; this.director = null;   // záznam: sledované auto a režie kamer (rezie.js)
     this.stage = null; this.show = null;   // show = { mode, list, free }: místo závodu se kreslí výstavní scéna (stage.js)
     this.bind(world,rects);
   }
@@ -368,7 +369,7 @@ export class View {
   // nový závod na stejné trati: auta a objekty se vytvoří znovu, trať zůstává.
   // rects = výřezy obrazovky (viz layout.js); výřez i sleduje auto i
   bind(world, rects = splitRects(1)) {
-    this.world = world; this.rects = rects;
+    this.world = world; this.rects = rects; this.focus = 0; this.director = null;
     this.crumble?.restore();this.crumble=null;
     disposeVisual(this.battle);
     this.battle=world.arena?battleView(world,this.quality):null;
@@ -599,14 +600,17 @@ export class View {
     R.setScissorTest(n > 1);
     if (n === 3) { R.setViewport(0, 0, this.w, this.h); R.setScissor(0, 0, this.w, this.h); R.setClearColor(0x1b1020); R.clear(); }   // volná čtvrtina
     rects.forEach((r, i) => {
-      const cc = this.cams[i], k = this.world.karts[i], m = this.karts[i], w = Math.round(r.w * this.w), h = Math.round(r.h * this.h), x = Math.round(r.x * this.w), y = this.h - Math.round(r.y * this.h) - h;
+      const cc = this.cams[i], f = i || this.focus, k = this.world.karts[f], m = this.karts[f], w = Math.round(r.w * this.w), h = Math.round(r.h * this.h), x = Math.round(r.x * this.w), y = this.h - Math.round(r.y * this.h) - h;
       cc.cam.aspect = w / Math.max(1, h);
+      const tv = this.director?.frame(k, m.g.position, m.yaw, dt);
       if(this.intro){
         const [cx,cy,cz,tx,ty,tz,fov]=introShot(this.intro,m.g.position,m.yaw);
         cc.cam.position.set(cx,cy,cz);
         cc.cam.lookAt(tx,ty,tz);
         cc.cam.fov=fitFov(fov,cc.cam.aspect);
         cc.cam.updateProjectionMatrix();
+      }else if(tv){
+        cc.cam.position.set(tv.x,tv.y,tv.z);cc.cam.lookAt(tv.tx,tv.ty,tv.tz);cc.cam.fov=fitFov(tv.fov,cc.cam.aspect);cc.cam.updateProjectionMatrix();cc.yaw=null;
       }else if(k.out && this.world.arena.mode!=='blitz'){
         const lead=this.world.race.order.find(id=>!this.world.karts[id].out)??this.world.race.order[0];
         cc.update(this.world.karts[lead],this.karts[lead].g.position,this.karts[lead].yaw,track,T,dt,false,this.actionCam);
@@ -623,7 +627,7 @@ export class View {
       this.cover?.update(ambientFx ? this.world.time : 0, cc.cam);
       this.skyDome.userData.update?.(ambientFx ? this.world.time : 0,weather);
       this.trackMesh.userData.eye?.(cc.cam,this);   // pod hladinou jiná mlha a pozadí
-      cc.cam.updateMatrixWorld(); aim(cc.cam,this.intro||k.out?null:m.g.position,x,w,R.getPixelRatio());   // soupeř mezi kamerou a hráčem se zprůhlední
+      cc.cam.updateMatrixWorld(); aim(cc.cam,this.intro||tv&&this.director.shot?.spot||k.out?null:m.g.position,x,w,R.getPixelRatio());   // soupeř mezi kamerou a hráčem se zprůhlední
       centerSky(this.skyDome, cc.cam); R.render(this.scene, cc.cam);
     });
     aim();
