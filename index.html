@@ -29,13 +29,28 @@
   .rPos { font-size: min(calc(var(--u) * 10), 64px); line-height: 1; color: #ffd447; }
   .rOf { margin-left: calc(var(--u) * -1); } .rTag { color: #ffd447; }
   /* držený předmět: vpravo nahoře ve výřezu hráče */
-  .pv .item { position: absolute; right: calc(var(--u) * 2); top: calc(var(--u) * 13); display: flex; align-items: center; gap: calc(var(--u) * 1.2); padding: calc(var(--u) * 1) calc(var(--u) * 2);
-    color: #fff; background: rgba(27, 16, 32, .6); border-radius: calc(var(--u) * 2); font: bold min(calc(var(--u) * 4), 22px) 'Baloo 2', sans-serif; white-space: nowrap; }
+  .pv .item { position: absolute; right: calc(var(--u) * 2); top: calc(var(--u) * 13); display: grid; grid-template-columns: auto calc(var(--u) * 15); justify-items: end; align-content: center; column-gap: calc(var(--u) * 1.2);
+    color: #fff; font: bold min(calc(var(--u) * 3.9), 30px)/1.1 'Baloo 2', sans-serif; text-shadow: 0 2px 0 rgba(27, 16, 32, .9), 0 0 7px rgba(27, 16, 32, .85); max-width: calc(var(--u) * 48); }
   .pv .item[hidden] { display: none; }
-  .pv .item { flex-wrap: wrap; max-width: calc(var(--u) * 46); }
-  .pv .item small { flex-basis: 100%; font-size: calc(var(--u) * 2.1); opacity: 0.9; line-height: 1.15; }
-  .pv .item small:empty { display: none; }
-  .pv .item i { width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; }
+  .pv .item i { grid-column: 2; grid-row: 1 / 3; width: calc(var(--u) * 15); height: calc(var(--u) * 15); border-radius: 28%; border: calc(var(--u) * .5) solid #fff4dc; box-sizing: border-box;
+    box-shadow: 0 calc(var(--u) * .6) 0 #7d3a63, 0 calc(var(--u) * 1) calc(var(--u) * 1.6) rgba(27, 16, 32, .45), inset 0 0 calc(var(--u) * 2) rgba(27, 16, 32, .5); background-color: transparent; position: relative; }
+  .pv .item::before { content: ''; grid-column: 2; grid-row: 1 / 3; width: calc(var(--u) * 15); height: calc(var(--u) * 15); border-radius: 28%; background: radial-gradient(circle at 50% 38%, #a85a94, #55284f 68%, #3a1b3a); position: absolute; right: 0; }
+  .pv .item span { grid-column: 1; grid-row: 1; align-self: end; text-align: right; white-space: nowrap; }
+  .pv .item small { grid-column: 1; grid-row: 2; align-self: start; text-align: right; max-width: calc(var(--u) * 29); font: 600 min(max(calc(var(--u) * 2.5), 11px), 20px)/1.15 'Baloo 2', sans-serif; white-space: normal; text-wrap: balance; }
+  .pv .item small:empty, .pv .item span:empty { display: none; }
+  .pv .item.losuje i { animation: losuje .13s linear infinite; }
+  .pv .item.novy i { animation: novy .42s cubic-bezier(.2, 1.6, .4, 1); }
+  .pv .item.novy span { animation: nazev .3s ease-out; }
+  @keyframes losuje { from { background-position: 50% -60%; } to { background-position: 50% 160%; } }
+  @keyframes novy { from { transform: scale(.55) rotate(-9deg); filter: brightness(1.9); } }
+  @keyframes nazev { from { opacity: 0; transform: translateX(calc(var(--u) * 3)); } }
+  /* trvající účinky: ikona s kruhem, který ubývá */
+  .pv .ucinky { position: absolute; right: calc(var(--u) * 2); top: calc(var(--u) * 30.5); display: flex; flex-direction: row-reverse; gap: calc(var(--u) * 1); }
+  .pv .ucinky b { width: calc(var(--u) * 9); height: calc(var(--u) * 9); border-radius: 50%; background: conic-gradient(var(--ucinek) var(--zbyva, 360deg), rgba(27, 16, 32, .55) 0); box-shadow: 0 calc(var(--u) * .4) calc(var(--u) * 1) rgba(27, 16, 32, .45); display: grid; place-items: center; }
+  .pv .ucinky b[hidden] { display: none; }
+  .pv .ucinky i { width: 78%; height: 78%; border-radius: 50%; background: #48213f center / 86% no-repeat; }
+  .pv .ucinky .konec { animation: konec .4s steps(2) infinite; }
+  @keyframes konec { to { opacity: .45; } }
   .pv .big { position: absolute; left: 0; right: 0; top: 24%; text-align: center; color: #fff; font: bold min(calc(var(--u) * 15), 110px) 'Baloo 2', sans-serif;
     text-shadow: 0 4px 0 rgba(27, 16, 32, .8), 0 0 14px rgba(27, 16, 32, .6); }
   #map { position: fixed; left: 8px; top: 38px; z-index: 3; pointer-events: none; }
@@ -70,7 +85,7 @@
     #menu { font-size: min(4.6vh, 22px, 4.7vw); } #menu .val b { min-width: 5.2em; } #menu .in { padding: 1vh 2vh 2vh; } #menu td { white-space: nowrap; }
     #menu[data-id=results] .box { width: 96vw; max-height: 62vh; }
   }
-  body.menu .race, body.menu .line, body.menu .item, body.menu #touch, body.menu #map { visibility: hidden; }   /* pod otevřeným menu se údaje ze závodu neukazují */
+  body.menu .race, body.menu .line, body.menu .item, body.menu .ucinky, body.menu #touch, body.menu #map { visibility: hidden; }   /* pod otevřeným menu se údaje ze závodu neukazují */
   #menu .note,#menu th {color:#754455}
   #menu tr.me td {color:#14213a}
   #menu td {border-color:#e9c6ae}
@@ -233,7 +248,7 @@
   #menu .kola {margin:.4em 0 0;opacity:.85}
   .pv .race {background:#371a30df;border-radius:1em;padding:.1em .55em .19em;box-shadow:0 2px #fff3d950}
   .pv.multi .rTag {padding:.08em .38em;border-radius:.55em;background:var(--team);color:white}
-  .pv .item,.pv .line {background:#371a30e8}
+  .pv .line {background:#371a30e8}
   .pv .rPos {color:#ffd26e} .pv .rPos:empty {display:none}
   .pv .duchove {position:absolute;left:50%;top:calc(10px + min(calc(var(--u) * 8),52px));transform:translateX(-50%);display:flex;gap:.6em;font:bold min(calc(var(--u) * 3.6),21px) 'Baloo 2',sans-serif;color:#fff;white-space:nowrap}
   .pv .duchove p {margin:0;display:flex;gap:.45em;align-items:center;padding:.05em .7em;border-radius:1em;background:#371a30df}

@@ -47,30 +47,7 @@ export function softKartShadow(){
 }
 
 // Plamen přechází z horkého jádra do průsvitné špičky.
-export function twinJet(car,low,jet=null){   // jet = [rozteč od středu, výška, hloubka] výfuků na modelu
- const g=new THREE.BufferGeometry(),pos=[],colors=[],idx=[],n=low?7:12;
- const wide=jet?jet[0]:.28;
- const profile=[[0,.089,0xfffcdd,1],[.14,.122,0xffeb73,.98],[.37,.092,0xff8c20,.83],[.64,.053,0xff4526,.57],[.99,.001,0xff234e,0]];
- for(const x of [-wide,wide]){
-  for(const [d,r,hex,alpha] of profile){
-   const c=new THREE.Color(hex);
-   for(let j=0;j<n;j++){
-    const a=2*Math.PI*j/n, k=pos.length/3, next=j===n-1?k-j:k+1;
-    pos.push(x+Math.cos(a)*r,Math.sin(a)*r+d*d*.115,-d);
-    colors.push(c.r,c.g,c.b,alpha);
-    if(d)idx.push(k-n,k,next,next,next-n,k-n);
-   }
-  }
- }
- g.setIndex(idx);g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
- g.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
- const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
- mesh.material.forceSinglePass=true;
- mesh.position.set(0,[.42,.42,.36,.4,.36,.34,.39,.39,.4][car],[-.90,-.80,-.90,-.88,-.88,-.86,-.90,-.91,-.92][car]-.229);
- if(jet)mesh.position.set(0,jet[1],jet[2]);
- mesh.userData.x=wide;
- mesh.visible=false;return mesh;
-}
+export const jetSpot=(car,jet)=>jet||[.28,[.42,.42,.36,.4,.36,.34,.39,.39,.4][car],[-.90,-.80,-.90,-.88,-.88,-.86,-.90,-.91,-.92][car]-.229];   // [rozteč od středu, výška, hloubka] výfuků
 
 // Jediná síť pro oba vějíře. Každá jiskra je zkřížená dvojice klínků.
 export function driftSpray(simple,track=.74){

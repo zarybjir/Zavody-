@@ -26,7 +26,8 @@ import { shadowFrustum } from './stiny.js';
 import { GhostView } from './duch.js';
 import { PropsView } from './propsmesh.js';
 import { splitRects, fitFov } from './layout.js';
-import { ItemsView, ITEM_COL, HELD, itemGeo, itemMat } from './itemsmesh.js';
+import { ItemsView } from './itemsmesh.js';
+import { BonusFx, kartBonus, poseBonus, poseFlame } from './bonusy.js';
 import { Assets, paintedModel, makeSky, centerSky,setSkyPalette } from './assets.js';
 import { atmosphereOf,shadowBudget } from './atmosphere-data.js';
 import {disposeVisual} from './dispose.js';
@@ -39,7 +40,7 @@ import { Stage } from './stage.js';
 import { poseTarget } from './kart-motion.js';
 import { FIT } from './kart-fit.js';
 import { seeThrough, patch as seeThroughMat, aim } from './pruhled.js';
-import { fallbackKartGeo,softKartShadow,twinJet,driftSpray,skidMarks } from './kart-detail.js';
+import { fallbackKartGeo,softKartShadow,jetSpot,driftSpray,skidMarks } from './kart-detail.js';
 
 const SKY = 0xffe6e2, MT_COL = [0xffffff, 0x4fc3f7, 0xffb300, 0xff4fa3];
 // Vzhled jezdců ve stejném pořadí jako DRIVERS v js/sim/world.js: barva auta, hlavy a uší.
@@ -61,10 +62,10 @@ LOOK.forEach((l, i) => { l.id = i; });
 function gripGlow(wheels){
   const pos=[],col=[],n=20,R=[.0,.26,.44,.62],L=[.55,.80,.22,0];
   for(const {piv} of wheels)for(let i=0;i<n;i++)for(let j=0;j<3;j++){
-    const p=(k,q)=>{const a=k/n*Math.PI*2;pos.push(piv.position.x+Math.sin(a)*R[q]*.86,0,piv.position.z+Math.cos(a)*R[q]*1.25);col.push(L[q],L[q],L[q]);};
+    const p=(k,q)=>{const a=k/n*Math.PI*2;pos.push(piv.position.x+Math.sin(a)*R[q]*.86,0,piv.position.z+Math.cos(a)*R[q]*1.25);col.push(1,1,1,L[q]);};
     p(i,j);p(i,j+1);p(i+1,j+1);p(i,j);p(i+1,j+1);p(i+1,j);
   }
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,4));return g;
 }
 const KART_SCALE = 1.3;   // auta se kreslí větší, než jsou v simulaci, aby byla na široké trati vidět
 const Q = {}, V = new THREE.Vector3(), UP = new THREE.Vector3(), F = new THREE.Vector3(), LEFT = new THREE.Vector3(), M = new THREE.Matrix4();
@@ -228,8 +229,7 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   const gWing=modelGeo('kluzak');
   const spray=driftSpray(simple,W4[2]), sparks=[spray];
   body.add(spray);
-  const flame=twinJet(car,!GLOSS,fit?.jet);body.add(flame);
-  const jet=[flame.userData.x,flame.position.y,flame.position.z];
+  const jet=jetSpot(car,fit?.jet);
   if(spec?.pipes&&fit) fitted(pipes(fit.jet),body,vcMat());
   // jiskřičky za výfuky (jen auto hráče): hvězdičky, které za jízdy odlétají dozadu
   const stars = hero ? Array.from({ length: 6 }, (x, i) => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.09), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffffff : 0xffb8e6 })); m.userData.ph = i / 6; m.userData.sx = i % 2 ? 0.28 : -0.28; body.add(m); return m; }) : [];
@@ -247,22 +247,11 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
     }
     for (const sx of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.75, 0.06), lam(0xe0608c)); st.position.set(sx * 0.45, -0.38, 0.1); wing.add(st); }
   }
-  // lízátkový štít: průhledná bublina kolem auta; držený předmět: barevná kulička nad jezdcem
-  const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 12), new THREE.MeshBasicMaterial({ color: ITEM_COL[4], transparent: true, opacity: 0.3, depthWrite: false })); bubble.position.y = 0.8; bubble.visible = false; g.add(bubble);
-  const held = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); held.position.set(0, 2.05, -0.2); held.visible = false; body.add(held);
-  // držený předmět jako model (bez modelů zůstává barevná kulička)
-  held.userData.kids=HELD.map(n=>{const g=n&&itemGeo(n);if(!g)return null;const c=new THREE.Mesh(g,itemMat());c.userData.shared=true;c.visible=false;c.scale.setScalar(n==='p-slehacka'?.26:.44);held.add(c);return c;});
-  held.position.y=held.userData.kids.some(Boolean)?2.8:2.05;
-  // trojité turbo: model podle zbývajících nábojů
-  held.userData.troj=[null,'trojka1','trojka2'].map(n=>{if(!n)return null;const c=new THREE.Mesh(itemGeo(n),itemMat());c.userData.shared=true;c.visible=false;c.scale.setScalar(.44);held.add(c);return c;});
-  // magnet: zlatý prstenec kolem auta, želé gumy: měkká zelená záře kolem každého kola
-  const magnet=new THREE.Mesh(new THREE.TorusGeometry(1.9,.07,6,40),new THREE.MeshBasicMaterial({color:0xffc24a,transparent:true,opacity:.8,depthWrite:false}));magnet.rotation.x=-Math.PI/2;magnet.position.y=.6;magnet.visible=false;g.add(magnet);
-  const grip=new THREE.Mesh(gripGlow(wheels),new THREE.MeshBasicMaterial({color:0x48de83,vertexColors:true,transparent:true,opacity:.44,depthWrite:false,blending:THREE.AdditiveBlending}));grip.position.y=.07;grip.visible=false;g.add(grip);
-  const wave=new THREE.Mesh(new THREE.RingGeometry(.925,1,44),new THREE.MeshBasicMaterial({side:THREE.DoubleSide,color:0x42fafe,depthWrite:false,transparent:true}));
-  wave.rotation.x=-Math.PI/2;wave.position.y=.35;wave.visible=false;g.add(wave);
+  // štít, plameny, magnet, vlna, želé gumy a předmět v ruce (bonusy.js)
+  const {bubble,flame,wave,magnet,held,grip,orbit}=kartBonus(g,body,wheels,jet,gripGlow(wheels));
   const shadow=softKartShadow();
   g.scale.setScalar(KART_SCALE);
-  return { jet, track:Math.abs(W4[2]), chassis, simple, scarf, lamps, tyreKey: simple+':'+color+':'+car, g, body, drv, head, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, wave, magnet, grip, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
+  return { jet, track:Math.abs(W4[2]), chassis, simple, scarf, lamps, tyreKey: simple+':'+color+':'+car, g, body, drv, head, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, wave, magnet, grip, orbit, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
 }
 
 // ---------- kamera za autem ----------
@@ -415,6 +404,7 @@ export class View {
     this.props = new PropsView(this.scene, world, this.quality);
     if (this.items) this.items.dispose();
     this.items = new ItemsView(this.scene, world);
+    this.fx?.dispose(); this.fx = new BonusFx(this.scene, world, this.quality === 'low');
     for(const t of this.tyres||[]){t.removeFromParent();t.dispose();}
     this.karts = world.karts.map((k, i) => { const m = buildKart(LOOK[k.look], k.car, i < Math.max(1, world.humans), false, i<world.humans ? world.charm : 0); if(['balloons','blitz'].includes(world.arena?.mode))balloons(m); m.shadow.material.opacity = this.shadows ? 0.30 : 0.53; this.scene.add(m.g, m.shadow); return m; });
     if (this.trackMesh.userData.sampleLamp) for (const m of this.karts) {
@@ -511,12 +501,7 @@ export class View {
       m.drv.rotation.y=damp(m.drv.rotation.y,-k.steer*.10,8,dt);
       m.drv.position.y=m.seatPivot+(ambientFx?pose.driverBob:0);
       m.body.rotation.y = k.spinT > 0 ? (1 - k.spinT) * Math.PI * 4 : 0;   // po zásahu se auto dvakrát otočí
-      m.bubble.visible = k.blockT > 0 || (k.shield > 0 && (k.shield > 1.5 || this.world.tick % 16 < 10));   // před koncem štít bliká
-      m.magnet.visible=k.magnetT>0&&(k.magnetT>1.5||this.world.tick%16<10);if(m.magnet.visible){m.magnet.rotation.z=this.world.tick/12;m.magnet.scale.setScalar(1+.08*Math.sin(this.world.tick/6));}
-      m.grip.visible=k.gripT>0&&k.ground&&(k.gripT>1.5||this.world.tick%16<10);if(m.grip.visible)m.grip.material.opacity=.44+(ambientFx?.10*Math.sin(this.world.time*7):0);
-      m.wave.visible=k.waveT>0;
-      if(m.wave.visible){m.wave.scale.setScalar(12*(1-k.waveT/.48)/KART_SCALE);m.wave.material.opacity=k.waveT*2;}
-      m.held.visible = k.item > 0 || k.itemT > 0; if (m.held.visible) { const extra=this.world.arena&&gear[k.item],it = extra?99:k.item || 1 + (this.world.tick >> 3) % (HELD.length-1), kids = m.held.userData.kids; const ch=it===6&&k.item===6?k.charges||3:3,tr=m.held.userData.troj;kids?.forEach((c,j)=>{if(c)c.visible=j===it&&!(j===6&&ch<3&&tr?.[ch]);});tr?.forEach((c,j)=>{if(c)c.visible=it===6&&j===ch;});m.held.material.visible=!kids?.[it];m.held.material.color.set(extra?extra[2]:ITEM_COL[it]??0xffffff);m.held.rotation.y=this.world.tick/40; }
+      poseBonus(m,k,this.world,KART_SCALE,(id)=>gear[id],ambientFx);
       m.spin = (m.spin + k.vf * dt / 0.395) % (2*Math.PI);
       // Stejných šest jisker pro náraz, závětří i výfuk. Náraz vychází z místa kontaktu.
       for (const s of m.stars) {
@@ -569,9 +554,7 @@ export class View {
         V.set(x,y,z).addScaledVector(F,-.6*KART_SCALE).addScaledVector(UP,.035);
         m.marks.userData.update(this.world.time,sliding,V,LEFT);
       }
-      m.flame.visible=k.boostT>0;
-      const pulse=ambientFx?.11*Math.sin(this.world.time*39+i):0;
-      m.flame.scale.set(1,1,(.68+.46*pose.speed+pulse)*clamp(k.boostT*8,0,1));
+      poseFlame(m,k,this.world.time,pose.speed,ambientFx,i);
       // stín na povrchu pod autem – při skoku ukazuje, kam auto dopadne
       (k.trk||track).ground(x, y + 0.3, z, 0, Q);
       m.shadow.position.set(x + Q.nx * 0.05, Q.y + Q.ny * 0.05, z + Q.nz * 0.05);
@@ -583,7 +566,6 @@ export class View {
         m.balloons?.forEach((b,j)=>{b.visible=j<k.lives;});
         m.g.visible=!k.out;m.shadow.visible=!k.out&&!(k.falling>0);
         if(k.falling>0)m.g.visible=k.falling>.56;
-        m.bubble.visible=k.immune>0||k.shield>0;
       }
       m.yaw = yaw;
     });
@@ -610,7 +592,7 @@ export class View {
     }
     this.decor.userData.animate(this.world, this.karts, ambientFx);
     this.trackMesh.userData.flow?.(ambientFx ? this.world.time : 0,weather,this.world);
-    this.props.frame(alpha, dt); this.items.frame(dt);
+    this.props.frame(alpha, dt); this.items.frame(dt); this.fx.frame(this.karts,this.world.time+(alpha-1)*STEP,ambientFx);
     // každý hráč má svůj výřez a kameru; scéna je společná
     // Přelet ukazuje stejné místo všem. Výřezy se rozdělí až u detailu jezdců.
     const rects = this.intro && this.intro.time<3 ? fullScreen : this.rects;

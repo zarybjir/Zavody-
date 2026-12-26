@@ -10,7 +10,7 @@ const ARENA_HINT={2:'past za auto',3:'střela letí rovně · míř na soupeře'
 import { CLASSES, SURF, TUNE } from '../sim/tune.js';
 import { mtLevel } from '../sim/kart.js';
 import { LOOK } from '../render/view.js';
-import { ITEM } from '../sim/items.js';
+import { ITEM, SHIELD } from '../sim/items.js';
 import { threat } from '../sim/hrozba.js';
 import { ITEM_COL } from '../render/itemsmesh.js';
 import { Assets } from '../render/assets.js';
@@ -38,12 +38,12 @@ export class Hud {
     const n = rects.length, pc = (v) => (v * 100).toFixed(2) + '%';
     this.root.innerHTML = rects.map((r, i) => `<div class="pv${n > 1 ? ' multi' : ''}" style="left:${pc(r.x)};top:${pc(r.y)};width:${pc(r.w)};height:${pc(r.h)};--u:${r.h}vh">`
       + `<div class="race"${i ? '' : ' id="race"'}><b class="rPos"></b><span class="rOf"></span><span class="rLap"></span><span class="rTime"></span><span class="rTag"></span></div>${world.trial && !i ? '<div class="duchove">' + world.trial.ghosts.map((g) => `<p style="--duch:${hex(g.color)}"><i></i><span>${g.name}</span><b></b></p>`).join('') + '</div>' : ''}`
-      + `<div class="item" hidden><i></i><span></span><small></small></div><div class="hrozba" hidden><i></i><span></span></div><div class="big"${i ? '' : ' id="big"'}></div><div class="line"${i ? '' : ' id="hud"'}></div></div>`).join('');
+      + `<div class="item" hidden><i></i><span></span><small></small></div><div class="ucinky"><b hidden style="--ucinek:#ff5fa2"><i></i></b><b hidden style="--ucinek:#ff3d58"><i></i></b><b hidden style="--ucinek:#3fdc6c"><i></i></b></div><div class="hrozba" hidden><i></i><span></span></div><div class="big"${i ? '' : ' id="big"'}></div><div class="line"${i ? '' : ' id="hud"'}></div></div>`).join('');
     this.panels = [...this.root.children].map((p, i) => {
       const race = p.children[0]; race.hidden = !world.race;
       if (n > 1) p.style.setProperty('--team',playerColors[i]);
       const kid = (c) => p.querySelector('.' + c);
-      return { race, item: kid('item'), big: kid('big'), hrozba: kid('hrozba'), line: kid('line'), it: -2 };
+      return { race, item: kid('item'), ucinky: kid('ucinky'), big: kid('big'), hrozba: kid('hrozba'), line: kid('line'), it: -2 };
     });
     // minimapa: jeden hráč vlevo nahoře; dva hráči na dělicí čáře (vedle sebe dole, nad sebou vlevo), kde nepřekrývá údaje;
     // čtyři hráči uprostřed obrazovky, tři ve volné čtvrtině
@@ -111,10 +111,14 @@ export class Hud {
         if (k.fish) status.push('rybičky '+k.fish);
         if (k.ground && k.surf) status.push(SURF[k.surf].name);
         if (!R) status.push('třída '+CLASSES[w.cls].name);
-        if (k.gripT>0) status.push('gumy '+Math.ceil(k.gripT)+' s');
-        if (k.magnetT>0) status.push('magnet '+Math.ceil(k.magnetT)+' s');
         this.set(P.line,status.join(' · '));
       }
+      // trvající účinky: ikona s ubývajícím kruhem (štít, magnet, želé gumy)
+      if (P.ucinky) [[k.shield, SHIELD, 4], [k.magnetT, 10, 5], [k.gripT, 8, 8]].forEach(([v, full, id], j) => {
+        const e = P.ucinky.children[j], on = v > 0 && !k.out, st = P.uc ||= [-1, -1, -1], q = on ? Math.max(1, Math.round(Math.min(1, v / full) * 60)) : 0; if (st[j] === q) return;
+        if (!(st[j] > 0) !== !on || st[j] < 0) { e.hidden = !on; if (on && Assets.ui[ITEM[id].id]) e.firstChild.style.backgroundImage = `url("${Assets.ui[ITEM[id].id]}")`; }
+        st[j] = q; e.style.setProperty('--zbyva', q * 6 + 'deg'); e.classList.toggle('konec', on && v < 1.5);
+      });
       let big = '';
       if (R) {
         const r = R.info[i], c = P.race.children;
@@ -175,10 +179,11 @@ export class Hud {
       if (it !== P.it || roll || it===6 || (w.arena && P.ch!==k.charges)) {
         const extra=w.arena&&gear[it];
         P.ch=k.charges;
-        P.it = it; P.item.hidden = !it; this.set(P.item.children[1], extra?extra[0]:it > 0 ? ITEM[it].name+(it===6?' ×'+(k.charges||3):w.arena&&k.charges>1?' ×'+k.charges:'') : '…'); this.set(P.item.children[2], extra?extra[1]:it > 0 ? (w.arena?ARENA_HINT[it]:ITEM[it].hint) : '');
+        if (P.item.classList) { P.item.classList.toggle('losuje', it < 0); if (it > 0 && P.it !== it) { P.item.classList.remove('novy'); void P.item.offsetWidth; P.item.classList.add('novy'); } }
+        P.it = it; P.item.hidden = !it; this.set(P.item.children[1], extra?extra[0]:it > 0 ? ITEM[it].name+(it===6?' ×'+(k.charges||3):w.arena&&k.charges>1?' ×'+k.charges:'') : ''); this.set(P.item.children[2], extra?extra[1]:it > 0 ? (w.arena?ARENA_HINT[it]:ITEM[it].hint) : '');
         // ikona předmětu, když je načtená; jinak (a při losování) barevné kolečko
         const icon = extra?null:it > 0 ? Assets.ui[ITEM[it].id] : it < 0 ? Assets.ui[ITEM[roll].id] : null, st = P.item.children[0].style;
-        if (it) { st.background = icon ? `center / contain no-repeat url("${icon}")` : hex(extra?extra[2]:ITEM_COL[it > 0 ? it : roll]); st.borderColor = icon ? 'transparent' : '#fff'; st.borderRadius = icon ? '0' : '50%'; }
+        if (it) { st.background = icon ? `center / 84% no-repeat url("${icon}")` : hex(extra?extra[2]:ITEM_COL[it > 0 ? it : roll]); }
       }
     });
     // časovka: náskok a ztráta na duchy (dvakrát za sekundu, ať se číslo dá přečíst)

@@ -15,13 +15,13 @@ import { SURF } from './tune.js';
 export const ITEM = [null,
   { id: 'bonbon', name: 'bonbón', w: [2, 6], hint: 'zrychlení' },            // w = váha při losování: [v čele, daleko vzadu]
   { id: 'slehacka', name: 'šlehačka', w: [4, 1], hint: 'past za auto' },
-  { id: 'klubicko', name: 'klubíčko', w: [1.5, 4], hint: 'samo najde auto před tebou' },
-  { id: 'stit', name: 'lízátkový štít', w: [4, 1.5], hint: 'chrání i v ruce · stiskem srazíš soupeře dotykem' },
-  { id:'magnet', name:'magnet', w:[1.5,2], hint:'10 s přitahuje rybičky (a krabici, když nic nedržíš) do 10 m' },
+  { id: 'klubicko', name: 'klubíčko', w: [1.5, 4], hint: 'samo najde nejbližší auto vpředu' },
+  { id: 'stit', name: 'lízátkový štít', w: [4, 1.5], hint: 'chrání i v ruce · po použití srazí soupeře dotykem' },
+  { id:'magnet', name:'magnet', w:[1.5,2], hint:'přitahuje rybičky a krabice z okolí' },
   { id:'trojka', name:'trojité turbo', w:[.7,4], hint:'tři samostatná zrychlení' },
-  { id:'vlna', name:'cukrová vlna', w:[1.7,2], hint:'odstraní pasti a zasáhne soupeře do 12 m' },
-  { id:'gumy', name:'želé gumy', w:[1.5,2.4], hint:'8 s přilnavost i na polevě a ledu' },
-  { id:'zed', name:'zeď', w:[.6,2.2], hint:'před nejbližším soupeřem vyroste zeď' }
+  { id:'vlna', name:'cukrová vlna', w:[1.7,2], hint:'odstraní pasti a zasáhne soupeře v okolí' },
+  { id:'gumy', name:'želé gumy', w:[1.5,2.4], hint:'přilnavost i na polevě a ledu' },
+  { id:'zed', name:'zeď', w:[.6,2.2], hint:'vyroste před nejbližším soupeřem' }
 ];
 export const FREQ = [0, 8, 2, 0.7];   // doba obnovy krabice (s) podle nastavení četnosti: vypnuto, málo, běžně, hodně
 export const ROLL = 1, BOOST = 2.2, SHIELD = 8, SPIN = 1, SAFE = 2;   // losování, zrychlení bonbónem, štít, roztočení, nezranitelnost po něm (s)

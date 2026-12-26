@@ -1,0 +1,149 @@
+// ---------- Modely bonusů: dárková krabice, předměty v ruce, past a střela ----------
+// Všechny tvary jsou jedna síť s barvami ve vrcholech a jeden společný materiál (lesklý cukr), takže se vykreslí jedním voláním.
+// Velikost předmětů je přibližně jednotková (poloměr 0,6–0,8). Ikony v HUD (assets/ui) jsou vykreslené ze stejných modelů.
+import * as THREE from 'three';
+import { mergeParts } from './merge.js';
+import { roundBox } from './propsmesh.js';
+
+const TAU = Math.PI * 2, C = new THREE.Color(), D = new THREE.Color(), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => { C.set(a); D.set(b); return C.lerp(D, t); };
+
+// plocha f(u, v) → [x, y, z], u a v v rozsahu 0–1; tint(u, v) → barva
+function skin(nu, nv, f, tint, closed = true) {
+  const pos = [], col = [], idx = [];
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { pos.push(...f(i / nu, j / nv)); const c = tint(i / nu, j / nv); if (typeof c === 'number') C.set(c); col.push(C.r, C.g, C.b); }
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  if (closed) { const n = g.attributes.normal; for (let i = 0; i <= nu; i++) { const a = i * (nv + 1), b = a + nv, x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z) || 1; n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l); } }
+  return g;
+}
+function kit() {
+  const parts = [];
+  const add = (g, tint, x = 0, y = 0, z = 0) => {
+    if (tint !== null) { C.set(tint); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) C.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
+    g.translate(x, y, z); parts.push({ geo: g, k: 0 }); return g;
+  };
+  return { add, ball: (c, x, y, z, r, sy = 1) => add(new THREE.SphereGeometry(r, 14, 10).scale(1, sy, 1), c, x, y, z), done(size = 1, lift = 0) { const g = mergeParts(parts); for (const p of parts) p.geo.dispose(); g.scale(size, size, size); if (lift) g.translate(0, lift, 0); g.computeBoundingBox(); g.computeBoundingSphere(); return g; } };
+}
+// trubka podél křivky s barvou podle místa na délce a úhlu; konce jsou zaoblené
+function rope(points, r, tint, seg = 40, side = 12, closed = false, twist = 0) {
+  const cv = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), closed), fr = cv.computeFrenetFrames(seg, closed), P = new THREE.Vector3();
+  return skin(seg, side, (u, v) => {
+    const i = Math.round(u * seg), a = (v - u * twist) * TAU, cap = closed ? 1 : Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - Math.min(u, 1 - u) * cv.getLength() / r) ** 2)) || 0.001; cv.getPointAt(u, P);
+    const R = (typeof r === 'function' ? r(u) : r) * cap, N = fr.normals[i], B = fr.binormals[i], c = Math.cos(a) * R, s = Math.sin(a) * R;
+    return [P.x + N.x * c + B.x * s, P.y + N.y * c + B.y * s, P.z + N.z * c + B.z * s];
+  }, tint);
+}
+
+// bonbón v papírku: pruhované tělo a řasené konce v jedné ploše
+function candy(a = 0xff4f9a, b = 0xfff3dc, wrap = 0xff86bd) {
+  return skin(48, 40, (u, v) => {
+    const x = (u * 2 - 1) * 1.02, m = Math.abs(x), t = (v - Math.max(-0.55, Math.min(0.55, x)) * 1.15) * TAU, body = m < 0.56 ? 0.46 * Math.pow(Math.max(0, 1 - (m / 0.6) ** 2.6), 0.42) : 0, neck = 0.1, fan = sm(0.58, 1, m);
+    const r = Math.max(body, neck + fan * 0.36 * (1 + 0.2 * Math.cos(t * 9))) * (m > 0.985 ? 0.93 : 1); return [x, Math.sin(t) * r, Math.cos(t) * r];
+  }, (u, v) => {
+    const x = (u * 2 - 1) * 1.02, m = Math.abs(x); if (m > 0.55) return mix(wrap, b, 0.5 + 0.5 * Math.cos(v * TAU * 9) > 0.55 ? 0.55 : m > 0.94 ? 0.8 : 0);
+    return (v * 4) % 1 < 0.55 ? a : b;
+  });
+}
+function bonbon() { const k = kit(); k.add(candy().rotateZ(0.42), null); return k.done(0.82); }
+// trojité turbo: tři ohnivé bonbóny ve vějíři, n = zbývající náboje
+function trojka(n, only = -1) {
+  const k = kit(), S = [[0xff7a1c, 0xfff0c2, 0xffa24a], [0xffc414, 0xfff7dc, 0xffd95a], [0xff3d6e, 0xffe6ea, 0xff7d9c]];
+  for (let i = Math.max(0, only); i < Math.max(n, only + 1); i++) { const a = only >= 0 ? 0 : (i / 3) * TAU + (n === 1 ? 0 : Math.PI / 2), R = n === 1 ? 0 : 0.5; k.add(candy(...S[i]).scale(0.66, 0.78, 0.78).rotateZ(a).translate(Math.cos(a) * R * 1.05, Math.sin(a) * R * 1.05, 0), null); }
+  return k.done(n === 1 ? 1.05 : 0.8);
+}
+// šlehačka: točený kopeček s malinovým žíháním, posypkou a třešní; trap = s kaluží, aby byla past na trati dobře vidět
+function cream(trap) {
+  const k = kit(), H = 1.28;
+  const rad = (u, t) => (0.78 * Math.pow(1 - u, 0.72) * (1 + 0.1 * Math.sin(u * 19)) + (u < 0.985 ? 0.02 : 0)) * (1 + 0.15 * Math.cos(7 * (t + u * 4.4)));
+  k.add(skin(34, 56, (u, v) => {
+    const t = v * TAU, r = rad(u, t); return [Math.sin(t) * r, u * H, Math.cos(t) * r];
+  }, (u, v) => { const g = 0.5 + 0.5 * Math.cos(7 * (v * TAU + u * 4.4)); return mix(0xff9cc0, 0xfffaf2, sm(0.05, 0.5, g)); }), null);
+  k.ball(0xe0183c, 0.02, H + 0.08, 0, 0.17); k.add(rope([[0.02, H + 0.2, 0], [0.07, H + 0.36, 0], [0.18, H + 0.46, 0.02]], 0.022, () => 0x4f8a2c, 10, 6), null);
+  const P = [0xff4f9a, 0x38c6f4, 0xffc414, 0x5fd068, 0x9a6bff];
+  for (let i = 0; i < 26; i++) { const u = 0.08 + 0.68 * ((i * 0.618) % 1), t = (Math.round(i * 2.7) * TAU) / 7 - u * 4.4 + 0.2 * Math.sin(i * 5), r = rad(u, t) + 0.012; k.add(new THREE.CapsuleGeometry(0.026, 0.085, 3, 6).rotateX(i).rotateZ(i * 1.7), P[i % 5], Math.sin(t) * r, u * H, Math.cos(t) * r); }
+  if (trap) k.add(skin(9, 63, (u, v) => { const t = v * TAU, R = u * (1.28 + 0.15 * Math.sin(t * 5) + 0.09 * Math.sin(t * 3 + 1)); return [Math.sin(t) * R, 0.1 * Math.sqrt(Math.max(0, 1 - u * u)) + 0.015, Math.cos(t) * R]; }, (u) => mix(0xfffaf2, 0xff9cc0, sm(0.72, 1, u))), null);
+  return k.done(trap ? 1 : 0.86, trap ? 0 : -0.6);
+}
+// klubíčko: vrstvy vláken v šesti směrech a volný konec
+function yarn() {
+  const k = kit(), r = 0.066, Q = new THREE.Quaternion(), U = new THREE.Vector3(0, 0, 1); k.ball(0x5a32bb, 0, 0, 0, 0.56);
+  // svazky vláken leží přes sebe: každý další je o tloušťku vlákna výš a kryje jen pruh
+  [[0.1, 0.15, 1, 0.55, 4], [1, 0.25, 0.15, 0.6, 3], [-0.25, 1, 0.3, 0.655, 2.5], [0.75, -0.55, 0.8, 0.7, 1.5]].forEach(([x, y, z, R, w], j) => {
+    Q.setFromUnitVectors(U, new THREE.Vector3(x, y, z).normalize());
+    for (let i = -w; i <= w; i++) { const h = i * 0.122, q = Math.sqrt(R * R - h * h); k.add(new THREE.TorusGeometry(q, r, 6, 32).translate(0, 0, h).applyQuaternion(Q), [0x7440dc, 0x8f5cf6, 0xa678ff, 0xbd9aff][j]); }
+  });
+  k.add(rope([[0.35, -0.55, 0.2], [0.62, -0.7, 0.12], [0.86, -0.6, 0], [1.02, -0.72, -0.05]], 0.062, () => 0xbd9aff, 22, 7), null); return k.done(1);
+}
+// lízátkový štít: spirálový kotouč, tyčka a mašle
+function lolly() {
+  const k = kit(), P = [0xff5fa2, 0xfff6e6, 0x45cdf5, 0xfff6e6];
+  k.add(skin(40, 95, (u, v) => { const a = u * Math.PI, s = Math.sin(a) ** 0.6, r = 0.68 * s, t = (v - s * 0.85) * TAU, z = (0.19 + 0.02 * Math.cos(v * TAU * 8)) * Math.cos(a); return [Math.cos(t) * r, Math.sin(t) * r, z]; },
+    (u, v) => { return P[Math.min(7, Math.floor(v * 8)) % 4]; }), null, 0, 0.24, 0);
+  k.add(rope([[0, -0.42, 0], [0, -0.75, 0], [0, -1.12, 0]], 0.066, (u, v) => (v < 0.5 ? 0xffffff : 0xffd3e4), 26, 10, false, 6), null);
+  for (const s of [-1, 1]) k.add(new THREE.SphereGeometry(0.17, 12, 8).scale(1.2, 0.72, 0.6).rotateZ(s * 0.35), 0xffc414, s * 0.2, -0.47, 0.06); k.ball(0xffde62, 0, -0.47, 0.1, 0.085); return k.done(0.9, 0.12);
+}
+// magnet: podkova z červeného cukru s bílým proužkem a skleněnými konci
+function magnet() {
+  const k = kit(), pts = [[-0.46, 0.62, 0], [-0.47, 0.3, 0], [-0.46, 0, 0], [-0.33, -0.33, 0], [0, -0.47, 0], [0.33, -0.33, 0], [0.46, 0, 0], [0.47, 0.3, 0], [0.46, 0.62, 0]];
+  k.add(rope(pts, 0.205, (u, v) => { const m = Math.min(u, 1 - u); if (m < 0.125) return 0xd9f6ff; if (m < 0.15) return 0x4a8ff0; return v > 0.72 && v < 0.94 ? 0xfff3ee : 0xf0203f; }, 100, 18, false, 5), null);
+  for (const s of [-1, 1]) { k.add(new THREE.TorusGeometry(0.215, 0.035, 8, 22).rotateX(Math.PI / 2), 0x4a8ff0, s * 0.468, 0.33, 0); for (let i = 0; i < 3; i++) { const a = i * 2.1 + s; k.add(new THREE.OctahedronGeometry(0.075).scale(0.55, 1.5, 0.55), 0x7fe9ff, s * 0.47 + Math.cos(a) * 0.17, 0.86 + 0.1 * (i % 2), Math.sin(a) * 0.17); } }
+  return k.done(0.92);
+}
+// cukrová vlna: točený hřeben kolem perly, s kapkami
+function wave() {
+  const k = kit(), n = 7;
+  k.add(skin(26, 112, (u, v) => {
+    const t = v * TAU, w = 0.5 + 0.5 * Math.cos(n * (t - u * 0.35)), h = (0.62 + 0.36 * w) * Math.sin(Math.min(1, u * 1.5) * Math.PI * 0.5), curl = sm(0.55, 1, u), r = 0.36 + 0.46 * u + 0.12 * curl * w; return [Math.sin(t) * r, h - curl * curl * (0.26 + 0.2 * w) - 0.4, Math.cos(t) * r];
+  }, (u, v) => { const w = 0.5 + 0.5 * Math.cos(n * (v * TAU - u * 0.35)); return u + 0.1 * w > 0.86 ? 0xffffff : mix(0x0a86d8, 0x4fe6ff, sm(0.05, 0.8, u)); }), null);
+  k.ball(0xfff2fb, 0, 0.02, 0, 0.3); k.add(new THREE.TorusGeometry(0.42, 0.07, 8, 40).rotateX(Math.PI / 2), 0x0f86cf, 0, -0.38, 0);
+  for (let i = 0; i < n; i++) { const t = (i / n) * TAU + 0.2; k.ball(i % 2 ? 0xffffff : 0x7fecff, Math.sin(t) * 0.92, 0.32 + 0.12 * (i % 3), Math.cos(t) * 0.92, 0.07 + 0.02 * (i % 2)); }
+  return k.done(0.92);
+}
+// želé guma: průsvitně zelená pneumatika se vzorkem a cukrovým středem; tyre = jen běhoun na kolo auta (osa x)
+function gummy(tyre) {
+  const k = kit(), n = 14, R = tyre ? 0.37 : 0.52, r = tyre ? 0.1 : 0.25;
+  k.add(skin(70, 26, (u, v) => { const t = u * TAU, a = v * TAU, out = Math.cos(a), tread = sm(0.35, 0.75, out) * (Math.cos(n * t + 2.2 * Math.sin(a)) > 0 ? 1 : 0), q = r * (1 + 0.2 * tread); const X = (R + out * q * (tyre ? 0.9 : 1)); return [Math.cos(t) * X, Math.sin(t) * X, Math.sin(a) * q * (tyre ? 1.75 : 1.05)]; },
+    (u, v) => { const o = Math.cos(v * TAU); return mix(0x0a9c3e, 0x5cf04a, sm(-0.4, 1, o) * 0.8); }), null);
+  if (tyre) { const g = k.done(1); g.rotateY(Math.PI / 2); g.computeBoundingSphere(); return g; }
+  k.add(new THREE.TorusGeometry(0.3, 0.075, 10, 36).scale(1, 1, 2.1), 0xfff1c9); for (let i = 0; i < 18; i++) { const t = i * 2.4, a = 0.5 + ((i * 0.37) % 1) * 2.1 * (i % 2 ? 1 : -1); k.add(new THREE.OctahedronGeometry(0.03), 0xffffff, Math.cos(t) * (R + Math.cos(a) * r * 1.05), Math.sin(t) * (R + Math.cos(a) * r * 1.05), Math.sin(a) * r * 1.12); } return k.done(0.95);
+}
+// zeď: perníkový díl s polevou a lentilkami
+function brick() {
+  const k = kit(); k.add(roundBox(1.42, 0.9, 0.32, 0.09, 3), 0xb9692c); const top = []; for (let i = 0; i <= 14; i++) top.push([-0.66 + i * 0.0943, 0.42 - (i % 2 ? 0.11 : 0), 0.02]);
+  k.add(roundBox(1.46, 0.14, 0.37, 0.06, 3), 0xfffaf0, 0, 0.44, 0); for (let i = 0; i < 6; i++) for (const z of [-1, 1]) k.add(new THREE.SphereGeometry(0.075, 10, 8).scale(1, 1.25 + 0.5 * (i % 3), 0.55), 0xfffaf0, -0.6 + i * 0.24, 0.36, z * 0.17);
+  const zig = []; for (let i = 0; i <= 8; i++) zig.push([-0.56 + i * 0.14, i % 2 ? 0.08 : -0.1, 0]); for (const z of [-1, 1]) { k.add(rope(zig.map(([x, y]) => [x, y, z * 0.175]), 0.03, () => 0xfffaf0, 48, 6), null); [-0.42, 0, 0.42].forEach((x, i) => k.add(new THREE.SphereGeometry(0.085, 12, 8).scale(1, 1, 0.55), [0xff3d6e, 0xffc414, 0x38c6f4][i], x, -0.27, z * 0.17)); }
+  return k.done(0.92);
+}
+// dárková krabice: víko, dvě stuhy a velká mašle
+function gift([base, lid, ribbon, band]) {
+  const k = kit(); k.add(roundBox(1.2, 0.92, 1.2, 0.13, 4), base, 0, -0.16, 0); k.add(roundBox(1.36, 0.34, 1.36, 0.1, 4), lid, 0, 0.42, 0);
+  for (const [w, d, c] of [[0.27, 1.235, ribbon], [1.235, 0.27, band]]) { k.add(roundBox(w, 0.94, d, 0.045, 2), c, 0, -0.155, 0); k.add(roundBox(w * (w > 1 ? 1.128 : 1), 0.365, d * (d > 1 ? 1.128 : 1), 0.045, 2), c, 0, 0.42, 0); }
+  // smyčky mašle: tlusté stočené stuhy
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, c = i % 2 ? ribbon : band, cv = new THREE.CatmullRomCurve3([[0, 0, 0], [0.3, 0.32, 0], [0.56, 0.36, 0], [0.62, 0.14, 0], [0.32, 0.03, 0]].map((p) => new THREE.Vector3(...p)), true);
+    k.add(new THREE.TubeGeometry(cv, 30, 0.075, 8, true).scale(1, 1, 2.1).rotateY(a), c, 0, 0.6, 0); }
+  for (const s of [-1, 1]) k.add(rope([[0, 0.62, 0], [s * 0.3, 0.68, 0.28], [s * 0.5, 0.6, 0.62], [s * 0.6, 0.42, 0.76]], 0.06, () => ribbon, 20, 7).scale(1, 1, 1), null);
+  k.ball(ribbon, 0, 0.7, 0, 0.17, 0.85); return k.done(1.04);
+}
+export const GIFT = [[0xff78ad, 0xffa3cb, 0xfff2c4, 0x9b6bff], [0x3fbdf5, 0x84dcff, 0xffffff, 0xff5f9e], [0xffb51f, 0xffd766, 0xff4f86, 0xfffaf0], [0x55cf72, 0x98ec9d, 0xfff6d0, 0xff6aa8]];
+export const GIFT_COL = [0xff78ad, 0x3fbdf5, 0xffb51f, 0x55cf72];
+
+const MAKE = { 'p-bonbon': bonbon, 'p-slehacka': () => cream(false), past: () => cream(true), 'p-klubicko': yarn, 'p-stit': lolly, magnet, trojka: () => trojka(3), trojka2: () => trojka(2), trojka1: () => trojka(1), naboj0: () => trojka(1, 0), naboj1: () => trojka(1, 1), naboj2: () => trojka(1, 2), vlna: wave, gumy: () => gummy(false), behoun: () => gummy(true), zed: brick, ...Object.fromEntries(GIFT.map((c, i) => ['krabice' + i, () => gift(c)])) };
+const cache = new Map();
+// síť bonusu podle jména; sdílí se mezi závody a neruší se
+export function bonusGeo(name) { if (!cache.has(name)) cache.set(name, MAKE[name] ? MAKE[name]() : null); return cache.get(name); }
+
+// Cukrová glazura: měkký odlesk oblohy a světlý okraj, takže předmět vynikne na světlé trati i v noci. glow = průsvitné želé
+const mats = {};
+export function bonusMat(glow = false) {
+  const key = glow ? 'zele' : 'cukr'; if (mats[key]) return mats[key];
+  const m = mats[key] = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 74, specular: 0x6a6a72, transparent: glow, opacity: glow ? 0.86 : 1 }); m.userData.keep = true;
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+      { vec3 bn = normalize(normal), be = normalize(vViewPosition); float bf = 1. - clamp(dot(bn, be), 0., 1.); vec3 br = reflect(-be, bn);
+        float win = smoothstep(.55, .8, br.y) * (1. - smoothstep(.93, 1., br.y)) * smoothstep(-.75, -.2, br.x + .35 * br.z);
+        outgoingLight = outgoingLight * .84 + diffuseColor.rgb * ${glow ? '.3' : '.2'} + mix(diffuseColor.rgb, vec3(1.), .4) * bf * bf * bf * .4 + vec3(1., .99, .96) * win * .2; }
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'bonus-' + key; return m;
+}
