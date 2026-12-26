@@ -8,6 +8,7 @@ import './sim.js';
 import './pruhy.js';
 import './casovka.js';
 import './hudba.js';
+import './souperi.js';
 import './input.js';
 
 const filter = process.argv[2];

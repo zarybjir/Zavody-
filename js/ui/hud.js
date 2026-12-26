@@ -11,6 +11,7 @@ import { CLASSES, SURF, TUNE } from '../sim/tune.js';
 import { mtLevel } from '../sim/kart.js';
 import { LOOK } from '../render/view.js';
 import { ITEM } from '../sim/items.js';
+import { threat } from '../sim/hrozba.js';
 import { ITEM_COL } from '../render/itemsmesh.js';
 import { Assets } from '../render/assets.js';
 import { Input } from '../input/input.js';
@@ -37,12 +38,12 @@ export class Hud {
     const n = rects.length, pc = (v) => (v * 100).toFixed(2) + '%';
     this.root.innerHTML = rects.map((r, i) => `<div class="pv${n > 1 ? ' multi' : ''}" style="left:${pc(r.x)};top:${pc(r.y)};width:${pc(r.w)};height:${pc(r.h)};--u:${r.h}vh">`
       + `<div class="race"${i ? '' : ' id="race"'}><b class="rPos"></b><span class="rOf"></span><span class="rLap"></span><span class="rTime"></span><span class="rTag"></span></div>${world.trial && !i ? '<div class="duchove">' + world.trial.ghosts.map((g) => `<p style="--duch:${hex(g.color)}"><i></i><span>${g.name}</span><b></b></p>`).join('') + '</div>' : ''}`
-      + `<div class="item" hidden><i></i><span></span><small></small></div><div class="big"${i ? '' : ' id="big"'}></div><div class="line"${i ? '' : ' id="hud"'}></div></div>`).join('');
+      + `<div class="item" hidden><i></i><span></span><small></small></div><div class="hrozba" hidden><i></i><span></span></div><div class="big"${i ? '' : ' id="big"'}></div><div class="line"${i ? '' : ' id="hud"'}></div></div>`).join('');
     this.panels = [...this.root.children].map((p, i) => {
       const race = p.children[0]; race.hidden = !world.race;
       if (n > 1) p.style.setProperty('--team',playerColors[i]);
       const kid = (c) => p.querySelector('.' + c);
-      return { race, item: kid('item'), big: kid('big'), line: kid('line'), it: -2 };
+      return { race, item: kid('item'), big: kid('big'), hrozba: kid('hrozba'), line: kid('line'), it: -2 };
     });
     // minimapa: jeden hráč vlevo nahoře; dva hráči na dělicí čáře (vedle sebe dole, nad sebou vlevo), kde nepřekrývá údaje;
     // čtyři hráči uprostřed obrazovky, tři ve volné čtvrtině
@@ -154,6 +155,13 @@ export class Hud {
         else if(k.spinT>0)big='Zásah!';
         else if(k.slowIce>0)big='Led!';
         else if(k.flash>0)big=gems?'Krystal!':'+1 zásah';
+      }
+      // klubíčko, které letí na hráče: štítek u spodního okraje na straně, odkud přilétá
+      const h = menu || !P.hrozba || w.auto[i] ? null : threat(w, k); if (P.hrozba) P.hrozba.hidden = !h;
+      if (h) {
+        this.set(P.hrozba.children[1], (h.safe ? 'Štít zachytí klubíčko' : h.back ? 'Klubíčko zezadu' : 'Klubíčko zepředu') + ' · ' + Math.ceil(h.d) + ' m');
+        P.hrozba.className = 'hrozba' + (h.safe ? ' kryto' : h.eta < 1 ? ' blizko' : ''); P.hrozba.style.left = Math.round(50 + h.side * 16) + '%';
+        const icon = Assets.ui.klubicko, st = P.hrozba.children[0].style; if (icon && !st.backgroundImage) st.background = `center / contain no-repeat url("${icon}")`;
       }
       const pulse=!menu && !w.arena && (big==='Start'||w.race?.phase==='count');
       if(pulse && P.big.textContent!==big) {

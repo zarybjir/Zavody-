@@ -42,6 +42,17 @@ export function pickItem(r, g) {
   return ITEM.length - 1;
 }
 
+// auto, na které klubíčko právě míří: nejbližší ve směru letu, nebo null
+export function ballTarget(e, karts) {
+  let aim = null, best = BALL_SEE; const ang = Math.atan2(e.vx, e.vz);
+  for (const o of karts) {
+    if (o.id === e.owner || o.resT > 0 || o.safeT > 0 || Math.abs(o.y - e.y) > 3) continue;
+    const dx = o.x - e.x, dz = o.z - e.z, d = Math.hypot(dx, dz);
+    if (d < best && Math.abs(angDiff(ang, Math.atan2(dx, dz))) < BALL_CONE) { best = d; aim = o; }
+  }
+  return aim;
+}
+
 export class Items {
   // objects = objekty z dat trati; řada krabic: { t: 'items', s, n } (n krabic napříč hlavní tratí, výchozí 4),
   // řada rybiček za sebou: { t: 'fish', s, d, n, gap } (n rybiček po gap metrech, výchozí 5 po 4 m).
@@ -197,13 +208,9 @@ export class Items {
       }
       if (!gone && e.type === 'ball') {
         // cíl: nejbližší auto ve směru letu; bez cíle se klubíčko drží středu hlavní trati
-        let tx = 0, tz = 0, best = BALL_SEE; const ang = Math.atan2(e.vx, e.vz);
-        for (const o of K) {
-          if (o.id === e.owner || o.resT > 0 || o.safeT > 0 || Math.abs(o.y - e.y) > 3) continue;
-          const dx = o.x - e.x, dz = o.z - e.z, d = Math.hypot(dx, dz);
-          if (d < best && Math.abs(angDiff(ang, Math.atan2(dx, dz))) < BALL_CONE) { best = d; tx = dx; tz = dz; }
-        }
-        if (best === BALL_SEE) {
+        let tx = 0, tz = 0; const ang = Math.atan2(e.vx, e.vz), aim = ballTarget(e, K);
+        if (aim) { tx = aim.x - e.x; tz = aim.z - e.z; }
+        else {
           track.ground(e.x, e.y + 0.8, e.z, 0, Q);
           if (Q.rib === 0) { const m = track.main, s0 = Q.s; m.at(s0 + 1, 0, A1); m.at(s0, 0, A0); const sg = ((A1.x - A0.x) * e.vx + (A1.z - A0.z) * e.vz) >= 0 ? 1 : -1; m.at(s0 + sg * 14, 0, A1); tx = A1.x - e.x; tz = A1.z - e.z; }
         }

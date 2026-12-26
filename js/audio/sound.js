@@ -8,6 +8,7 @@ import { makeBaySound } from './velryba.js';
 import { laneOn } from '../sim/pruhy.js';
 import { makeSongSound, SONG, SONG_LEN } from './symfonie.js';
 import { makeMusic, LOOPS } from './hudba.js';
+import { makeRivals } from './souperi.js';
 const ENG = 0.4, FX = 0.8, MUS = 0.5;
    // základní hlasitost motoru a efektů před nastavením
 // efekt → nahrávka, která ho nahrazuje (replace) nebo doplňuje
@@ -78,10 +79,10 @@ export const Sound = {
     o.connect(g); g.connect(this.gFx); o.start(t); o.stop(t + dur + 0.05);
   },
   // šplouchnutí: krátký šum s posouvanou propustí
-  swish(dur, f0, f1, vol) {
+  swish(dur, f0, f1, vol, pan = 0) {
     const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = this.noise; s.loop = true; f.type = 'bandpass'; f.Q.value = 0.7; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.35); f.frequency.exponentialRampToValueAtTime(f0 * 0.7, t + dur);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(this.gFx); s.start(t); s.stop(t + dur + 0.05);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); this.side(g, pan); s.start(t); s.stop(t + dur + 0.05);
   },
   // hudba: smyčka jménem (bez přípony), '' = ticho; přechod mezi skladbami krátkým prolnutím
   music(name) {
@@ -95,14 +96,16 @@ export const Sound = {
     const from = name === SONG && this.world ? this.world.time % SONG_LEN : 0; s.start(t, 0.05 + from);   // Půlnoční symfonie začíná v taktu simulace
     this.mus = { s, g, at: t, from, rate: 1 }; this.count.music = (this.count.music || 0) + 1;
   },
+  // napojí zvuk na efekty; pan = strana −1 vlevo … 1 vpravo
+  side(node, pan) { const c = this.ctx; if (!pan || !c.createStereoPanner) return node.connect(this.gFx); const p = c.createStereoPanner(); p.pan.value = pan; node.connect(p); p.connect(this.gFx); },
   // nahrávka jménem (bez přípony); vrací false, když není načtená
-  sample(name, vol = 0.6, rate = 1) {
+  sample(name, vol = 0.6, rate = 1, pan = 0) {
     const c = this.ctx, b = this.buf[name]; if (!c || c.state !== 'running' || !b) return false;
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(this.gFx); s.start();
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); this.side(g, pan); s.start();
     return true;
   },
   // Další jezdci používají stávající nahrávky s upravenou výškou hlasu.
-  voice(look) { this.count.voice = (this.count.voice || 0) + 1; this.sample('hlas' + ([5,4,7][look-8]??look), 0.7, [.83,1.13,.87][look-8]??1); },
+  voice(look, vol = 0.7, pan = 0) { this.count.voice = (this.count.voice || 0) + 1; this.sample('hlas' + ([5,4,7][look-8]??look), vol, [.83,1.13,.87][look-8]??1, pan); },
   // pojmenovaný efekt
   play(name) {
     this.count[name] = (this.count[name] || 0) + 1;
@@ -143,7 +146,7 @@ export const Sound = {
     (this.score ??= makeMusic(this)).frame(this.world, this.n, scene, running);
     const w = this.world; if (!w) return;
     const c = this.ctx, live = !!c && c.state === 'running', R = w.race, T = w.T;
-    this.on = live; (this.bay ??= makeBaySound(this)).frame(w, this.n, running); (this.song ??= makeSongSound(this)).frame(w, this.n, running);
+    (this.rivals ??= makeRivals(this)).frame(w, this.n, running); this.on = live; (this.bay ??= makeBaySound(this)).frame(w, this.n, running); (this.song ??= makeSongSound(this)).frame(w, this.n, running);
     if(running&&w.arena&&R.t>0){
       const A=w.arena,left=Math.ceil(A.seconds-R.t);
       if(left>0&&left<=5&&left!==Math.ceil(A.seconds-this.lastT)){

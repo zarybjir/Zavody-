@@ -240,7 +240,12 @@
   .pv .duchove i {width:.72em;height:.72em;border-radius:50%;background:var(--duch)}
   .pv .duchove b {min-width:3.9em;text-align:right;font-variant-numeric:tabular-nums} .pv .duchove b:empty {display:none}
   .pv .duchove .vpredu {color:#8ff0a4} .pv .duchove .vzadu {color:#ffb3a1}
-  body.menu .duchove {visibility:hidden}
+  body.menu :is(.duchove,.hrozba) {visibility:hidden}
+  .pv .hrozba {position:absolute;bottom:calc(var(--u) * 11);transform:translateX(-50%);display:flex;gap:.45em;align-items:center;padding:.12em .8em;border-radius:1em;background:#c0284fe8;color:#fff;font:bold min(calc(var(--u) * 3.8),22px) 'Baloo 2',sans-serif;white-space:nowrap;box-shadow:0 2px #fff3d950}
+  .pv .hrozba[hidden] {display:none}
+  .pv .hrozba i {width:1.5em;height:1.5em;border-radius:50%;background:#ff7ab0}
+  .pv .hrozba.blizko {animation:hrozba .22s ease-in-out infinite alternate} .pv .hrozba.kryto {background:#2c7a57e8}
+  @keyframes hrozba {to {background:#ff5a3c}}
   @media(prefers-reduced-motion:no-preference){
     @keyframes arrive {from {opacity:0;transform:translateY(.45em)} to {opacity:1;transform:none}}
     #menu .in.enter {animation:arrive .16s ease-out}

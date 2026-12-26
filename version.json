@@ -1,11 +1,10 @@
 {
-  "build": 181,
-  "version": "1.27.0",
+  "build": 182,
+  "version": "1.28.0",
   "date": "2026-12-26",
   "notes": [
-    "Každé prostředí má vlastní hudbu: louka, město, hora, vata, kaňon, sopka, továrna, velryba, jeskyně, perníkové městečko i aréna.",
-    "V posledním kole a na konci arény hudba zrychlí.",
-    "V pauze se skladba jen ztiší a po návratu pokračuje, dosud začínala od začátku.",
-    "Hudba se stahuje až se svou tratí."
+    "Soupeři jsou slyšet: motory nejbližších aut, předjetí, zásahy i hlasy zní podle vzdálenosti a strany.",
+    "Varování před klubíčkem: štítek ukáže směr a vzdálenost, zrychlující se pípání čas do zásahu.",
+    "Se štítem je varování zelené, protože zásah zachytí."
   ]
 }
