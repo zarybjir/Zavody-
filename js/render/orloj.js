@@ -99,13 +99,17 @@ export function buildOrloj(root,track,quality){
    updates.push(t=>{const state=mechanismState(z,t,machine.period);signal(state);water.visible=state.amount>.015;water.material.opacity=.35+.55*state.amount;for(const m of gates)m.position.y=3+2*state.amount;machinery.update(t);});
   }else if(z.kind==='belt'){
    const deck=new THREE.Mesh(strip(r,z.from,z.to,h=>-h+.2,h=>h-.2,.065),new THREE.MeshLambertMaterial({map:surfaceMap('deck'),color:0x805241,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));root.add(deck);
-   const n=Math.ceil((z.to-z.from)/6),arrows=new THREE.InstancedMesh(chevron(),new THREE.MeshBasicMaterial({color:GREEN,side:THREE.DoubleSide}),n*3);
-   arrows.frustumCulled=false;root.add(arrows);const dummy=new THREE.Object3D();
+   const n=Math.ceil((z.to-z.from)/6),arrows=new THREE.InstancedMesh(chevron(),new THREE.MeshBasicMaterial({color:GREEN,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),n*3);
+   arrows.frustumCulled=false;root.add(arrows);const dummy=new THREE.Object3D(),AX=new THREE.Vector3(),AY=new THREE.Vector3(),AZ=new THREE.Vector3(),P0={},P1={},P2={};
    // Posun symbolů vyjadřuje skutečný směr pásu; při změně směru se na výstrahu zastaví.
    updates.push(t=>{const state=mechanismState(z,t,machine.period);signal(state);arrows.material.color.set(state.dir>0?GREEN:state.dir<0?RED:AMBER);
     const length=z.to-z.from,offset=state.dir===0?0:((t*3*state.dir)%6+6)%6;let i=0;
     for(let j=0;j<n;j++){const s=z.from+((j*length/n+offset)%length);
-     for(const d of [-2.7,0,2.7]){const p=r.at(s,d,{});dummy.position.set(p.x,p.y+.09,p.z);dummy.rotation.set(0,p.yaw+(state.dir<0?Math.PI:0),0);dummy.updateMatrix();arrows.setMatrixAt(i++,dummy.matrix);}}
+     for(const d of [-2.7,0,2.7]){// šipka leží v rovině vozovky i v klopené zatáčce
+      const p=r.at(s,d,P0),side=r.at(s,d+.6,P1),front=r.at(Math.min(s+.6,r.len),d,P2),e=state.dir<0?-1:1;
+      AX.set(side.x-p.x,side.y-p.y,side.z-p.z).multiplyScalar(e);AZ.set(front.x-p.x,front.y-p.y,front.z-p.z).multiplyScalar(e).normalize();
+      AY.crossVectors(AZ,AX).normalize();if(AY.y<0){AY.negate();}AX.crossVectors(AY,AZ).normalize();
+      dummy.matrix.makeBasis(AX,AY,AZ).setPosition(p.x+AY.x*.17,p.y+AY.y*.17,p.z+AY.z*.17);arrows.setMatrixAt(i++,dummy.matrix);}}
     arrows.instanceMatrix.needsUpdate=true;
    });
   }else if(z.kind==='rotor'){
