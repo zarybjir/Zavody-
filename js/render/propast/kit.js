@@ -300,6 +300,11 @@ export function makeKit(track, quality, tex = {}) {
       cam.updateMatrixWorld(); fr.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); fr.planes.forEach((q, i) => { F[i * 4] = q.normal.x; F[i * 4 + 1] = q.normal.y; F[i * 4 + 2] = q.normal.z; F[i * 4 + 3] = q.constant; });
       for (const p of packs) show(p, F, cam.position); for (const q of sets) choose(q, F, slot, stage);
     };
+    // příprava při nahrávání: sítě všech pohledů vzniknou hned, ne až když je kamera poprvé uvidí
+    root.userData.prepare = (cams) => {
+      if (!stage.parent) root.add(stage); const all = new Float32Array(24); for (let i = 3; i < 24; i += 4) all[i] = 1e9;
+      for (const cam of cams) { let slot = views.indexOf(cam); if (slot < 0) views[slot = turn++ % 4] = cam; for (const q of sets) choose(q, all, slot, stage); }
+    };
     return root;
   }
   // stejný materiál pro opakované díly: přepínání jednoho mezi pevnou sítí a kusy by three.js nutilo pokaždé znovu hledat program

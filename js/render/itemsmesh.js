@@ -140,6 +140,22 @@ export class ItemsView {
       g.position.set(f.x, f.y + 0.9, f.z); scene.add(g); return g;
     });
   }
+  // střela z arénových zbraní
+  shot(weapon) {
+    this.special??=new Map();
+    if(!this.special.has(weapon)){
+      const geo=weapon===9?new THREE.TorusGeometry(1.75,.65,9,24):weapon===8?new THREE.OctahedronGeometry(1.15):weapon===6?new THREE.CylinderGeometry(.3,1,.95,16):new THREE.IcosahedronGeometry(1,2);
+      this.special.set(weapon,[geo,new THREE.MeshPhongMaterial({map:surfaceMap(weapon===9?'sugar':'glaze'),color:gear[weapon][2],shininess:80})]);
+    }
+    return new THREE.Mesh(...this.special.get(weapon));
+  }
+  // vzory předmětů, které během závodu teprve vzniknou (pasti, střely, zídky) – pro přípravu při nahrávání
+  samples() {
+    const m = [this.mPud, this.mBall].filter(Boolean).map((g) => new THREE.Mesh(g, itemMat()));
+    for (const v of [0, 1]) { const W = wallModel(v), w = new THREE.Mesh(W.geo, W.mat); w.castShadow = true; m.push(w); }
+    if (this.world.arena) for (const k in gear) m.push(this.shot(+k));
+    return m;
+  }
   frame(dt) {
     const t = this.world.tick / 120;
     // instance daleko od všech hráčů se nekreslí (vzdálené krabice a rybičky nejsou vidět, šetří trojúhelníky)
@@ -154,12 +170,7 @@ export class ItemsView {
       let m = this.map.get(e);
       if (!m) {
         if(gear[e.weapon]){
-          this.special??=new Map();
-          if(!this.special.has(e.weapon)){
-            const geo=e.weapon===9?new THREE.TorusGeometry(1.75,.65,9,24):e.weapon===8?new THREE.OctahedronGeometry(1.15):e.weapon===6?new THREE.CylinderGeometry(.3,1,.95,16):new THREE.IcosahedronGeometry(1,2);
-            this.special.set(e.weapon,[geo,new THREE.MeshPhongMaterial({map:surfaceMap(e.weapon===9?'sugar':'glaze'),color:gear[e.weapon][2],shininess:80})]);
-          }
-          m=new THREE.Mesh(...this.special.get(e.weapon));
+          m=this.shot(e.weapon);
         }else if (e.type === 'wall') {
           const W = wallModel(e.variant); m = new THREE.Mesh(W.geo, W.mat); m.castShadow = true; m.userData.wall = W;
         }else if (e.type === 'pud' && this.mPud) m = new THREE.Mesh(this.mPud, itemMat());

@@ -1,3 +1,4 @@
+import { shadowPieces } from './stiny.js';
 import { buildCavern } from './licorice.js';
 import { buildAbyss } from './propast.js';
 import { buildSugarWorks } from './cukrovar.js';
@@ -440,6 +441,7 @@ export function buildTrack(track, quality, tex = {}) {
       k += L;
     }
   }
+  const shades = []; group.userData.shade = light => { for (const f of shades) f(light); };   // kusy v dosahu mapy stínů
   if (houses.size) {
     const hm = HG.map(g=>tintMat(quality !== 'low', track.def?.theme === 'mesto' ? 'cream' : 'house',
       g?.attributes.uv?sceneryMap('wall'):null,track.id==='bonbonove-mesto')), far = HG.map(g => g && distantHouse(g)), batches = [];
@@ -466,7 +468,7 @@ export function buildTrack(track, quality, tex = {}) {
         outline.boundingSphere = im.boundingSphere;
         group.add(outline);
       }
-      batches.push({im,distant,outline});
+      batches.push({im,distant,outline});if(quality==='high')shades.push(shadowPieces(im));
     }
   }
   for (const r of track.ribs) for (let i = 0; i < r.segs; i++) {
@@ -864,7 +866,7 @@ export function buildTrack(track, quality, tex = {}) {
       const geo=project(source.index?source.toNonIndexed():source.clone(),size);
       const im=finishMaterial(skin,quality,gloss);
       const mesh = new THREE.InstancedMesh(geo, im, t.m.length); t.m.forEach((M, n) => { mesh.setMatrixAt(n, M); mesh.setColorAt(n, C.set(t.c[n])); });
-      mesh.computeBoundingSphere(); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
+      mesh.computeBoundingSphere(); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); if (quality === 'high') shades.push(shadowPieces(mesh));
       if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(geo, outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); trims.push(o); }
     }
   }

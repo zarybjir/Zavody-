@@ -83,7 +83,7 @@ function halo(root,r,c){
 }
 // Sdílené instance pro drobky, polevu a rozpadající se okraj.
 function instances(root,geo,n,mat=new T.MeshLambertMaterial()){
-  const m=new T.InstancedMesh(geo,mat,n);m.frustumCulled=false;root.add(m);return m;
+  const m=new T.InstancedMesh(geo,mat,n);m.frustumCulled=false;m.setColorAt(0,new T.Color());root.add(m);return m;
 }
 export function battleView(w,q){
   const A=w.arena,root=new T.Group(),pose=new T.Object3D(),color=new T.Color();

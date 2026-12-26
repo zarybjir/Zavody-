@@ -20,6 +20,8 @@ import * as THREE from 'three';
 import { angDiff, clamp, damp, lerp } from '../core/util.js';
 import { mtLevel } from '../sim/kart.js';
 import { buildTrack } from './trackmesh.js';
+import { warmUp } from './predehrev.js';
+import { shadowFrustum } from './stiny.js';
 import { PropsView } from './propsmesh.js';
 import { splitRects, fitFov } from './layout.js';
 import { ItemsView, ITEM_COL, HELD, itemGeo, itemMat } from './itemsmesh.js';
@@ -442,7 +444,10 @@ export class View {
     for(const m of this.karts)seeThrough(m.g);
     if(this.tyreMat)seeThroughMat(this.tyreMat);
     // shadery celé tratě se připraví při nahrávání, ne až při prvním pohledu během jízdy
-    if(this.fresh){this.fresh=false;this.renderer.compile(this.scene,this.cams[0].cam);}
+    const fresh=this.fresh;this.fresh=false;
+    if(fresh)this.renderer.compile(this.scene,this.cams[0].cam);
+    this.trackMesh.userData.prepare?.(this.cams.map(c=>c.cam));
+    if(this.renderer.setScissor)warmUp(this.renderer,this.scene,this.cams[0].cam,this.items.samples(),fresh?[]:[this.trackMesh,this.decor,this.cover?.group]);
   }
   resize(w, h) { this.w = w; this.h = h; }
 
@@ -621,12 +626,14 @@ export class View {
         cc.update(this.world.karts[lead],this.karts[lead].g.position,this.karts[lead].yaw,track,T,dt,false,this.actionCam);
       }else cc.update(k, m.g.position, m.yaw, k.trk||track, T, dt, this.backs[i],this.actionCam);
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
-      this.decor.userData.cull(cc.cam,this.detailLevel,k);
+      this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(this.lightDirection??(this.track.id==='pernikova-vesnicka'?V.set(51,34,-83):this.track.id === 'cokoladova-spirala' ? V.set(64, 52, -62) : V.set(64, 68, 34)));   // světlo (a stíny) sleduje auto výřezu
+      const light=shadowFrustum(this.sun);
+      this.decor.userData.cull(cc.cam,this.detailLevel,k,light);
+      this.trackMesh.userData.shade?.(light);
       this.props.cull(cc.cam,m.g.position);
       this.trackMesh.userData.cullCave?.(cc.cam);
       this.trackMesh.userData.houseLOD?.(cc.cam,this.detailLevel);
       this.trackMesh.userData.trimLOD?.(cc.cam);
-      this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(this.lightDirection??(this.track.id==='pernikova-vesnicka'?V.set(51,34,-83):this.track.id === 'cokoladova-spirala' ? V.set(64, 52, -62) : V.set(64, 68, 34)));   // světlo (a stíny) sleduje auto výřezu
       this.cover?.update(ambientFx ? this.world.time : 0, cc.cam);
       this.skyDome.userData.update?.(ambientFx ? this.world.time : 0,weather);
       this.trackMesh.userData.eye?.(cc.cam,this);   // pod hladinou jiná mlha a pozadí

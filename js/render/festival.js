@@ -70,6 +70,7 @@ export function mint(clock) {
 export function sugarTrail(root, low) {
   const limit = low ? 40 : 144, dummy = new THREE.Object3D();
   const mesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial(), limit);
+  mesh.setColorAt(0, new THREE.Color());   // barvy kusů jsou součástí shaderu, proto existují od začátku
   mesh.frustumCulled = false; mesh.count = 0; root.add(mesh);
   const grains = Array.from({length:limit}, () => ({born:-1, color:new THREE.Color()}));
   let cursor = 0, last = -1;

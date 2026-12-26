@@ -1,3 +1,4 @@
+import { limitShadow } from './stiny.js';
 import { project, surfaceMap, boxUV, surfaceGain } from './workshop-surfaces.js';
 import { contactShadow } from './contact-shadow.js';
 import {breeze} from './breeze.js';
@@ -280,7 +281,7 @@ export function buildDecor(track, quality) {
         spheres.push(sphere);
       }
       batch = { m, spheres, matrices: t.m, colors: t.c, selected:new Uint32Array(m.count), previous:{count:m.count,ids:Uint32Array.from(spheres,(_,i)=>i)} };
-      detailed.push(batch);
+      detailed.push(batch);if(m.castShadow)limitShadow(m);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     }
@@ -293,7 +294,7 @@ export function buildDecor(track, quality) {
   root.userData.count = count;
   // před vykreslením každého výřezu: vzdálené dlaždice drobných a středních kusů se nekreslí
   const frustum = new THREE.Frustum();
-  root.userData.cull = (camera,level=0,kart) => {
+  root.userData.cull = (camera,level=0,kart,light=null) => {
     wind?.(windTime,kart,level);
     const budget=detailBudget(level);
     const p = camera.position;
@@ -306,12 +307,16 @@ export function buildDecor(track, quality) {
       t.m.visible=dx*dx+dz*dz<radius*radius;
     }
     for (const {m,outline,spheres,matrices,colors,selected,previous} of detailed) {
-      if (!m.visible || !frustum.intersectsSphere(m.boundingSphere)) {
+      const seen=m.visible&&frustum.intersectsSphere(m.boundingSphere),shade=m.visible&&m.castShadow&&light?.intersectsSphere(m.boundingSphere);
+      if (!seen && !shade) {
         if (outline) outline.visible = false;
         continue;
       }
+      // Nejdřív kusy v dosahu mapy stínů, i když jsou mimo záběr (jejich stín může být vidět), potom ostatní viditelné.
       let n=0;
-      for(let i=0;i<spheres.length;i++)if(frustum.intersectsSphere(spheres[i]))selected[n++]=i;
+      if(shade)for(let i=0;i<spheres.length;i++)if(light.intersectsSphere(spheres[i]))selected[n++]=i;
+      m.userData.inShadow=n;
+      if(seen)for(let i=0;i<spheres.length;i++)if(frustum.intersectsSphere(spheres[i])&&!(shade&&light.intersectsSphere(spheres[i])))selected[n++]=i;
       if(selectChanged(previous,selected,n)){
         for(let j=0;j<n;j++){const i=selected[j];m.setMatrixAt(j,M.fromArray(matrices,i*16));m.setColorAt(j,C.fromArray(colors,i*3));}
         previous.ids.set(selected.subarray(0,n));previous.count=n;
