@@ -1,4 +1,5 @@
 // Půlnoční symfonie: noční obloha s polární září v rytmu hudby, zrcadlové jezero, reflektory a společné světlo všech materiálů.
+import { farLast } from '../pozadi.js';
 import * as T from 'three';
 import { DRUM_T } from '../../sim/symfonie.js';
 
@@ -48,7 +49,7 @@ export function makeEnv(low) {
 export function buildSky(kit, U) {
   const { low, patch, mesh } = kit, moon = new T.Vector3(...SUN).normalize();
   // kupole jede s kamerou; pod obzorem kreslí tutéž oblohu převrácenou a rozvlněnou, takže je zároveň odrazem v jezeře
-  const m = patch(new T.MeshBasicMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, fog: false }), 'nebe', { raw: true, color: `
+  const m = patch(new T.MeshBasicMaterial({ side: T.BackSide, depthWrite: false, fog: false }), 'nebe', { raw: true, color: `
     vec3 d=normalize(vPos-cameraPosition); float below=step(d.y,0.), k=1.;
     if(below>.5){ vec2 q=cameraPosition.xz+d.xz*((cameraPosition.y-LAKE)/max(.004,-d.y)); float far=exp(-length(q-cameraPosition.xz)*.006);
       vec2 w=vec2(sN(q*.35+uTime*.35)-.5,sN(q*.31-uTime*.28+7.)-.5)*.05*far+vec2(sN(q*vec2(.05,.012)+uTime*.05)-.5,0.)*.03; d=normalize(vec3(d.x+w.x,-d.y+w.y*.5+.002,d.z+w.y)); k=mix(.46,1.,exp(-d.y*22.)); }
@@ -61,7 +62,8 @@ export function buildSky(kit, U) {
       c+=vec3(1.,.80,.62)*(.36*exp(-max(0.,a-R)*13.)+.13*exp(-a*3.2)); if(r<1.){ float cr=sN(p*2.3+3.)*.6+sN(p*6.+9.)*.3+sN(p*17.)*.1, z=sqrt(1.-r*r); vec2 h=p*3.1; vec2 ci=floor(h); float pit=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 q=ci+vec2(float(x),float(y)); float rr=.18+.30*sH(q), dd=length(h-q-vec2(sH(q+4.),sH(q+8.))); pit+=smoothstep(rr,rr*.72,dd)*.55-smoothstep(rr*1.25,rr,dd)*smoothstep(rr*.8,rr,dd)*.5; }
         c=mix(c,vec3(1.,.90,.74)*(1.12-.34*cr-.14*pit)*(.66+.42*z)*1.02,smoothstep(1.,.985,r)); } }
     diffuseColor=vec4(c*k,1.);` });
-  const g = new T.SphereGeometry(840, low ? 24 : 48, low ? 16 : 32), dome = mesh(g, m, 'Obloha'); dome.renderOrder = -20; dome.frustumCulled = false; U.uMoon.value.copy(moon);
+  // kreslí se až po pevných tělesech a v nejzazší hloubce: náročný výpočet oblohy proběhne jen tam, kde je opravdu vidět
+  const g = new T.SphereGeometry(840, low ? 24 : 48, low ? 16 : 32), dome = farLast(mesh(g, m, 'Obloha')); dome.frustumCulled = false; U.uMoon.value.copy(moon);
   // hladina: tmavý sirup přes zrcadlený svět; vlnky chytají měsíc a barvy reflektorů
   const water = patch(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: true }), 'jezero', { raw: true, color: `
     vec3 V=normalize(cameraPosition-vPos); float dist=length(cameraPosition-vPos), near=exp(-dist*.012); vec2 p=vPos.xz;
@@ -77,7 +79,7 @@ export function buildSky(kit, U) {
 // reflektory: kužely světla ze stožárů; každý opisuje osmičku kolem svého úseku trati a jeho kruh se počítá ve všech materiálech
 export function buildSpots(kit, U, aims) {
   const { patch, root } = kit, beams = [];
-  const M = (i) => patch(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false }), 'kuzel', { raw: true, uniforms: { uTint: { value: U.uSpotC.value[i] } }, pars: 'uniform vec3 uTint;\n', color: `
+  const M = (i) => patch(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false, forceSinglePass: true }), 'kuzel', { raw: true, uniforms: { uTint: { value: U.uSpotC.value[i] } }, pars: 'uniform vec3 uTint;\n', color: `
     vec3 gv=normalize(cameraPosition-vPos); float len=vTex.y, edge=1.-abs(vTex.x*2.-1.), dust=.72+.5*sN(vec2(vTex.x*5.,len*13.-uTime*.35)); diffuseColor=vec4(uTint*dust,edge*edge*(3.-2.*edge)*.17*pow(1.-len,1.35)*smoothstep(0.,.03,len)*smoothstep(4.,28.,distance(vPos,cameraPosition)));` });
   const g = new T.PlaneGeometry(1, 1, 4, 10); g.translate(0, 0.5, 0); { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (0.05 + 0.95 * p.getY(i))); }
   aims.forEach((a, i) => { U.uSpotC.value[i].set(HUES[i % 6]).multiplyScalar(1); const b = new T.Mesh(g, M(i)); b.name = 'Kužel světla'; b.renderOrder = 6; b.matrixAutoUpdate = false; b.frustumCulled = false; root.add(b); beams.push({ b, a }); });

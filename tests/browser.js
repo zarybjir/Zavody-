@@ -72,8 +72,8 @@ try {
       step(name + ': START otevřel pauzu a simulace stojí', u.state === 'pause' && /^Pokračovat,Nový závod,Hlavní nabídka,Hráči: 1,Nastavení(,Ukončit hru)?$/.test(u.rows.join()) && (await ui()).tick === t0, u.rows.join(', '));
       await press(13); await press(13); await press(13); await press(13); await press(0); u = await ui();
       step(name + ': Nastavení má kategorie', u.menu === 'settings' && u.rows.join() === 'Závod,Grafika,Zvuk,Ovladač,Dotyk,Zpět', u.rows.join(', '));
-      await press(13); await press(13); await press(13); await press(0); u = await ui();
-      step(name + ': nastavení ovladače ukazuje tlačítka', u.menu === 'pad' && u.rows.length === 12 && u.rows.some(s=>s.includes("Vibrace")) && u.sel.includes('Plyn') && u.sel.includes('RT'), u.sel);
+      await press(13); await press(13); await press(13); await press(0); await press(13); u = await ui();   // první řádek je rozložení tlačítek, druhý plyn
+      step(name + ': nastavení ovladače ukazuje tlačítka', u.menu === 'pad' && u.rows.length === 13 && u.rows.some(s=>s.includes("Vibrace")) && u.sel.includes('Plyn') && u.sel.includes('RT'), u.sel);
       await press(15); u = await ui(); const mapped = await p.evaluate(() => JSON.parse(localStorage.getItem('zavody')).bGas);
       await press(14); await press(1); u = await ui();   // zpět do Nastavení: výběr zůstal na řádku Ovladač
       step(name + ': po návratu z podnabídky zůstane vybraný řádek', u.menu === 'settings' && u.sel === 'Ovladač', u.sel);
@@ -186,8 +186,9 @@ try {
       await p.evaluate(() => { __pad.axes[0] = -1; }); await btn(5, true);
       await p.waitForFunction(() => __app.world.karts[0].charge >= __app.world.T.mt1, null, {timeout: 30000}); k = await kart();
       step(name + ': drift doleva běží', k.drift === -1);
-      await p.evaluate(() => { __pad.axes[0] = 0; }); await btn(5, false);
-      await sim(0.1); k = await kart();
+      // zrychlení trvá jen pár desetin sekundy: sleduje se po snímcích, aby ho pomalé kreslení nepřeskočilo
+      await p.evaluate(() => { window.__mt = 0; const f = () => { __mt = Math.max(__mt, __app.world.karts[0].boostT); requestAnimationFrame(f); }; requestAnimationFrame(f); __pad.axes[0] = 0; }); await btn(5, false);
+      await sim(0.1); k = await kart(); k.boost = await p.evaluate(() => __mt);
       step(name + ': po puštění driftu přišlo mini-turbo', k.boost > 0 && k.drift === 0, `zrychlení ${k.boost.toFixed(2)} s`);
       // rychlostní třída: výchozí střední, kříž nahoru přepne na rychlou a uloží ji
       const cls = () => p.evaluate(() => ({ cls: __app.world.cls, hud: document.getElementById('hud').textContent, saved: JSON.parse(localStorage.getItem('zavody') || '{}').cls }));

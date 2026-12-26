@@ -110,7 +110,8 @@ export function makeKit(track, quality, tex, names = false, open = null) {
     if (!names && mat === 'foliage') key = 'zahrada';
     if (!names) name = mat; const id = tag + '|' + mat + '|' + name + '|' + key + shadow; let ch = chunks.get(id); if (!ch) chunks.set(id, ch = { into, mat, name, shadow, list: [] }); ch.list.push(geo);
   }
-  function inst(name, geo, mat, { shadow = true } = {}) { if (!geo.attributes.color) geo.setAttribute('color', new T.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3)); let I = instances.get(tag + name); if (!I) instances.set(tag + name, I = { into, name, geo, mat, shadow, list: [] }); return (o) => I.list.push(o); }
+  // cell = strana čtverce (m), po kterém se instance rozdělí do samostatných sítí (mimo záběr se nekreslí); far = hrubší tvar pro sítě dál než dist metrů
+  function inst(name, geo, mat, { shadow = true, cell = 0, far = null, dist = 60 } = {}) { if (far && !far.attributes.color) far.setAttribute('color', new T.BufferAttribute(new Float32Array(far.attributes.position.count * 3).fill(1), 3)); if (!geo.attributes.color) geo.setAttribute('color', new T.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3)); let I = instances.get(tag + name); if (!I) instances.set(tag + name, I = { into, name, geo, mat, shadow, cell, far, dist, list: [] }); return (o) => I.list.push(o); }
 
   // trubka po bodech [[x, y, z], …]; r = číslo nebo funkce podílu délky; uv = (metry délky, úhel)
   // navázání dílů jedné dlouhé trubky: u0 = délka před dílem, prev a next = sousední body, podle nichž mají díly na spoji stejný průřez
@@ -133,13 +134,16 @@ export function makeKit(track, quality, tex, names = false, open = null) {
   const beam = (a, b, w, h = w) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), l = A.distanceTo(B), o = new T.Object3D(); o.position.copy(A).lerp(B, 0.5); o.lookAt(B); o.updateMatrix(); return new T.BoxGeometry(w, h, l).applyMatrix4(o.matrix); };
   const mesh = (geo, mat, name, shadow = false) => { const m = new T.Mesh(geo, mat); m.name = name; m.castShadow = shadow && !low; m.receiveShadow = !low; into.add(m); return m; };
 
+  const lods = [], cells = (I) => { if (!I.cell) return I.list.length ? [I.list] : []; const C = new Map(); for (const e of I.list) { const k = Math.floor(e.p[0] / I.cell) + ':' + Math.floor(e.p[2] / I.cell); (C.get(k) || C.set(k, []).get(k)).push(e); } return [...C.values()]; };
+  // hrubší tvar vzdálených sítí; volá se pro každou kameru zvlášť
+  const detail = (cam) => { for (const m of lods) { const b = m.boundingSphere, l = m.userData.lod; m.geometry = cam.position.distanceTo(b.center) - b.radius > l.dist ? l.far : l.near; } };
   function finish() {
     for (const ch of chunks.values()) { let n = 0, t = 0; for (const g of ch.list) { n += g.attributes.position.count; t += g.index ? g.index.count : g.attributes.position.count; }
       const out = new T.BufferGeometry(), idx = n > 65535 ? new Uint32Array(t) : new Uint16Array(t); for (const [k, w] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) { const a = new Float32Array(n * w); let o = 0; for (const g of ch.list) { a.set(g.attributes[k].array.subarray(0, g.attributes[k].count * w), o); o += g.attributes[k].count * w; } out.setAttribute(k, new T.BufferAttribute(a, w)); }
       let o = 0, v = 0; for (const g of ch.list) { const c = g.attributes.position.count; if (g.index) for (let i = 0; i < g.index.count; i++) idx[o++] = g.index.array[i] + v; else for (let i = 0; i < c; i++) idx[o++] = i + v; v += c; g.dispose(); }
       out.setIndex(new T.BufferAttribute(idx, 1)); into = ch.into; mesh(out, mats[ch.mat], ch.name, ch.shadow); }
-    const o = new T.Object3D(), c = new T.Color(); for (const I of instances.values()) if (I.list.length) { const m = new T.InstancedMesh(I.geo, mats[I.mat], I.list.length); m.name = I.name; m.castShadow = I.shadow && !low; m.receiveShadow = !low;
-      I.list.forEach((e, k) => { o.position.set(...e.p); o.rotation.set(e.pitch || 0, e.yaw || 0, e.roll || 0); Array.isArray(e.s) ? o.scale.set(...e.s) : o.scale.setScalar(e.s ?? 1); o.updateMatrix(); m.setMatrixAt(k, o.matrix); m.setColorAt(k, c.set(e.color ?? 0xffffff)); }); m.computeBoundingSphere(); I.into.add(m); }
+    const o = new T.Object3D(), c = new T.Color(); for (const I of instances.values()) for (const list of cells(I)) { const m = new T.InstancedMesh(I.geo, mats[I.mat], list.length); if (I.far) { m.userData.lod = { near: I.geo, far: I.far, dist: I.dist }; lods.push(m); } m.name = I.name; m.castShadow = I.shadow && !low; m.receiveShadow = !low;
+      list.forEach((e, k) => { o.position.set(...e.p); o.rotation.set(e.pitch || 0, e.yaw || 0, e.roll || 0); Array.isArray(e.s) ? o.scale.set(...e.s) : o.scale.setScalar(e.s ?? 1); o.updateMatrix(); m.setMatrixAt(k, o.matrix); m.setColorAt(k, c.set(e.color ?? 0xffffff)); }); m.computeBoundingSphere(); I.into.add(m); }
     root.userData.flow = (t, weather, world) => { time.value = t; for (const f of ticks) f(t, world); };
     if(!low && !open){
       light.value=bakeHall(root,T);
@@ -148,5 +152,5 @@ export function makeKit(track, quality, tex, names = false, open = null) {
     }
     return root;
   }
-  return { T, low, root, layer, mats, time, ticks, make, patch, put, inst, tube, quads, beam, mesh, finish, track, tex, grain, brass, strand };
+  return { T, low, root, layer, mats, time, ticks, make, patch, put, inst, tube, quads, beam, mesh, finish, detail, names, track, tex, grain, brass, strand };
 }

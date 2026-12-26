@@ -20,10 +20,10 @@ export function buildSymphony(track, quality, tex = {}, names = false) {
   if (!low) {   // zrcadlový svět: kopie sdílejí geometrii i materiály, jen jsou převrácené kolem hladiny
     const skip = /^(Obloha|Hladina jezera|Kužel světla|Tónový kruh)$/; mirror = new T.Group(); mirror.name = 'Zrcadlo'; mirror.scale.y = -1; mirror.position.y = 2 * track.def.symfonie.lake;
     root.updateMatrixWorld(true); const all = []; root.traverse((o) => { if (o.isMesh && !skip.test(o.name)) all.push(o); });
-    for (const o of all) { const dyn = moving.some((g) => { for (let p = o; p; p = p.parent) if (p === g) return true; return false; }) || o.name === 'Nota', c = o.isInstancedMesh ? new T.InstancedMesh(o.geometry, o.material, o.count) : new T.Mesh(o.geometry, o.material); if (o.isInstancedMesh) { c.instanceMatrix = o.instanceMatrix; c.instanceColor = o.instanceColor; } c.name = 'Odraz'; c.matrixAutoUpdate = false; c.matrix.copy(o.matrixWorld); if (dyn) twins.push([c, o]); else stat.push(c); mirror.add(c); }
+    for (const o of all) { const dyn = moving.some((g) => { for (let p = o; p; p = p.parent) if (p === g) return true; return false; }) || o.name === 'Nota', c = o.isInstancedMesh ? new T.InstancedMesh(o.userData.lod?.far || o.geometry, o.material, o.count) : new T.Mesh(o.geometry, o.material); if (o.isInstancedMesh) { c.instanceMatrix = o.instanceMatrix; c.instanceColor = o.instanceColor; } c.name = 'Odraz'; c.matrixAutoUpdate = false; c.matrix.copy(o.matrixWorld); if (dyn) twins.push([c, o]); else stat.push(c); mirror.add(c); }
     root.add(mirror); }
   for (const m of Object.values(kit.mats)) (m.userData.ownedTextures ||= []); kit.mats.road.userData.ownedTextures.push(env);
   root.userData.flow = (t, weather, world) => { const q = world?.time ?? t; beatLight(U, q); surf.move(q, world); flow(t, weather, world); spots.move(q, U.uBeat.value); for (const [c, o] of twins) { o.updateWorldMatrix(true, false); c.matrix.copy(o.matrixWorld); c.matrixWorldNeedsUpdate = true; } };
-  root.userData.eye = (cam) => { sky.eye(cam); spots.face(cam); };
+  root.userData.eye = (cam) => { kit.detail(cam); sky.eye(cam); spots.face(cam); };
   return root;
 }

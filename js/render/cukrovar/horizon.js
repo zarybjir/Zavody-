@@ -1,4 +1,5 @@
 // Okolí cukrovaru: panorama laguny s cukrovými kopci (360°), hladina kolem haly a zaoblené kopce s pruhy a polevou.
+import { farLast } from '../pozadi.js';
 import { mulberry32 } from '../../core/util.js';
 export function buildHorizon(kit, y0) {
   const { T, low, tex, patch, make, mesh, track, put } = kit, pano = tex['c-panorama'] || null;
@@ -8,7 +9,7 @@ export function buildHorizon(kit, y0) {
     E.forEach((e, j) => { for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2 - Math.PI, r = e * Math.PI / 180; pos.push(700 * Math.cos(r) * Math.cos(a), 700 * Math.sin(r), 700 * Math.cos(r) * Math.sin(a)); uv.push(i / N, (e + half) / (2 * half)); if (j && i) { const p = (j - 1) * (N + 1) + i - 1, q = p + N + 1; idx.push(p, q, p + 1, p + 1, q, q + 1); } } });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     const sky = mesh(g, patch(new T.MeshBasicMaterial({ map: pano, side: T.DoubleSide, depthWrite: false, fog: false }), 'obzor', { vert: 'transformed+=cameraPosition;', color: 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.04,.27,.75),.85*smoothstep(1.,1.9,vTex.y));' }), 'Obzor');
-    sky.frustumCulled = false; sky.renderOrder = -50; sky.receiveShadow = false;
+    sky.frustumCulled = false; farLast(sky); sky.receiveShadow = false;
   }
   // laguna kolem haly; pod halou zůstává bazén
   const H = track.def.cukrovar.hall, ribs = track.ribs.filter((r) => !r.ramp), rnd = mulberry32(77);

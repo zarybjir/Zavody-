@@ -1,5 +1,6 @@
 // Vzdálená krajina za terénem. Dva pásy průběžných hřbetů s vlastními
-// siluetami a nasvícením. Kreslí se po obloze, před neprůhlednou scénou.
+// siluetami a nasvícením. Kreslí se po obloze až za neprůhlednou scénou.
+import {farLast} from './pozadi.js';
 import * as T from 'three';
 import {noise,hash} from '../sim/scenery.js';
 import {atmosphereOf} from './atmosphere-data.js';
@@ -73,7 +74,7 @@ export function ridges(id,quality){
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   geo.setIndex(idx);
-  const ring=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,depthTest:false,depthWrite:false,fog:false}));
-  ring.name='Hřebeny';ring.renderOrder=-90;ring.frustumCulled=false;
+  const ring=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,depthWrite:false,fog:false}));
+  ring.name='Hřebeny';farLast(ring,1001);ring.frustumCulled=false;
   return ring;
 }

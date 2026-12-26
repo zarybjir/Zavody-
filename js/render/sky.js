@@ -1,3 +1,4 @@
+import { FAR } from './pozadi.js';
 import * as THREE from 'three';
 
 // A seamless, four-channel relief atlas. R: cloud banks, G: individual
@@ -145,6 +146,7 @@ const vertexShader = /* glsl */ `
     // Translation is deliberately excluded: the sky is infinitely distant.
     vSkyDirection = mat3(modelMatrix) * position;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    ${FAR}
   }
 `;
 
@@ -446,7 +448,6 @@ export function makeSkyDome(quality = 'high') {
     fragmentShader,
     side: THREE.BackSide,
     depthWrite: false,
-    depthTest: false,
     fog: false,
     toneMapped: false,
     transparent: false,
@@ -457,7 +458,7 @@ export function makeSkyDome(quality = 'high') {
   const geometry = new THREE.SphereGeometry(1, 48, 24);
   const object = new THREE.Mesh(geometry, material);
   object.name = 'CandySky';
-  object.renderOrder = -100;
+  object.renderOrder = 1000;   // po pevných tělesech (viz pozadi.js)
   object.frustumCulled = false;
   object.castShadow = false;
   object.receiveShadow = false;

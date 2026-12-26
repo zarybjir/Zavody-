@@ -384,6 +384,7 @@ export class View {
       this.skyDome.visible=!world.track.def.propast&&!world.track.def.symfonie&&!(world.track.def.velryba&&Assets.tex['v-more'])&&!(world.track.def.cukrovar&&Assets.tex['c-panorama']);   // propast má vlastní pozadí
       setSkyPalette(this.skyDome,atm);this.lightDirection=atm.direction?new THREE.Vector3(...atm.direction).normalize().multiplyScalar(100):null;
       this.sun.color.set(atm.key??(world.track.id==='pernikova-vesnicka'?0xffc089:TH.sun));this.sun.intensity=atm.sun*1.07;
+      this.fresh=true;
       this.hemi.color.set(atm.fill??(world.track.id==='pernikova-vesnicka'?0xdad7ff:TH.sky));this.hemi.groundColor.set(atm.ground);this.hemi.intensity=atm.hemi*.9;
     }
     if(this.shadows){
@@ -428,6 +429,8 @@ export class View {
       mesh.userData.list=list;mesh.frustumCulled=false;mesh.castShadow=this.shadows;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.scene.add(mesh);this.tyres.push(mesh);
     }
+    // shadery celé tratě se připraví při nahrávání, ne až při prvním pohledu během jízdy
+    if(this.fresh){this.fresh=false;this.renderer.compile(this.scene,this.cams[0].cam);}
   }
   resize(w, h) { this.w = w; this.h = h; }
 
@@ -607,8 +610,10 @@ export class View {
       }else cc.update(k, m.g.position, m.yaw, k.trk||track, T, dt, this.backs[i],this.actionCam);
       R.setViewport(x, y, w, h); if (n > 1) R.setScissor(x, y, w, h);
       this.decor.userData.cull(cc.cam,this.detailLevel,k);
+      this.props.cull(cc.cam,m.g.position);
       this.trackMesh.userData.cullCave?.(cc.cam);
       this.trackMesh.userData.houseLOD?.(cc.cam,this.detailLevel);
+      this.trackMesh.userData.trimLOD?.(cc.cam);
       this.sun.target.position.copy(m.g.position); this.sun.position.copy(m.g.position).add(this.lightDirection??(this.track.id==='pernikova-vesnicka'?V.set(51,34,-83):this.track.id === 'cokoladova-spirala' ? V.set(64, 52, -62) : V.set(64, 68, 34)));   // světlo (a stíny) sleduje auto výřezu
       this.cover?.update(ambientFx ? this.world.time : 0, cc.cam);
       this.skyDome.userData.update?.(ambientFx ? this.world.time : 0,weather);

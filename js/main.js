@@ -58,6 +58,7 @@ Settings.load();   // před 3D enginem: kvalita grafiky platí hned od prvního 
 const overrideGfx = ARGS.get('gfx');
 const quality = ['low', 'medium', 'high'].includes(overrideGfx) ? overrideGfx : Settings.data.gfx === 'auto' ? (IS_MOBILE ? 'low' : 'high') : Settings.data.gfx;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality !== 'low', powerPreference: 'high-performance' });
+renderer.debug.checkShaderErrors=!!navigator.webdriver||ARGS.has('dev');   // kontrola překladu shaderů zdržuje; zapíná se jen při testech a ladění
 installLook(renderer, quality);   // plastičtější světlo, mlha a tónování pro všechny materiály (před první kompilací shaderů)
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); msg.style.display = ''; msg.textContent = 'Grafický kontext byl ztracen. Hra se po jeho obnovení načte znovu.'; });
 canvas.addEventListener('webglcontextrestored', () => location.reload());

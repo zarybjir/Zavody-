@@ -164,6 +164,13 @@ function jelly(n,quality){
   return mat;
 }
 
+const FR = new THREE.Frustum(), BALL = new THREE.Sphere(), SHADE = 70;
+// úplný seznam poloh a barev druhu; do sítě se z něj před každým výřezem vybere viditelná část
+function pack(root, mesh, sh, n) {
+  const reach = Math.max(...[sh.geo, sh.geo2].filter(Boolean).map((g) => { if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.center.length() + g.boundingSphere.radius; })) + 0.05;
+  return { poses: new Float32Array(n * 16), tint: mesh.instanceColor.array.slice(), reach, meshes: root.children.filter((o) => o.instanceMatrix === mesh.instanceMatrix) };
+}
+
 export class PropsView {
   constructor(scene, world, quality) {
     this.world = world; this.list = world.props.list; const hi = quality !== 'low';
@@ -182,8 +189,8 @@ export class PropsView {
       mesh.receiveShadow = hi; mesh.castShadow = !sh.jelly; root.add(mesh);
       if (hi && !sh.jelly) { const ol = new THREE.InstancedMesh(sh.geo, outlineMat(.019), items.length); ol.instanceMatrix = mesh.instanceMatrix; ol.frustumCulled = false; root.add(ol); }
       let mesh2 = null;
-      if (sh.geo2) { mesh2 = new THREE.InstancedMesh(sh.geo2, mat, items.length); mesh2.frustumCulled = false; mesh2.castShadow = true; mesh2.receiveShadow = hi; root.add(mesh2); if (hi) { const ol = new THREE.InstancedMesh(sh.geo2, outlineMat(.019), items.length); ol.instanceMatrix = mesh.instanceMatrix; ol.frustumCulled = false; root.add(ol); } }
-      return { mesh, mesh2, jig: sh.jelly ? sh.geo.attributes.aJig : null, mat, lift: sh.lift, items, fixed: !!sh.fixed, vary: sh.vary || 0, shadow: sh.shadow || 0, done: false };
+      if (sh.geo2) { mesh2 = new THREE.InstancedMesh(sh.geo2, mat, items.length); mesh2.instanceMatrix = mesh.instanceMatrix; mesh2.frustumCulled = false; mesh2.castShadow = true; mesh2.receiveShadow = hi; root.add(mesh2); if (hi) { const ol = new THREE.InstancedMesh(sh.geo2, outlineMat(.019), items.length); ol.instanceMatrix = mesh.instanceMatrix; ol.frustumCulled = false; root.add(ol); } }
+      return { mesh, mesh2, jig: sh.jelly ? sh.geo.attributes.aJig : null, mat, lift: sh.lift, items, fixed: !!sh.fixed, vary: sh.vary || 0, shadow: sh.shadow || 0, done: false, ...(sh.jelly ? null : pack(root, mesh, sh, items.length)) };
     });
     // stav pro vykreslení každého objektu: základní natočení (podle svahu a směru trati), otáčení pohybem, zhoupnutí
     const A = {};
@@ -259,7 +266,7 @@ export class PropsView {
         const vs = 1 + K.vary * (((p.id * 37) % 100) / 100 - 0.4);   // stromy nejsou stejně vysoké
         S.set(grow * (1 - w * 0.5) * vs, grow * (1 + w) * vs, grow * (1 - w * 0.5) * vs);
         P.set(x, y + (st.sink || 0), z).addScaledVector(V.set(0, 1, 0), K.lift * grow);
-        K.mesh.setMatrixAt(i, M.compose(P, QB, S)); if (K.mesh2) K.mesh2.setMatrixAt(i, M);
+        M.compose(P, QB, S); if (K.poses) M.toArray(K.poses, i * 16); else K.mesh.setMatrixAt(i, M);
         // stín leží na povrchu pod objektem
         let gy = y, nx = p.nx, ny = p.ny, nz = p.nz;
         if (p.air) { track.ground(x, y + 0.3, z, 0, Q); gy = Q.y; nx = Q.nx; ny = Q.ny; nz = Q.nz; }
@@ -267,8 +274,27 @@ export class PropsView {
         this.shadow.setMatrixAt(p.id, M.compose(P.set(x + nx * 0.05, gy + ny * 0.05, z + nz * 0.05), QA.setFromUnitVectors(Y, N.set(nx, ny, nz)), S.set(sc, 1, sc)));
       });
       if (K.jig) { K.jig.needsUpdate = true; K.mat.userData.time.value = time; }
-      K.mesh.instanceMatrix.needsUpdate = true; if (K.mesh2) K.mesh2.instanceMatrix.needsUpdate = true;
+      if (!K.poses) K.mesh.instanceMatrix.needsUpdate = true;
     }
     this.shadow.instanceMatrix.needsUpdate = true;
+  }
+
+  // Před vykreslením výřezu: kreslí se jen předměty v záběru a ty, jejichž stín může do záběru dopadnout
+  // (do SHADE metrů od auta, za kterým jde světlo).
+  cull(cam, kart) {
+    cam.updateMatrixWorld(); FR.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    for (const K of this.kinds) if (K?.poses) {
+      const { poses, tint, reach, meshes, mesh } = K, to = mesh.instanceMatrix.array, col = mesh.instanceColor.array; let n = 0;
+      for (let i = 0; i < K.items.length; i++) {
+        const o = i * 16; BALL.center.set(poses[o + 12], poses[o + 13], poses[o + 14]);
+        const big = Math.sqrt(Math.max(poses[o] ** 2 + poses[o + 1] ** 2 + poses[o + 2] ** 2, poses[o + 4] ** 2 + poses[o + 5] ** 2 + poses[o + 6] ** 2)); BALL.radius = reach * big;
+        if (big < 0.001 || (Math.hypot(BALL.center.x - kart.x, BALL.center.z - kart.z) > SHADE && !FR.intersectsSphere(BALL))) continue;
+        for (let k = 0; k < 16; k++) to[n * 16 + k] = poses[o + k];
+        for (let k = 0; k < 3; k++) col[n * 3 + k] = tint[i * 3 + k];
+        n++;
+      }
+      for (const m of meshes) m.count = n;
+      mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+    }
   }
 }

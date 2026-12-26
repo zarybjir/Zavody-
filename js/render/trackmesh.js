@@ -840,6 +840,9 @@ export function buildTrack(track, quality, tex = {}) {
   // Nová hladina, hloubkové barvy a animovaný normálový detail.
   buildLake(group,track,TH,quality);
   if (insts.size) {
+    // obrys hrazení má pár centimetrů: ve větší dálce je tenčí než třetina obrazového bodu, proto se nekreslí
+    const trims = [];
+    group.userData.trimLOD = (camera) => { for (const o of trims) o.visible = camera.position.distanceTo(o.boundingSphere.center) - o.boundingSphere.radius < 140; };
     const C = new THREE.Color();
     const skins={plot:['wafer',1.8,.08],portal:['ginger',3,.12],zebro:['cocoa',3,.23],
       sloup:['glaze',2.4,.45],pas:['wafer',2.5,.22],bok:['glaze',2,.32]};
@@ -850,7 +853,7 @@ export function buildTrack(track, quality, tex = {}) {
       const im=finishMaterial(skin,quality,gloss);
       const mesh = new THREE.InstancedMesh(geo, im, t.m.length); t.m.forEach((M, n) => { mesh.setMatrixAt(n, M); mesh.setColorAt(n, C.set(t.c[n])); });
       mesh.computeBoundingSphere(); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
-      if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(geo, outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); }
+      if (quality === 'high' && t.name !== 'bok') { const o = new THREE.InstancedMesh(geo, outlineMat(t.name === 'plot' ? 0.03 : 0.05), t.m.length); o.instanceMatrix = mesh.instanceMatrix; o.boundingSphere = mesh.boundingSphere; group.add(o); trims.push(o); }
     }
   }
   const lamps=[];

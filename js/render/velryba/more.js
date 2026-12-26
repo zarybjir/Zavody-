@@ -1,4 +1,5 @@
 // Moře: hladina shora i zespodu, dno a útes jako jedno výškové pole, obzor nad vodou i pod vodou a sluneční paprsky.
+import { farLast } from '../pozadi.js';
 import { TUBE, LIFT } from './tunel.js';
 import { POSES, depth, toLocal } from './tvar.js';
 import { BUMP } from './povrchy.js';
@@ -39,7 +40,7 @@ export function buildSea(kit) {
     const m = patch(new T.MeshBasicMaterial({ side: T.DoubleSide, depthWrite: false, fog: false }), 'obzor', { raw: true, uniforms: { uA: { value: A }, uD: { value: D }, uUnder: under }, pars: 'uniform sampler2D uA,uD; uniform float uUnder;\n', vert: 'transformed+=cameraPosition;',
       // svisle: hrana moře leží v obraze na 0,452 výšky, obraz zabírá 54 stupňů
       color: 'float v=vTex.y/54.; vec3 a=texture2D(uA,vec2(vTex.x*2.,clamp(.452+v,.02,.995))).rgb, d=texture2D(uD,vec2(vTex.x*2.+.13,clamp(.42+v*1.05,.02,.985))).rgb; diffuseColor.rgb=mix(a,mix(d,mix(vec3(.03,.47,.55),vec3(.006,.17,.36),uDusk),mix(.62,.70,uDusk)),uUnder*max(uDusk,1.-smoothstep(1.5,5.,vTex.y))); if(uUnder>0.) diffuseColor.rgb=sunFx(diffuseColor.rgb,normalize(vPos-cameraPosition),uUnder*uDusk,0.); ' });
-    const sky = mesh(g, m, 'Obzor'); sky.frustumCulled = false; sky.renderOrder = -50; sky.receiveShadow = false;
+    const sky = mesh(g, m, 'Obzor'); sky.frustumCulled = false; farLast(sky); sky.receiveShadow = false;
   }
 
   // ---------- hladina s otvory pro ústí tunelu ----------
@@ -107,7 +108,7 @@ export function buildSea(kit) {
   // ---------- paprsky světla pod vodou ----------
   const inTube = (x, z) => bay.full[1].ribs.some((r) => { if (!r.ramp) for (let i = 0; i < r.n; i += 3) if (r.py[i] < 0 && Math.hypot(r.px[i] - x, r.pz[i] - z) < 21) return true; return false; });   // paprsek nesmí procházet troubou
   const rays = kit.quads(), R = bay.full[1].main, a = {}; for (let s = bay.from + 60; s < bay.to - 110; s += low ? 34 : 17) { const i = Math.round(s / 17), sd = i % 2 ? 1 : -1; R.at(s, sd * (24 + (i * 13) % 34), a); const w = 3 + (i * 7) % 8; if (inTube(a.x + 4, a.z - 3)) continue; for (const [ux, uz] of [[1, 0.3], [-0.3, 1]]) rays.q([a.x - ux * w, -0.6, a.z - uz * w], [a.x + ux * w, -0.6, a.z + uz * w], [a.x + ux * w * 2 + 9, -40, a.z + uz * w * 2 - 6], [a.x - ux * w * 2 + 9, -40, a.z - uz * w * 2 - 6], 0xffffff, [[0, 1], [1, 1], [1, 0], [0, 0]]); }
-  const rm = patch(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false }), 'paprsky', { raw: true, color: 'float e=vTex.x*(1.-vTex.x)*4.; float gs=pow(max(0.,dot(normalize((vPos-cameraPosition)*vec3(1.,0.,1.)),normalize(uSun*vec3(1.,0.,1.)))),3.); diffuseColor=vec4(mix(vec3(.45,.95,.95),vec3(1.,.78,.42),gs),(1.+gs)*e*e*vTex.y*smoothstep(1.,.8,vTex.y)*smoothstep(8.,30.,distance(vPos,cameraPosition))*(.16+.07*sin(uTime*.7+vPos.x*.12+vPos.z*.09))*(1.-smoothstep(90.,170.,distance(vPos,cameraPosition))));' });
+  const rm = patch(new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false, forceSinglePass: true }), 'paprsky', { raw: true, color: 'float e=vTex.x*(1.-vTex.x)*4.; float gs=pow(max(0.,dot(normalize((vPos-cameraPosition)*vec3(1.,0.,1.)),normalize(uSun*vec3(1.,0.,1.)))),3.); diffuseColor=vec4(mix(vec3(.45,.95,.95),vec3(1.,.78,.42),gs),(1.+gs)*e*e*vTex.y*smoothstep(1.,.8,vTex.y)*smoothstep(8.,30.,distance(vPos,cameraPosition))*(.16+.07*sin(uTime*.7+vPos.x*.12+vPos.z*.09))*(1.-smoothstep(90.,170.,distance(vPos,cameraPosition))));' });
   bay.deep = [mesh(rays.geo(), rm, 'Paprsky')]; bay.deep[0].renderOrder = 4; bay.high = [];
 
   // ---------- kamera pod hladinou ----------
