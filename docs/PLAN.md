@@ -440,4 +440,4 @@ nejspíš pro M6.
 - Půlnoční symfonie (`tracks/pulnocni-symfonie.js`): noční koncert na jezeře, 1511 m. Pravidla rytmu jsou v `js/sim/symfonie.js` (120 úderů za minutu, takt 2 s, vše se řídí časem simulace): pruhy kláves a strun, otáčení desky, tlakové vlny v tubě, fanfára, bubny; kyvadlo metronomu je předmět `donut` s `own: true`, kreslí ho scéna. Zkratka `xylofon`.
 - Grafika symfonie: `js/render/symfonie.js` a složka `symfonie/` (`svetlo.js` obloha a záře, `silnice.js` povrch cesty, `latky.js` materiály, `nastroje.js` nástroje); odraz v jezeře je zrcadlená kopie scény, jen při vysoké kvalitě.
 - Zvuk symfonie: `js/audio/symfonie.js`; hudba se drží času simulace, klávesy, struny a xylofon hrají tóny právě znějícího akordu (`CHORDS` musí odpovídat skladbě). Zkoušky: `node tests/symfonie.js [část]`.
-- Verze 1.20.0: nová trať Půlnoční symfonie, okraje tratí bez švů.
+- Verze 1.20.0: nová trať Půlnoční symfonie, okraje tratí bez švů, velryba s mátovými zuby a jeřáby dál od obličeje.
