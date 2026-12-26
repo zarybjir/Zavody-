@@ -106,3 +106,6 @@ Zvažované náhrady (vše CC0, nestaženo do repa): závod – „Fun Cute Simp
 „Rabbit Bop“ (code_box, id 575759); menu – „BirdFish Happy Loop“ (pinkinblue, id 425971, marimba, 16 s),
 „(Cute Loop) Pink Bunny Death Metal“ (plasterbrain, id 464914, zvonkohra, 17 s); cíl – „Success Fanfare Trumpets“
 (FunWithSound, id 456966), „Gewonnen2“ (Kastenfrosch, id 162458).
+
+Půlnoční symfonie: `hudba-symfonie` (24 taktů, 120 úderů za minutu, smyčka 48 s začíná 0,05 s uvnitř souboru), `klavesa`, `struna`,
+`xylofon`, `buben`, `fanfara` a `tik` jsou vlastní skladba a nástroje složené výpočtem pro tuto hru, bez převzatých nahrávek.

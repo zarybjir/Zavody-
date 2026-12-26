@@ -27,7 +27,7 @@ function fillet(V, closed) {
     const b = V[i], c = cut[i], o = { w: b.w, L: b.L, R: b.R, surf: b.surf, gap: b.gap, id: b.id };
     if (c) {
       const m = Math.max(2, Math.ceil(b.r * Math.abs(c.t) / STEP)), sg = Math.sign(c.t), nx = -c.u[1] * sg, nz = c.u[0] * sg, sx = b.x - c.u[0] * c.e, sz = b.z - c.u[1] * c.e;
-      for (let k = 0; k <= m; k++) { const f = Math.abs(c.t) * k / m, q = b.r * Math.sin(f), h = b.r * (1 - Math.cos(f)); P.push({ x: sx + c.u[0] * q + nx * h, z: sz + c.u[1] * q + nz * h, y: k * 2 === m || k === m >> 1 ? b.y : NaN, bank: sg * Math.min(0.13, 3.2 / b.r), ...o, id: k === m >> 1 ? b.id : undefined }); }
+      for (let k = 0; k <= m; k++) { const f = Math.abs(c.t) * k / m, q = b.r * Math.sin(f), h = b.r * (1 - Math.cos(f)); P.push({ x: sx + c.u[0] * q + nx * h, z: sz + c.u[1] * q + nz * h, y: k * 2 === m || k === m >> 1 ? b.y : NaN, bank: b.flat ? 0 : sg * Math.min(0.13, 3.2 / b.r), ...o, id: k === m >> 1 ? b.id : undefined }); }
     } else P.push({ x: b.x, z: b.z, y: b.y, bank: b.bank || 0, ...o });
     if (!closed && i === n - 1) break;
     const e = at(i + 1), l = Math.hypot(e.x - b.x, e.z - b.z), s0 = c ? c.e : 0, s1 = l - (cut[(i + 1) % n]?.e || 0), m = Math.round((s1 - s0) / STEP);

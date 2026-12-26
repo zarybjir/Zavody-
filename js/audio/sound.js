@@ -5,8 +5,9 @@
 // Prohlížeč pustí zvuk až po prvním vstupu hráče (klávesa, dotyk); v kiosku na Lenovu hned.
 // count = počty přehraných efektů podle jména (pro testy).
 import { makeBaySound } from './velryba.js';
+import { makeSongSound, SONG, SONG_LEN } from './symfonie.js';
 const ENG = 0.4, FX = 0.8, MUS = 0.5;
-const LOOP_END = { 'hudba-zavod': 56.938889, 'hudba-menu': 38.45 };   // konec smyčky hudby (s)   // základní hlasitost motoru a efektů před nastavením
+const LOOP_END = { 'hudba-zavod': 56.938889, 'hudba-menu': 38.45, [SONG]: SONG_LEN + 0.05 };   // konec smyčky hudby (s)   // základní hlasitost motoru a efektů před nastavením
 // efekt → nahrávka, která ho nahrazuje (replace) nebo doplňuje
 const SAMPLES = { wall: ['naraz', true], land: ['dopad', true], box: ['krabice', false], hit: ['zasah', true], block: ['stit', true], fish: ['rybicka', true], finish: ['publikum', false], drop: ['slehacka', true],
   velryba: ['velryba', true], gejzir: ['gejzir', true], zavora: ['zavora', true], racek: ['racek', true] };
@@ -88,8 +89,9 @@ export const Sound = {
     this.musName = name; if (!name) return;
     const b = this.buf[name], s = c.createBufferSource(), g = c.createGain();
     s.buffer = b; s.loop = true; s.loopStart = 0.05; s.loopEnd = LOOP_END[name] || b.duration - 0.05;   // smyčka leží 0,05 s uvnitř souboru (viz sounds/ZDROJE.md)
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.4); s.connect(g); g.connect(this.gMus); s.start(t, 0.05);
-    this.mus = { s, g }; this.count.music = (this.count.music || 0) + 1;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.4); s.connect(g); g.connect(this.gMus);
+    const from = name === SONG && this.world ? this.world.time % SONG_LEN : 0; s.start(t, 0.05 + from);   // Půlnoční symfonie začíná v taktu simulace
+    this.mus = { s, g, at: t, from, rate: 1 }; this.count.music = (this.count.music || 0) + 1;
   },
   // nahrávka jménem (bez přípony); vrací false, když není načtená
   sample(name, vol = 0.6, rate = 1) {
@@ -136,10 +138,10 @@ export const Sound = {
 
   // jednou za snímek; running = simulace běží (v pauze motory mlčí)
   frame(running) {
-    this.music(running ? 'hudba-zavod' : 'hudba-menu');
+    this.music(running ? (this.world?.song && this.buf[SONG] ? SONG : 'hudba-zavod') : 'hudba-menu');
     const w = this.world; if (!w) return;
     const c = this.ctx, live = !!c && c.state === 'running', R = w.race, T = w.T;
-    this.on = live; (this.bay ??= makeBaySound(this)).frame(w, this.n, running);
+    this.on = live; (this.bay ??= makeBaySound(this)).frame(w, this.n, running); (this.song ??= makeSongSound(this)).frame(w, this.n, running);
     if(running&&w.arena&&R.t>0){
       const A=w.arena,left=Math.ceil(A.seconds-R.t);
       if(left>0&&left<=5&&left!==Math.ceil(A.seconds-this.lastT)){

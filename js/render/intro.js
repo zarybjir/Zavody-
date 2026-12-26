@@ -7,6 +7,7 @@ export function introSpot(road,id) {
   if(id==='pendrekova-propast')return {abyss:true};
   if(id==='duhovy-cukrovar')return {ring:true};
   if(id==='pendrekova-jeskyne')return {gallery:true};
+  if(id==='pulnocni-symfonie')return {concert:true};
   if(id==='limonadova-velryba')return {whale:true};
   let best=-Infinity, spot=0;
   for(let i=0;i<road.n;i++){
@@ -33,6 +34,11 @@ export function introShot({time,spot},pos,yaw) {
     // Zvenku přes sirupovou lagunu k hale, potom skrz obří kroužek dolů ke startu.
     const t=time/3, u=t*t*(3-2*t);
     return [168-150*u,96-30*u,-70+72*u, -40+20*u,52-22*u,10+50*u,62+8*u];
+  }
+  if(time<3 && spot.concert){
+    // Shora nad lampiony: v záběru klavír, housle a tuba, potom klesáním k začátku klaviatury.
+    const t=time/3, u=t*t*(3-2*t);
+    return [70-206*u,62-36*u,128-186*u, 24-74*u,12,-62-26*u,62];
   }
   if(time<3 && spot.whale){
     // Obloukem kolem tváře velryby s otevřenou tlamou, potom podél mola zpátky ke startu.

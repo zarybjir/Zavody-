@@ -10,12 +10,12 @@ export const LAKE = -9, RECORD = { x: 125, z: -60, y: 0, r: 36 }, COIL = { x: 60
 // tuba: vjezd rovně, jeden celý závit doleva vzhůru a rovný konec s rozevřeným ústím
 const coil = Array.from({ length: 33 }, (_, i) => { const u = i / 32, a = Math.PI * 2 * u; return v(COIL.x - Math.sin(a) * COIL.r, COIL.z - Math.cos(a) * COIL.r, 0.8 + 25.4 * u, 0, { bank: -0.12 * Math.min(1, u * 8, (1 - u) * 8), id: i === 0 ? 'zavit' : i === 32 ? 'nahore' : undefined }); });
 // buben: silnice se nad kruhovou blánou plynule rozšíří
-const drum = ({ x, z, y, r }, k) => Array.from({ length: 13 }, (_, i) => { const o = (i - 6) / 6 * 16.5; return v(x, z + o, y - 1.3 * (i / 12 - 0.5), 0, { w: 13 + 14.4 * Math.cos(Math.PI / 2 * o / 16.6) ** 1.3, id: i === 6 ? 'buben' + k : undefined }); });
+const drum = ({ x, z, y, r }, k) => Array.from({ length: 13 }, (_, i) => { const o = (i - 6) / 6 * 16.5; return v(x, z + o, y - 2.9 / 37 * o, 0, { w: 13 + 14.4 * Math.cos(Math.PI / 2 * o / 16.6) ** 1.3, id: i === 6 ? 'buben' + k : undefined }); });
 const V = carry([
   v(-70, -96, 6, 0, { w: 21, id: 'start' }), v(38, -96, 6, 0, { w: 21, id: 'klapky' }), v(52, -96, 5.6, 0, { w: 18 }), v(100, -96, 0.6, 0, { w: 18 }), v(112, -96, 0, 0, { w: 20, id: 'deska' }),
-  v(161, -96, 0, 35.9, { w: 20 }), v(161, -24, 0, 35.9, { w: 20 }), v(112, -24, 0, 0, { w: 17, id: 'pryc' }), v(96, -24, 0, 0, { w: 15, id: 'usti' }),
+  v(161, -96, 0, 35.9, { w: 20, flat: true }), v(161, -24, 0, 35.9, { w: 20, flat: true }), v(112, -24, 0, 0, { w: 17, id: 'pryc' }), v(96, -24, 0, 0, { w: 15, id: 'usti' }),
   ...coil, v(44, -24, 27.4), v(33, -24, 28, 0, { w: 17, id: 'hrana', gap: true, ...OPEN }), v(-10, -24, 24, 0, { w: 20, gap: true, ...OPEN }), v(-50, -24, 14, 0, { w: 17, ...W2, id: 'dopad' }),
-  v(-128, -24, 11.4, 0, { w: 15, id: 'hlavice' }), v(-165, -24, 10.6, 30, { w: 14 }), v(-165, 13, 9.6, 0, { w: 12.8 }), ...DRUMS.flatMap(drum), v(-165, 124, 1.6, 0, { w: 14 }),
+  v(-128, -24, 11.4, 0, { w: 15, id: 'hlavice' }), v(-165, -24, 10.6, 30, { w: 14 }), v(-165, 13, 10.1, 0, { w: 12.8 }), ...DRUMS.flatMap(drum), v(-165, 124, 1.4, 0, { w: 14 }),
   v(-165, 176, 2, 34.8, { w: 16, id: 'varhany' }), v(-235, 176, 2.4, 34.8, { w: 16 }), v(-235, 98, 3, 0, { w: 17 }), v(METRO.x, METRO.z, 3, 0, { w: 17, id: 'metronom' }), v(-235, 44, 3.4, 0, { w: 17, id: 'rozcesti' }),
   v(-235, 12, 5, 30, { w: 15 }), v(-272, -14, 8, 26, { w: 14, id: 'vyhled' }), v(-272, -96, 7, 32, { w: 15 }), v(-190, -96, 6.2, 0, { w: 19 }), v(-150, -96, 6, 0, { w: 19, id: 'soutok' }), v(-104, -96, 6, 0, { w: 21, id: 'klavir' })]);
 const main = { closed: true, points: polyline(V, true) }, S = marksOf(main);
@@ -26,7 +26,7 @@ const objects = [
   { t: 'fish', s: S.zavit + 60, n: 8, d: 0, gap: 8 }, { t: 'fish', s: S.hrana + 10, n: 7, gap: 9, h: 9, dh: -1.2 },
   { t: 'items', s: S.dopad + 74 }, { t: 'fish', s: S.buben0 - 6, n: 3, d: 0, gap: 6 }, { t: 'items', s: S.varhany - 22 }, { t: 'boost', s: S.varhany + 58, d: -3, w: 5 },
   { t: 'donut', s: S.metronom, d: -6, d1: 6, period: 4, own: true, phase: 0 },
-  { t: 'jelly', s: S.vyhled - 24, d: -3.4, d1: 3.4, period: 4 }, { t: 'cube', s: S.vyhled + 14, d: 4 }, { t: 'fish', s: S.vyhled + 26, n: 5, d: -3 }, { t: 'jelly', s: S.vyhled + 74, d: 3.4, d1: -3.4, period: 4 }, { t: 'items', s: S.soutok - 26 },
+  { t: 'jelly', s: S.vyhled - 24, d: -3.4, d1: 3.4, period: 6 }, { t: 'cube', s: S.vyhled + 14, d: 4 }, { t: 'fish', s: S.vyhled + 26, n: 5, d: -3 }, { t: 'jelly', s: S.vyhled + 74, d: 3.4, d1: -3.4, period: 6 }, { t: 'items', s: S.soutok - 26 },
   { t: 'fish', rib: 'xylofon', s: 40, n: 6 }, { t: 'boost', rib: 'xylofon', s: 78, w: 4 }, { t: 'cube', rib: 'xylofon', s: 112, d: -2.4 }];
 export default { id: 'pulnocni-symfonie', name: 'Půlnoční symfonie', laps: 3, single: { name: 'Celá skladba', length: S.len }, scenery: false, goo: false, fence: 9, air: { fall: 15, aid: 20 },
   terrain: { size: 900, res: 90, base: -40, lake: LAKE, amp: 0 }, main, branches, objects, spires: [],

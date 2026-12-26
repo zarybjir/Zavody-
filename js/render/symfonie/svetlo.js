@@ -11,7 +11,7 @@ export const SKY = `
   float eqAt(float a){ float x=fract(a)*8., i=floor(x), f=smoothstep(.0,1.,x-i); return mix(uEq[int(mod(i,8.))],uEq[int(mod(i+1.,8.))],f); }
   vec3 aurora(vec3 d,float fine){
     float az=atan(d.z,d.x)/6.28318, e=asin(clamp(d.y,-1.,1.)); vec3 c=vec3(0.);
-    for(int j=0;j<3;j++){ float q=float(j), a=az*6.28318, w=sin(a*2.+q*2.1+uTime*.05)*.06+sin(a*5.-q+uTime*.09)*.028+sin(a*11.+q*4.+uTime*.13)*.010;
+    for(int j=0;j<3;j++){ if(fine<.9&&j==1)continue; float q=float(j), a=az*6.28318, w=sin(a*2.+q*2.1+uTime*.05)*.06+sin(a*5.-q+uTime*.09)*.028+sin(a*11.+q*4.+uTime*.13)*.010;
       float base=.13+.115*q+w, lev=eqAt(az*3.+q*.31), h=.05+.11*lev+.05*q, x=(e-base)/h;
       float ray=mix(.62,.28+.95*sN(vec2(az*210.+q*37.+uTime*.25,uTime*.3+q)),fine)*(.55+.75*sN(vec2(az*46.-uTime*.12,q*9.)));
       float body=smoothstep(-.10,.03,x)*exp(-max(x,0.)*1.7), gate=smoothstep(.22,.62,sN(vec2(sin(a)*1.5+q*3.3,cos(a)*1.5+uTime*.03+q)));
@@ -38,7 +38,7 @@ export function makeEnv(low) {
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const u = (i + 0.5) / W, v = (j + 0.5) / H, e = (v - 0.5) * Math.PI, a = u * Math.PI * 2, o = (j * W + i) * 4; let c = [0.028, 0.022, 0.075].map((q, k) => q + [0.20, 0.07, 0.15][k] * Math.exp(-Math.abs(e) * 7));
     const w = 0.26 + 0.09 * Math.sin(a * 3) + 0.04 * Math.sin(a * 7), x = (e - w) / 0.22, k = x > -0.15 ? Math.exp(-Math.max(0, x) * 1.8) * Math.min(1, (x + 0.15) * 8) * (0.55 + 0.45 * Math.sin(a * 23) * Math.sin(a * 9)) : 0, t = Math.min(1, Math.max(0, x)); if (e > 0) c = c.map((q, n) => q + k * ([0.15, 1.5, 1.0][n] * (1 - t) + [0.85, 0.35, 1.7][n] * t));
-    else c = c.map((q, n) => q * 0.5 + [0.10, 0.05, 0.12][n] * (1 + e));
+    else { const f = Math.min(1, -e / 0.35); c = c.map((q, n) => q * (1 - 0.5 * f) + [0.06, 0.03, 0.08][n] * f); }
     for (const [su, sv, sw, sh, col] of soft) { const dx = Math.min(Math.abs(u - su), 1 - Math.abs(u - su)) / sw, dy = (v - 0.5 - sv / 2) / sh, r = Math.max(Math.abs(dx), Math.abs(dy)), g = Math.min(1, Math.max(0, (1.25 - r) / 0.35)); c = c.map((q, n) => q + g * col[n]); }
     for (let n = 0; n < 3; n++) d[o + n] = c[n]; d[o + 3] = 1;
   }

@@ -45,4 +45,13 @@ if (run('skoky')) {
     for (let e = 0; e < 360; e++) { if (e % 30 === 0) st = rnd() * 2 - 1; Object.assign(c, { gas: 1, steer: st, brake: 0 }); w.step(); assert.ok(!(k.resT > 0), `z s ${s.toFixed(0)}, bok ${d.toFixed(1)}, úhel ${a.toFixed(2)}, rychlost ${v.toFixed(0)} auto vypadlo z trati na ${k.prog.toFixed(0)}`); } }
   console.log('divoká jízda OK,', n, 'jízd');
 }
+// v jízdním prostoru nestojí žádný model; výjimky: co se má projet (vlny, kužely, blány) a kyvadlo, které je skutečnou překážkou
+if (run('scena')) {
+  const { intrusions } = await import('./propast-scena.js'), { buildSymphony } = await import('../js/render/symfonie.js'), w = world(1, 0), root = buildSymphony(w.track, 'high', {}, true);
+  let tris = 0; root.traverse((o) => { if (o.isMesh) { const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); for (const a of Object.values(g.attributes)) for (let i = 0; i < a.array.length; i++) assert.ok(Number.isFinite(a.array[i]), 'vadné číslo v ' + o.name); } });
+  root.getObjectByName('Zrcadlo').removeFromParent(); const pass = /^(Obloha|Hladina jezera|Kužel světla|Tónový kruh|Blána|Tuba|Gramofonová deska|Kyvadlo|Závaží kyvadla|Žárovky)$/;
+  for (const t of [100, 100.5, 101, 101.7, 102.6, 103.3]) { root.userData.flow(t, null, { time: t, karts: [], props: w.props, track: w.track }); root.updateMatrixWorld(true);
+    const bad = intrusions(root, w.track).filter((h) => !(pass.test(h.name) || /^(Okraj|Kuličky okrajů)$/.test(h.name) && h.deep < 1.4 || h.deep < 1.1 && h.h0 > 3.3)); assert.equal(bad.length, 0, `čas ${t}: v jízdním prostoru\n` + bad.slice(0, 20).map((h) => `  ${h.name || 'bez jména'} – ${h.rib} s ${h.s}, výš ${h.h0.toFixed(1)}–${h.h1.toFixed(1)} m, ${h.deep.toFixed(1)} m od okraje`).join('\n')); if (t > 100) break; }
+  const low = buildSymphony(w.track, 'low', {}, true); let l = 0; low.traverse((o) => { if (o.isMesh) { const g = o.geometry; l += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } }); console.log('trojúhelníků', Math.round(tris), 'nízká', Math.round(l)); assert.ok(l < 260000);
+}
 console.log('OK');
