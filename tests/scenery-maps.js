@@ -30,11 +30,8 @@ for(const quality of ['low','medium','high']){
   for(const kind of ['fruit','bloom','fir']){
     const G={},M={};
     meadowModels(G,M,low,kind);
-    if(kind==='fir')assert.equal(M.orchard.map,null);
-    else{
-      checkUV(G.orchard);
-      assert.equal(M.orchard.map,sceneryMap('leaves'));
-    }
+    checkUV(G.orchard);
+    assert.ok(M.orchard.map===sceneryMap(kind==='fir'?'fir':'leaves'),kind);
   }
   for(const city of [true,false])for(const v of [0,1]){
     const g=patisserie(v,city,low);
