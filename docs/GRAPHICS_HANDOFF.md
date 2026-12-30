@@ -438,3 +438,19 @@ Louka vzrostla z 327 na 342 volání a z 1 514 284 na 1 568 908 trojúhelníků.
 Při statickém serveru chybí /api/version. Testy vizuálu s herním serverem na nízkou a střední kvalitu
 prošly včetně dvou a čtyř hráčů, 640 × 400. Ověřeno také tests/svetlo.js, kart-visual, stiny, atmosphere, battle-view a render-geometry.
 Dál změřit GPU při čtyřech hráčích na cílovém hardwaru, hlavně rozsah mapy stínů na louce.
+
+## 30. 12. 2026 – krajina, dosvit a materiály aut
+
+[Srovnání tratí](trate-detail.jpg) a [detail aut](auta-detail.jpg) mají vlevo stav na 9999897 a vpravo výslednou větev.
+Krajina používá členitější vrstvy a směrové stíny ve vrcholech terénu na tratích se společným generátorem.
+Test scenery-maps teď kontroluje skutečnou texturu jedlí a její UV.
+Dosvit běží pouze na vysokou kvalitu při jediném výřezu, plném detailu a nejvýše 3 686 400 pixelech.
+Kopíruje obraz z framebufferu a přidá jedno volání pro vyhlazení hran, rozptyl světel a vinětaci.
+Na Piškotové louce, v Duhovém cukrovaru i Pendrekové propasti přibylo v záběru na 38 m jedno volání a jeden trojúhelník.
+Materiály vozů a jezdců využívají stávající modely. Jemný povrch a lesk se uplatní u Phong materiálů.
+Stín na pódiu sleduje otočení podvozku.
+
+Kontrola v Chromium přes tests/visual.js s lokálním spustitelným souborem, 640 × 400, high.
+Sedm samostatných pohledů a výřezy dvou i čtyř hráčů bez chyb WebGL a chybějících assetů.
+Další testy jsou tests/landscape.js, landscape-themes, scenery-maps s three-loader, atmosphere,
+svetlo, dosvit, povrch-aut, auta a kart-visual. Zbývá měření doby snímku při 1920 × 1200 na Legion Go S.
