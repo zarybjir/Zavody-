@@ -687,9 +687,9 @@ vec3 plBump(vec3 plN, float plH) {
 // A thin confectioner's coat is evaluated independently of native Phong.
 // Conserving the native light path avoids overriding globally patched
 // lighting, specular maps, material shininess or shadow calculations.
-vec3 plFinish(vec3 plLit, vec3 plN) {
+vec3 plFinish(vec3 plLit, vec3 plN, vec3 plL) {
   vec3 plV = normalize(vViewPosition);
-  vec3 plL = normalize(mat3(viewMatrix) * uPlSun);
+
   vec3 plHV = plV + plL;
   vec3 plH = plHV * inversesqrt(max(dot(plHV, plHV), 0.00001));
   float plNV = plSat(dot(plN, plV));
@@ -794,7 +794,11 @@ export function enhanceProp(material, profile, quality) {
       // Apply the supplementary coat in linear space, before fog, output
       // transfer, dithering and the renderer's optional tone mapping.
       plFS = plAfter(plFS, 'opaque_fragment', /* glsl */ `
-        outgoingLight = plFinish(outgoingLight, normal);
+        #if NUM_DIR_LIGHTS > 0
+          outgoingLight = plFinish(outgoingLight, normal, directionalLights[0].direction);
+        #else
+          outgoingLight = plFinish(outgoingLight, normal, normalize(mat3(viewMatrix)*uPlSun));
+        #endif
       `, true);
       plShader.uniforms.uPlSun = { value: plSun };
       plShader.vertexShader = plVS;

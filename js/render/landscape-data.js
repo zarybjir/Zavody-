@@ -164,11 +164,15 @@ export function hillData(type,segments=16,variant=0){
    const rough=cliff?.18:.08;
    const lobes=1-rough*(.5+.5*Math.sin(a*(cliff?5:3)+variant*1.7+i*.36));
    // Within existing object's maximum horizontal radius.
-   const rad=r*lobes,dx=.035*Math.sin(y*3+variant)*y,dz=.025*Math.sin(y*5+variant)*y;
+   // Svislé pukliny v masivu a mělčí, zakulacené záhyby polevy.
+   const phase=a*(cliff?7:5)+variant*2.7+.46*Math.sin(5*y+3*a);
+   const flute=(.5+.5*Math.cos(phase))**3;
+   const rad=r*lobes*(1-(cliff?.105:.047)*flute),dx=.035*Math.sin(y*3+variant)*y,dz=.025*Math.sin(y*5+variant)*y;
    const x=rad*Math.cos(a)+dx,z=rad*Math.sin(a)+dz;
    const scale=Math.max(1,Math.hypot(x,z));
    pos.push(x/scale,y,z/scale);bands.push(band);
-   shades.push(.87+.13*(.5+.5*Math.sin(a*3+variant+i*.53)));
+   const seam=i>0 && band!==p[i-1][2] ? .84 : 1;
+   shades.push(seam*(.78+.22*(.5+.5*Math.sin(a*3+variant+i*.53)))*(1-flute*(cliff?.32:.17)));
    if(i){const at=i*segments+j,next=i*segments+(j+1)%segments;index.push(at-segments,at,next,at-segments,next,next-segments);}
   }
  }

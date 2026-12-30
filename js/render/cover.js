@@ -1,14 +1,16 @@
 // Porost terénu podél trati: převádí data trati na vstup pro groundcover.js. Jen střední a vysoká kvalita.
 import * as THREE from 'three';
+import { atmosphereOf } from './atmosphere-data.js';
 import { themeOf } from './theme.js';
 import { buildGroundCover } from './groundcover.js';
 
 const KIND = { 'cukrova-hora': 'snow', 'cokoladovy-kanon': 'chocolate', 'cokoladova-sopka': 'chocolate', 'bonbonove-mesto': 'town', 'pernikove-mestecko': 'town', 'cukrova-vata': 'cloud' };
-const SUN = new THREE.Vector3(64, 83, 34).normalize();
+
 const OFF = [[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]];
 
 export function buildCover(track, quality) {
   if (quality === 'low'||track.id==='pendrekova-jeskyne'||track.id==='pendrekova-propast'||track.id==='duhovy-cukrovar'||track.id==='limonadova-velryba'||track.id==='pulnocni-symfonie') return null;
+  const atm = atmosphereOf(track.id, quality);
   const TH = themeOf(track), Q = {}, C = 8, grid = new Map(), items = track.scenery.items;
   items.forEach((o) => {   // velké dekorace: mřížka po 8 m
     const m = o.r + 1.5;
@@ -38,7 +40,7 @@ export function buildCover(track, quality) {
   const t0 = performance.now(), out = buildGroundCover({
     size: track.size, height: (x, z) => track.terrainH(x, z), blocked, road: new Float32Array(road),
     palette: { ground: TH.ground !== null && TH.ground !== undefined ? TH.ground : 0xf5c181, patches: TH.patches, tint: TH.tint },
-    kind: KIND[track.id] || 'meadow', sunDir: SUN, sunColor: TH.sun, fogColor: TH.fog, quality, seed: track.len | 0,
+    kind: KIND[track.id] || 'meadow', sunDir: new THREE.Vector3(...(atm.direction ?? [64,68,34])), sunColor: atm.key ?? TH.sun, fogColor: TH.fog, quality, seed: track.len | 0,
   });
   out.group.userData.buildMs = performance.now() - t0;
   return out;

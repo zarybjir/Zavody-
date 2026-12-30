@@ -31,7 +31,7 @@ import { surfaceMaterial } from './materials.js';
 import { buildLake } from './lake.js';
 import { groundMaterial } from './ground.js';
 import { styleOf, strataFactor } from './landscape-data.js';
-import { terrainAO } from './atmosphere-data.js';
+import { terrainAO, atmosphereOf } from './atmosphere-data.js';
 import { detailBudget } from './performance-data.js';
 import { SURFACE_PROFILE } from './material-profiles.js';
 
@@ -810,15 +810,25 @@ export function buildTrack(track, quality, tex = {}) {
   }
   // Měkké stíny zapečené do vrcholů terénu, bez dalšího průchodu na telefonu.
   const shade = new Float32Array(n*n);
+  // Kontaktní stín u paty a měkká stopa koruny podle sklonu slunce.
+  // Omezíme délku při západu, aby stín nepřeskočil protější kopec.
+  const [sx,sy,sz] = atmosphereOf(track.id,quality).direction ?? [64,68,34];
   for (const o of track.scenery.items) {
-    const radius = track.id === 'piskotova-louka' && o.k === 'lolly' ? o.s * 1.24 : Math.max(4, o.r*1.6), reach = Math.ceil(radius/track.cell);
-    const x = (o.x + track.size/2 - .24*(o.top-o.y))/track.cell;
-    const z = (o.z + track.size/2 - .13*(o.top-o.y))/track.cell;
-    for (let j = Math.max(0, Math.ceil(z-reach)); j <= Math.min(n-1,z+reach); j++)
-      for (let i = Math.max(0, Math.ceil(x-reach)); i <= Math.min(n-1,x+reach); i++) {
-        const a = Math.max(0, 1 - ((i-x)**2+(j-z)**2)*(track.cell/radius)**2);
-        shade[j*n+i] = Math.max(shade[j*n+i], a*a);
+    const radius = track.id === 'piskotova-louka' && o.k === 'lolly' ? o.s * 1.24 : Math.max(4, o.r*1.6);
+    const x = (o.x + track.size/2)/track.cell, z = (o.z + track.size/2)/track.cell;
+    const distance = Math.min(.78*(o.top-o.y)/sy, 2.8*radius/Math.hypot(sx,sz))/track.cell;
+    const dx = -sx*distance, dz = -sz*distance, len2 = dx*dx+dz*dz || 1;
+    const r = Math.max(1.25, radius/track.cell);
+    const xmax = Math.min(n-1,x+Math.max(0,dx)+r), zmax = Math.min(n-1,z+Math.max(0,dz)+r);
+    for(let j=Math.max(0,Math.ceil(z+Math.min(0,dz)-r));j<=zmax;j++){
+      for(let i=Math.max(0,Math.ceil(x+Math.min(0,dx)-r));i<=xmax;i++){
+        const a=i-x, b=j-z, t=Math.min(1,Math.max(0,(a*dx+b*dz)/len2));
+        const width=r*(.68+.32*t);
+        const falloff=Math.max(0,1-((a-t*dx)**2+(b-t*dz)**2)/(width*width));
+        const foot=Math.max(0,1-(a*a+b*b)/(r*r));
+        shade[j*n+i]=Math.max(shade[j*n+i],foot*foot,falloff*falloff*(.54+.34*t));
       }
+    }
   }
   for (let i = 0; i < shade.length; i++) {
     col[i*3] *= 1-.46*shade[i]; col[i*3+1] *= 1-.41*shade[i]; col[i*3+2] *= 1-.22*shade[i];
