@@ -20,14 +20,18 @@ export function dressRoad(kit) {
       vec3 dough=mix(vec3(.86,.35,.055),vec3(1.,.60,.20),clamp(cl*.34+cw*.34,0.,1.))*mix(1.,cl,.22);
       // důlky v řadách napříč silnicí: propečený okraj, tmavé dno
       vec2 dg=vec2(vTex.x,vTex.y)/1.28; dg.x+=.5*mod(floor(dg.y),2.); vec2 dq=(fract(dg)-.5)*1.28; float fine=1.-smoothstep(.10,.42,fwidth(dg.x)+fwidth(dg.y)), dr=length(dq*vec2(.8,1.)), pit=(1.-smoothstep(.07,.20,dr))*fine, lip=(1.-smoothstep(.16,.42,dr))*fine;
-      dough*=1.-.50*pit-.13*lip;
+      // Drobky zachytí nízké slunce, okraj u zábradlí zůstává zastíněný.
+      float toast=clamp(.65*cl+.35*cw,.18,1.35);
+      dough*=mix(vec3(.56,.32,.21),vec3(1.05,1.,.96),smoothstep(.2,1.18,toast));
+      dough*=.65+.35*smoothstep(.7,3.8,vTex.y);
+      dough*=1.-.48*pit-.13*lip;
       // desky po 10,4 m s jemnou spárou
       float ps=vTex.x/10.4, pf=abs(fract(ps)-.5)*20.8, joint=(1.-smoothstep(.05,.05+.13+fwidth(vTex.x),10.4-pf))*(1.-smoothstep(.3,1.2,fwidth(vTex.x))); dough*=1.-.42*joint;
       // mosazná lišta podél okraje, nýt po 1,7 m
       float bw=fwidth(vTex.y), brass=1.-smoothstep(1.02-bw,1.02+bw,vTex.y), gap=(1.-smoothstep(.0,.16+bw,abs(vTex.y-1.1))); vec2 rq=vec2((fract(vTex.x/1.7)-.5)*1.7,vTex.y-.76); float rd=length(rq), rivet=(1.-smoothstep(.10,.15,rd))*(1.-smoothstep(.1,.5,fwidth(vTex.x))), ring=(1.-smoothstep(.14,.22,rd))*(1.-smoothstep(.1,.5,fwidth(vTex.x)));
       vec3 metal=vec3(.86,.52,.17)*(.80+.28*cl)*(1.-.38*ring*(1.-rivet)+.25*rivet);
       diffuseColor.rgb=mix(dough*(1.-.45*gap),metal,brass)*mix(vec3(1.),vColor.rgb,.30);
-      float wet=smoothstep(.72,1.25,cw)*(1.-brass), hgt=mix(-.13*pit-.05*lip+.010*cl-.10*joint,.10*rivet,brass);`,
+      float wet=smoothstep(.72,1.25,cw)*(1.-brass), hgt=mix(-.095*pit-.035*lip+.017*cl-.10*joint,.10*rivet,brass);`,
     surf: 'roughnessFactor=mix(mix(roughnessFactor,.16,wet*(1.-pit)),.24,brass); metalnessFactor=mix(metalnessFactor,.72,brass);', norm: 'normal=bumpN(normal,vViewPosition,hgt,1.);',
     // teplé světlo ve stínu, zlaté odlesky vln v tunelu
     glow: 'outgoingLight+=diffuseColor.rgb*vec3(.15,.085,.07); if(vPos.y<0.) { vec2 np=vPos.xz*.40; np+=.22*sin(np.yx*2.3+uTime*.5); float n1=net(np), n2=net(np.yx*1.37+vec2(uTime*.07,3.1)), nw=n1*.62+n2*.62; nw=nw*nw*nw; float patchy=.45+.55*smoothstep(.25,.8,.5+.5*sin(vPos.x*.19+uTime*.2)*sin(vPos.z*.23-uTime*.16)); outgoingLight*=.74-.26*uDusk; { float hp=abs(fract((vTex.x-1.5)/18.)-.5), pool=smoothstep(.26,.5,hp), wv=.5+.5*sin(dot(vPos.xz,vec2(.115,-.10))+vPos.y*.25-uTime*3.2); { float np1=pow(.5+.5*sin(vTex.x*.16-uTime*6.),5.); outgoingLight+=mix(vec3(.05,.85,.95),vec3(1.,.25,.62),.5+.5*sin(vTex.x*.021))*exp(-vTex.y*.75)*uDusk*(.16+.75*np1); } outgoingLight+=diffuseColor.rgb*vec3(1.,.70,.34)*uDusk*(.14+.75*pool*pool*(.45+wv*wv)); } outgoingLight+=vec3(1.,.74,.36)*nw*patchy*(1.35-.25*uDusk)*(1.-smoothstep(45.,120.,distance(vPos,cameraPosition)))*smoothstep(0.,-3.,vPos.y); }' + (kit.low ? '' : `
@@ -44,5 +48,9 @@ export const flesh = (kit, key, { mid = false, ridge = 0 } = {}) => kit.patch(ki
       diffuseColor.rgb=mix(vec3(.42,.015,.07),vec3(.98,.27,.33),clamp(.22+.40*fold+.38*knob+.22*side,0.,1.))*(1.-.52*groove);
       float hgt=.10*knob+${ridge ? '.42' : '.16'}*fold-.22*groove;`,
   surf: 'roughnessFactor=mix(.42,.16,knob);', norm: 'normal=bumpN(normal,vViewPosition,hgt,1.);', glow: `float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.); outgoingLight+=diffuseColor.rgb*(.05+.30*rim);
+      // Pod horní čelistí je přechod od slunce k teplým lampám.
+      float throat=vTex.x-${kit.bay.S.tlama.toFixed(2)};
+      float shade=smoothstep(-24.,4.,throat)*(1.-smoothstep(8.,40.,throat));
+      outgoingLight*=mix(vec3(1.),vec3(.39,.25,.44),shade);
       { vec3 fN=normalize((vec4(normalize(normal),0.)*viewMatrix).xyz), fV=normalize(cameraPosition-vPos), fR=reflect(-fV,fN); float lp=abs(fract((vTex.x-LAMP0)/26.+.5)-.5)*26., pool=exp(-lp*lp/46.), ff=pow(1.-abs(dot(fN,fV)),3.);
         outgoingLight+=uIn*(diffuseColor.rgb*vec3(1.,.62,.30)*pool*.75+vec3(1.,.66,.36)*(.55*pool+.10)*smoothstep(.55,.92,fR.y)*(.35+.65*knob)+vec3(1.,.45,.30)*ff*.28); }`.replace('LAMP0', ((kit.bay?.S?.tlama || 0) + 34).toFixed(1)) });

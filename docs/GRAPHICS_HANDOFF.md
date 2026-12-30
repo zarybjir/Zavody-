@@ -412,3 +412,16 @@ Modely z Meshy Pro (T3 Preview a Meshy 7, PBR). Herní GLB mají barevnou mapu 1
 - panda.glb (01a28f16-484f-7292-9217-218b024f2b61) a dracek.glb (01a28f16-6278-75eb-97e0-b596dc81074e) jsou po oddělení těla vystředěné na hlavě. Ponechat volný prostor pro šálu, samostatný pohyb hlavy a ruce u volantu.
 - pistacie.glb (01a28f16-748d-706b-9895-14c247a6f52c) má příď ve směru +Z. boruvka.glb (01a28f16-882f-700d-9961-3ebaad95755a) má příď podél −X a ve hře se otáčí o čtvrt otáčky kolem Y.
 - Pro nové modely slouží stejná kola, volant a animace jako pro Karamel GT. Hlasy jsou výškově upravené nahrávky králíčka a medvídka.
+
+## 30. 12. 2026 – Limonádová velryba, návrh nad 1.32.0
+
+[Srovnání stejných kamer](velryba-srovnani.jpg) má vlevo původní verzi, vpravo návrh.
+Slunce svítí ze směru západu na panoramatu. U vjezdu je jazyk ve stínu čelisti.
+Pohled velryby se sklání s otevřením tlamy. Na vysoké kvalitě se textura kůže prolíná ze tří os.
+Pěna a tmavý odraz na hladině vycházejí ze statických průřezů trupu a ploutví pro každou cestu.
+Při ponoru efekt zhasne. Maska nezahrnuje pohyb čelisti ani mládě.
+Zabírá 400 KiB na vysoké a 100 KiB na nízké kvalitě.
+
+Ověřeno přes node tests/velryba.js a node tests/velryba-pena.js, dále osm pohledů v Chromium v obou kvalitách.
+U sedmi porovnaných pohledů na vysoké kvalitě se počet volání a trojúhelníků nezměnil.
+Zbývá měření času GPU na Legion Go S při dělené obrazovce, zejména kvůli vzorkování kůže a vody.

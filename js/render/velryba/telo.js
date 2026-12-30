@@ -24,19 +24,26 @@ function buildBody(kit, id, { big = true, deep = [0.020, 0.030, 0.26], light = [
   // ---------- materiály; uv.y = +1 horní čelist, −1 dolní, 0 bez pohybu ----------
   const bend = { vertPars: 'uniform float uJaw;\n', vert: `
       float jk=smoothstep(${HINGE.x + 22}.,${HINGE.x - 26}.,transformed.x)*uJaw*abs(uv.y); if(jk>0.){ float ja=(uv.y>0.?-${UP}:${DOWN})*jk, jc=cos(ja), js=sin(ja); vec2 jq=transformed.xy-vec2(${HINGE.x}.,${HINGE.y}.); transformed.xy=vec2(${HINGE.x}.,${HINGE.y}.)+vec2(jq.x*jc-jq.y*js,jq.x*js+jq.y*jc); }` };
-  const U = { uJaw: jaw, uLook: look, uBlink: blink, uCheek: { value: bumps.filter((b) => b.cheek).map((b) => new T.Vector3(...b.p)) }, uDoor: { value: path }, uSkin: { value: tex['v-kuze'] || null } }, pars = BUMP + `uniform vec3 uDoor[${DOORS}]; uniform sampler2D uSkin; uniform vec3 uCheek[2]; uniform float uBlink; uniform vec2 uLook;\n`, S = tex['v-kuze'] ? (q) => `texture2D(uSkin,${q}).rgb` : () => 'vec3(.03,.12,.34)', key = (k) => id + k;
+  const U = { uJaw: jaw, uLook: look, uBlink: blink, uCheek: { value: bumps.filter((b) => b.cheek).map((b) => new T.Vector3(...b.p)) }, uDoor: { value: path }, uSkin: { value: tex['v-kuze'] || null } }, pars = BUMP + `uniform vec3 uDoor[${DOORS}]; uniform sampler2D uSkin; uniform vec3 uCheek[2]; uniform float uJaw,uBlink; uniform vec2 uLook;\n`, S = tex['v-kuze'] ? (q) => `texture2D(uSkin,${q}).rgb` : () => 'vec3(.03,.12,.34)', key = (k) => id + k;
   mats[key('kuze')] = patch(make({ vertexColors: true, roughness: 0.17, envMapIntensity: 0.55 }), key('kuze'), { ...bend, uniforms: U, pars, color: hole + `
       vec3 wa=abs(normalize(cross(dFdx(vObj),dFdy(vObj)))); vec2 sq=wa.y>.6?vObj.xz:wa.z>.55?vObj.xy:vObj.zy;
-      float sl=dot(${S('sq/46.')},vec3(.2,.4,.4)), aw=max(.004,fwidth(vColor.r)), belly=smoothstep(.5-aw,.5+aw,vColor.r);
+      vec3 weights=wa*wa; weights*=weights; weights/=max(.001,dot(weights,vec3(1.)));
+      vec3 grain=${low ? S('sq/46.') : `${S('vObj.zy/46.')}*weights.x+${S('vObj.xz/46.')}*weights.y+${S('vObj.xy/46.')}*weights.z`};
+      float sl=dot(grain,vec3(.2,.4,.4)), aw=max(.004,fwidth(vColor.r)), belly=smoothstep(.5-aw,.5+aw,vColor.r);
       vec3 blue=mix(${vec(deep)},${vec(light)},clamp(.18+sl*1.25-vObj.y*.004,0.,1.));
       // rýhy na břiše: oblé hřebeny a úzké tmavší spáry
       float gx=abs(fract(vTex.x/6.4)-.5)*2., gf=1.-smoothstep(.25,1.,fwidth(vTex.x/6.4)), gl=smoothstep(330.,250.,vObj.x)*gf, gr=(1.-smoothstep(.0,.30,1.-gx))*gl;
       vec3 cream=mix(vec3(1.,.86,.66),vec3(.66,.36,.20),gr)*(.90+.14*(1.-gx)*gl);
       diffuseColor.rgb=mix(blue,cream,belly); diffuseColor.rgb*=1.-.35*(1.-smoothstep(0.,.045,abs(vColor.r-.5)))*(1.-step(700.,vTex.x));
-      float ck=min(distance(vObj,uCheek[0]),distance(vObj,uCheek[1])), pink=(1.-smoothstep(8.6,11.2,ck))*step(0.,vTex.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.20,.30),pink*.92);
-      float hgt=-.55*gr*smoothstep(.50,.66,vColor.r);`,
+      float ck=min(distance(vObj,uCheek[0]),distance(vObj,uCheek[1])), pink=(1.-smoothstep(4.,14.,ck))*step(0.,vTex.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.12,.24),pink*.88);
+      float hgt=-.55*gr*smoothstep(.50,.66,vColor.r)+.18*sl;
+      float wet=1.-smoothstep(0.,12.,abs(vPos.y));
+      diffuseColor.rgb*=mix(vec3(.48,.62,.86),vec3(1.),smoothstep(-10.,28.,vObj.y));`,
     norm: 'normal=bumpN(normal,vViewPosition,hgt,1.);',
     glow: `{ vec3 kN=normalize((vec4(normalize(normal),0.)*viewMatrix).xyz), kV=normalize(cameraPosition-vPos), kR=reflect(-kV,kN); float fr=pow(1.-max(0.,dot(kN,kV)),3.), bl=(1.-belly)*(1.-pink);
+      // Teplé protisvětlo od západu a studený odraz hladiny
+      outgoingLight+=vec3(1.,.51,.18)*pow(max(0.,dot(kR,normalize(uSun))),18.)*.68;
+      outgoingLight+=vec3(.04,.48,.54)*wet*(.21+.65*fr);
       // želé: světlo prosvítá od okrajů, shora měkký pruh oblohy, dole odraz moře
       float thin=pow(1.-max(0.,dot(kN,kV)),1.5); vec2 bq=sq*.21, bi=floor(bq); float br_=h2(bi), bd=length(fract(bq)-vec2(.3+.4*br_,.3+.4*h2(bi+9.))), bf=(1.-smoothstep(.2,.6,fwidth(bq.x)+fwidth(bq.y)))*step(.55,br_), bs=.05+.12*h2(bi+4.); // vzduchové bublinky v želé
       outgoingLight+=bl*bf*vec3(.20,.42,1.)*(.10*(1.-smoothstep(bs-.02,bs+.02,bd))+.22*(1.-smoothstep(.0,.03,abs(bd-bs))));
@@ -44,11 +51,11 @@ function buildBody(kit, id, { big = true, deep = [0.020, 0.030, 0.26], light = [
       outgoingLight+=vec3(.62,.80,1.)*smoothstep(.60,.80,kR.y)*smoothstep(1.02,.86,kR.y)*(.05+.11*bl+.10*pink); }` });
   // oko: jedna vypouklá čočka, vše ostatní je kresba (bělmo, duhovka, zornice, odlesky, víčko); vColor.rg = místo na čočce
   mats[key('oko')] = patch(make({ vertexColors: true, roughness: 0.12, envMapIntensity: 0.35 }), key('oko'), { ...bend, uniforms: U, pars, color: `
-      vec2 ed=vColor.rg*2.-1., eq=ed*vec2(${(EYE.rx / EYE.ry).toFixed(3)},1.), ec=vec2(uLook.y,uLook.x)*.10+vec2(0.,-.04), ep=eq-ec; float er=length(ep), ea=max(.006,fwidth(eq.x)+fwidth(eq.y)), an=atan(ep.y,ep.x);
-      float ray=.5+.5*sin(an*23.+3.*sin(an*7.)), lowG=smoothstep(.45,-.6,ep.y);
-      vec3 iris=mix(vec3(.90,.30,.015),vec3(1.,.66,.07),lowG)*(.72+.34*ray*smoothstep(.62,.36,er)); iris=mix(iris,vec3(.20,.045,.01),smoothstep(.56,.71,er));
-      vec3 eye=mix(vec3(1.,.97,.92),vec3(.62,.66,.86),smoothstep(.55,1.,length(ed))*.75); eye=mix(eye,iris,1.-smoothstep(.71-ea,.71+ea,er)); eye=mix(eye,vec3(.012,.006,.012),1.-smoothstep(.42-ea,.42+ea,er));
-      float lidY=mix(.66,-1.25,uBlink)-.30*ed.x*ed.x, lid=smoothstep(lidY-ea,lidY+ea,ed.y); eye*=mix(.45,1.,smoothstep(.0,.34,lidY-ed.y)); eye=mix(eye,vec3(.02,.012,.05),smoothstep(lidY-.07-ea,lidY-.07+ea,ed.y));
+      vec2 ed=vColor.rg*2.-1., eq=ed*vec2(${(EYE.rx / EYE.ry).toFixed(3)},1.), ec=vec2(uLook.y,uLook.x)*.085+vec2(-.12*sign(vObj.z+6.),-.105-.16*uJaw), ep=eq-ec; float er=length(ep), ea=max(.006,fwidth(eq.x)+fwidth(eq.y)), an=atan(ep.y,ep.x);
+      float ray=.5+.5*sin(an*23.+3.*sin(an*7.)), lowG=1.-smoothstep(-.6,.45,ep.y);
+      vec3 iris=mix(vec3(.24,.046,.008),vec3(1.,.60,.045),lowG)*(.72+.34*ray*(1.-smoothstep(.36,.62,er))); iris=mix(iris,vec3(.20,.045,.01),smoothstep(.56,.71,er));
+      vec3 eye=mix(vec3(1.,.97,.92),vec3(.62,.66,.86),smoothstep(.55,1.,length(ed))*.75); eye=mix(eye,iris,1.-smoothstep(.71-ea,.71+ea,er)); eye=mix(eye,vec3(.012,.006,.012),1.-smoothstep(.47-ea,.47+ea,er));
+      float lidY=mix(.82,-1.25,uBlink)-.30*ed.x*ed.x, lid=smoothstep(lidY-ea,lidY+ea,ed.y); eye*=mix(.45,1.,smoothstep(.0,.34,lidY-ed.y)); eye=mix(eye,vec3(.02,.012,.05),smoothstep(lidY-.07-ea,lidY-.07+ea,ed.y));
       float hi=max(1.-smoothstep(.15-ea,.15+ea,length(ep-vec2(-.21,.25))),.85*(1.-smoothstep(.07-ea,.07+ea,length(ep-vec2(.22,-.20)))))*(1.-lid);
       diffuseColor.rgb=mix(eye,mix(${vec(deep)},${vec(light)},.45),lid);`,
     glow: 'outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.05,.55*(1.-lid)); outgoingLight=mix(outgoingLight,vec3(1.08),hi);' });
@@ -74,6 +81,7 @@ function buildBody(kit, id, { big = true, deep = [0.020, 0.030, 0.26], light = [
   const shell = (off, inner) => { for (const flag of [1, -1]) {
     const pos = [], uv = [], col = [], idx = [], L = rows.filter((r) => !inner || r.l < 330); L.forEach((r, i) => { const q = seam(r.l), f0 = flag > 0 ? q : Math.PI - q, f1 = flag > 0 ? Math.PI - q : 2 * Math.PI + q; for (let k = 0; k <= M; k++) { const f = f0 + (f1 - f0) * k / M; pos.push(...(inner ? hull : skin)(r, f, off)); uv.push((k / M - 0.5) * (f1 - f0) * 52, flag); const b = belly(f, r.l, flag); col.push(b, b, b); if (i && k) { const a = (i - 1) * (M + 1) + k - 1, c = a + M + 1; inner ? idx.push(a, a + 1, c, a + 1, c + 1, c) : idx.push(a, c, a + 1, a + 1, c, c + 1); } } });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+    if (big && !inner) bay.wake.trace(g);
     put(key(inner ? 'nitro' : 'kuze'), g, { key: 'telo', shadow: false }); } };
   shell(0, false); shell(2.6, true);
   const add = (g, color, flag = 0, tag = 0) => { const n = g.attributes.position.count, u = new Float32Array(n * 2); for (let i = 0; i < n; i++) { u[i * 2] = tag; u[i * 2 + 1] = flag; } g.setAttribute('uv', new T.BufferAttribute(u, 2)); put(key('dil'), g, { color, key: 'telo', shadow: false }); };
@@ -111,7 +119,9 @@ function buildBody(kit, id, { big = true, deep = [0.020, 0.030, 0.26], light = [
     const brow = []; for (let k = 0; k <= 14; k++) { const t = k / 14 - 0.5, yy = y + EYE.ry + 7 - 17 * t * t - 3.4 * t, zz = z + o * (t * 28 + 0.5), m = unit([-1, (face(yy + 2, zz) - face(yy - 2, zz)) / 4, (face(yy, zz + 2) - face(yy, zz - 2)) / 4]); brow.push([face(yy, zz), yy, zz].map((v, q) => v + m[q] * 3.4)); } solid('kuze', shown(kit.tube(brow, (u) => 0.5 + 3.5 * Math.sin(Math.PI * (0.06 + u * 0.88)) ** 0.8, { sides: low ? 6 : 12, cap: true })), 0x000000, 1);
     // prsní ploutev: list s oblou náběžnou hranou, špička se noří do vody
     const b = hull(ring(132), o > 0 ? 0.02 : Math.PI - 0.02), nt = low ? 10 : 24, nf = low ? 10 : 22;
-    solid('kuze', sheet(nt, nf, (i, j) => { const t = i / nt, f = j / nf * Math.PI * 2, w = 17 * Math.max(0, 1 - t ** 2.6) ** 0.5 * (1 - 0.38 * t) + 0.05, th = 7.5 * (1 - t) ** 0.8 + 0.9 * Math.max(0, 1 - t ** 6) ** 0.5; return [b[0] + 34 * t * t + Math.cos(f) * w, b[1] + 5 * Math.sin(t * 2.6) - 21 * t * t + Math.sin(f) * th, b[2] + o * (58 * t - 7 - Math.cos(f) * w * 0.25)]; }, o < 0), 0x000000, 0);
+    const fin = sheet(nt, nf, (i, j) => { const t = i / nt, f = j / nf * Math.PI * 2, w = 17 * Math.max(0, 1 - t ** 2.6) ** 0.5 * (1 - 0.38 * t) + 0.05, th = 7.5 * (1 - t) ** 0.8 + 0.9 * Math.max(0, 1 - t ** 6) ** 0.5; return [b[0] + 34 * t * t + Math.cos(f) * w, b[1] + 5 * Math.sin(t * 2.6) - 21 * t * t + Math.sin(f) * th, b[2] + o * (58 * t - 7 - Math.cos(f) * w * 0.25)]; }, o < 0);
+    if (big) bay.wake.trace(fin);
+    solid('kuze', fin, 0x000000, 0);
   }
 
   // ---------- karamelová žebra, dýchací otvor, bonbony v krustě ----------
@@ -146,6 +156,7 @@ export function buildWhale(kit) {
   const { bay } = kit, W = buildBody(kit, 'Velryba'), G = W.group, S = bay.S, clamp = (x, a, b) => Math.min(b, Math.max(a, x)); let open = 1, was = 0;
   function move(from, to, u, t, world) {
     const P = POSES[u < 0.5 ? from : to], still = from === to || u >= 1, sink = still ? 0 : 92 * Math.sin(Math.PI * u) ** 0.8, way = u < 0.5 ? from : to, dt = clamp(t - was, 0, 0.1); was = t;
+    bay.wake.strength.value = 1 - smooth(0, 12, sink);
     G.position.set(P.x, P.y - sink, P.z); G.rotation.set(0, P.yaw, 0);
     // tlama se zavře, když je poslední auto uvnitř, a otevře se, jakmile se blíží další
     const near = !world?.karts?.length || world.karts.some((k) => k.prog > S.start - 1 && k.prog < S.tlama + 95), want = way === 0 && (still || u > 0.8) ? (near ? 1 : 0.22) : 0.06; open += (want - open) * Math.min(1, dt * 1.6); W.jaw.value = open + 0.02 * Math.sin(t * 0.9);

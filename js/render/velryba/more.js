@@ -1,4 +1,5 @@
 // Moře: hladina shora i zespodu, dno a útes jako jedno výškové pole, obzor nad vodou i pod vodou a sluneční paprsky.
+import { waterline } from './pena.js';
 import { farLast } from '../pozadi.js';
 import { TUBE, LIFT } from './tunel.js';
 import { POSES, depth, toLocal } from './tvar.js';
@@ -51,10 +52,11 @@ export function buildSea(kit) {
   const nb = low ? 64 : 128, bd = new Uint8Array(nb * nb); for (let j = 0; j < nb; j++) for (let i = 0; i < nb; i++) bd[j * nb + i] = Math.max(0, Math.min(255, 128 + 30 * depth(toLocal(POSES[0], box.x + (i + 0.5) / nb * box.w, 0, box.z + (j + 0.5) / nb * box.w))));
   const inner = new T.DataTexture(bd, nb, nb, T.RedFormat); inner.minFilter = inner.magFilter = T.LinearFilter; inner.needsUpdate = true;
   const crest = near.filter((i) => r.py[i] + LIFT + TUBE > -1.5), half = (bay.from + bay.to) / 2, mouths = [crest.filter((i) => r.s[i] < half), crest.filter((i) => r.s[i] >= half)].map((L) => new T.Vector4(r.px[L[0]], r.pz[L[0]], r.px[L.at(-1)], r.pz[L.at(-1)])); bay.crest = crest.map((i) => [r.px[i], r.pz[i]]);
-  const water = patch(make({ color: 0x17b9bd, roughness: 0.12, envMapIntensity: 0.55, side: T.DoubleSide }), 'hladina', { raw: true, uniforms: { uHole: { value: hole }, uBody: { value: inner }, uMouth: { value: mouths } },
+  const wake = bay.wake = waterline(T, low);
+  const water = patch(make({ color: 0x17b9bd, roughness: 0.12, envMapIntensity: 0.55, side: T.DoubleSide }), 'hladina', { raw: true, uniforms: { uWake: { value: wake.texture }, uContact: wake.strength, uHole: { value: hole }, uBody: { value: inner }, uMouth: { value: mouths } },
     // pod vodou se hladina klene vzhůru, u obou ústí tunelu zůstává na místě, aby neprotínala stoupající troubu
     vertPars: 'uniform vec4 uMouth[2]; uniform float uLift;\n', vert: 'float md=1e4; for(int n=0;n<2;n++){ vec2 e=uMouth[n].zw-uMouth[n].xy, w=position.xz-uMouth[n].xy; md=min(md,length(w-e*clamp(dot(w,e)/dot(e,e),0.,1.))); } transformed.y+=uLift*smoothstep(26.,105.,md);',
-    pars: `uniform sampler2D uHole,uBody;
+    pars: `uniform sampler2D uHole,uBody,uWake; uniform float uContact;
       float wv(vec2 p){ return sin(p.x*.9+uTime*${(RATE * 0.5).toFixed(2)})*sin(p.y*1.1-uTime*.7)+.6*sin(p.x*.37-p.y*.53+uTime*.6); }`,
     color: `
       vec2 hq=(vPos.xz-vec2(${box.x}.,${box.z}.))/${box.w}.; bool only1=hq.x>0.&&hq.y>0.&&hq.x<1.&&hq.y<1.;
@@ -67,6 +69,15 @@ export function buildSea(kit) {
         // sluneční cesta: zlaté odlesky na hřebenech vln směrem k zapadajícímu slunci
         float al=abs(dot(normalize(vPos.xz-cameraPosition.xz),vec2(.29,-.957))), gl=wv(q*4.3+n1)*wv(q.yx*6.1-n1*1.4), sunW=pow(al,22.)*(1.-uIn);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.70,.42),fr*(.30+.30*sunW)*(1.-uIn)); diffuseColor.rgb+=vec3(1.5,.85,.30)*sunW*smoothstep(.10,.75,gl+.35*fine-.20)*(.35+.65*fr);
+        // Odraz modrého trupu, tyrkysový lem a roztrhaná pěna v místě dotyku.
+        vec3 coast=texture2D(uWake,(vPos.xz+vec2(130.,200.))/640.).rgb;
+        float proximity=uWay<.5?coast.r:(uWay<1.5?coast.g:coast.b);
+        float contact=uContact*(1.-uIn), shore=30.*(1.-proximity);
+        float ripple=shore+1.6*n1+.85*n2;
+        float froth=(1.-smoothstep(1.,4.7,ripple))*(.5+.5*smoothstep(-.7,.6,n2));
+        froth+=.66*(1.-smoothstep(.2,1.4,abs(ripple-6.)))*smoothstep(-.3,.7,gl);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.008,.045,.18),contact*smoothstep(.04,.92,proximity)*(.76+.10*n2));
+        diffuseColor.rgb+=contact*(vec3(.02,.34,.45)*(1.-smoothstep(2.,11.,ripple))+vec3(.96,1.,.92)*froth);
         // malinová šťáva v břiše
         if(only1 && uBelly>.5 && texture2D(uBody,hq).r>.5) diffuseColor.rgb=mix(vec3(.30,.004,.07),vec3(.78,.05,.20),.5+.42*n1+.22*n2)+vec3(.95,.38,.24)*net*.9+vec3(1.,.52,.22)*fr*(.06+.42*smoothstep(.2,.9,sin((vPos.x*.728-vPos.z*.686)*.37+n1*1.3+n2*.6)))+vec3(1.,.72,.45)*smoothstep(.55,1.1,wv(q*3.7+n1)*wv(q.yx*5.1))*.45*fine;
       } else {
@@ -78,6 +89,7 @@ export function buildSea(kit) {
     norm: 'normal=normalize(normal+(viewMatrix*vec4(.05*n2+.05*n1*fine,0.,.05*wv(q*4.1)*fine,0.)).xyz*(gl_FrontFacing?1.:-1.));',
     glow: `if(gl_FrontFacing){ outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.02,.72); outgoingLight+=vec3(1.,.86,.62)*smoothstep(1.25,1.9,wv(q*6.1+n1*1.7)*wv(q.yx*8.3-n1*2.3))*fine*.55*(1.-uIn); } else outgoingLight=diffuseColor.rgb*1.05;` });
   water.userData.sea = true;
+  water.userData.ownedTextures = [hole, inner, wake.texture];
   const W = mesh(new T.PlaneGeometry(2600, 2600, low ? 60 : 110, low ? 60 : 110).rotateX(-Math.PI / 2), water, 'Hladina'); W.receiveShadow = false; W.renderOrder = 1;
 
   // ---------- dno a cukrový útes: jedno výškové pole ----------
