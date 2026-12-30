@@ -425,3 +425,16 @@ Zabírá 400 KiB na vysoké a 100 KiB na nízké kvalitě.
 Ověřeno přes node tests/velryba.js a node tests/velryba-pena.js, dále osm pohledů v Chromium v obou kvalitách.
 U sedmi porovnaných pohledů na vysoké kvalitě se počet volání a trojúhelníků nezměnil.
 Zbývá měření času GPU na Legion Go S při dělené obrazovce, zejména kvůli vzorkování kůže a vody.
+
+## 30. 12. 2026 – společné světlo a kontaktní stíny
+
+[Srovnání pěti tratí](svetlo-srovnani.jpg) ukazuje vlevo stav na 44ac507 a vpravo změny větve.
+Vysoká a střední kvalita používají pro odlesk oblohy normálu a směr pohledu, pro opar směr světla scény.
+Nízká kvalita zachovává jednodušší shader. Všechny kvality dostaly úpravu kontrastu a masky stínů podle kol.
+Piškotová louka má nižší slunce. Limonádová velryba už při přepnutí kamery nepřepisuje povrchový profil starými hodnotami.
+
+Kontrola v Chromium při volné jízdě na 38 m, seed 7, vysoká kvalita, 960 × 540.
+Louka vzrostla z 327 na 342 volání a z 1 514 284 na 1 568 908 trojúhelníků. Ostatní čtyři pohledy mají shodný počet volání.
+Při statickém serveru chybí /api/version. Testy vizuálu s herním serverem na nízkou a střední kvalitu
+prošly včetně dvou a čtyř hráčů, 640 × 400. Ověřeno také tests/svetlo.js, kart-visual, stiny, atmosphere, battle-view a render-geometry.
+Dál změřit GPU při čtyřech hráčích na cílovém hardwaru, hlavně rozsah mapy stínů na louce.

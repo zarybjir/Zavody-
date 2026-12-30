@@ -72,8 +72,8 @@ function installDirectLighting(phong, high) {
   {
     // Wrap s měkkým přechodem přes terminátor.
     float candyNL = dot( geometryNormal, directLight.direction );
-    float candyWrap = clamp( ( candyNL + 0.32 ) * 0.757576, 0.0, 1.0 );
-    candyWrap *= 0.78 + 0.22 * candyWrap;
+    float candyWrap = clamp( ( candyNL + 0.18 ) / 1.18, 0.0, 1.0 );
+    candyWrap *= 0.70 + 0.30 * candyWrap;
 
     // Chladnější polostín, teplá osvětlená strana.
     vec3 candyLightTint = mix(
@@ -126,7 +126,7 @@ function installIndirectLighting(high) {
 // Pozice a směr pohledu jsou dostupné také pozdějšímu fog_fragment.
 #define CANDY_HAS_LIGHT_GEOMETRY 1
 
-#ifdef CANDY_STYLIZED_LIGHTING
+#if defined( CANDY_STYLIZED_LIGHTING ) || defined( STANDARD )
 {
   vec3 candyWorldN = inverseTransformDirection( geometryNormal, viewMatrix );
   float candyUp = clamp( candyWorldN.y, -1.0, 1.0 );
@@ -136,12 +136,14 @@ function installIndirectLighting(high) {
   vec3 candySky = vec3( 0.56, 0.77, 1.00 );
   vec3 candyGround = vec3( 1.00, 0.65, 0.43 );
 
+  float candyFill = 1.0;
   #if NUM_HEMI_LIGHTS > 0
     // Použijeme odstín světla, nikoli znovu jeho plnou intenzitu.
     vec3 candySkyRaw = hemisphereLights[ 0 ].skyColor;
     vec3 candyGroundRaw = hemisphereLights[ 0 ].groundColor;
     float candySkyPeak = max( candySkyRaw.r, max( candySkyRaw.g, candySkyRaw.b ) );
     float candyGroundPeak = max( candyGroundRaw.r, max( candyGroundRaw.g, candyGroundRaw.b ) );
+    candyFill = clamp( candySkyPeak, 0.0, 1.0 );
     candySky = mix( candySky, candySkyRaw / max( candySkyPeak, 0.001 ),
       0.68 * smoothstep( 0.0, 0.12, candySkyPeak ) );
     candyGround = mix( candyGround, candyGroundRaw / max( candyGroundPeak, 0.001 ),
@@ -150,8 +152,14 @@ function installIndirectLighting(high) {
 
   // Směr prvního slunce je ve stejném prostoru jako geometryNormal.
   vec3 candySunView;
+  vec3 candyKey = ${SUN_COLOR};
+  float candyKeyStrength = 0.0;
   #if NUM_DIR_LIGHTS > 0
     candySunView = directionalLights[ 0 ].direction;
+    vec3 candyKeyRaw = directionalLights[ 0 ].color;
+    float candyKeyPeak = max( candyKeyRaw.r, max( candyKeyRaw.g, candyKeyRaw.b ) );
+    candyKey = candyKeyRaw / max( 0.001, candyKeyPeak );
+    candyKeyStrength = smoothstep( 0.0, 2.8, candyKeyPeak );
   #else
     candySunView = mat3( viewMatrix ) * ${SUN_DIRECTION};
   #endif
@@ -166,14 +174,14 @@ function installIndirectLighting(high) {
     0.30 + 0.58 * candySunSide );
 
   // Orientační okluze: spodní plochy a boky mají méně světla oblohy.
-  float candyOcclusion = 0.91 + 0.09 * max( candyUp, 0.0 )
-    - 0.105 * candyDown * candyDown;
+  float candyOcclusion = 0.80 + 0.20 * max( candyUp, 0.0 )
+    - 0.20 * candyDown * candyDown;
   reflectedLight.indirectDiffuse *= candyOcclusion;
 
   // Teplé světlo odražené od země.
   float candyBounce = candyDown * ( 0.55 + 0.45 * candyDown );
   reflectedLight.indirectDiffuse += material.diffuseColor
-    * candyGround * candyBounce * 0.115;
+    * candyGround * candyBounce * 0.10 * candyFill;
 
   // Fresnel bez pow: široký základ a jasnější úzký okraj.
   float candyEdge = 1.0 - clamp( dot( geometryNormal, geometryViewDir ), 0.0, 1.0 );
@@ -182,14 +190,35 @@ function installIndirectLighting(high) {
     ? 'candyEdge2 * ( 0.38 + 0.62 * candyEdge2 )'
     : 'candyEdge2 * candyEdge'};
 
-  float candyRimFacing = ( 0.36 + 0.64 * candySunSide )
-    * ( 0.72 + 0.28 * max( candyUp, 0.0 ) );
-  vec3 candyRimColor = mix( candySky, ${SUN_COLOR},
-    0.32 * candySunSide );
+  // Barevný odraz obzoru na straně odvrácené od slunce.
+  float candyHorizon = ( 1.0 - abs( candyUp ) ) * ( 1.0 - candySunSide );
+  reflectedLight.indirectDiffuse += material.diffuseColor * candySky * candyHorizon * 0.14;
 
-  reflectedLight.indirectDiffuse += candyRimColor
-    * mix( vec3( 1.0 ), material.diffuseColor, 0.20 )
-    * candyRim * candyRimFacing * ${high ? '0.34' : '0.29'};
+  // Odlesk oblohy se při otáčení kamery posouvá podle odraženého paprsku.
+  vec3 candyReflection = reflect( -geometryViewDir, geometryNormal );
+  float candyElevation = dot( candyReflection, viewMatrix[ 1 ].xyz );
+  float candyWindow = smoothstep( -0.07, 0.25, candyElevation )
+    * ( 1.0 - smoothstep( 0.35, 0.92, candyElevation ) );
+  float candyBack = max( 0.0, -dot( geometryViewDir, candySunView ) );
+  vec3 candyRimColor = candySky * ( 0.14 + 0.20 * candyFill ) * ( 0.65 + 0.55 * candySunSide )
+    + candyKey * candyKeyStrength * candyBack * candyBack * ( 0.16 + 0.40 * candySunSide );
+  #ifdef STANDARD
+    // U kovu je odlesk zbarvený materiálem. Mapa prostředí už obsahuje oblohu.
+    float candyGloss = 1.0 - material.roughness;
+    #ifdef USE_ENVMAP
+      candyGloss *= 0.56;
+    #endif
+    reflectedLight.indirectSpecular += candyGloss * (
+      candyRimColor * candyRim + candySky * candyFill * candyWindow
+      * material.specularColor * ( 0.26 + 0.88 * candyEdge2 ) );
+  #else
+    reflectedLight.indirectDiffuse += candyRimColor * candyRim
+      * mix( vec3( 1.0 ), material.diffuseColor, 0.28 );
+    #ifdef PHONG
+      reflectedLight.indirectSpecular += candySky * candyFill * candyWindow
+        * material.specularColor * material.specularStrength * ( 0.48 + candyEdge2 );
+    #endif
+  #endif
 }
 #endif
   `);
@@ -215,12 +244,10 @@ function installFog(low, high) {
     // Směr osy kamery ve světě: funguje také pro Basic, Points a Sprite.
     vec3 candyForward = -vec3( viewMatrix[ 0 ].z,
       viewMatrix[ 1 ].z, viewMatrix[ 2 ].z );
-    vec3 candyRay = candyForward;
     float candyWorldY = cameraPosition.y + candyForward.y * vFogDepth;
 
     #ifdef CANDY_HAS_LIGHT_GEOMETRY
       // Osvětlené materiály mají přesný paprsek i výšku fragmentu.
-      candyRay = ( -geometryViewDir ) * mat3( viewMatrix );
       candyWorldY = cameraPosition.y
         + ( geometryPosition * mat3( viewMatrix ) ).y;
     #endif
@@ -234,7 +261,10 @@ function installFog(low, high) {
       * fogFactor * ( 1.0 - fogFactor ) * 2.0, 0.0, 1.0 );
 
     // Aerosolový rozptyl směrem ke slunci.
-    float candySun = clamp( dot( candyRay, ${SUN_DIRECTION} ), 0.0, 1.0 );
+    float candySun = 0.0;
+    #if defined( CANDY_HAS_LIGHT_GEOMETRY ) && NUM_DIR_LIGHTS > 0
+      candySun = clamp( dot( -geometryViewDir, directionalLights[ 0 ].direction ), 0.0, 1.0 );
+    #endif
     float candySun2 = candySun * candySun;
     float candySun4 = candySun2 * candySun2;
     float candyGlare = ${high
@@ -242,7 +272,7 @@ function installFog(low, high) {
       : 'candySun4'};
 
     vec3 candyFogColor = mix( fogColor,
-      max( fogColor, ${SUN_COLOR} ), candyGlare * 0.54 );
+      max( fogColor, ${SUN_COLOR} ), candyGlare * 0.46 * ( 1.0 - candyFog ) );
     gl_FragColor.rgb = mix( gl_FragColor.rgb, candyFogColor, candyFog );
   }
   `);
@@ -257,10 +287,10 @@ function installToneMapping(low) {
   vec3 candyRGB = max( gl_FragColor.rgb, vec3( 0.0 ) );
 
   // Expozice a mírná kontrastní pata bez drcení tmavých barev.
-  candyRGB *= 1.12;
+  candyRGB *= 1.08;
   float candyPeak = max( candyRGB.r, max( candyRGB.g, candyRGB.b ) );
   float candyToe = smoothstep( 0.0, 0.46, candyPeak );
-  candyRGB *= 0.925 + 0.105 * candyToe;
+  candyRGB *= 0.84 + 0.22 * candyToe;
 
   // Dělené tónování: studené stíny, broskvová světla.
   float candyLight = smoothstep( 0.08, 0.95, candyPeak );

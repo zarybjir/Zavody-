@@ -248,7 +248,7 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   }
   // štít, plameny, magnet, vlna, želé gumy a předmět v ruce (bonusy.js)
   const {bubble,flame,wave,magnet,held,grip,orbit,cloud,frost}=kartBonus(g,body,wheels,jet,gripGlow(wheels));
-  const shadow=softKartShadow();
+  const shadow=softKartShadow(W4);
   g.scale.setScalar(KART_SCALE);
   return { jet, track:Math.abs(W4[2]), chassis, simple, scarf, lamps, tyreKey: simple+':'+color+':'+car, g, body, drv, head, steering, brakeLight, hero, seatPivot, wheels, sparks, stars, flame, wing, bubble, held, shadow, wave, magnet, grip, orbit, cloud, frost, up: new THREE.Vector3(0, 1, 0), spin: 0, roll: 0, pitch:0, suspension:0, prevSpeed:null, glide: 0 };
 }
@@ -558,9 +558,14 @@ export class View {
       // stín na povrchu pod autem – při skoku ukazuje, kam auto dopadne
       (k.trk||track).ground(x, y + 0.3, z, 0, Q);
       m.shadow.position.set(x + Q.nx * 0.05, Q.y + Q.ny * 0.05, z + Q.nz * 0.05);
-      m.shadow.quaternion.setFromUnitVectors(V.set(0, 0, 1), UP.set(Q.nx, Q.ny, Q.nz));
+      // Rovina masky XY leží na vozovce, její osa Y míří k zadní nápravě.
+      UP.set(Q.nx,Q.ny,Q.nz);
+      F.set(Math.sin(vy),0,Math.cos(vy));
+      LEFT.crossVectors(UP,F).normalize();
+      F.crossVectors(UP,LEFT);
+      m.shadow.quaternion.setFromRotationMatrix(M.makeBasis(LEFT,F,UP));
       const shadowScale=clamp(1+(y-Q.y)*.035,1,1.65);
-      m.shadow.scale.set(shadowScale*1.24,shadowScale*1.29,1);
+      m.shadow.scale.set(shadowScale*KART_SCALE,shadowScale*KART_SCALE,1);
       m.shadow.material.opacity=(this.shadows?.72:.82)*clamp(1-(y-Q.y)*.085,.10,1);
       if(this.world.arena){
         m.balloons?.forEach((b,j)=>{b.visible=j<k.lives;});

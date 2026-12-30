@@ -55,15 +55,15 @@ export const ATM = {
     "ground": 0xbc91c0, "hemi": 0.96, "sun": 2.45, "near": 70, "far": 510
   },
   "piskotova-louka": {
-    mist:0xc6f4ea,
+    mist:0xc6f4ea, direction:[.94,.57,.33], key:0xffe6c1, fill:0xc2ddff,
     "horizon": 16773335,
     "zenith": 4366303,
     "cloudTop": 16776435,
     "cloudBottom": 11848672,
     "glow": 16770477,
-    "ground": 14799014,
-    "hemi": 1.2,
-    "sun": 2.12,
+    "ground": 0xd69573,
+    "hemi": 1.05,
+    "sun": 2.85,
     "near": 145,
     "far": 760
   },

@@ -1,4 +1,5 @@
 // Moře: hladina shora i zespodu, dno a útes jako jedno výškové pole, obzor nad vodou i pod vodou a sluneční paprsky.
+import { atmosphereOf } from '../atmosphere-data.js';
 import { waterline } from './pena.js';
 import { farLast } from '../pozadi.js';
 import { TUBE, LIFT } from './tunel.js';
@@ -124,10 +125,12 @@ export function buildSea(kit) {
   bay.deep = [mesh(rays.geo(), rm, 'Paprsky')]; bay.deep[0].renderOrder = 4; bay.high = [];
 
   // ---------- kamera pod hladinou ----------
- const C = (h) => new T.Color(h), air = C(0xf4d9b4), sea = C(0x2cb6c4), abyss = C(0x0b5f9c), gut = C(0x5e1226), hemi0 = C(0xd3ecfa), hemi1 = C(0x9fe9f2), gr0 = C(0xd9d3c4), gr1 = C(0x2f9fb0);
+  // Nad mořem musí platit stejný profil jako při vstupu do závodu.
+  const day = atmosphereOf('limonadova-velryba', low ? 'low' : 'high');
+  const C = (h) => new T.Color(h), air = C(day.horizon), sea = C(0x2cb6c4), abyss = C(0x0b5f9c), gut = C(0x5e1226), hemi0 = C(day.fill), hemi1 = C(0x9fe9f2), gr0 = C(day.ground), gr1 = C(0x2f9fb0);
   root.userData.eye = (cam, view) => {
-    const u = under.value = sm(1.2, -3.5, cam.position.y), f = view.scene.fog, deep = sm(-3.5, -11.5, cam.position.y); f.color.copy(air).lerp(sea, u).lerp(abyss, u * deep * 0.9); f.near = 240 + (30 - 240) * u; f.far = 1150 + (270 + 60 * deep - 1150) * u; lift.value = 32 * u * sm(-4.5, -11, cam.position.y); view.scene.background?.copy?.(f.color);
-    view.hemi.color.copy(hemi0).lerp(hemi1, u); view.hemi.groundColor.copy(gr0).lerp(gr1, u); view.hemi.intensity = 0.9 + 0.55 * u; view.sun.intensity = 3.4 - 1.1 * u - 0.6 * u * deep; view.hemi.intensity -= 0.62 * u * deep; dusk.value = u * deep; { const c = cam.position, d = bay.uWay.value === 0 && c.y > 0 ? depth(toLocal(POSES[0], c.x, c.y, c.z)) : -1, want = d > 0 ? sm(0, 14, d) : 0; bay.inside.value = want; view.hemi.intensity *= 1 - 0.40 * want; view.sun.intensity *= 1 - 0.72 * want; f.color.lerp(gut, want); f.near += (55 - f.near) * want; f.far += (420 - f.far) * want; }
+    const u = under.value = sm(1.2, -3.5, cam.position.y), f = view.scene.fog, deep = sm(-3.5, -11.5, cam.position.y); f.color.copy(air).lerp(sea, u).lerp(abyss, u * deep * 0.9); f.near = day.near * (1 - u) + 30 * u; f.far = day.far * (1 - u) + (270 + 60 * deep) * u; lift.value = 32 * u * sm(-4.5, -11, cam.position.y); view.scene.background?.copy?.(f.color);
+    view.hemi.color.copy(hemi0).lerp(hemi1, u); view.hemi.groundColor.copy(gr0).lerp(gr1, u); view.hemi.intensity = day.hemi * .9 * (1 - u) + 1.45 * u; view.sun.intensity = day.sun * 1.07 * (1 - u) + (2.3 - .6 * deep) * u; view.hemi.intensity -= 0.62 * u * deep; dusk.value = u * deep; { const c = cam.position, d = bay.uWay.value === 0 && c.y > 0 ? depth(toLocal(POSES[0], c.x, c.y, c.z)) : -1, want = d > 0 ? sm(0, 14, d) : 0; bay.inside.value = want; view.hemi.intensity *= 1 - 0.40 * want; view.sun.intensity *= 1 - 0.72 * want; f.color.lerp(gut, want); f.near += (55 - f.near) * want; f.far += (420 - f.far) * want; }
     for (const o of bay.deep) o.visible = cam.position.y < 0;   // podmořský svět až po ponoření kamery, jinak by vyčníval nad hladinu
      for (const o of bay.high) o.visible = cam.position.y > -0.4;
   };

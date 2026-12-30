@@ -42,8 +42,32 @@ export function fallbackKartGeo(car,color){
  fallbackCache.set(key,g);return g;
 }
 
-export function softKartShadow(){
- return new THREE.Mesh(new THREE.CircleGeometry(1.40,24),contactShadow(.43));
+// Půdorys auta v lokálních souřadnicích. Maska je společná pro stejný rozchod kol.
+const footprints = new Map();
+export function softKartShadow(wheels){
+ const material=contactShadow(.43);
+ if(!wheels)return new THREE.Mesh(new THREE.CircleGeometry(1.40,24),material);
+ const key=wheels.join(',');
+ if(!footprints.has(key)){
+   const size=96, pixels=new Uint8Array(size*size*4);
+   const [xf,zf,xr,zr]=wheels;
+   for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+     const x=Math.abs((i+.5)/size-.5)*3, z=(.5-(j+.5)/size)*3;
+     const chassis=.87*Math.exp(-((x/.85)**4+(z/.86)**4));
+     const tyre=(a,b)=>Math.exp(-(((x-a)/.29)**2+((z-b)/.38)**2));
+     const contact=tyre(xf,zf)+tyre(xr,zr);
+     const k=(j*size+i)*4;
+     pixels[k]=pixels[k+1]=pixels[k+2]=255;
+     pixels[k+3]=Math.round(255*Math.min(1,chassis+contact));
+   }
+   const map=new THREE.DataTexture(pixels,size,size);
+   map.magFilter=map.minFilter=THREE.LinearFilter;
+   map.needsUpdate=true;
+   footprints.set(key,map);
+ }
+ material.map=footprints.get(key);
+ material.color.setHex(0x211323);
+ return new THREE.Mesh(new THREE.PlaneGeometry(3,3),material);
 }
 
 // Plamen přechází z horkého jádra do průsvitné špičky.
