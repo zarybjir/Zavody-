@@ -1,9 +1,10 @@
 {
-  "build": 186,
-  "version": "1.32.0",
+  "build": 187,
+  "version": "1.33.0",
   "date": "2026-12-26",
   "notes": [
-    "Záznam závodu běží jako přenos: kamery u trati, vrtulník a záběry jedoucí s autem",
-    "Při přehrávání lze vybrat sledované auto, kameru a rychlost včetně zpomalení"
+    "Limonádová velryba: světlo zapadajícího slunce, pěna kolem trupu a živější pohled očí",
+    "Nové osvětlení a odlesky na všech tratích, stíny pod auty podle tvaru podvozku",
+    "Srst jezdců, lesk polevy a matnější pneumatiky; na vysokou kvalitu jemná záře a hladší hrany"
   ]
 }

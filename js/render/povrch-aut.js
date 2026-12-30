@@ -24,8 +24,10 @@ const plush = `
   outgoingLight*=1.+hair*detail*(strand*.068+tuft*.044);
   outgoingLight*=.69+.31*smoothstep(.03,.44,p.y);
   float lightSide=smoothstep(-.55,.65,worldN.y);
-  outgoingLight*=mix(vec3(.64,.56,.58),vec3(1.11,1.04,.98),lightSide);
-  outgoingLight+=mix(skyTint,vec3(1.,.77,.49),lightSide)*rim*(.12+.40*hair)
+  // Světlá srst (králíček, panda) zůstává bílá i ve stínu.
+  float pale=smoothstep(.42,.72,min(base.r,min(base.g,base.b)));
+  outgoingLight*=mix(mix(vec3(.64,.56,.58),vec3(1.16,1.12,1.10),pale),vec3(1.11,1.04,.98),lightSide);
+  outgoingLight+=mix(skyTint,vec3(1.,.77,.49),lightSide)*mix(base,vec3(1.),.30)*rim*(.10+.24*hair)
                  *(.82+.18*strand*detail);
   float catchlight=smoothstep(.975,.998,dot(refl,normalize(vec3(.44,.8,.36))));
   outgoingLight+=(1.-hair)*skyTint*catchlight*.36;
@@ -44,7 +46,7 @@ const confection = `
   outgoingLight*=1.+(flake-.5)*detail*(.036+.22*baked);
   float seat=1.-smoothstep(.22,.58,length(vModelPoint.xz-vec2(0.,uSeat)));
   outgoingLight*=1.-.40*seat*under;
-  outgoingLight+=skyTint*coat*(windowBand*.19+narrow*.042*cloud)*(.42+.58*edge);
+  outgoingLight+=skyTint*coat*mix(base,vec3(1.),.45)*(windowBand*.17+narrow*.042*cloud)*(.42+.58*edge);
   outgoingLight+=coat*rim*mix(vec3(1.,.47,.24),skyTint,under)*.28;
 `;
 

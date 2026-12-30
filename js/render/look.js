@@ -215,8 +215,10 @@ function installIndirectLighting(high) {
     reflectedLight.indirectDiffuse += candyRimColor * candyRim
       * mix( vec3( 1.0 ), material.diffuseColor, 0.28 );
     #ifdef PHONG
+      // Odlesk přebírá barvu materiálu; tmavá čokoláda ani silnice tak nešednou a pilíře nezbělají.
       reflectedLight.indirectSpecular += candySky * candyFill * candyWindow
-        * material.specularColor * material.specularStrength * ( 0.48 + candyEdge2 );
+        * min( material.specularColor, vec3( 0.4 ) ) * material.specularStrength
+        * mix( material.diffuseColor, vec3( 1.0 ), 0.16 + 0.22 * candyEdge2 ) * ( 0.22 + 0.60 * candyEdge2 );
     #endif
   #endif
 }

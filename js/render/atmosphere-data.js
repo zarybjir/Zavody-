@@ -21,7 +21,7 @@ export const ATM = {
   },
   'limonadova-velryba':{
     horizon:0xf4d9b4,zenith:0x52a0e1,cloudTop:0xfff1dc,cloudBottom:0xd9b9b4,
-    glow:0xffd9a0,ground:0x9ea0bc,key:0xffddb1,fill:0xc2e3ff,hemi:.88,sun:3.65,near:205,far:1000,direction:[.36,.62,-.89]
+    glow:0xffd9a0,ground:0xd6b4ae,key:0xffddb1,fill:0xd2e2f4,hemi:1.0,sun:3.65,near:205,far:1000,direction:[.36,.62,-.89]
   },
   'zmrzlinovy-pohar': {
     horizon:0x9fe5fa,zenith:0x3e70df,cloudTop:0xfff4e3,cloudBottom:0xb1a3e4,
