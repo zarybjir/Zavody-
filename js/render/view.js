@@ -1,3 +1,4 @@
+import { finishToy } from './povrch-aut.js';
 import { finishFrame } from './dosvit.js';
 import { ringPush } from '../sim/cukrovar.js';
 import { dressKarts, updateSyrup } from './cukrovar/kart-sirup.js';
@@ -104,10 +105,10 @@ function seated(name,src){
     seatedGeos.set(name,g); }
   return seatedGeos.get(name);
 }
-function toyModel(name,color=null){
+function toyModel(name,color=null,seat=-.068){
   const src=Assets.models[name]?.getObjectByProperty('isMesh',true); if(!src)return null;
   const id=name+':'+color+':'+GLOSS, body=!name.startsWith('jezdec');
-  if(!toyMats.has(id)){ const mat=new (GLOSS?THREE.MeshPhongMaterial:THREE.MeshLambertMaterial)({map:src.material.map,emissiveMap:src.material.map,emissive:0x4a4a4a,...(GLOSS?{shininess:body?46:12,specular:body?0x554a50:0x1a1618}:{})}); mat.userData.toy=id; mat.userData.keep=true; toyMats.set(id,color===null?mat:tinted(mat,color)); }
+  if(!toyMats.has(id)){ const mat=new (GLOSS?THREE.MeshPhongMaterial:THREE.MeshLambertMaterial)({map:src.material.map,emissiveMap:src.material.map,emissive:0x4a4a4a,...(GLOSS?{shininess:body?46:12,specular:body?0x554a50:0x1a1618}:{})}); mat.userData.toy=id; mat.userData.keep=true; toyMats.set(id,finishToy(color===null?mat:tinted(mat,color),name,seat)); }
   const m=new THREE.Mesh(body?src.geometry:seated(name,src.geometry),toyMats.get(id)); m.userData.shared=true; m.name=name; return m;
 }
 // vlastní kopie sdíleného materiálu pro jedno auto (místní světlo); clone() nepřenáší úpravu shaderu s barvou polevy
@@ -171,7 +172,7 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   // Košíček: dort v papírovém košíčku, příchuť podle jezdce; jezdec: plyšové zvířátko v celku (bez modelů původní tvary)
   // Ostatní auta: vlastní model s úchyty v kart-fit.js, poleva aut 1–5 má barvu jezdce.
   const spec=FIT[prize||car], muffin=car===0 && !prize ? toyModel('muffin-'+look.id) : null, toy=toyModel('jezdec-'+look.id);
-  const shell=muffin || spec && toyModel(spec.model,spec.tint?color:null);
+  const shell=muffin || spec && toyModel(spec.model,spec.tint?color:null,spec.driver-spec.dz);
   const p0=muffin&&probe(muffin), fit=!shell ? null : spec || {seat:SEAT[0],driver:-.112,wheels:[.73,.5,.67,-.47],wheel:[p0.rim+.07,.37,.8],brake:[.29,.52,p0.back],lamps:p0.wall,jet:p0.jet};
   let chassis = shell;
   if(shell){
@@ -221,7 +222,7 @@ export function buildKart(look, car = look.id % 2, hero = true, standalone = fal
   const W4=fit?.wheels||[.74,.6,.74,-.6];
   const wheels = [[W4[0], W4[1]], [-W4[0], W4[1]], [W4[2], W4[3]], [-W4[2], W4[3]]].map(([x, z]) => {
     const piv = new THREE.Group(); piv.position.set(x, 0.4, z); body.add(piv);
-    const rubber=skinMat(new THREE.MeshPhongMaterial({vertexColors:true,shininess:31,specular:0x393146}),'sponge');
+    const rubber=skinMat(new THREE.MeshPhongMaterial({vertexColors:true,shininess:22,specular:0x252031}),'sponge');
     const w=standalone?fitted(tyre(simple,color,car),piv,rubber):new THREE.Object3D();piv.add(w);   // v závodě kreslí kola instancované sítě (View.tyres), ve výstavní scéně vlastní
     piv.scale.x=Math.sign(x);
     return { piv, w, front: z > 0, side:Math.sign(x) };
@@ -431,7 +432,7 @@ export class View {
     for(const key of kinds)for(const side of [1,-1]){
       const list=[];for(const m of this.karts)if(m.tyreKey===key)for(const w of m.wheels)if(w.side===side)list.push(w.w);
       if(!list.length)continue;
-      const mesh=new THREE.InstancedMesh(tyreGeo(key,side),this.tyreMat||(this.tyreMat=skinMat(new THREE.MeshPhongMaterial({vertexColors:true,shininess:31,specular:0x393146}),'sponge')),list.length);
+      const mesh=new THREE.InstancedMesh(tyreGeo(key,side),this.tyreMat||(this.tyreMat=skinMat(new THREE.MeshPhongMaterial({vertexColors:true,shininess:22,specular:0x252031}),'sponge')),list.length);
       mesh.userData.list=list;mesh.frustumCulled=false;mesh.castShadow=this.shadows;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.scene.add(mesh);this.tyres.push(mesh);
     }

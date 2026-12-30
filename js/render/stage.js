@@ -137,6 +137,7 @@ export class Stage {
     const ceremony=this.reduced?1:Math.min(1,this.celebration/1.65);
     this.karts.forEach((m, i) => {
       m.g.rotation.y = TURN + (angle!=null ? angle*Math.PI/180 : pick ? Math.sin(t * 0.7) * 0.12 : Math.sin(t * 0.9 + i * 2) * 0.06);   // auto je pootočené o 30°, aby byla přes příď vidět hlava zvířátka, a lehce se pohupuje
+      m.shadow.quaternion.copy(m.g.quaternion); m.shadow.rotateX(-Math.PI/2); m.shadow.scale.setScalar(m.g.scale.x);
       m.g.position.y = m.y0 + (!pick && i === 0 ? Math.abs(Math.sin(t * 3.2)) * 0.22 : 0);
       m.head.rotation.y=.17*Math.sin(t*1.6+i);
       m.head.rotation.x=.034*Math.sin(t*2.7+i);
