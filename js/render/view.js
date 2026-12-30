@@ -1,3 +1,4 @@
+import { finishFrame } from './dosvit.js';
 import { ringPush } from '../sim/cukrovar.js';
 import { dressKarts, updateSyrup } from './cukrovar/kart-sirup.js';
 import { EDGE } from '../sim/track.js';
@@ -357,6 +358,7 @@ export class View {
     const hemi = this.hemi = new THREE.HemisphereLight(0xffffff, 0xe7c2b2, quality === 'low' ? 1.42 : 1.15); scene.add(hemi);
     const sun = this.sun = new THREE.DirectionalLight(0xfff0d2, quality === 'low' ? 1.96 : 2.22); sun.position.set(0.5, 1, 0.3); scene.add(sun, sun.target);
     // skutečné stíny jen při vysoké kvalitě: auta a objekty vrhají stín na trať v okolí kamery
+    this.finish = quality === "high" ? finishFrame() : null;
     this.shadows = quality === 'high'; renderer.shadowMap.enabled = this.shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if (this.shadows) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = c.bottom = -38; c.right = c.top = 38; c.near = 10; c.far = 220; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; }
     this.track = null; this.trackMesh = null; this.decor = null;
@@ -636,5 +638,6 @@ export class View {
       centerSky(this.skyDome, cc.cam); R.render(this.scene, cc.cam);
     });
     aim();
+    if(n===1 && this.detailLevel===0)this.finish?.(R);
   }
 }
