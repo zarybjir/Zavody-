@@ -70,7 +70,16 @@ export const TUNE_DEF = [
   ['rescueT', 1, 0, 3, 'stání po návratu na trať (s)'],
   ['kartBounce', 0.3, 0, 1, 'odraz při srážce aut'],
 ];
-export const TUNE = Object.fromEntries(TUNE_DEF.map((r) => [r[0], r[1]]));
+const defaults = Object.fromEntries(TUNE_DEF.map((r) => [r[0], r[1]]));
+export const TUNE = { ...defaults };
+
+// Profil patří jednomu závodu. Původní tabulku nemění ani načtení záznamu.
+export function raceTune(handling) {
+  if (handling !== 'sport') return TUNE;
+  return { ...defaults, sport: true, steerRate: 14, returnRate: 19, turnFade: .72,
+    grip: 14, driftGrip: 6, driftMin: .08, driftFade: .43, mt1: .55, mtBoost1: .45,
+    spinDuration: .7 };
+}
 
 // ---------- Rychlostní třídy ----------
 // Třída násobí maximální rychlost a zrychlení; zatáčení a brzdy zůstávají, takže ve vyšší třídě už zatáčky nejdou

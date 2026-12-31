@@ -1,15 +1,33 @@
 // ---------- Vývojový panel (?dev=1): ladění jízdního modelu posuvníky ----------
 // Mění hodnoty v objektu TUNE za běhu. Rozladěné hodnoty si pamatuje v localStorage (klíč zavody-tune) a používá
 // je jen ve vývojovém režimu. Tlačítko „Kopírovat“ dá změněné hodnoty do schránky – ty se pak přepíší do tune.js.
-import { TUNE, TUNE_DEF, SURF } from '../sim/tune.js';
+import { raceTune, TUNE_DEF as schema, SURF } from '../sim/tune.js';
 import { mtLevel } from '../sim/kart.js';
 
-const KEY = 'zavody-tune';
-const changed = () => Object.fromEntries(TUNE_DEF.filter((r) => TUNE[r[0]] !== r[1]).map((r) => [r[0], TUNE[r[0]]]));
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(changed())); } catch (e) { /* bez úložiště jen do zavření */ } };
-
-// getWorld = funkce vracející právě běžící svět (při novém závodě se mění)
+// Posuvníky upravují jen aktivní model a při změně světa se znovu navážou.
 export function initDev(getWorld) {
+  let world, tick;
+  function refresh() {
+    if (getWorld() !== world) {
+      world = getWorld();
+      document.getElementById('dev')?.remove();
+      tick = panel(world);
+    }
+    tick();
+  }
+  refresh();
+  return refresh;
+}
+
+function panel(world) {
+  const TUNE = world.T;
+  const KEY = TUNE.sport ? 'zavody-tune-sport' : 'zavody-tune';
+  const sport = raceTune('sport');
+  const TUNE_DEF = TUNE.sport ? schema.map(([key,,min,max,name]) =>
+    [key,sport[key],Math.min(min,sport[key]),max,name]) : schema;
+  const changed = () => Object.fromEntries(TUNE_DEF.filter((r) => TUNE[r[0]] !== r[1]).map((r) => [r[0], TUNE[r[0]]]));
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(changed())); } catch (e) { /* bez úložiště jen do zavření */ } };
+
   try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const r of TUNE_DEF) if (typeof s[r[0]] === 'number') TUNE[r[0]] = Math.min(r[3], Math.max(r[2], s[r[0]])); } catch (e) { /* výchozí hodnoty */ }
   const el = document.createElement('div'); el.id = 'dev';
   el.innerHTML = '<button id="devT">Ladění</button><div id="devB" hidden><pre id="devS"></pre><div id="devL"></div>'
@@ -33,7 +51,7 @@ export function initDev(getWorld) {
   const stat = $('devS');
   return () => {
     if ($('devB').hidden) return;
-    const k = getWorld().karts[0];
+    const k = world.karts[0];
     stat.textContent = `vpřed ${k.vf.toFixed(1)} m/s  bokem ${k.vr.toFixed(1)} m/s  ${k.ground ? SURF[k.surf].name : 'vzduch ' + k.airT.toFixed(2) + ' s'}\n`
       + `drift ${k.drift} nabití ${k.charge.toFixed(2)} s (úroveň ${mtLevel(k, TUNE)})  zrychlení ${Math.max(0, k.boostT).toFixed(2)} s\n`
       + `trať s = ${k.prog.toFixed(0)} m  odchylka ${k.d.toFixed(1)} m  výška ${k.y.toFixed(1)} m`;

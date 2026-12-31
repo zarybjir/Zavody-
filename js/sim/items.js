@@ -90,7 +90,9 @@ export class Items {
     if (race) { const left = race.laps * this.track.len - k.dist; if (left > 0 && left < FINISH_SAFE) return false; }
     if (k.shield > 0) { k.shield = 0; k.safeT = 0.6; this.stat.blocked++; return false; }
     if (k.item === 4) { k.item = 0; k.safeT = 0.6; k.blockT = 0.6; this.stat.blocked++; return false; }   // lízátko v ruce zásah zachytí samo
-    k.spinT = SPIN; k.safeT = SPIN + SAFE; k.vx *= 0.4; k.vz *= 0.4; k.boostT = 0; k.drift = 0; k.charge = 0; k.hits = (k.hits || 0) + 1; this.stat.hits++; k.fish = Math.max(0, k.fish - 3);
+    const T = race?.world?.T, keep = T?.sport ? .55 : .4;
+    k.spinT = T?.spinDuration || SPIN; k.safeT = k.spinT + SAFE;
+    k.vx *= keep; k.vz *= keep; k.boostT = 0; k.drift = 0; k.charge = 0; k.hits = (k.hits || 0) + 1; this.stat.hits++; k.fish = Math.max(0, k.fish - 3);
     return true;
   }
 

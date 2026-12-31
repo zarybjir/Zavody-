@@ -42,17 +42,18 @@ export function slideWall(k,nx,nz,v,T){
 
 // V závětří konkrétního auta se připraví výjezd do strany.
 // Ztráta kontaktu kvůli skoku, brzdění nebo nárazu turbo nespustí.
-export function draft(k,karts,c,dt){
+export function draft(k,karts,c,dt,sport=false){
   k.draftWait=Math.max(0,k.draftWait-dt);
-  if(!k.draftWait && k.ground && k.rib>=0 && !k.spinT && !k.resT && k.boostT<=0 &&
+  if(!k.draftWait && k.ground && k.rib>=0 && (sport ? k.spinT<=0 : !k.spinT) && !k.resT && k.boostT<=0 &&
      k.vf>14 && !c.brake && (c.gas>.5||k.autoGas) && !k.contactT){
-    let best=14,lead=null;
+    const reach=sport?18:14;
+    let best=reach,lead=null;
     for(const o of karts){
       if(o===k||!o.ground||o.resT>0||o.spinT>0||o.vf<14||o.rib!==k.rib||
          Math.abs(k.y-o.y)>2.5||Math.cos(o.yaw-k.yaw)<.93)continue;
       const x=o.x-k.x,z=o.z-k.z,s=Math.sin(o.yaw),f=Math.cos(o.yaw);
       const gap=x*s+z*f,offset=x*f-z*s,side=Math.abs(offset);
-      if(gap<2.5||gap>14)continue;
+      if(gap<2.5||gap>reach)continue;
       // Při prudkém vybočení se předek natočí dřív, než střed auta opustí stopu.
       // Počítáme i boční rychlost, samotné otočení volantu nestačí.
       const outward=-(k.vx*f-k.vz*s)*Math.sign(offset);
@@ -61,13 +62,16 @@ export function draft(k,karts,c,dt){
         k.boostT=.52;k.draftWait=2;k.draft=0;k.draftId=-1;
         return;
       }
-      if(side<=1.65 && gap<best){best=gap;lead=o;}
+      if(side<=(sport?2.05:1.65) && gap<best){best=gap;lead=o;}
     }
     if(lead){
       k.draft=Math.min(1,(lead.id===k.draftId?k.draft:0)+dt/.65);
       k.draftId=lead.id;
+      if(sport)k.draftGrace=.14;
       return;
     }
+    // Krátké vybočení zachová nabití, ale zrychlit lze jen za stejným autem.
+    if(sport && k.draftGrace>0){k.draftGrace-=dt;return;}
   }
   k.draft=0;k.draftId=-1;
 }

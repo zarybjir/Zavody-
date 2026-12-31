@@ -1,7 +1,8 @@
 // ---------- Uložené časovky: nejlepší čas, medaile a záznam jízdy pro ducha ----------
 import { Run } from '../sim/casovka.js';
 const KEY = 'zavody.casovka.v1', GHOST = 'zavody.duch.v1/';
-export const trialKey = ({ track, course, cls }) => [track, course, cls].join('/');
+import { recordKey as trialKey } from './records.js';
+export { trialKey };
 
 export class Trials {
   constructor(store) {

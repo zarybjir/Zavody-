@@ -9,6 +9,7 @@ const AUTA = ['košíček', 'kobliha', 'roláda', 'dortík', 'makronka', 'kornou
 const btn = (key, name, def) => ({ key, cat: 'pad', name, type: 'range', min: 0, max: 16, step: 1, def, names: BTN, wrap: true });
 export const SCHEMA = [
   { key: 'cls', cat: 'hra', name: 'Rychlostní třída', type: 'pick', opts: ['detska', 'stredni', 'rychla', 'zavodni'], def: 'stredni' },   // viz CLASSES v js/sim/tune.js
+  { key: 'handling', cat: 'hra', name: 'Jízdní model', type: 'pick', opts: ['classic', 'sport'], names: { classic: 'Původní', sport: 'Svižný' }, def: 'classic' },
   { key: 'laps', cat: 'hra', name: 'Počet kol', type: 'range', min: 1, max: 9, step: 1, def: 3 },
   { key: 'opp', cat: 'hra', name: 'Soupeři', type: 'range', min: 0, max: 7, step: 1, def: 7 },
   { key: 'intro', cat: 'hra', name: 'Přelet před závodem', type: 'bool', def: true },

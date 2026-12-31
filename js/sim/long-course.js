@@ -84,8 +84,17 @@ function distance(r,p){
   }
   return s;
 }
-const cache=new WeakMap();
-export function longCourse(def){
+// Kratší část hlavní trasy k objetí. Vstupy i výjezdy leží na skutečných
+// bodech okruhu, aby hráč i AI projížděli stejnou odbočkou.
+const sportCuts = {
+  zkusebni: [3,6,[-179,33,-291],[-156,31,-333]],
+  'piskotova-louka': [4,7,[-62,9,-302],[-126,13,-310]],
+  'pernikove-mestecko': [2,5,[112,10,-212],[86,6,-245]]
+};
+const originalCache=new WeakMap(), sportCache=new WeakMap();
+export function longCourse(def, handling){
+  const variant = handling === 'sport' && sportCuts[def.id];
+  const cache = variant ? sportCache : originalCache;
   if(def.extend){if(!cache.has(def))cache.set(def,def.extend());return cache.get(def);}
   const plan=routes[def.id];
   if(!plan||def.extension)return def;
@@ -104,10 +113,10 @@ export function longCourse(def){
   const objects=def.objects.filter(o=>o.rib || o.s===undefined || o.s<=start || o.s>=end).map(o=>o.rib||o.s===undefined?o:{...o,s:shift(o.s),...(o.s1===undefined?{}:{s1:shift(o.s1)})});
   const branches=[...(def.branches||[])];
   if(cut){
-    const [i,j,...via]=cut;
+    const [i,j,...via]=variant || cut;
     const join=k=>{const [x,y,z]=path[k];return [x,y-.08,z];};
     branches.push({id:'spojka',ai:[.08,.82],points:[join(i),...via,join(j)].map(p=>({p,w:12,bridge:false,L:'curb',R:'curb'}))});
-    objects.push({t:'boost',rib:'spojka',s:26,d:0,w:6});
+    if(!variant)objects.push({t:'boost',rib:'spojka',s:26,d:0,w:6});
   }
   for(let s=a+85;s<b-50;s+=225)objects.push({t:'items',s,n:5},{t:'fish',s:s+36,d:3,n:4});
   for(let i=1;i<path.length-1;i+=4)objects.push({t:'boost',s:distance(m,path[i]),d:i%8===1?3:-3,w:4,len:8});

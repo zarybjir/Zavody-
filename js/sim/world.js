@@ -71,7 +71,11 @@ export class World {
       const k = this.karts[i], c = this.ctl[i];
       if (this.auto[i]) {
         aiDrive(this, i);
-        const band = ref > -1e8 ? 1 + Math.max(-1, Math.min(1, (ref - k.dist) / 100)) * 0.06 * this.catchup : 1;
+        // Na krátké vzdálenosti rozhoduje stopa. Větší mezery stahujeme pozvolna.
+        const gap = ref - k.dist;
+        const band = ref <= -1e8 ? 1 : this.T.sport
+          ? 1 + Math.tanh(gap / 75) * (gap > 0 ? .13 : .085) * this.catchup
+          : 1 + Math.max(-1, Math.min(1, gap / 100)) * 0.06 * this.catchup;
         k.spd = C.speed * this.ai[i].top * band;
         k.acc = C.accel * (1 + this.ai[i].expert*.12);
       } else {
@@ -106,7 +110,7 @@ export class World {
       if (this.ways) waysUpdate(this.ways, this.karts, this.time);
       this.collideKarts();
       this.items.step(this, STEP);
-      if(this.race)for(let i=0;i<n;i++)draft(this.karts[i],this.karts,this.ctl[i],STEP);
+      if(this.race)for(let i=0;i<n;i++)draft(this.karts[i],this.karts,this.ctl[i],STEP,this.T.sport);
     }
     this.tick++;
     this.props.step(this.karts, this.T, this.tick * STEP, STEP);

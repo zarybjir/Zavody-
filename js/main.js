@@ -19,7 +19,7 @@ import { DynRes } from './core/dynres.js';
 import { installLook } from './render/look.js';
 import { AdaptiveDetail,frameSummary,gridScale } from './render/performance-data.js';
 import { World, DRIVERS } from './sim/world.js';
-import { TUNE, CLASSES, classIndex } from './sim/tune.js';
+import { raceTune, CLASSES, classIndex } from './sim/tune.js';
 import { place } from './sim/kart.js';
 import { autoDrive, SKILL } from './sim/ai.js';
 import { Trial, LAPS, MEDALS, OWN } from './sim/casovka.js';
@@ -121,9 +121,9 @@ function start(replay = false) {
     if(d>=8)return d-2;
     return i<hum ? d : (d+1)%6;
   });
-  const cfg = replay ? last.cfg : { cls, drivers, cars, items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), fish: S.fish, humans: hum, assist: AUTO ? [] : players.map((p) => !!p.assist), autoGas: AUTO ? [] : players.map((p) => !!p.autoGas), easyTurn: AUTO ? [] : players.map((p) => !!p.easyTurn), split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
+  const cfg = replay ? last.cfg : { handling: arena ? 'classic' : S.handling, cls, drivers, cars, items: ARGS.has('predmety') ? +ARGS.get('predmety') : SCHEMA.find((x) => x.key === 'items').opts.indexOf(S.items), fish: S.fish, humans: hum, assist: AUTO ? [] : players.map((p) => !!p.assist), autoGas: AUTO ? [] : players.map((p) => !!p.autoGas), easyTurn: AUTO ? [] : players.map((p) => !!p.easyTurn), split: S.split, n: FREE ? 1 : Math.min(8, hum + S.opp), laps: S.laps, skill: SKILL[S.diff], catchup: S.catchup, seed: seed++ };
   if(cup){
-    if(!cup.roster)cup.roster={drivers:cfg.drivers,cars:cfg.cars,n:cfg.n,cls:cfg.cls,laps:cfg.laps,skill:cfg.skill,items:cfg.items,fish:cfg.fish};
+    if(!cup.roster)cup.roster={handling:cfg.handling,drivers:cfg.drivers,cars:cfg.cars,n:cfg.n,cls:cfg.cls,laps:cfg.laps,skill:cfg.skill,items:cfg.items,fish:cfg.fish};
     Object.assign(cfg,cup.roster);
   }
   if(arena){cfg.n=Math.max(2,cfg.n);cfg.items=0;cfg.fish=false;}
@@ -132,12 +132,12 @@ function start(replay = false) {
   if(!replay)cfg.course=cup?.course??S.course;
   const baseTrack = arena ? ARENAS[fieldIndex] : cup ? TRACKS[cup.track] : TRACKS[replay ? last.cfg.track : ARGS.get('trat') || S.trat] || zkusebni;
   if(!replay && baseTrack.single)cfg.course='long';   // trať s jedinou délkou má jedny rekordy
-  const trackDef = arena || cfg.course==='classic' ? baseTrack : longCourse(baseTrack);
+  const trackDef = arena || cfg.course==='classic' ? baseTrack : longCourse(baseTrack, cfg.handling);
   const track = world && world.track.def === trackDef ? world.track : undefined;   // stejná trať se staví jen jednou
-  world = new World(trackDef, cfg.n, TUNE, cfg.cls, FREE ? { track, cars: cfg.cars, drivers: cfg.drivers } : { track, cars: cfg.cars, drivers: cfg.drivers, assist: cfg.assist, autoGas: cfg.autoGas, easyTurn: cfg.easyTurn, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
+  world = new World(trackDef, cfg.n, raceTune(cfg.handling), cfg.cls, FREE ? { track, cars: cfg.cars, drivers: cfg.drivers } : { track, cars: cfg.cars, drivers: cfg.drivers, assist: cfg.assist, autoGas: cfg.autoGas, easyTurn: cfg.easyTurn, items: cfg.items, fish: cfg.fish, race: true, laps: cfg.laps, ai: cfg.n - (AUTO ? 0 : cfg.humans), skill: cfg.skill, catchup: cfg.catchup, seed: cfg.seed,
     arena, record: !arena && !cup && !replay, replay: replay ? last.rec : null });
   if(solo){
-    const row={track:trackDef.id,course:cfg.course,cls:cfg.cls};
+    const row={handling:cfg.handling,track:trackDef.id,course:cfg.course,cls:cfg.cls};
     if(!replay)cfg.rival={own:trials.own(row,world.track.len),medal:trials.get(row).medal};   // záznam se přehraje proti stejným duchům
     world.trial=new Trial(world,{...cfg.rival,show:S.ghosts});
   }
@@ -223,13 +223,13 @@ function openStart(){
 }
 function quick(){
   menu.open('quick','Rychlý závod',[
-    {label:'Spustit závod',act:()=>start()},option('trat'),option('course'),option('cls'),option('diff'),option('laps'),
+    {label:'Spustit závod',act:()=>start()},option('trat'),option('course'),option('handling'),option('cls'),option('diff'),option('laps'),
     option('opp'),lobbyRow(quick),assistRow(quick),backHome()
   ]);
   menu.preview=()=>{
-    const def=TRACKS[Settings.data.trat],long=longCourse(def),e=long.extension,full=Settings.data.course==='long';
+    const def=TRACKS[Settings.data.trat],long=longCourse(def, Settings.data.handling),e=long.extension,full=Settings.data.course==='long';
     const id=Settings.data.trat, km=((def.single?def.single.length:full?e.length:e.oldLength)/1000).toFixed(2).replace('.',',');
-    const rec=records.get({track:id,course:def.single?'long':Settings.data.course,cls:classIndex(Settings.data.cls)});
+    const rec=records.get({handling:Settings.data.handling,track:id,course:def.single?'long':Settings.data.course,cls:classIndex(Settings.data.cls)});
     const best=rec.best?`<small>Rekord kola · ${fmtTime(rec.best)} ${medals[rec.medal]}</small>`:'';
     return trackArt(id)+`<div class="track-info"><div><strong>${NAMES[id]}</strong>
       <small>${def.single?def.single.name:full?e.name:'Původní okruh'} · ${km} km</small>${best}</div>${previewRoute(full?long:def)}</div>`;
@@ -239,11 +239,11 @@ function quick(){
 // časovka: dvě kola bez soupeřů proti duchům medailí a vlastního rekordu
 function timeTrial(){
   menu.open('trial','Časovka',[
-    {label:'Spustit časovku',act:()=>{trial=true;start();}},option('trat'),option('course'),option('cls'),option('ghosts'),assistRow(timeTrial),backHome()
+    {label:'Spustit časovku',act:()=>{trial=true;start();}},option('trat'),option('course'),option('handling'),option('cls'),option('ghosts'),assistRow(timeTrial),backHome()
   ],'','Dvě kola bez soupeřů a předmětů. Medaili získá čas lepší než její duch.');
   menu.preview=()=>{
-    const id=Settings.data.trat,def=TRACKS[id],long=longCourse(def),full=def.single||Settings.data.course==='long';
-    const row=trials.get({track:id,course:full?'long':'classic',cls:classIndex(Settings.data.cls)});
+    const id=Settings.data.trat,def=TRACKS[id],long=longCourse(def, Settings.data.handling),full=def.single||Settings.data.course==='long';
+    const row=trials.get({handling:Settings.data.handling,track:id,course:full?'long':'classic',cls:classIndex(Settings.data.cls)});
     return trackArt(id)+`<div class="track-info"><div><strong>${NAMES[id]}</strong>
       <small>${row.time?'Nejlepší čas · '+fmtTime(row.time):'Zatím bez času'}</small>
       <small>${row.medal?'Medaile · '+MEDALS[row.medal-1].name:'Zatím bez medaile'}</small></div>${previewRoute(full?long:def)}</div>`;
@@ -274,7 +274,7 @@ function championship(){
   menu.open('cup','Grand Prix',[
     {label:'Odstartovat pohár',act:()=>{cup=new Cup(cupIndex);cup.course=Settings.data.course;start();}},
     {label:'Pohár',value:()=>CUPS[cupIndex].name,step:d=>{cupIndex=(cupIndex+d+CUPS.length)%CUPS.length;}},
-    option('course'),option('cls'),option('diff'),option('laps'),option('opp'),lobbyRow(championship),backHome()
+    option('course'),option('handling'),option('cls'),option('diff'),option('laps'),option('opp'),lobbyRow(championship),backHome()
   ],'','Body za umístění · 15 / 12 / 10 / 8 / 6 / 4 / 2 / 1');
   menu.preview=()=>CUPS[cupIndex].tracks.map((id,i)=>
     `<div class="cup-stop">${trackArt(id)}<div><small>${i+1}. závod</small>${NAMES[id]}</div></div>`).join('');

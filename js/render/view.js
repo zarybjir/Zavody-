@@ -273,7 +273,7 @@ export class ChaseCam {
     this.sweep=damp(this.sweep,action?k.drift*clamp(sp/23,0,1):0,6,dt);
     this.lift=damp(this.lift,action && !k.ground?clamp(k.airT*3,0,1):0,6,dt);
     this.surge=damp(this.surge,action?Math.max(accel/20,k.boostT>0?1:0):0,7,dt);
-    this.yaw += angDiff(this.yaw, want) * (1 - Math.exp((track.isArena?-12:-5) * dt));
+    this.yaw += angDiff(this.yaw, want) * (1 - Math.exp((track.isArena?-12:T.sport?-8:-5) * dt));
     this.y = damp(this.y, pos.y, k.ground ? 10 : 4, dt);
     const dir = back ? this.yaw + Math.PI : this.yaw, sx = Math.sin(dir), sz = Math.cos(dir);
     const pace = dynamic?clamp((sp-26)/22,0,1):0;
@@ -503,7 +503,7 @@ export class View {
       m.drv.rotation.x=damp(m.drv.rotation.x,pose.driverPitch,9,dt);
       m.drv.rotation.y=damp(m.drv.rotation.y,-k.steer*.10,8,dt);
       m.drv.position.y=m.seatPivot+(ambientFx?pose.driverBob:0);
-      m.body.rotation.y = k.spinT > 0 ? (1 - k.spinT) * Math.PI * 4 : 0;   // po zásahu se auto dvakrát otočí
+      m.body.rotation.y = k.spinT > 0 ? (1 - k.spinT / (T.spinDuration || 1)) * Math.PI * (T.sport ? 2 : 4) : 0;   // celé otočky i při kratším zásahu
       poseBonus(m,k,this.world,KART_SCALE,ambientFx,this.karts);
       m.spin = (m.spin + k.vf * dt / 0.395) % (2*Math.PI);
       // Stejných šest jisker pro náraz, závětří i výfuk. Náraz vychází z místa kontaktu.

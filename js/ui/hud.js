@@ -7,7 +7,7 @@ const ARENA_HINT={2:'past za auto',3:'střela letí rovně, bez navádění',4:'
 // ---------- HUD: pořadí, kolo, čas, minimapa, hlášení uprostřed obrazovky, stavový řádek ----------
 // Při hře více hráčů má každý výřez obrazovky vlastní panel; minimapa je společná.
 // Čte stav světa a závodu, nic do nich nezapisuje. Texty se do stránky zapisují jen při změně.
-import { CLASSES, SURF, TUNE } from '../sim/tune.js';
+import { CLASSES, SURF } from '../sim/tune.js';
 import { mtLevel } from '../sim/kart.js';
 import { LOOK } from '../render/view.js';
 import { ITEM, SHIELD, SYRUP } from '../sim/items.js';
@@ -97,7 +97,7 @@ export class Hud {
   frame(menu) {
     const w = this.world, R = w.race, n = w.karts.length, np = this.panels.length;
     this.panels.forEach((P, i) => {
-      const k = w.karts[i], lv = mtLevel(k, TUNE);
+      const k = w.karts[i], lv = mtLevel(k, w.T);
       if (!w.arena) {
         const status = [];
         if (!R) status.push(Math.round(Math.hypot(k.vx,k.vy,k.vz)*3.6)+' km/h');
