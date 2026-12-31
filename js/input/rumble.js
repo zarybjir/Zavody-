@@ -27,13 +27,18 @@ export class Rumble {
       if(s.failed)continue;
       const hit=k.contactT>0 && s.contact!==k.contactId;
       const land=k.ground && !s.ground && k.landV>4;
+      const ready=world.T?.sport && k.draft>=1;
+      const cue=ready && !s.ready;
+      s.ready=ready;
       s.contact=k.contactId;s.ground=k.ground;
-      if(!hit && !land && now<s.until)continue;
+      if(!hit && !land && !cue && now<s.until)continue;
       const speed=Math.min(1,Math.abs(k.vf)/24);
       let strong=0,weak=0,ms=75;
       if(hit || land){
         strong=Math.min(.92,(hit?k.lastImpact:k.landV)/19);
         weak=hit?.42:.18;ms=65+Math.round(strong*95);
+      }else if(cue){
+        strong=.32;weak=.52;ms=55;
       }else if(k.ground && speed>.22){
         weak=Math.max(k.drift?.31:0,[0,.06,.24,.14,.10][k.surf]||0)*speed;
         strong=(k.boostT>0?.24:k.surf===3?.16:0)*speed;

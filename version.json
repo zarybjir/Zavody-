@@ -1,10 +1,11 @@
 {
-  "build": 188,
-  "version": "1.34.0",
+  "build": 189,
+  "version": "1.34.1",
   "date": "2026-12-31",
   "notes": [
-    "V nastavení závodu lze zvolit Svižný jízdní model. Výchozí zůstává Původní.",
-    "Svižný model zrychluje změnu směru, usnadňuje výjezdy z driftu a rozšiřuje závětří.",
-    "Vlastní rekordy a duchové pro každý model. Upravené spojky na Zkušebním okruhu, Piškotové louce a v Perníkovém městečku."
+    "Svižný model umí přejít z jednoho smyku do druhého. Drž drift a v esíčku zatoč naplno na druhou stranu.",
+    "Krátká kontra jen otevře oblouk. Při změně směru se plynule srovná kamera i karoserie.",
+    "Při zapnutém dohánění se po delší jízdě o samotě přiblíží nejbližší pronásledovatel. V posledních 200 metrech tato pomoc končí.",
+    "Připravené turbo v závětří ohlásí nápis a krátká vibrace ovladače."
   ]
 }

@@ -270,7 +270,9 @@ export class ChaseCam {
     const action=dynamic && !back && !track.isArena;
     const accel=dt>0?clamp((sp-this.speed)/dt,0,20):0;
     this.speed=sp;
-    this.sweep=damp(this.sweep,action?k.drift*clamp(sp/23,0,1):0,6,dt);
+    // Při dlouhé kontře vrátit výhled nad osu vozu ještě před přechodem do druhého oblouku.
+    const counter = T.sport && k.counterT > 0;
+    this.sweep=damp(this.sweep,action && !counter?k.drift*clamp(sp/23,0,1):0,counter?16:T.sport?9:6,dt);
     this.lift=damp(this.lift,action && !k.ground?clamp(k.airT*3,0,1):0,6,dt);
     this.surge=damp(this.surge,action?Math.max(accel/20,k.boostT>0?1:0):0,7,dt);
     this.yaw += angDiff(this.yaw, want) * (1 - Math.exp((track.isArena?-12:T.sport?-8:-5) * dt));
@@ -464,7 +466,9 @@ export class View {
       }
       // orientace: nahoru podle povrchu (vyhlazeně), vpřed podle natočení; v driftu je korba vytočená dovnitř zatáčky
       m.up.lerp(V.set(k.ground ? k.nx : 0, k.ground ? k.ny : 1, k.ground ? k.nz : 0), 1 - Math.exp(-(k.ground ? 14 : 3) * dt)).normalize();
-      const vy = yaw - k.drift * 0.2;
+      // Bez vyhlazení by při změně směru driftu karoserie skočila o 23 stupňů.
+      m.slide = T.sport ? damp(m.slide ?? 0, k.counterT > 0 ? 0 : k.drift, 17, dt) : k.drift;
+      const vy = yaw - m.slide * 0.2;
       // při plachtění se rozloží kluzák a auto se skloní podle dráhy letu a nakloní do zatáčky
       m.glide = damp(m.glide, k.glide ? 1 : 0, k.glide ? 12 : 18, dt);
       m.wing.visible = m.glide > 0.03; m.wing.scale.set(m.glide, 1, 0.4 + 0.6 * m.glide);
@@ -496,7 +500,7 @@ export class View {
       const braking=this.world.ctl?.[i]?.brake>.1&&k.vf>0;
       m.brakeLight.material.color.setHex(braking?0xff7350:0xb40e2e);
       m.scarf?.userData.update(ambientFx?this.world.time:0,pose.speed,k.drift||k.steer,k.boostT>0);
-      m.head.rotation.y=damp(m.head.rotation.y,-k.steer*.24-k.drift*.1,10,dt);
+      m.head.rotation.y=damp(m.head.rotation.y,-k.steer*.24-m.slide*.1,10,dt);
       m.head.rotation.x=damp(m.head.rotation.x,pose.driverPitch*.48+(braking?.066:0),12,dt);
       m.head.rotation.z=damp(m.head.rotation.z,-pose.driverLean*.39,9,dt);
       m.drv.rotation.z=damp(m.drv.rotation.z,m.steering?pose.driverLean*.62:pose.driverLean,9,dt);

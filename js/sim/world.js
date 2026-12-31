@@ -61,12 +61,41 @@ export class World {
   }
   get time() { return this.tick * STEP; }
 
+  // Po delší jízdě o samotě se dotahuje jen nejbližší pronásledovatel.
+  // V posledních 200 m se už souboj rozhodne bez této pomoci.
+  pursuit(ref) {
+    if (!this.T.sport || !this.catchup || !this.race || ref < 0 ||
+        this.race.laps * this.track.len - ref < 200) return -1;
+    let nearest = -1, distance = Infinity, nearbyPlayers = 0;
+    for (let i = 0; i < this.karts.length; i++) {
+      const gap = ref - this.karts[i].dist;
+      if (Math.abs(gap) < 22) {
+        if (this.auto[i]) return -1;
+        nearbyPlayers++;
+        if (nearbyPlayers > 1) return -1;
+        continue;
+      }
+      if (this.auto[i] && gap > 0 && gap < distance) {
+        nearest = i;
+        distance = gap;
+      }
+    }
+    // Ani při rozdělené obrazovce nepřidávat plyn uprostřed souboje s dalším hráčem.
+    if (nearest >= 0 && this.humans > 1) {
+      for (let i = 0; i < this.humans; i++) {
+        if (!this.auto[i] && Math.abs(this.karts[i].dist - this.karts[nearest].dist) < 22) return -1;
+      }
+    }
+    return nearest;
+  }
+
   step() {
     if(this.arena)return arenaStep(this);
     if(this.devices.length)advanceDevices(this.devices,this.time,STEP);
     const live = !this.race || this.race.phase !== 'count', C = CLASSES[this.cls], n = this.karts.length;
     // dohánění: soupeř daleko za nejlepším hráčem jede o něco rychleji, daleko před ním o něco pomaleji
     let ref = -1e9; for (let i = 0; i < n; i++) if (!this.auto[i]) ref = Math.max(ref, this.karts[i].dist);
+    const chaser = this.pursuit(ref);
     for (let i = 0; i < n; i++) {
       const k = this.karts[i], c = this.ctl[i];
       if (this.auto[i]) {
@@ -77,6 +106,14 @@ export class World {
           ? 1 + Math.tanh(gap / 75) * (gap > 0 ? .13 : .085) * this.catchup
           : 1 + Math.max(-1, Math.min(1, gap / 100)) * 0.06 * this.catchup;
         k.spd = C.speed * this.ai[i].top * band;
+        if (this.T.sport) {
+          const driver = this.ai[i];
+          driver.chaseT = i === chaser ? (driver.chaseT || 0) + STEP : 0;
+          if (driver.chaseT > 4 && !c.brake && k.rib === 0 && k.ground) {
+            const gain = Math.min(1, (driver.chaseT - 4) / 3, (gap - 22) / 32);
+            k.spd *= 1 + .075 * gain * this.catchup;
+          }
+        }
         k.acc = C.accel * (1 + this.ai[i].expert*.12);
       } else {
         if (this.replay) unpack(this.replay[this.tick * n + i] | 0, c);
@@ -97,6 +134,7 @@ export class World {
         }
       }
       const from = k.dist;
+      k.manualDrift = !!this.T.sport && !this.auto[i];
       stepKart(k, c, k.trk || this.track, this.T, STEP,this.bay ? bayEffect(this.bay, k.trk || this.track, k, this.time) : this.song ? songEffect(this.song, k.trk || this.track, k, this.time) : this.sugar ? sugarEffect(this.sugar, this.track, k, this.time) : this.lanes ? laneEffect(this.lanes, this.track, k, this.time) : orlojEffect(this.orloj,this.track,k,this.time));
       if (this.bay) bayStep(this.bay, k, from, this.time);
       if (this.song) songStep(this.song, k, from, this.time);

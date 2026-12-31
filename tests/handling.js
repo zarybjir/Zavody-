@@ -125,3 +125,98 @@ test('model: střed páčky, jemná korekce a ovladatelnost při turbu', () => {
   const full=angle('sport',1);
   ok(full>angle('classic',1)*1.15 && angle('sport',.12)<full*.17);
 });
+
+test('model: esíčko, krátká kontra, přenos náboje a návrat na trať', () => {
+  for (const model of ['classic', 'sport']) for (const sign of [-1, 1]) {
+    const w=flatWorld({point:{w:120}}), k=w.karts[0], c=w.ctl[0];
+    w.T=raceTune(model); w.setClass(1);
+    function drive(ticks, steer, drift=true) {
+      Object.assign(c, {gas:1, steer:sign*steer, drift});
+      for(let i=0;i<ticks;i++)w.step();
+    }
+    drive(600,0,false);
+    drive(95,1);
+    ok(k.drift===sign && k.charge>w.T.mt1, 'první oblouk');
+    drive(16,-1);
+    ok(k.drift===sign, 'krátká kontra nesmí přehodit smyk');
+    drive(20,1);
+    drive(48,-.65);
+    ok(k.drift===sign,'jemná kontra drží původní směr');
+    drive(22,-1);
+    if(model==='sport'){
+      ok(k.drift===-sign && k.charge>0 && k.charge<w.T.mt1, JSON.stringify({d:k.drift,sign,c:k.charge,r:k.rib,x:k.x,t:k.counterT}));
+      drive(1,0,false);
+      ok(k.boostT<=0, 'za samotnou změnu směru není turbo');
+    }else ok(k.drift===sign, 'původní model');
+    place(k,w.track,200);
+    ok(k.counterT===0 && !k.drift,'návrat na trať');
+  }
+});
+
+test('model: skutečná změna směru při drženém driftu ve všech třídách', () => {
+  for(let cls=0;cls<4;cls++){
+    const w=flatWorld(), k=w.karts[0], c=w.ctl[0];
+    w.T=raceTune('sport'); w.setClass(cls); c.gas=1;
+    for(let i=0;i<960;i++)w.step();
+    c.steer=1; c.drift=true;
+    for(let i=0;i<60;i++)w.step();
+    c.steer=-1;
+    let prev=Math.atan2(k.vx,k.vz), first=0;
+    for(let i=1;i<=55;i++){
+      w.step();
+      const direction=Math.atan2(k.vx,k.vz);
+      if(!first && direction>prev)first=i;
+      prev=direction;
+    }
+    ok(first>15 && first*STEP<.33 && k.drift===-1,'třída '+cls+' krok '+first);
+  }
+});
+
+test('model: ovladač ohlásí připravené závětří jen jednou', async () => {
+  const {Rumble}=await import('../js/input/rumble.js');
+  const pulses=[], pad={index:0,vibrationActuator:{playEffect:(type,opts)=>{pulses.push(opts);}}};
+  const k={ground:true,vf:26,surf:0,draft:0}, w={T:raceTune('sport'),auto:[false],karts:[k]};
+  const r=new Rumble(), frame=t=>r.frame([pad],[{dev:'pad:0'}],'',w,t);
+  frame(0); k.draft=1; frame(16); frame(33); frame(120);
+  ok(pulses.length===1 && pulses[0].duration===55,'jeden pulz');
+  k.draft=0; frame(160); k.draft=1; frame(920);
+  ok(pulses.length===2,'nové nabití');
+  w.T=TUNE; r.stop(); frame(1000);
+  ok(pulses.length===2,'původní model beze změny');
+});
+
+test('model: překlápění driftu se zopakuje i ze záznamu', () => {
+  const a=flatWorld({point:{w:120}}), b=flatWorld({point:{w:120}});
+  a.T=raceTune('sport'); b.T=raceTune('sport'); a.setClass(1); b.setClass(1);
+  a.rec=[]; b.replay=a.rec;
+  let flipped=false;
+  for(let i=0;i<850;i++){
+    Object.assign(a.ctl[0],{gas:1,steer:i<600?0:i<680 ? .9 : -1,drift:i>=600 && i<770});
+    a.step();b.step();
+    const k=a.karts[0], other=b.karts[0];
+    if(k.drift===-1)flipped=true;
+    for(const key of ['x','z','yaw','drift','charge','boostT','counterT'])near(k[key],other[key],key);
+  }
+  ok(flipped,'v záznamu chybí druhý oblouk');
+});
+
+test('model: při dohánění zrychlí jen nejbližší pronásledovatel a v cíli pomoc skončí', () => {
+  const track=new Track(base);
+  const w=new World(base,4,raceTune('sport'),1,{track,ai:2,seed:3,race:true,catchup:true,laps:1});
+  const [a,b,c,d]=w.karts;
+  a.dist=300;b.dist=80;c.dist=220;d.dist=170;
+  ok(w.pursuit(a.dist)===2);
+  b.dist=215;ok(w.pursuit(a.dist)===-1,'souboj s druhým hráčem');
+  b.dist=300;ok(w.pursuit(a.dist)===-1,'jízda s druhým hráčem');
+  b.dist=80;d.dist=310;ok(w.pursuit(a.dist)===-1,'soupeř na dosah');
+  d.dist=170;w.catchup=0;ok(w.pursuit(a.dist)===-1,'dohánění vypnuto');
+  w.catchup=1;ok(w.pursuit(track.len-190)===-1,'před cílem');
+  const normal=w.ai[2].top*1.25*(1+Math.tanh(80/75)*.13);
+  w.step();near(c.spd,normal,'bez okamžitého bonusu');
+  w.ai[2].chaseT=7;w.step();
+  near(c.spd,normal*1.075,'omezená pomoc');
+  near(d.spd,w.ai[3].top*1.25*(1+Math.tanh(130/75)*.13),'vzdálenější vůz');
+  d.dist=307;w.step();
+  near(c.spd,normal,'po návratu do souboje');
+  near(w.ai[2].chaseT,0,'reset časovače');
+});

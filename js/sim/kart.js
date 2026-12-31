@@ -22,6 +22,7 @@ export function makeKart(id) {
     steer: 0, vf: 0, vr: 0,              // vyhlazené řízení, podélná a boční rychlost
     geyserT: -9, geyserUp: false, drumT: -9,   // Limonádová velryba: čas výtrysku gejzíru pod autem a jeho síla
     dye: 0, dyeT: -9, sorted: -9, bow: false,   // Duhový cukrovar: barva z barvírny, čas obarvení a průjezdu vlastní brankou, mašle z balírny
+    manualDrift: false, counterT: 0,
     drift: 0, charge: 0, boostT: 0,      // směr driftu (−1/0/1), nabití mini-turba (s), zbývající zrychlení (s)
     pressT: 9, wasDrift: false, trick: false,   // čas od stisku driftu (pro trik na rampě)
     assist: false,                       // asistent: neviditelné zábradlí drží auto na trati (viz Track.buildGuards)
@@ -59,6 +60,7 @@ export const mtLevel = (k, T) => (k.charge >= T.mt3 ? 3 : k.charge >= T.mt2 ? 2 
 export function place(k, track, s, d = 0) {
   track.main.at(s, d, Q);
   Object.assign(k, { x: Q.x, y: Q.y, z: Q.z, yaw: Q.yaw, vx: 0, vy: 0, vz: 0, vf: 0, vr: 0, ground: true, airT: 0, drift: 0, charge: 0, boostT: 0, trick: false, glide: false, gramp: false, steer: 0 });
+  k.counterT=0;
   k.trappedT=0;
   k.pins=k.pinT=k.landingT=0;
   k.passes.fill(0);k.passT=0;k.touch=false;
@@ -155,6 +157,7 @@ export function stepKart(k, c, track, T, dt, mechanism=null) {
   if (!k.pinT) k.pins = 0;
   if (k.hopT > 0) k.hopT -= dt;
   k.landV *= 1 - Math.min(1, 6 * dt); fadeHit(k,dt);
+  if (!k.ground || !k.manualDrift) k.counterT = 0;
   if (k.ground) groundStep(k, c, track, T, dt,mechanism); else airStep(k, c, track, T, dt);
   if (guide && k.ground && guide.over > 0) k.yaw -= Math.sign(guide.dev) * Math.min(guide.over, 1.6 * dt);   // stojící nebo pomalé auto se natočí od zdi
   if(k.resT>0)return; // onCourse už upravilo vzdálenost při záchraně
@@ -254,6 +257,19 @@ function groundStep(k, c, track, T, dt,mechanism) {
   if (gas > 0 || c.brake > 0 || Math.abs(vf) > 0.5 || Math.abs(gf) > 3) { const v0 = vf; vf += gf * dt; if (gf > 0 && vf > vmax) vf = Math.max(v0, vmax); vr += gr * dt; } else { vf = 0; if(Math.abs(vr)<.12)vr = 0; }   // z kopce svah nezrychluje nad největší rychlost auta
 
   // drift a mini-turbo
+  // V esíčku lze podržet drift. Krátká kontra jen otevře stopu.
+  // Při překlápění se turbo nespouští a nový oblouk si musí část náboje zasloužit.
+  if (k.manualDrift) {
+    const reverse = k.drift && c.drift && c.steer*k.drift < -.82 && k.steer*k.drift < -.35 &&
+      vf > T.driftMinSpeed && k.rib >= 0 && !c.brake;
+    k.counterT = reverse ? k.counterT + dt : 0;
+    if (k.counterT >= .13) {
+      k.drift = -k.drift;
+      k.charge = Math.min(k.charge * .5, T.mt1 * .65);
+      k.hopT = HOP;
+      k.counterT = 0;
+    }
+  }
   if (!k.drift) {
     if (c.drift && (!T.sport || c.steer * k.steer > 0) && Math.abs(k.steer) > 0.3 && vf > T.driftMinSpeed) { k.drift = k.steer > 0 ? 1 : -1; k.charge = 0; k.hopT = HOP; }
   } else {

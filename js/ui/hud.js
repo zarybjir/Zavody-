@@ -102,6 +102,8 @@ export class Hud {
         const status = [];
         if (!R) status.push(Math.round(Math.hypot(k.vx,k.vy,k.vz)*3.6)+' km/h');
         if (k.drift) status.push('drift '+'●'.repeat(lv)+'○'.repeat(3-lv));
+        if (w.T.sport && k.draft>=1) status.push('Vyboč pro turbo');
+        else if (w.T.sport && k.draft>.15) status.push('Závětří');
         if (k.pins) status.push('Kuželky ' + k.pins + (k.pins >= 6 ? ' ★★' : k.pins >= 3 ? '/6 ★' : '/3'));
         if (k.dye) status.push('barva '+['♥','★','●'][k.dye-1]);
         if (w.time-k.sorted<1.5) status.push('Správná branka');

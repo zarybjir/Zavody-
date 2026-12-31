@@ -227,6 +227,9 @@ function quick(){
     option('opp'),lobbyRow(quick),assistRow(quick),backHome()
   ]);
   menu.preview=()=>{
+    menu.note.textContent = Settings.data.handling === 'sport'
+      ? 'V esíčku drž drift a zatoč naplno na druhou stranu. Krátká kontra jen rozšíří oblouk.'
+      : '';
     const def=TRACKS[Settings.data.trat],long=longCourse(def, Settings.data.handling),e=long.extension,full=Settings.data.course==='long';
     const id=Settings.data.trat, km=((def.single?def.single.length:full?e.length:e.oldLength)/1000).toFixed(2).replace('.',',');
     const rec=records.get({handling:Settings.data.handling,track:id,course:def.single?'long':Settings.data.course,cls:classIndex(Settings.data.cls)});
