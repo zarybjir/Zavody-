@@ -11,6 +11,7 @@ import './hudba.js';
 import './souperi.js';
 import './input.js';
 import './handling.js';
+import './stars.js';
 
 const filter = process.argv[2];
 let fail = 0, ran = 0;

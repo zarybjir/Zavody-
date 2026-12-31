@@ -1,3 +1,4 @@
+import {starLines, stepStars, forkHints} from './stars.js';
 import { CARSPEC } from './cars.js';
 import { bumpPair, draft, cleanPasses } from './contact.js';
 import {raceDevices,advanceDevices,interact} from './playground.js';
@@ -29,6 +30,8 @@ export class World {
   //       drivers = index jezdce pro každé auto (výchozí: auto i má jezdce i)
   constructor(trackDef, count = 1, T = TUNE, cls = 0, opts = {}) {
     this.track = opts.track || new Track(trackDef); this.T = T; this.tick = 0; this.karts = []; this.opts = opts;
+    this.stars = T.sport && !opts.arena ? starLines(this.track) : [];
+    this.forks = T.sport && !opts.arena ? forkHints(this.track) : [];
     this.ways = compileWays(this.track);   // přepínané cesty: auto pak jede po své variantě trati (k.trk)
     const s0 = this.track.main.closed ? 0 : 8 + 6 * ((count - 1) >> 1);   // otevřená trať nemá nic před startem, rošt stojí za ním
     for (let i = 0; i < count; i++) {
@@ -133,9 +136,10 @@ export class World {
           if (near < look) k.assistAim = d;
         }
       }
-      const from = k.dist;
+      const from = k.dist, prev = k.prog, oldD = k.d;
       k.manualDrift = !!this.T.sport && !this.auto[i];
       stepKart(k, c, k.trk || this.track, this.T, STEP,this.bay ? bayEffect(this.bay, k.trk || this.track, k, this.time) : this.song ? songEffect(this.song, k.trk || this.track, k, this.time) : this.sugar ? sugarEffect(this.sugar, this.track, k, this.time) : this.lanes ? laneEffect(this.lanes, this.track, k, this.time) : orlojEffect(this.orloj,this.track,k,this.time));
+      if (this.stars.length) stepStars(this.stars,k,prev,oldD,STEP);
       if (this.bay) bayStep(this.bay, k, from, this.time);
       if (this.song) songStep(this.song, k, from, this.time);
       if (this.ways) { waysStep(this.ways, k, from, this.time); assignWay(this.ways, k); }

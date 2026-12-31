@@ -228,7 +228,7 @@ function quick(){
   ]);
   menu.preview=()=>{
     menu.note.textContent = Settings.data.handling === 'sport'
-      ? 'V esíčku drž drift a zatoč naplno na druhou stranu. Krátká kontra jen rozšíří oblouk.'
+      ? 'Tři hvězdy za sebou dají turbo. Růžové šipky ukazují odbočku. V esíčku drž drift a zatoč naplno na druhou stranu.'
       : '';
     const def=TRACKS[Settings.data.trat],long=longCourse(def, Settings.data.handling),e=long.extension,full=Settings.data.course==='long';
     const id=Settings.data.trat, km=((def.single?def.single.length:full?e.length:e.oldLength)/1000).toFixed(2).replace('.',',');

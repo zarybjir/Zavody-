@@ -1,3 +1,4 @@
+import { resetStars } from './stars.js';
 import { CARSPEC } from './cars.js';
 import { fadeHit } from './contact.js';
 // ---------- Jízdní model auta ----------
@@ -60,6 +61,7 @@ export const mtLevel = (k, T) => (k.charge >= T.mt3 ? 3 : k.charge >= T.mt2 ? 2 
 export function place(k, track, s, d = 0) {
   track.main.at(s, d, Q);
   Object.assign(k, { x: Q.x, y: Q.y, z: Q.z, yaw: Q.yaw, vx: 0, vy: 0, vz: 0, vf: 0, vr: 0, ground: true, airT: 0, drift: 0, charge: 0, boostT: 0, trick: false, glide: false, gramp: false, steer: 0 });
+  resetStars(k);
   k.counterT=0;
   k.trappedT=0;
   k.pins=k.pinT=k.landingT=0;

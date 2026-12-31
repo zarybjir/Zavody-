@@ -1,3 +1,4 @@
+import {roadStars} from './stars.js';
 import { finishToy } from './povrch-aut.js';
 import { finishFrame } from './dosvit.js';
 import { ringPush } from '../sim/cukrovar.js';
@@ -405,6 +406,10 @@ export class View {
     this.cams.length = rects.length;
     for(const c of this.cams){c.yaw=null;c.pull=1;} this.backs = rects.map(() => false);
     for(const m of this.karts){disposeVisual(m.g);disposeVisual(m.shadow);disposeVisual(m.marks);}
+    // Stejná trať může zůstat v paměti při přepnutí jízdního modelu.
+    disposeVisual(this.roadStars);
+    this.roadStars=roadStars(world);
+    if(this.roadStars)this.scene.add(this.roadStars);
     if (this.props) this.props.dispose();
     this.props = new PropsView(this.scene, world, this.quality);
     if (this.items) this.items.dispose();

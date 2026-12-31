@@ -1,3 +1,4 @@
+import { roadCue } from '../sim/stars.js';
 import {playerColors} from './lineup.js';
 import {gear} from '../sim/weapons.js';
 import { target, bounds, SHOOT } from '../sim/arena.js';
@@ -101,6 +102,8 @@ export class Hud {
       if (!w.arena) {
         const status = [];
         if (!R) status.push(Math.round(Math.hypot(k.vx,k.vy,k.vz)*3.6)+' km/h');
+        const cue=roadCue(w,k);
+        if(cue)status.push(cue);
         if (k.drift) status.push('drift '+'●'.repeat(lv)+'○'.repeat(3-lv));
         if (w.T.sport && k.draft>=1) status.push('Vyboč pro turbo');
         else if (w.T.sport && k.draft>.15) status.push('Závětří');
@@ -109,7 +112,7 @@ export class Hud {
         if (w.time-k.sorted<1.5) status.push('Správná branka');
         if (k.landingT>0) status.push('Přesný dopad');
         else if (k.passT>0) status.push('Čisté předjetí');
-        else if (k.boostT>0) status.push('zrychlení');
+        else if (k.boostT>0 && !(k.starWin>0)) status.push('zrychlení');
         if (k.glide) status.push('plachtění · brzda = klesání');
         if (k.fish) status.push('rybičky '+k.fish);
         if (k.ground && k.surf) status.push(SURF[k.surf].name);
